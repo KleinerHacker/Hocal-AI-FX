@@ -117,6 +117,7 @@ data classes (IP-01), the formats of the project file (IP-02), the loading of th
 * The model of the prompt optimization is classified `text`, a third value of `ModelType`, used by this stage only (decided by the user)
 * The prompt optimization is not written in the YAML files; it is an implicit part of every flow and can be switched off in the user interface (decided by the user)
 * The upscaling is an implicit part of the image flow in the same way: not written in the YAML files, can be switched off in the user interface (decided by the user)
+* The model of the upscaling is classified `upscale`, the fourth value of `ModelType`; both switches are on by default (decided by the user)
 * No backward compatibility and no version change: the project file keeps format version 1 and is
   changed in place; files written before this feature are not read correctly and are not handled
 
@@ -514,8 +515,6 @@ Risks:
 Open questions:
 
 * Which video model, which text model and which upscaling model serve as demonstration?
-* Is `upscale` the right fourth value of `ModelType`, so that an upscaling model is told from a creation model? (assumption of this plan)
-* Is the switch of the upscaling on by default like the one of the prompt optimization? (assumption of this plan)
 * Should the models of the prompt optimization and the upscaling be selectable (settings of FP-011) instead of being the first model of their type?
 * Is the name of the used flow enough in the main views, or does the user want to see the stages?
 * Which view is shown for a medium that is neither image nor video (for example later audio)?
