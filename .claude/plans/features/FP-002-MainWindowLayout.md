@@ -62,10 +62,10 @@ image, its generation details and the input part for a new generation. The windo
 
 * The window keeps the width of the side parts on resize instead of the divider ratios
 * The toggle button bar chooses the flow; the model is chosen with the combobox, and the flows follow the model
-* `app/ui` depends on `hocal-fx-model`; the title bar with the file name belongs to FP-003 IP-02
+* `app/ui` depends on `hocal-fx-model`; the title bar with the file name belongs to FP-004 IP-02
 * A thumbnail cache and a send button with a handler without implementation were added
 * The encryption and the thumbnail cache got their own libraries (IP-08, IP-09); memory is the default of the
-  thumbnail system and its selection in the settings dialog follows in FP-010 (General category)
+  thumbnail system and its selection in the settings dialog follows in FP-011 (General category)
 * Generation details show the ids of model and flow, without captions and without message keys, until a catalog
   delivers names
 
@@ -86,10 +86,10 @@ image, its generation details and the input part for a new generation. The windo
 ## 5. Known Limits
 
 * Only the image formats of standard JavaFX are previewed; other media show the placeholder
-* `MediaChanges.changed` is not called by any flow yet; the flows that append or remove media (FP-006) have to
-* The file list has its own thread pool (`loadThreads`), to be set from the settings of FP-010 IP-04
-* The model combobox, the flow bar and the send button are placeholders until FP-006 and FP-009
-* The positions of the dividers are not stored between runs (FP-010 IP-02)
+* `MediaChanges.changed` is not called by any flow yet; the flows that append or remove media (FP-007) have to
+* The file list has its own thread pool (`loadThreads`), to be set from the settings of FP-011 IP-04
+* The model combobox, the flow bar and the send button are placeholders until FP-003 (combobox and flow bar are removed) and FP-007 (send)
+* The positions of the dividers are not stored between runs (FP-011 IP-02)
 * OPEN: the user still has to look at the gallery dialog in the demo, in the light and in the dark colour scheme
   (`dialog` skill)
 

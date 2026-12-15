@@ -1,19 +1,17 @@
 # FP-004: Übersicht
 
-Feature-Plan: `.claude/plans/features/FP-004-ComfyUiConnection.md`
+Feature-Plan: `.claude/plans/features/FP-004-ProjectFileOperations.md`
 
 ## Teilpläne
 
-* IP-01 Bibliotheks-Grundlage: `FP-004-IP-01-LibraryFoundation.md`
-* IP-02 HTTP-Transport: `FP-004-IP-02-HttpTransport.md`
-* IP-03 ComfyUI-Fassade: `FP-004-IP-03-ComfyUiFacade.md`
-* IP-04 Ausführungs-Ereignis-Hook: `FP-004-IP-04-ExecutionEventHook.md`
-* IP-05 Stub-Server und Integrationstests: `FP-004-IP-05-StubServerAndIntegrationTests.md`
+* IP-01 Projekt-Manager: Dateioperationen: `FP-004-IP-01-ProjectManagerFileOperations.md`
+* IP-02 Dateimenü und Datei-Aktionen: `FP-004-IP-02-FileMenuAndFileActions.md`
+* IP-03 Passwort- und Verschlüsselungsdialoge: `FP-004-IP-03-PasswordAndEncryptionDialogs.md`
+* IP-04 Fehler- und Fortschrittsdialoge: `FP-004-IP-04-ErrorAndProgressDialogs.md`
 
 ## Reihenfolge
 
-* IP-01: keine Voraussetzung
-* IP-02: Voraussetzung IP-01
-* IP-03: Voraussetzung IP-02
-* IP-04: Voraussetzung IP-01, parallel zu IP-02 und IP-03 möglich
-* IP-05: Voraussetzung IP-03, IP-04
+* IP-01: Voraussetzung FP-001 IP-06, FP-001 IP-07
+* IP-02: Voraussetzung IP-01, FP-002 IP-01
+* IP-03: Voraussetzung IP-01
+* IP-04: Voraussetzung IP-01
