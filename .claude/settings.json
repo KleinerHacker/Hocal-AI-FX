@@ -5,9 +5,6 @@
       "Edit(.claude/settings.json)"
     ],
     "allow": [
-      "Read(*)",
-      "Write(*)",
-      "Edit(*)",
       "Bash(git status)",
       "Bash(git log)",
       "Bash(git add *)",
