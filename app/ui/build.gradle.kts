@@ -112,15 +112,15 @@ jlink {
     }
 }
 
-// The shipped archive: the two start scripts at the root, every JAR below "libs". The layout the
-// application plugin produces (bin/ + lib/, wrapped in a version folder) is not what we ship, so its
-// archive tasks are disabled in favour of `packageDist`.
+// The shipped archive: every JAR below "libs". The layout the application plugin produces
+// (bin/ + lib/, wrapped in a version folder) is not what we ship, so its archive tasks are
+// disabled in favour of `packageDist`.
 tasks.named("distZip") { enabled = false }
 tasks.named("distTar") { enabled = false }
 
 val packageDist = tasks.register<Zip>("packageDist") {
     group = "distribution"
-    description = "Packs the application into a ZIP: start scripts at the root, all JARs in libs"
+    description = "Packs the application into a ZIP: all JARs in libs"
 
     archiveBaseName.set("hocal-ui")
     archiveVersion.set(project.version.toString())
@@ -128,12 +128,8 @@ val packageDist = tasks.register<Zip>("packageDist") {
     archiveClassifier.set(javafx.platform.classifier)
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
 
-    // No version folder inside the archive - the scripts sit directly at the root.
+    // No version folder inside the archive.
     into("")
-
-    from(layout.projectDirectory.dir("src/dist")) {
-        filePermissions { unix("0755") }
-    }
 
     into("libs") {
         from(tasks.named("jar"))
@@ -143,38 +139,4 @@ val packageDist = tasks.register<Zip>("packageDist") {
 
 tasks.named("assemble") {
     dependsOn(packageDist)
-}
-
-// Manual check of the dialogs, see the `dialog` skill: a small application showing every dialog, started by
-// hand with `gradlew :app:hocal-ui:runDialogDemo`. It lives in its own source set, so the main source set
-// never sees it: `jar`, `packageDist` and `jlink` only use the main output and the runtime classpath of the
-// main source set, so the demo never ships. It holds no test.
-sourceSets {
-    create("demo") {
-        compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
-        runtimeClasspath += output + compileClasspath + sourceSets.main.get().runtimeClasspath
-    }
-}
-
-// Brings mvvmfx, JavaFX and Log4j to the demo.
-configurations.named("demoImplementation") {
-    extendsFrom(configurations.implementation.get())
-}
-configurations.named("demoRuntimeOnly") {
-    extendsFrom(configurations.runtimeOnly.get())
-}
-
-tasks.register<JavaExec>("runDialogDemo") {
-    group = "demo"
-    description = "Starts the dialog demo for the manual check (never part of build, check or test)"
-
-    classpath = sourceSets["demo"].runtimeClasspath
-    mainClass.set("org.pcsoft.app.hocal.app.ui.dialog.DialogDemoKt")
-    // The demo runs on the class path, so JavaFX loads its native library as part of the unnamed module.
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
-}
-
-// `build` compiles the demo, so a demo that no longer matches its dialogs breaks the build.
-tasks.named("build") {
-    dependsOn("demoClasses")
 }

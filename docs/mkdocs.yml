@@ -61,6 +61,5 @@ plugins:
 
 nav:
   - Home: index.md
-  - Main window: main-window.md
   - API Docs: dokka/html/index.html
   - Licences: licences/index.html

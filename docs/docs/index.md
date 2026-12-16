@@ -9,20 +9,4 @@ own machine. It drives [ComfyUI](https://docs.comfy.org/) in the background and 
 that you pick and run without building a ComfyUI graph yourself.
 
 !!! note "Early stage"
-    The application is at its very beginning. It currently opens the main window with an example
-    list of flows; running a flow is not available yet.
-
-## Starting the application
-
-Unpack the distribution archive for your operating system and start the launcher at its root. A
-Java 25 runtime has to be installed.
-
-* Windows: `hocal-ui.bat`
-* Linux and macOS: `hocal-ui.sh`
-
-The application follows the light or dark appearance of your operating system and shows its texts
-in English or German, depending on the language of your system.
-
-## Logging
-
-Log files are written to `.hocal-ai/logs` in your home folder (`hocal-ai.log`).
+    The application is at its very beginning and offers no functionality yet.
