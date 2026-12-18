@@ -10,6 +10,9 @@ representations that read, write and observe it:
 * the ZIP mirrors that file system, but every directory and every file is named by a UUID
 * every media file owns a history of versions, each version with a description of its change
 * the file can optionally be encrypted with AES; the header always stays plain
+* while a project is open, the media store may cache media content on disk; such a cache is itself always
+  protected by a random, in-memory-only session key, independent of the project's own password, so nothing of
+  the project is ever held on disk in the clear
 * the libraries `lib/model`, `lib/fx-model` and `lib/crypto` receive their first content through this feature
 
 ## 2. Current State
@@ -41,7 +44,12 @@ representations that read, write and observe it:
 * The real names of directories and media files (without extension) exist only in the YAML
 * A JSON Schema describes the YAML and is the normative definition of the file
 * `lib/model` offers the plain Kotlin data classes of the YAML, a YAML codec and the storage that reads and writes the file
-* `lib/crypto` offers the AES-256-GCM block stream cipher and the password based key derivation
+* `lib/crypto` offers the AES-256-GCM block stream cipher for the file content and the password based key
+  derivation, and additionally a record cipher: a standalone AES-256-GCM encryption of one blob under a
+  caller-supplied key and a fresh random nonce, with no key derivation of its own
+* The media store of `lib/model` uses the record cipher to protect every temporary file it writes under a random
+  session key that lives only in memory for as long as the project is open; this key has nothing to do with the
+  project's own password and is held by neither `lib/fx-model` nor `app/ui`
 * `lib/fx-model` offers one property model per POJO
 * The user interface does not use any of this yet; menus, dialogs and the `ProjectManager` are a later feature
 
@@ -75,6 +83,14 @@ representations that read, write and observe it:
     * everything behind the header is encrypted: YAML, names, tree, history and media
     * the strength of the cipher is AES with a 256 bit key, authenticated; a wrong password, a changed byte (header
       included) and a cut file are detected
+* Media store protection
+    * the directory implementation of the media store never writes decrypted media content to disk in the clear
+    * every temporary file it writes is protected by the record cipher of `lib/crypto` under a random session key,
+      generated once when a project is opened or newly created and held only in memory
+    * the session key is independent of the project's own password; a later "Save As" with a different password
+      has no effect on it
+    * closing, replacing or resetting the held project discards the session key together with its temporary
+      files; a file left behind by an unclean shutdown stays unreadable, since its key no longer exists anywhere
 * Reading and writing
     * reading rejects a damaged file, an unknown magic, a newer file version, a ZIP that does not match its YAML
       and a YAML that does not match its schema
@@ -104,15 +120,19 @@ representations that read, write and observe it:
 ### Modules and packages
 
 * `lib/crypto` (`hocal-crypto`, new) - free of Java FX and of every other module
-    * `org.pcsoft.app.hocal.crypto` - block stream cipher (encrypting output stream, decrypting input stream),
-      key derivation, the crypto parameter block and the typed errors
+    * `org.pcsoft.app.hocal.crypto` - the block stream cipher (encrypting output stream, decrypting input stream)
+      for the file content, the password based key derivation, the crypto parameter block, a record cipher
+      (single-blob AES-256-GCM encryption under a caller-supplied key and a fresh random nonce, with no key
+      derivation of its own) for the media store's temporary files, and the typed errors
 * `lib/model` (`hocal-model`)
     * `org.pcsoft.app.hocal.model.project` - the data classes: `Project` (root), `ProjectInfo`, `ProjectFolder`,
       `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange` and the format constants
     * `org.pcsoft.app.hocal.model.project.yaml` - the YAML codec and the registry of change types
     * `org.pcsoft.app.hocal.model.storage` - public errors and the header information object
-    * `org.pcsoft.app.hocal.model.storage.internal` - header, ZIP reader and writer, validation, limits, media store,
-      use of `lib/crypto`
+    * `org.pcsoft.app.hocal.model.storage.internal` - header, ZIP reader and writer, validation, limits, the media
+      store (a directory implementation whose temporary files are protected by the record cipher under a random,
+      in-memory session key, and a memory implementation used only by the tests of this feature), use of
+      `lib/crypto`
     * resource `.../project.schema.json` - the JSON Schema
 * `lib/fx-model` (`hocal-fx-model`)
     * `org.pcsoft.app.hocal.fx.model.project` - one `<Pojo>Property` per POJO, `ProjectProperty` is the root
@@ -134,10 +154,10 @@ representations that read, write and observe it:
 |          the mode says so)                       |
 |   project.yaml                                   |
 |   <folder-uuid>/                                 |
-|     <folder-uuid>/                               |
-|       <media-uuid>/                              |
-|         <version-uuid>.png                       |
-|         <version-uuid>.png                       |
+|     <folder-uuid>/                                |
+|       <media-uuid>/                               |
+|         <version-uuid>.png                        |
+|         <version-uuid>.png                        |
 +--------------------------------------------------+
 ```
 
@@ -150,6 +170,9 @@ representations that read, write and observe it:
   protected against change, although it is not encrypted); a check value tells a wrong password before the first block
   is read. Block wise instead of one stream, because the JDK keeps a whole decrypted GCM stream in memory until its
   tag is verified. PBKDF2 and AES-GCM are part of the JDK, so no dependency is needed
+* The record cipher used by the media store is a separate, much simpler primitive: it encrypts one blob at a time
+  under a caller-supplied random key and a fresh random nonce, with no password, no key derivation and no block
+  chaining of its own; it is never used for the persisted `.hai` file, only for the media store's temporary files
 
 ### YAML (proposal, fixed in IP-01)
 
@@ -199,7 +222,7 @@ root:
 ## 6. Implementation Plan Overview
 
 | ID    | Implementation Plan              | Objective                                                                        | Dependencies |
-|-------|----------------------------------|----------------------------------------------------------------------------------|--------------|
+|-------|-----------------------------------|-----------------------------------------------------------------------------------|--------------|
 | IP-01 | YAML Structure And JSON Schema   | Define the root file `project.yaml` and its JSON Schema, with example files      | -            |
 | IP-02 | Kotlin Data Classes And Codec    | Data classes of the YAML, change interface, YAML codec, golden-file tests        | IP-01        |
 | IP-03 | Project File Storage And Crypto  | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
@@ -290,15 +313,18 @@ IP-01.
 
 **Objective**
 
-Read and write the project file: plain header, ZIP with the YAML first, plain or encrypted with AES.
+Read and write the project file: plain header, ZIP with the YAML first, plain or encrypted with AES; and give the
+media store a way to cache content on disk during a session without ever exposing it in the clear.
 
 **Scope**
 
-* In: new module `lib/crypto` with the block stream cipher, key derivation, parameter block and typed errors
+* In: new module `lib/crypto` with the block stream cipher, the password based key derivation, the parameter block,
+  a record cipher for single, independently keyed blobs, and typed errors
 * In: header with magic, file version and mode, always plain; reading the header alone
 * In: ZIP writer and reader in `storage.internal`, path computation from the tree, consistency check of entries
-  against the tree, validation, `StorageLimits`, atomic save, the media store interface with a directory and a memory
-  implementation, typed errors in the public `storage` package
+  against the tree, validation, `StorageLimits`, atomic save, the media store interface with a directory
+  implementation (every temporary file protected by the record cipher under a random, in-memory session key) and
+  a memory implementation used only by the tests of this feature, typed errors in the public `storage` package
 * In: Gradle (`settings.gradle.kts`, module build, licence setup if needed), module descriptors, pipeline check
 * Out: the `ProjectManager`, any call from `app/ui`, file menu and dialogs, the file chooser filter for `.hai`,
   operations that edit the tree or the history
@@ -321,6 +347,9 @@ IP-02. The `lib/crypto` part does not depend on IP-01 or IP-02 and can be built 
 * A newer file version, an unknown magic, a missing `project.yaml`, a ZIP entry the YAML does not know and a YAML
   entry without content are rejected with a typed error
 * A failed save leaves the previous file intact
+* A temporary file written by the media store is unreadable without its session key; the key lives only in
+  memory and is gone once the project is closed, reset, or the application ends, so a file left behind by an
+  unclean shutdown stays harmless
 
 **Technical Considerations**
 
@@ -329,8 +358,11 @@ IP-02. The `lib/crypto` part does not depend on IP-01 or IP-02 and can be built 
   parameter is detected
 * ZIP offsets are relative to the start of the ZIP, so the ZIP is written and read through a stream that starts after
   the header; reading never seeks in the file
-* The media content is moved into a media store while reading, not held in memory; a directory in the temporary
+* The media content is moved into the media store while reading, not held in memory; a directory in the temporary
   folder is the default
+* The record cipher is a separate, simpler primitive than the block stream cipher: one random key per opened or
+  created project, one fresh random nonce per temporary file it protects, no password based key derivation
+  involved; it is never used for the persisted `.hai` file itself
 * The storage is `internal` and nothing in `lib/fx-model` calls it yet; a test of the module descriptor proves the
   qualified export
 * Biggest plan of the feature; the detailed plan may split it into steps (crypto, header, writer, reader) but stays
@@ -396,6 +428,9 @@ IP-01
 * The term is "project" (`Project`, `ProjectManager`)
 * The header is never encrypted
 * The two dependencies below are approved
+* The directory implementation of the media store protects every temporary file it writes with a random,
+  in-memory-only session key (the record cipher of `lib/crypto`), independent of the project's own password;
+  this is the only runtime behaviour, the memory implementation stays a test-only alternative
 
 ### Approved new dependencies (approved by the user; any further dependency needs a new approval)
 
@@ -426,6 +461,9 @@ IP-01
 * IP-03 is large; it may need splitting in its detailed plan, which does not change the four-plan shape of this feature
 * Recursive tree and nested lists in the property models (IP-04) may not fit the current `BeanFields` pattern
 * The concrete history changes are undefined; the schema stays open for `change` until they are specified
+* The session key of the media store lives only in memory; like any in-memory secret it could in theory end up in
+  a swap file or a crash dump while the process is running, the same residual risk already accepted for the
+  password derived key. Treated as acceptable, not as a reason to persist it or to derive it differently
 
 ### Assumptions
 
@@ -446,4 +484,6 @@ IP-01
   failed save leaves the previous file intact
 * The JSON Schema validates every valid example and rejects every invalid one
 * Every POJO has a tested property model, and a change anywhere fires up to the root
+* A temporary file the media store writes while a project is open is protected by a session key that lives only
+  in memory and is never written anywhere; it is unreadable once that key is gone
 * `build` passes with the tests of all four modules; README, MkDocs, KDoc and the pipeline are up to date
