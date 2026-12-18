@@ -1,0 +1,8 @@
+# Invalid: "info.created" is a number instead of a timestamp string.
+info:
+  name: Wrong Type Sample
+  created: 20260101
+  modified: "2026-01-01T10:00:00Z"
+root:
+  folders: []
+  media: []

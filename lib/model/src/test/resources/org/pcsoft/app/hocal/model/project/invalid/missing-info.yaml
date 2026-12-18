@@ -1,0 +1,4 @@
+# Invalid: the required top-level property "info" is missing entirely.
+root:
+  folders: []
+  media: []

@@ -1,0 +1,23 @@
+info:
+  name: Unknown Change Sample
+  created: "2026-03-05T14:00:00Z"
+  modified: "2026-03-05T14:10:00Z"
+root:
+  folders: []
+  media:
+    - id: 55667788-99aa-4bbc-8ddd-eeff00112233
+      name: Experiment
+      history:
+        - id: 66778899-aabb-4ccd-9eef-001122334455
+          extension: png
+          created: "2026-03-05T14:00:00Z"
+          change:
+            type: original
+        - id: 778899aa-bbcc-4dde-af00-112233445566
+          extension: png
+          created: "2026-03-05T14:10:00Z"
+          change:
+            type: futureExperimentalFilter
+            intensity: 0.75
+            seed: 42
+            notes: Not yet known to this version of the application

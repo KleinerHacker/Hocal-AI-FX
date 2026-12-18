@@ -223,14 +223,26 @@ root:
 
 | ID    | Implementation Plan              | Objective                                                                        | Dependencies |
 |-------|-----------------------------------|-----------------------------------------------------------------------------------|--------------|
-| IP-01 | YAML Structure And JSON Schema   | Define the root file `project.yaml` and its JSON Schema, with example files      | -            |
+| IP-01 | YAML Structure And JSON Schema (Completed) | Define the root file `project.yaml` and its JSON Schema, with example files      | -            |
 | IP-02 | Kotlin Data Classes And Codec    | Data classes of the YAML, change interface, YAML codec, golden-file tests        | IP-01        |
 | IP-03 | Project File Storage And Crypto  | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
 | IP-04 | FX Property Models               | Property models of all POJOs in `lib/fx-model` according to the `fx-model` skill | IP-02        |
 
 ## 7. Implementation Plans
 
-### IP-01: YAML Structure And JSON Schema
+### IP-01: YAML Structure And JSON Schema (Completed)
+
+**Completion Note**
+
+Built exactly as proposed in section 7 above: the YAML structure, the JSON Schema (`project.schema.json`,
+dialect 2020-12), the valid, invalid and semantic example files, and the regression-free `ProjectSchemaTest` all
+match this plan without any structural deviation. The two dependency questions left open in section 9 are now
+resolved: the licensee task passed for `tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1` and its transitive
+`org.snakeyaml:snakeyaml-engine:3.0.1` (both Apache-2.0); `com.ethlo.time:itu` (Apache-2.0) and
+`org.slf4j:slf4j-api` (MIT) used by the test-only `com.networknt:json-schema-validator:3.0.9` were confirmed by
+checking their published licences, since the `licensee` Gradle task does not scan test configurations. Jackson
+resolves cleanly to `3.3.1` everywhere, overriding the validator's own transitive request for `3.1.8` through the
+`jackson-bom:3.3.1` platform constraints.
 
 **Objective**
 
@@ -410,7 +422,7 @@ IP-02. Independent of IP-03, so both can run in parallel.
 ## 8. Dependency Graph
 
 ```text
-IP-01
+IP-01 (Completed)
 └── IP-02
     ├── IP-03
     └── IP-04
