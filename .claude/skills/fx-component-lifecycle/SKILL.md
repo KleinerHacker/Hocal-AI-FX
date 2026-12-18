@@ -14,8 +14,8 @@ description: Pattern for a Java FX component that registers itself somewhere glo
 
 ## Screen state
 
-* The screen state MUST be read through `Node.showingBinding()`
-  * Located in `../../../app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/FxNodes.kt`
+* The screen state MUST be read through a `showingBinding()` extension function on `Node`
+  * A simplified template of it is bundled with this skill under `templates/ShowingBinding.kt`
   * It is `true` while the node is visible, belongs to a scene and that scene belongs to a shown
     window
 * FORBIDDEN: `window.onShowing` / `window.onHiding` or `setOnShown` in a view

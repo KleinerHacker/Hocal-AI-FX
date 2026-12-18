@@ -10,26 +10,26 @@ description: The background area behind the splash screen that runs every job th
 * NOT BUILT YET: today `Launcher` shows the main window directly. The area below is created
   with the first job the application has to do before its first window, and from then on these
   rules apply
+* A simplified template of the whole area is bundled with this skill under `templates/`
+  * `SplashStage.kt`, `StartupStep.kt`, `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`,
+    `Launcher.kt`
+  * Their design and architecture MUST be adopted when the first `StartupStep` is built
 
-* While the application starts, `SplashStage`
-  (`app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/splash/SplashStage.kt`) floats on the
-  desktop - borderless, transparent, animated.
-* Behind it, `Startup` (`app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/startup/Startup.kt`) runs
-  a background thread:
+* While the application starts, `SplashStage` floats on the desktop - borderless, transparent,
+  animated.
+* Behind it, `Startup` runs a background thread:
   1. the splash is held for one second (`Thread.sleep`)
   2. `Startup.discoverSteps()` scans the package `org.pcsoft.app.hocal.app.startup.step` with
      ClassGraph for `StartupStep` implementations, builds each one and sorts them by `@StartupOrder`
   3. every step runs, one after another
   4. `Startup.run` calls its `onDone` on the FX thread; `Launcher` then shows
      the main window and fades the splash out
-* `Launcher` (`app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/Launcher.kt`) is the only caller of
-  `Startup.run`.
+* `Launcher` is the only caller of `Startup.run`.
 
 ## The rule
 
-* EVERY job the application has to do before its first window is a `StartupStep`
-  (`app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/startup/StartupStep.kt`) and MUST live in the
-  package `org.pcsoft.app.hocal.app.startup.step`
+* EVERY job the application has to do before its first window is a `StartupStep` and MUST live in
+  the package `org.pcsoft.app.hocal.app.startup.step`
   * Examples: loading plugins, warming a cache, checking for updates
 * A step is picked up by the scan on its own - there is NO list to add it to
 * FORBIDDEN: doing such work directly in `Launcher.start`, in `main`, or in a view model

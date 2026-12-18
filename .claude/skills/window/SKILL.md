@@ -7,8 +7,9 @@ Description: Basic architecture for a Java FX window component; required to crea
 
 ## Template
 
-* The template is located here: `app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/window`
-  * ONLY the files `MainWindow*.kt` are relevant
+* A simplified template of the pattern is bundled with this skill under `templates/`
+  * `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`,
+    `TemplateWindowView.fxml`
   * Their design and architecture MUST be adopted (Component, View, ViewModel)
 
 ## Structure

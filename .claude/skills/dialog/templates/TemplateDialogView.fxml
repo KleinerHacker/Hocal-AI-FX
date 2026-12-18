@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.Pane?>
+<Pane xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.pcsoft.app.hocal.app.ui.dialog.TemplateDialogView"
+      fx:id="pnlRoot" prefWidth="720.0" prefHeight="420.0">
+    <!-- dialog content goes here, fully defined in this file -->
+</Pane>

@@ -7,9 +7,11 @@ Description: Basic architecture for a Java FX component (NOT a window); required
 
 ## Template
 
-* The template is located here: `app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/component`
-  * ONLY the files `ProjectTree*.kt` are relevant
-  * Their design and architecture MUST be adopted (Component, View, ViewModel)
+* A simplified template of the pattern is bundled with this skill under `templates/`
+  * `TemplateComponent.kt`, `TemplateComponentView.kt`, `TemplateComponentViewModel.kt`,
+    `TemplateComponentView.fxml`
+  * Their design and architecture MUST be adopted (Component, View, ViewModel); names and content
+    are replaced for the new component
 
 ## Structure
 

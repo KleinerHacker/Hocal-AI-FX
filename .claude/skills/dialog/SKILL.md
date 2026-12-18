@@ -7,13 +7,13 @@ Description: Basic architecture of a Java FX alert (dialog) component; required 
 
 ## Template
 
-* The template is located here: `app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/dialog`
-  * ONLY the files `GalleryDialog*.kt` (with `GalleryDialogView.fxml` in the matching resource directory)
-    are relevant
-  * Their design and architecture MUST be adopted (Component, View, ViewModel), the same way as the
-    window template (`app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/window`) is adopted for windows
+* A simplified template of the pattern is bundled with this skill under `templates/`
+  * `TemplateDialog.kt`, `TemplateDialogView.kt`, `TemplateDialogViewModel.kt`,
+    `TemplateDialogView.fxml`
+  * Their design and architecture MUST be adopted (Component, View, ViewModel), the same pattern as
+    the `window` skill adopts for windows
   * `Alert` fixes the result type to `ButtonType`; a dialog that returns data reads it from its view
-    model after `showAndWait()`, as `GalleryDialog.showAndSelect()` does
+    model after `showAndWait()`, as `TemplateDialog.showAndSelect()` does
   * A new dialog is registered in the object class `HocalDialog` and added to `DialogDemo.kt`, see below
 
 ## Structure
