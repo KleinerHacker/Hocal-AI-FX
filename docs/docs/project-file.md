@@ -1,0 +1,119 @@
+# Project File
+
+A Hocal AI project is stored in a single file with the extension `.hai`. It holds your folders, your
+media files and every version of each media file, so a project can be copied, moved and backed up as
+one file.
+
+!!! note "Early stage"
+    The file format is defined, but the application cannot create, open or save projects yet.
+
+## What a project contains
+
+* **Project information** - the name of the project, when it was created and when it was last saved
+* **Folders** - nested to any depth
+* **Media files** - images and videos, placed in the project itself or in a folder
+* **History** - every media file keeps its versions; the last one is the current version, the first one
+  is the original
+
+## Names
+
+The names of the project, of folders and of media files
+
+* are 1 to 255 characters long,
+* do not start or end with a space and contain no line break,
+* contain none of the characters `/ \ : * ? " < > |`.
+
+Two folders in the same place cannot share a name, and neither can two media files. Upper and lower
+case make no difference here. A media name has no file extension; the extension belongs to each
+version.
+
+## Encryption
+
+A project file can be protected with a password. It is then encrypted with AES-256-GCM, and the key is
+derived from the password with PBKDF2-HMAC-SHA256.
+
+!!! warning "A lost password cannot be recovered"
+    There is no second key and no back door. Without the password the content of an encrypted project
+    is lost.
+
+Without the password, the file only reveals that it is an encrypted Hocal AI project, its file version
+and its size. A wrong password, a changed byte and a cut file are all detected when the file is opened.
+
+Media content is never written to disk in the clear as a temporary file: such files are encrypted with
+a random key that exists only in memory.
+
+## Safety of your data
+
+* A save writes a new file first and then replaces the old one in a single step. If saving fails, the
+  previous file stays as it was.
+* A damaged file, a file of a newer version and a file whose content does not match its description are
+  rejected when opened.
+* In a file without a password the built-in checksum finds damage, such as an incomplete copy. It does
+  not protect against deliberate changes.
+
+## Limits
+
+| What                                | Limit     |
+|-------------------------------------|-----------|
+| One version of a media file         | 512 MiB   |
+| Versions of one media file          | 1,000     |
+| Entries in the file (ZIP entries)   | 100,000   |
+| Description of the project tree     | 16 MiB    |
+| Length of a name                    | 255 characters |
+
+## File layout
+
+This section is of interest if you want to read a project file with your own tools.
+
+The file starts with a small header that is never encrypted. All numbers are big endian.
+
+| Part                  | Size     | Content                                                        |
+|-----------------------|----------|----------------------------------------------------------------|
+| Magic                 | 8 bytes  | `HOCALPRJ`                                                     |
+| File version          | 2 bytes  | `1`                                                            |
+| Mode                  | 1 byte   | `0` plain, `1` AES-256-GCM                                     |
+| Encryption parameters | 69 bytes | only if encrypted: derivation, iterations, salt, IV, block size, check value |
+| Checksum              | 64 bytes | SHA-512 of everything behind the header                        |
+
+Behind the header follows a ZIP archive, encrypted block by block if the file has a password. Because of
+the header the file is not a standard ZIP file, and some ZIP tools refuse to open it.
+
+The first entry of the archive is `manifest.yaml`. Folders and media files appear in the archive as
+directories named by their id, and each version of a media file is one file in the directory of that
+media file:
+
+```text
+manifest.yaml
+<folder id>/
+<folder id>/<media id>/
+<folder id>/<media id>/<version id>.png
+<folder id>/<media id>/<version id>.png
+```
+
+The real names exist only in `manifest.yaml`, which describes the whole project:
+
+```yaml
+info:
+  name: Holiday
+  created: "2026-12-01T10:15:30Z"
+  modified: "2026-12-19T08:00:00Z"
+folders:
+  - id: 3f2b8c1e-5a4d-4e8b-9c1a-7d6e5f4a3b2c
+    name: Beach
+    folders: []
+    media:
+      - id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+        name: Sunset
+        history:
+          - id: 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            extension: png
+            created: "2026-12-01T10:16:00Z"
+            data:
+              type: original
+media: []
+```
+
+* Ids are lower case UUIDs and unique within the project.
+* Times are ISO-8601 in UTC with the suffix `Z`.
+* An extension has 1 to 16 lower case letters or digits, without the dot.
+* The first version of a media file has the data type `original`, which is the only type so far.
