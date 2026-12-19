@@ -8,7 +8,7 @@ representations that read, write and observe it:
 * a project file (`*.hai`) is one binary file: an own header followed by a standard ZIP
 * the ZIP carries a YAML file in its root that describes the whole directory and file system
 * the ZIP mirrors that file system, but every directory and every file is named by a UUID
-* every media file owns a history of versions, each version with a description of its change
+* every media file owns a history of versions, each version with the concrete data of that version
 * the file can optionally be encrypted with AES; the header always stays plain
 * while a project is open, the media store may cache media content on disk; such a cache is itself always
   protected by a random, in-memory-only session key, independent of the project's own password, so nothing of
@@ -77,9 +77,9 @@ representations that read, write and observe it:
     * every media file has a history, stored in the YAML; the ZIP directory of the media file holds one real file
       per history entry, named by the UUID of that entry
     * the history is ordered by time; the last entry is the current version
-    * every history entry carries a description of its change as an object of an interface; the concrete changes
+    * every history entry carries its concrete data as an object of an interface (`HistoryEntryData`); the concrete kinds
       (parameters, what was done) are defined later
-    * there is no plugin mechanism for change kinds; a type nobody registered is a structural fault and fails to read
+    * there is no plugin mechanism for data kinds; a type nobody registered is a structural fault and fails to read
 * Encryption
     * encrypted or plain is stated in the header
     * the header is NEVER encrypted, neither in a plain nor in an encrypted file; it holds no secret and no name, only
@@ -132,8 +132,8 @@ representations that read, write and observe it:
     * `org.pcsoft.app.hocal.model.project` - the data classes: `Project` (the tree root itself), `ProjectInfo`,
       `ProjectFolder`, `ProjectMedia`, the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`,
       and the format constants
-    * `org.pcsoft.app.hocal.model.project.history` - `HistoryEntry`, the interface `HistoryChange` and
-      `OriginalChange`
+    * `org.pcsoft.app.hocal.model.project.history` - `HistoryEntry`, the interface `HistoryEntryData` and
+      `OriginalEntryData`
     * `org.pcsoft.app.hocal.model.project.manifest` - `ManifestReader`, `ManifestWriter` and `ManifestException`
     * `org.pcsoft.app.hocal.model.storage` - public errors and the header information object
     * `org.pcsoft.app.hocal.model.storage.internal` - header, ZIP reader and writer, validation, limits, the media
@@ -202,7 +202,7 @@ folders:
           - id: 91bd...          # ZIP file 91bd....png
             extension: png
             created: 2026-12-16T10:16:00Z
-            change:
+            data:
               type: original
 media: []
 ```
@@ -215,14 +215,15 @@ media: []
 * One UUID namespace for the whole project: folder, media and history UUIDs never collide
 * There is no version field; the file version is in the header
 
-### Change interface
+### History entry data
 
-* `HistoryChange` is an interface with no properties of its own; `type` exists only on the wire, resolved by
+* `HistoryEntry` holds what every version has (`id`, `extension`, `created`); `data` holds what only one kind has
+* `HistoryEntryData` is an interface with no properties of its own; `type` exists only on the wire, resolved by
   Jackson's `@JsonTypeInfo`/`@JsonSubTypes` against a plain static mapping, not by a runtime registry
-* The first content is the minimum that makes the interface usable: the change `original` of the first history
+* The first content is the minimum that makes the interface usable: the data `original` of the first history
   entry; a `type` nobody mapped here is a structural fault and fails to read, since no plugin mechanism exists
-* Concrete changes (generation parameters, edits, ...) are added later by adding a class to the `@JsonSubTypes`
-  mapping, without touching the codec or the schema (`additionalProperties` stays open for `change`)
+* Concrete kinds (generation parameters, edits, ...) are added later by adding a class to the `@JsonSubTypes`
+  mapping, without touching the codec or the schema (`additionalProperties` stays open for `data`)
 
 ### Data flow
 
@@ -237,7 +238,7 @@ media: []
 | ID    | Implementation Plan              | Objective                                                                        | Dependencies |
 |-------|-----------------------------------|-----------------------------------------------------------------------------------|--------------|
 | IP-01 | YAML Structure And JSON Schema (Completed) | Define the manifest `manifest.yaml` and its JSON Schema, with example files      | -            |
-| IP-02 | Kotlin Data Classes And Codec (Completed) | Data classes of the YAML, change interface, YAML codec, golden-file tests | IP-01        |
+| IP-02 | Kotlin Data Classes And Codec (Completed) | Data classes of the YAML, data interface, YAML codec, golden-file tests   | IP-01        |
 | IP-03 | Project File Storage And Crypto (Completed) | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
 | IP-04 | FX Property Models               | Property models of all POJOs in `lib/fx-model` according to the `fx-model` skill | IP-02        |
 
@@ -270,7 +271,7 @@ of every part, written as a JSON Schema plus example files.
 
 **Scope**
 
-* In: field list of `info`, `folders`, `media`, `history` and `change`; UUID and time formats; name
+* In: field list of `info`, `folders`, `media`, `history` and `data`; UUID and time formats; name
   rules; limits (number of entries, name length); the schema file; valid and invalid example files
 * In: the ZIP naming rules as part of the schema descriptions (what `id` becomes in the ZIP)
 * Out: Kotlin code, header, ZIP, encryption, any application code
@@ -295,7 +296,7 @@ None.
 
 * The schema cannot express uniqueness of UUIDs across the tree or the folder cycle rules; those checks belong to the
   model validation of IP-03 and are named in the schema descriptions
-* `change` requires `type` and allows further properties, because the concrete changes are not defined yet
+* `data` requires `type` and allows further properties, because the concrete kinds are not defined yet
 * The schema is bound to the file version of the header, not to a field of the YAML; a reader of version 1 refuses a
   higher header version before it looks at the YAML
 * Name rules are fixed here: not empty, no space at the ends, bounded length, no `/ \ : * ? " < > |`
@@ -328,15 +329,15 @@ Built as proposed, with four points worked out differently once Jackson 3's actu
   built-in `Instant` handling accepts a plain number as an epoch value regardless of any coercion configuration;
   `StrictInstantDeserializer` replaces it for reading and requires an ISO-8601 string.
 * `HistoryChangeRegistry` and the hand-written `HistoryChangeSerializer`/`HistoryChangeDeserializer` were replaced by
-  Jackson's own `@JsonTypeInfo`/`@JsonSubTypes` polymorphism directly on `HistoryChange`, decided after IP-02 was
+  Jackson's own `@JsonTypeInfo`/`@JsonSubTypes` polymorphism directly on `HistoryEntryData`, decided after IP-02 was
   first reported complete: a runtime registry made sense only for a plugin-style mechanism that does not exist and
   is not planned, so the type-to-class mapping for the one change kind implemented so far (`original`) is a plain
-  static annotation (`As.PROPERTY`) instead, and `type` is not a property of `HistoryChange` or of any
+  static annotation (`As.PROPERTY`) instead, and `type` is not a property of `HistoryEntryData` or of any
   implementation - it exists only on the wire. The originally planned fallback `UnknownChange`, together with the
   feature requirement that an unregistered change type survives a round trip, was dropped in the same step:
   Jackson 3's `defaultImpl` does not forward the resolved id into the fallback instance on read, and preserving it
   would have needed a mechanism as involved as the plugin registry just removed. A `type` nobody mapped is now a
-  structural fault, same as every other unknown property. `OriginalChange` stays the same Kotlin `object`
+  structural fault, same as every other unknown property. `OriginalEntryData` stays the same Kotlin `object`
   singleton, resolved on read through a `@JvmStatic @JsonCreator` factory method, since Jackson needs a public
   creator and an `object` has none of its own.
 
@@ -350,8 +351,8 @@ Represent the YAML as Kotlin data classes and read and write them without loss.
 
 **Scope**
 
-* In: `Project`, `ProjectInfo`, `ProjectFolder`, `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange` with
-  `OriginalChange`, the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`, the format constants
+* In: `Project`, `ProjectInfo`, `ProjectFolder`, `ProjectMedia`, `HistoryEntry`, the interface `HistoryEntryData` with
+  `OriginalEntryData`, the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`, the format constants
   and the YAML codec
 * In: the module descriptor of `lib/model` (exports, `opens` to the databind module), the Gradle setup of its tests
 * In: developer tests per class and regression tests that read the golden files of IP-01, write them again and compare
@@ -371,7 +372,7 @@ IP-01.
 * Every valid example of IP-01 is read into data classes and written back to an equal YAML
 * Every invalid example with a structural cause (type, required field, UUID, time) is rejected with a typed error;
   name, limit and uniqueness errors are checked by the validation of IP-03
-* A change whose `type` is not registered with `HistoryChange` fails to read with a typed error
+* A change whose `type` is not registered with `HistoryEntryData` fails to read with a typed error
 
 **Technical Considerations**
 
@@ -379,7 +380,7 @@ IP-01.
 * Fields are `var`, because the `fx-model` skill registers them through getters and setters; `val` fields would not
   be bindable
 * `UUID` and `Instant` are used as value types; times are written in UTC
-* The interface `HistoryChange` and its implementations without fields need no property model; an implementation with
+* The interface `HistoryEntryData` and its implementations without fields need no property model; an implementation with
   fields gets one when it is defined (`fx-model` skill)
 * `ProjectContainer` is transparent to Jackson, because nothing is ever bound against the interface itself; it is a
   code-side abstraction only and carries no annotation of its own
@@ -502,7 +503,7 @@ IP-02. Independent of IP-03, so both can run in parallel.
 
 **Technical Considerations**
 
-* `UUID`, `Instant` and the `HistoryChange` interface are registered with `reference`, not with `model`
+* `UUID`, `Instant` and the `HistoryEntryData` interface are registered with `reference`, not with `model`
 * `ProjectProperty` carries `info` as a model and `folders` and `media` as model lists, exactly like
   `ProjectFolderProperty`; it is the tree root itself, so there is no nested root model below it
 * `ProjectContainer` gets a counterpart on the FX side, so a consumer binds one type whether the container is the
@@ -573,7 +574,7 @@ IP-01 (Completed)
 * PBKDF2 is chosen because it needs no dependency; a memory-hard function (Argon2) would need one
 * IP-03 is large; it may need splitting in its detailed plan, which does not change the four-plan shape of this feature
 * Recursive tree and nested lists in the property models (IP-04) may not fit the current `BeanFields` pattern
-* The concrete history changes are undefined; the schema stays open for `change` until they are specified
+* The concrete history data kinds are undefined; the schema stays open for `data` until they are specified
 * `ProjectContainer` has a counterpart on the FX side that the `fx-model` skill does not describe yet; whether the
   `BeanFields` pattern carries such a shared type shows only in IP-04
 * The session key of the media store lives only in memory; like any in-memory secret it could in theory end up in
@@ -584,7 +585,7 @@ IP-01 (Completed)
 
 * The user interface does not use the libraries during this feature
 * Media sizes allow a temporary directory as media store
-* The first history entry of a media file is always the change `original`
+* The first history entry of a media file always has data of type `original`
 
 ## 10. Feature Completion Criteria
 
@@ -592,7 +593,7 @@ IP-01 (Completed)
   `manifest.yaml` first; every directory and file inside is named by a UUID, files with their extension
 * The real names exist only in the YAML; reading restores tree, names and history identically
 * A media file with several history entries is written as a directory of real files and read back with all of them
-* The history change is an interface over a fixed, statically mapped set of kinds; an unregistered `type` fails to
+* The history entry data is an interface over a fixed, statically mapped set of kinds; an unregistered `type` fails to
   read with a typed error
 * A file written with a password cannot be read without it; a wrong password, a manipulated file (header included)
   and a cut file are rejected; the plain header shows plain or encrypted without a password

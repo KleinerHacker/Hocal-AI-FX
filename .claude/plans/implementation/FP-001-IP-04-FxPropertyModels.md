@@ -32,7 +32,7 @@
 * [ ] `ProjectInfoProperty`: `name` als `string`, `created` und `modified` als `reference`
 * [ ] `ProjectFolderProperty`: `id` als `reference`, `name` als `string`, `folders` und `media` als Modelllisten
 * [ ] `ProjectMediaProperty`: `id` als `reference`, `name` als `string`, `history` als Modellliste
-* [ ] `HistoryEntryProperty` im Paket `project.history`: `id`, `created`, `change` als `reference`, `extension` als `string`
+* [ ] `HistoryEntryProperty` im Paket `project.history`: `id`, `created`, `data` als `reference`, `extension` als `string`
 * [ ] `ProjectProperty`: `info` als `model`, `folders` und `media` als Modelllisten; keine `root`-Eigenschaft
 * [ ] Gemeinsamen FX-Obertyp über `ProjectProperty` und `ProjectFolderProperty` anlegen, Spiegel von `ProjectContainer`
 * [ ] Obertyp bietet `foldersProperty()` und `mediaProperty()`; Baum und Galerie binden ihn

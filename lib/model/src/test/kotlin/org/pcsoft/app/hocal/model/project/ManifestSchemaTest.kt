@@ -29,7 +29,7 @@ import java.nio.file.Path
  * Checks `manifest.schema.json`, the normative JSON Schema of `manifest.yaml`, against the example files of this
  * package: every example under `valid/` must pass, every example under `invalid/` must be rejected, and every
  * example under `semantic/` must still pass the schema, because its fault is one the schema cannot express
- * (uniqueness across the tree, the first history entry's change) and is left to later model validation.
+ * (uniqueness across the tree, the first history entry's data) and is left to later model validation.
  */
 class ManifestSchemaTest {
 
@@ -92,7 +92,7 @@ class ManifestSchemaTest {
 
     /**
      * Use case: every example with a structural fault - a missing field, a wrong type, a bad UUID, a forbidden
-     * character in a name, a missing change type, an unknown property, an empty history, an invalid extension -
+     * character in a name, a missing data type, an unknown property, an empty history, an invalid extension -
      * must be rejected by the schema with at least one reported error.
      */
     @TestFactory
@@ -106,7 +106,7 @@ class ManifestSchemaTest {
 
     /**
      * Use case: every example whose fault is purely semantic - a duplicate UUID, a duplicate name under one
-     * folder, a first history entry whose change is not `original` - is structurally correct and must still pass
+     * folder, a first history entry whose data is not `original` - is structurally correct and must still pass
      * the schema; rejecting such a file is the task of the model validation added in a later implementation plan.
      */
     @TestFactory

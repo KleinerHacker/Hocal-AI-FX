@@ -14,7 +14,7 @@ package org.pcsoft.app.hocal.model.project.manifest
 
 /**
  * Reports a structural fault of `manifest.yaml`: a wrong type, a missing required field, a malformed
- * UUID or timestamp, an unknown field outside of `change`, or any other violation [ManifestReader] or
+ * UUID or timestamp, an unknown field outside of `data`, or any other violation [ManifestReader] or
  * [ManifestWriter] detects.
  *
  * @property position Line and column of the fault inside the document, or `null` if none could be determined.

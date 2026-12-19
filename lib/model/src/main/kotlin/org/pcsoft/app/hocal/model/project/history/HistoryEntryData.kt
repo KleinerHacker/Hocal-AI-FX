@@ -16,13 +16,13 @@ import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 /**
- * Description of one history entry's change. `type` discriminates the concrete kind behind it purely
+ * The concrete data of one history entry, beyond what every entry has. `type` discriminates the kind purely
  * on the wire; it is not a property of this interface or of any implementation, Jackson reads and
  * writes it on its own from the [JsonSubTypes.Type] mapping below. There is no runtime registration of
  * further kinds, so a `type` nobody registered here is a structural fault and fails to read.
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
 @JsonSubTypes(
-    JsonSubTypes.Type(value = OriginalChange::class, name = "original"),
+    JsonSubTypes.Type(value = OriginalEntryData::class, name = "original"),
 )
-interface HistoryChange
+interface HistoryEntryData

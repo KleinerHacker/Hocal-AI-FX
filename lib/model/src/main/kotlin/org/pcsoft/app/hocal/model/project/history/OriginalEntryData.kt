@@ -15,17 +15,17 @@ package org.pcsoft.app.hocal.model.project.history
 import com.fasterxml.jackson.annotation.JsonCreator
 
 /**
- * The change of a history entry that was not derived from any other version - the first entry of a
+ * The data of a history entry that was not derived from any other version - the first entry of a
  * medium's history. It carries no properties of its own.
  */
-object OriginalChange : HistoryChange {
+object OriginalEntryData : HistoryEntryData {
 
     /**
-     * Resolves a deserialized `original` change to this singleton. Jackson needs a public creator to
+     * Resolves deserialized `original` data to this singleton. Jackson needs a public creator to
      * bind through; a Kotlin `object` has no accessible constructor of its own, so this static factory
      * stands in for one.
      */
     @JvmStatic
     @JsonCreator
-    fun create(): OriginalChange = this
+    fun create(): OriginalEntryData = this
 }

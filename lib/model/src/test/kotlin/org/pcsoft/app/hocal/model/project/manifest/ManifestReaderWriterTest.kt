@@ -17,11 +17,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.OriginalChange
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -146,39 +146,39 @@ class ManifestReaderWriterTest {
     }
 
     /**
-     * Use case: a `change` without its required `type` is a structural fault and becomes a [ManifestException].
+     * Use case: `data` without its required `type` is a structural fault and becomes a [ManifestException].
      */
     @Test
-    fun `change without type is rejected`() {
-        assertThrows(ManifestException::class.java) { ManifestReader.read(resource("invalid/missing-change-type.yaml")) }
+    fun `data without type is rejected`() {
+        assertThrows(ManifestException::class.java) { ManifestReader.read(resource("invalid/missing-data-type.yaml")) }
     }
 
     /**
-     * Use case: a property outside of `change` that this format does not know is a structural fault and
+     * Use case: a property outside of `data` that this format does not know is a structural fault and
      * becomes a [ManifestException].
      */
     @Test
-    fun `unknown property outside change is rejected`() {
+    fun `unknown property outside data is rejected`() {
         assertThrows(ManifestException::class.java) { ManifestReader.read(resource("invalid/unknown-field.yaml")) }
     }
 
     /**
-     * Use case: [OriginalChange] round-trips through the codec unchanged.
+     * Use case: [OriginalEntryData] round-trips through the codec unchanged.
      */
     @Test
-    fun `OriginalChange round trips`() {
+    fun `OriginalEntryData round trips`() {
         val project = Project().apply {
             media.add(
                 ProjectMedia(
                     name = "Anna",
-                    history = mutableListOf(HistoryEntry(extension = "png", change = OriginalChange)),
+                    history = mutableListOf(HistoryEntry(extension = "png", data = OriginalEntryData)),
                 ),
             )
         }
 
         val read = ManifestReader.readString(ManifestWriter.writeString(project))
 
-        assertEquals(OriginalChange, read.media.first().history.first().change)
+        assertEquals(OriginalEntryData, read.media.first().history.first().data)
     }
 
     private class TrackingInputStream(private val delegate: InputStream) : InputStream() {

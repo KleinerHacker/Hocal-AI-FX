@@ -12,12 +12,12 @@
 
 package org.pcsoft.app.hocal.model.storage.internal
 
-import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.OriginalChange
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -64,7 +64,7 @@ object TestProjects {
     /** A fresh instance of the reference project. */
     fun project(): Project {
         fun entry(id: UUID, extension: String, created: String) =
-            HistoryEntry(id, extension, Instant.parse(created), OriginalChange)
+            HistoryEntry(id, extension, Instant.parse(created), OriginalEntryData)
 
         val anna = ProjectMedia(
             ANNA,

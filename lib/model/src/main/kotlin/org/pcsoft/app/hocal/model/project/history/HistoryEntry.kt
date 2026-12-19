@@ -25,12 +25,12 @@ import java.util.UUID
  * the directory of its media file.
  * @property extension File extension of this version, without the leading dot.
  * @property created Point in time this version was created.
- * @property change Description of what produced this version.
+ * @property data Everything beyond the fields every entry has; its type says what produced the version.
  */
-@JsonPropertyOrder("id", "extension", "created", "change")
+@JsonPropertyOrder("id", "extension", "created", "data")
 data class HistoryEntry @JsonCreator constructor(
     @JsonProperty("id", required = true) var id: UUID = UUID.randomUUID(),
     @JsonProperty("extension", required = true) var extension: String = "",
     @JsonProperty("created", required = true) var created: Instant = Instant.now(),
-    @JsonProperty("change", required = true) var change: HistoryChange = OriginalChange,
+    @JsonProperty("data", required = true) var data: HistoryEntryData = OriginalEntryData,
 )

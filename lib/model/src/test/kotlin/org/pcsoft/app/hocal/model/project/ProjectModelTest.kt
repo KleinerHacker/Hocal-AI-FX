@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.OriginalChange
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.time.Instant
 
 /**
@@ -83,17 +83,17 @@ class ProjectModelTest {
     }
 
     /**
-     * Use case: a default [HistoryEntry] carries [org.pcsoft.app.hocal.model.project.history.OriginalChange]; two entries built from the same
-     * values, including an equal change, are equal.
+     * Use case: a default [HistoryEntry] carries [org.pcsoft.app.hocal.model.project.history.OriginalEntryData]; two entries built from the same
+     * values, including equal data, are equal.
      */
     @Test
     fun `HistoryEntry default values and equality`() {
-        assertEquals(OriginalChange, HistoryEntry().change)
+        assertEquals(OriginalEntryData, HistoryEntry().data)
 
         val now = Instant.parse("2026-01-01T10:16:00Z")
         val id = java.util.UUID.fromString("91bd2c3a-4e5f-4061-8a1b-2c3d4e5f6071")
-        val a = HistoryEntry(id = id, extension = "png", created = now, change = OriginalChange)
-        val b = HistoryEntry(id = id, extension = "png", created = now, change = OriginalChange)
+        val a = HistoryEntry(id = id, extension = "png", created = now, data = OriginalEntryData)
+        val b = HistoryEntry(id = id, extension = "png", created = now, data = OriginalEntryData)
         assertEquals(a, b)
 
         val c = a.copy(extension = "jpg")

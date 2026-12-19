@@ -17,11 +17,11 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.pcsoft.app.hocal.model.project.history.HistoryChange
-import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.manifest.ManifestException
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
@@ -31,7 +31,7 @@ import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
  */
 class ProjectValidatorTest {
 
-    private object RetouchChange : HistoryChange
+    private object RetouchData : HistoryEntryData
 
     private fun example(name: String) =
         ProjectValidatorTest::class.java.getResourceAsStream("/org/pcsoft/app/hocal/model/project/$name")!!
@@ -63,31 +63,31 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the example whose first change is no `original` names a change nobody knows, so it already
+     * Use case: the example whose first entry is no `original` names a data type nobody knows, so it already
      * fails to read.
      */
     @Test
-    fun `example with another first change does not read`() {
+    fun `example with other first data does not read`() {
         assertThrows(ManifestException::class.java) {
             ManifestReader.read(example("semantic/first-entry-not-original.yaml"))
         }
     }
 
     /**
-     * Use case: a history has to start with the change `original`, also in a project built in code.
+     * Use case: a history has to start with data of type `original`, also in a project built in code.
      */
     @Test
     fun `first history entry has to be original`() {
-        assertInvalid { media[0].history[0].change = RetouchChange }
+        assertInvalid { media[0].history[0].data = RetouchData }
     }
 
     /**
-     * Use case: a later entry may carry any change.
+     * Use case: a later entry may carry any data.
      */
     @Test
-    fun `later history entry may be another change`() {
+    fun `later history entry may carry other data`() {
         val project = TestProjects.project()
-        project.folders[0].media[0].history[1].change = RetouchChange
+        project.folders[0].media[0].history[1].data = RetouchData
 
         assertDoesNotThrow { ProjectValidator.validate(project) }
     }

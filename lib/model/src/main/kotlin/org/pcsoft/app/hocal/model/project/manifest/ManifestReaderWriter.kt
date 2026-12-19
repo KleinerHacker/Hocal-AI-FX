@@ -111,7 +111,7 @@ private val factory: YAMLFactory = YAMLFactory.builder()
  * also what makes `required = true` enforced, which it is not for a setter alone. `Instant` is already
  * written as an ISO-8601 UTC string and `UUID` already lower case by Jackson's own defaults.
  * [YAMLWriteFeature.USE_NATIVE_TYPE_ID] is disabled, because it is enabled by default and would otherwise
- * write `HistoryChange`'s `type` discriminator as a YAML tag (`!<original>`) instead of as the plain `type`
+ * write `HistoryEntryData`'s `type` discriminator as a YAML tag (`!<original>`) instead of as the plain `type`
  * property the schema defines.
  */
 private val mapper: YAMLMapper = YAMLMapper.builder(factory)

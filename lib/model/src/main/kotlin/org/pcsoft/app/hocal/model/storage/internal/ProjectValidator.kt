@@ -12,7 +12,7 @@
 
 package org.pcsoft.app.hocal.model.storage.internal
 
-import org.pcsoft.app.hocal.model.project.history.OriginalChange
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectContainer
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
@@ -31,7 +31,7 @@ object ProjectValidator {
      * Checks [project]: every UUID is unique in the whole project, every name is valid and unique among its
      * sibling folders respectively media files without regard to case, every medium has 1 to
      * [ProjectFileFormat.HISTORY_MAX_SIZE] history entries with a valid extension, and the first one is the
-     * change `original`.
+     * data `original`.
      *
      * @throws InvalidProjectFileException at the first broken rule.
      */
@@ -63,7 +63,7 @@ object ProjectValidator {
         if (media.history.size !in ProjectFileFormat.HISTORY_MIN_SIZE..ProjectFileFormat.HISTORY_MAX_SIZE) {
             invalid("Media '${media.name}' has ${media.history.size} history entries")
         }
-        if (media.history.first().change !is OriginalChange) {
+        if (media.history.first().data !is OriginalEntryData) {
             invalid("The first history entry of '${media.name}' is not 'original'")
         }
         for (entry in media.history) {
