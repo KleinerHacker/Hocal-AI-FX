@@ -2,19 +2,31 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:org.pcsoft.app.hocal:project-schema:1",
   "title": "Hocal AI Project",
-  "description": "Normative structure of project.yaml, the first ZIP entry of a Hocal AI project file (*.hai) of file version 1. The file version itself is not part of this document; it lives in the plain header that precedes the ZIP. This schema cannot verify everything the file format requires: it cannot check that every id is unique across the whole project, that no two folders or media files under the same folder share a name, or that the first history entry of a medium is the change 'original'. Those checks belong to the model validation performed when the file is loaded.",
+  "description": "Normative structure of project.yaml, the first ZIP entry of a Hocal AI project file (*.hai) of file version 1. The document itself is the project root: 'folders' and 'media' are the entries of the ZIP root, which has neither an id nor a display name and is never written as its own ZIP directory entry. The file version is not part of this document; it lives in the plain header that precedes the ZIP. This schema cannot verify everything the file format requires: it cannot check that every id is unique across the whole project, that no two folders or media files under the same folder share a name, or that the first history entry of a medium is the change 'original'. Those checks belong to the model validation performed when the file is loaded.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "info",
-    "root"
+    "folders",
+    "media"
   ],
   "properties": {
     "info": {
       "$ref": "#/$defs/info"
     },
-    "root": {
-      "$ref": "#/$defs/root"
+    "folders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/folder"
+      },
+      "description": "Folders directly in the project root."
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      },
+      "description": "Media files directly in the project root."
     }
   },
   "$defs": {
@@ -65,31 +77,6 @@
         }
       },
       "description": "Metadata of the project, independent of its tree of folders and media files."
-    },
-    "root": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "folders",
-        "media"
-      ],
-      "properties": {
-        "folders": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/folder"
-          },
-          "description": "Folders directly in the project root."
-        },
-        "media": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/media"
-          },
-          "description": "Media files directly in the project root."
-        }
-      },
-      "description": "The project root. It has neither 'id' nor 'name': it maps to the ZIP root itself and is never written as its own ZIP directory entry."
     },
     "folder": {
       "type": "object",
@@ -194,7 +181,7 @@
         "type": {
           "type": "string",
           "minLength": 1,
-          "description": "Discriminator of the concrete change kind. A type unknown to the reader is kept unchanged, together with every other property found here."
+          "description": "Discriminator of the concrete change kind. A type unknown to the reader is a structural fault; there is no plugin mechanism for further kinds."
         }
       },
       "description": "Description of one history entry's change. Only 'type' is fixed here; every concrete change kind and its own properties are defined later, so additional properties stay open on purpose."

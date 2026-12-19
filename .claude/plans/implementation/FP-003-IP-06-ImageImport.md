@@ -11,13 +11,14 @@
 
 * [ ] Namensregel für importierte Medien festlegen: Dateiname ohne Endung, Duplikate nach FP-001-Regeln
 * [ ] Verhalten bei nicht lesbarer Datei im Mehrfachimport festlegen: andere trotzdem importieren
-* [ ] Zielordner festlegen: aktuell gewählter Ordner im Projektbaum, sonst die Wurzel
+* [ ] Zielbehälter festlegen: aktuell gewählter Ordner im Projektbaum, sonst die Projektwurzel
 
 ## Aufgabe 3: ProjectManager
 
-* [ ] `ProjectManager.import(folder: ProjectFolderProperty, files: List<File>)` anlegen
+* [ ] `ProjectManager.import(target, files: List<File>)` anlegen; Ziel ist ein Ordner oder die Projektwurzel
+* [ ] Typ des Ziels ist der FX-Obertyp aus FP-001 IP-04, Spiegel von `ProjectContainer`
 * [ ] Je Datei: Bytes lesen, in den Media Store schreiben, `ProjectMedia` mit `original`-Eintrag anlegen
-* [ ] Neues Medium in den übergebenen Ordner einfügen
+* [ ] Neues Medium in den übergebenen Behälter einfügen
 * [ ] Bei Erfolg `markModified()` aus IP-04 aufrufen
 
 ## Aufgabe 4: Oberfläche
@@ -33,7 +34,7 @@
 * [ ] Import markiert das Projekt als geändert
 * [ ] Nicht lesbare Datei im Mehrfachimport; die übrigen werden trotzdem importiert
 * [ ] „Import“ fügt die Medien in den gewählten Ordner der Galerie ein
-* [ ] „Import“ ohne Ordnerauswahl verwendet die Wurzel
+* [ ] „Import“ ohne Ordnerauswahl verwendet die Projektwurzel
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss

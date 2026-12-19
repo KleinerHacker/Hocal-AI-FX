@@ -2,24 +2,23 @@ info:
   name: Retouching Sample
   created: "2026-02-10T12:00:00Z"
   modified: "2026-02-12T09:45:00Z"
-root:
-  folders: []
-  media:
-    - id: 4d5e6f70-8192-4a3b-9c0d-1e2f30415263
-      name: Sunset
-      history:
-        - id: 11223344-5566-4778-99aa-bbccddeeff00
-          extension: raw
-          created: "2026-02-10T12:00:00Z"
-          change:
-            type: original
-        - id: 22334455-6677-4889-9aab-bccddeeff011
-          extension: tiff
-          created: "2026-02-11T08:15:00Z"
-          change:
-            type: original
-        - id: 33445566-7788-4990-abbc-cddeeff01122
-          extension: png
-          created: "2026-02-12T09:45:00Z"
-          change:
-            type: original
+folders: []
+media:
+  - id: 4d5e6f70-8192-4a3b-9c0d-1e2f30415263
+    name: Sunset
+    history:
+      - id: 11223344-5566-4778-99aa-bbccddeeff00
+        extension: raw
+        created: "2026-02-10T12:00:00Z"
+        change:
+          type: original
+      - id: 22334455-6677-4889-9aab-bccddeeff011
+        extension: tiff
+        created: "2026-02-11T08:15:00Z"
+        change:
+          type: original
+      - id: 33445566-7788-4990-abbc-cddeeff01122
+        extension: png
+        created: "2026-02-12T09:45:00Z"
+        change:
+          type: original

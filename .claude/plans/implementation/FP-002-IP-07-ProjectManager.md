@@ -27,7 +27,7 @@
 
 * [ ] `MainWindowViewModel` erhält den `ProjectManager`; das vorläufige `ProjectProperty` entfällt
 * [ ] Aktion „Neu“ im ViewModel ruft `reset()` auf; Menü und Toolbar verwenden sie
-* [ ] Nach dem Zurücksetzen wählt das ViewModel den Wurzelordner
+* [ ] Nach dem Zurücksetzen wählt das ViewModel die Projektwurzel
 * [ ] Titel aus dem Projektdatei-Zustand des `ProjectManager` bilden; ohne Datei nur `Hocal AI`
 * [ ] Titel als beobachtbaren Wert halten, der Tests eine Datei vorgeben lässt
 
@@ -37,7 +37,7 @@
 * [ ] Bibliothek: Zurücksetzen eines geänderten Projekts liefert ein leeres Projekt mit neuen Zeiten
 * [ ] Bibliothek: Aufruf außerhalb des FX-Threads wird abgewiesen; der Prüfmechanismus nur in Tests ersetzt
 * [ ] Bibliothek: Moduldeskriptor exportiert das Paket
-* [ ] Oberfläche: „Neu“ in Menü und Toolbar leert Baum, Galerie und Zahlen und wählt die Wurzel
+* [ ] Oberfläche: „Neu“ in Menü und Toolbar leert Baum, Galerie und Zahlen und wählt die Projektwurzel
 * [ ] Oberfläche: Titel zeigt den Projektnamen nur bei vorhandener Datei
 * [ ] Tests von IP-06 an den `ProjectManager` anpassen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch

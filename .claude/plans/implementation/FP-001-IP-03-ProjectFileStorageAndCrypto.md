@@ -55,7 +55,7 @@
 
 ## Aufgabe 7: Validierung, Limits und Media Store
 
-* [ ] `ProjectValidator` anlegen: UUIDs im ganzen Projekt eindeutig, Nil-UUID nur an der Wurzel
+* [ ] `ProjectValidator` anlegen: UUIDs im ganzen Projekt eindeutig; die Wurzel ist `Project` und trägt keine UUID
 * [ ] Validierung: Namensregeln, Namen unter einem Ordner ohne Beachtung der Groß-/Kleinschreibung eindeutig
 * [ ] Validierung: Verlauf 1 bis 1000, Endungsregel, erster Eintrag ist `original`
 * [ ] `StorageLimits` anlegen: Zahl der Einträge, Größe des YAML, Größe eines Eintrags

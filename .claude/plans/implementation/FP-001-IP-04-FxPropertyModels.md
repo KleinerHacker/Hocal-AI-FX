@@ -33,7 +33,9 @@
 * [ ] `ProjectFolderProperty`: `id` als `reference`, `name` als `string`, `folders` und `media` als Modelllisten
 * [ ] `ProjectMediaProperty`: `id` als `reference`, `name` als `string`, `history` als Modellliste
 * [ ] `HistoryEntryProperty`: `id`, `created`, `change` als `reference`, `extension` als `string`
-* [ ] `ProjectProperty`: `info` und `root` als `model`
+* [ ] `ProjectProperty`: `info` als `model`, `folders` und `media` als Modelllisten; keine `root`-Eigenschaft
+* [ ] Gemeinsamen FX-Obertyp über `ProjectProperty` und `ProjectFolderProperty` anlegen, Spiegel von `ProjectContainer`
+* [ ] Obertyp bietet `foldersProperty()` und `mediaProperty()`; Baum und Galerie binden ihn
 * [ ] Jedes Modell erhält `val <feld>Property`, `var <feld>` und `refresh()` mit genau `fields.refresh()`
 
 ## Aufgabe 5: Moduldeskriptor

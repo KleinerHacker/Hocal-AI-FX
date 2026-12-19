@@ -68,14 +68,15 @@ representations that read, write and observe it:
 * Names and tree
     * the YAML holds the tree of folders and media files; a name is stored without extension
     * the extension belongs to the version file and is stored with its history entry
-    * the root folder is the ZIP root; it has no name and is not written as a ZIP directory
+    * the project itself is the root of the tree and the ZIP root; it has neither an id nor a name and is never
+      written as a ZIP directory
 * History
     * every media file has a history, stored in the YAML; the ZIP directory of the media file holds one real file
       per history entry, named by the UUID of that entry
     * the history is ordered by time; the last entry is the current version
     * every history entry carries a description of its change as an object of an interface; the concrete changes
       (parameters, what was done) are defined later
-    * an unknown change type found in a file is kept and written back unchanged
+    * there is no plugin mechanism for change kinds; a type nobody registered is a structural fault and fails to read
 * Encryption
     * encrypted or plain is stated in the header
     * the header is NEVER encrypted, neither in a plain nor in an encrypted file; it holds no secret and no name, only
@@ -125,9 +126,10 @@ representations that read, write and observe it:
       (single-blob AES-256-GCM encryption under a caller-supplied key and a fresh random nonce, with no key
       derivation of its own) for the media store's temporary files, and the typed errors
 * `lib/model` (`hocal-model`)
-    * `org.pcsoft.app.hocal.model.project` - the data classes: `Project` (root), `ProjectInfo`, `ProjectFolder`,
-      `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange` and the format constants
-    * `org.pcsoft.app.hocal.model.project.yaml` - the YAML codec and the registry of change types
+    * `org.pcsoft.app.hocal.model.project` - the data classes: `Project` (the tree root itself), `ProjectInfo`,
+      `ProjectFolder`, `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange`, the sealed interface
+      `ProjectContainer` over `Project` and `ProjectFolder`, and the format constants
+    * `org.pcsoft.app.hocal.model.project.yaml` - the YAML codec
     * `org.pcsoft.app.hocal.model.storage` - public errors and the header information object
     * `org.pcsoft.app.hocal.model.storage.internal` - header, ZIP reader and writer, validation, limits, the media
       store (a directory implementation whose temporary files are protected by the record cipher under a random,
@@ -135,7 +137,8 @@ representations that read, write and observe it:
       `lib/crypto`
     * resource `.../project.schema.json` - the JSON Schema
 * `lib/fx-model` (`hocal-fx-model`)
-    * `org.pcsoft.app.hocal.fx.model.project` - one `<Pojo>Property` per POJO, `ProjectProperty` is the root
+    * `org.pcsoft.app.hocal.fx.model.project` - one `<Pojo>Property` per POJO, `ProjectProperty` is the root, plus
+      the shared type mirroring `ProjectContainer` over it and `ProjectFolderProperty`
     * `org.pcsoft.app.hocal.fx.model.internal` - `BeanFields`, created with the first property model
 
 ### File format (proposal, fixed in the detailed plans)
@@ -181,35 +184,38 @@ info:
   name: Holiday
   created: 2026-12-16T10:15:00Z
   modified: 2026-12-16T10:20:00Z
-root:
-  folders:
-    - id: 7c0e...        # ZIP directory <id>/
-      name: Portraits
-      folders: []
-      media:
-        - id: 3f2a...    # ZIP directory <id>/ below the folder
-          name: Anna
-          history:
-            - id: 91bd...        # ZIP file 91bd....png
-              extension: png
-              created: 2026-12-16T10:16:00Z
-              change:
-                type: original
-  media: []
+folders:
+  - id: 7c0e...          # ZIP directory <id>/
+    name: Portraits
+    folders: []
+    media:
+      - id: 3f2a...      # ZIP directory <id>/ below the folder
+        name: Anna
+        history:
+          - id: 91bd...          # ZIP file 91bd....png
+            extension: png
+            created: 2026-12-16T10:16:00Z
+            change:
+              type: original
+media: []
 ```
 
 * The tree has two typed lists per folder, `folders` and `media`, so no polymorphic tree node is needed
-* The root has the nil UUID and no name; it is never written as a ZIP directory
+* The document itself is the root: `folders` and `media` at the top level are the entries of the ZIP root, which has
+  neither an id nor a name and is never written as a ZIP directory
+* In code, the project and every folder are the same kind of container (`ProjectContainer`), so a consumer that walks
+  the tree never repeats the root case; in the file they stay two shapes, since only a folder has an id and a name
 * One UUID namespace for the whole project: folder, media and history UUIDs never collide
 * There is no version field; the file version is in the header
 
 ### Change interface
 
-* `HistoryChange` is an interface with a `type` discriminator; a registry maps the discriminator to a Kotlin class
+* `HistoryChange` is an interface with no properties of its own; `type` exists only on the wire, resolved by
+  Jackson's `@JsonTypeInfo`/`@JsonSubTypes` against a plain static mapping, not by a runtime registry
 * The first content is the minimum that makes the interface usable: the change `original` of the first history
-  entry and a fallback `UnknownChange` that keeps the raw properties of a type nobody registered
-* Concrete changes (generation parameters, edits, ...) are added later by registering a class, without touching the
-  codec or the schema (`additionalProperties` stays open for `change`)
+  entry; a `type` nobody mapped here is a structural fault and fails to read, since no plugin mechanism exists
+* Concrete changes (generation parameters, edits, ...) are added later by adding a class to the `@JsonSubTypes`
+  mapping, without touching the codec or the schema (`additionalProperties` stays open for `change`)
 
 ### Data flow
 
@@ -224,7 +230,7 @@ root:
 | ID    | Implementation Plan              | Objective                                                                        | Dependencies |
 |-------|-----------------------------------|-----------------------------------------------------------------------------------|--------------|
 | IP-01 | YAML Structure And JSON Schema (Completed) | Define the root file `project.yaml` and its JSON Schema, with example files      | -            |
-| IP-02 | Kotlin Data Classes And Codec    | Data classes of the YAML, change interface, YAML codec, golden-file tests        | IP-01        |
+| IP-02 | Kotlin Data Classes And Codec (Completed) | Data classes of the YAML, change interface, YAML codec, golden-file tests | IP-01        |
 | IP-03 | Project File Storage And Crypto  | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
 | IP-04 | FX Property Models               | Property models of all POJOs in `lib/fx-model` according to the `fx-model` skill | IP-02        |
 
@@ -244,6 +250,12 @@ checking their published licences, since the `licensee` Gradle task does not sca
 resolves cleanly to `3.3.1` everywhere, overriding the validator's own transitive request for `3.1.8` through the
 `jackson-bom:3.3.1` platform constraints.
 
+One structural change was made after IP-02: the wrapping object `root` was removed from the schema and from every
+example file. `folders` and `media` now stand at the top level of `project.yaml` next to `info`, so the document
+itself is the project root. The `$defs/root` definition is gone; `$defs/folder` and `$defs/media` are unchanged and
+are referenced from the top level directly. The root therefore no longer carries a nil UUID and an empty name, which
+were values no reader ever needed and which the `name` rule of this very schema could not satisfy.
+
 **Objective**
 
 Make the root file `project.yaml` a precisely defined contract: structure, fields, types, constraints and the meaning
@@ -251,7 +263,7 @@ of every part, written as a JSON Schema plus example files.
 
 **Scope**
 
-* In: field list of `info`, `root`, `folders`, `media`, `history` and `change`; UUID and time formats; name
+* In: field list of `info`, `folders`, `media`, `history` and `change`; UUID and time formats; name
   rules; limits (number of entries, name length); the schema file; valid and invalid example files
 * In: the ZIP naming rules as part of the schema descriptions (what `id` becomes in the ZIP)
 * Out: Kotlin code, header, ZIP, encryption, any application code
@@ -268,7 +280,7 @@ None.
 **Expected Result**
 
 * One JSON Schema `project.schema.json` that is the normative description of the YAML of file version 1
-* Valid example files (empty project, nested folders, media with several history entries, unknown change type) and
+* Valid example files (empty project, nested folders, media with several history entries) and
   invalid ones (missing field, bad UUID, wrong type, duplicate UUID) with the reason each one is invalid
 * The examples are the golden files of IP-02 and IP-03
 
@@ -281,7 +293,49 @@ None.
   higher header version before it looks at the YAML
 * Name rules are fixed here: not empty, no space at the ends, bounded length, no `/ \ : * ? " < > |`
 
-### IP-02: Kotlin Data Classes And Codec
+### IP-02: Kotlin Data Classes And Codec (Completed)
+
+**Completion Note**
+
+Built as proposed, with four points worked out differently once Jackson 3's actual behaviour was known:
+
+* The mapper binds through an explicit `@JsonCreator` constructor with every parameter named by its own
+  `@JsonProperty(name, required = true)`, instead of a plain default constructor plus setters. Jackson 3
+  auto-detects constructor parameter names and does not enforce `required = true` on a setter-only property,
+  only on a creator one; `@JvmOverloads` was dropped from every data class as well, since it produced several
+  Java-visible constructors that each carried the explicit `@JsonCreator` annotation and collided as "conflicting
+  property-based creators" - the plain Kotlin primary constructor alone, carrying the annotation once, is what
+  Jackson now binds through. No Kotlin-specific Jackson module is used either way.
+* `Project` carries `folders` and `media` itself and is the root of the tree; there is no `root` property, no
+  wrapping root object in the YAML and no `ProjectFormat.NIL_ID`. The first implementation did have a `root`
+  property of type `ProjectFolder`, bound through a hand-written `ProjectRootSerializer` and
+  `ProjectRootDeserializer`, because `project.yaml`'s root object carried only `folders` and `media` while every
+  other `ProjectFolder` carries all four properties. Both classes were removed afterwards together with the `root`
+  object of the schema: the wrapper held no information of its own, so flattening it makes the two shapes one
+  shape, and Jackson binds `Project` through its plain creator with no custom code at all. What the two now share
+  in code is the sealed interface `ProjectContainer` (`folders` and `media`), implemented by `Project` and
+  `ProjectFolder` and by nothing else, so a `when` over a container is exhaustive and no consumer that walks the
+  tree can forget the root case. The interface carries no Jackson annotation and the codec never binds against it:
+  the document is always read as a `Project` and every nested folder as a `ProjectFolder`, each as its concrete type.
+* Rejecting a numeric timestamp (`wrong-type.yaml`) could not be done through `CoercionConfig`, because Jackson's
+  built-in `Instant` handling accepts a plain number as an epoch value regardless of any coercion configuration;
+  `StrictInstantDeserializer` replaces it for reading and requires an ISO-8601 string.
+* `HistoryChangeRegistry` and the hand-written `HistoryChangeSerializer`/`HistoryChangeDeserializer` were replaced by
+  Jackson's own `@JsonTypeInfo`/`@JsonSubTypes` polymorphism directly on `HistoryChange`, decided after IP-02 was
+  first reported complete: a runtime registry made sense only for a plugin-style mechanism that does not exist and
+  is not planned, so the type-to-class mapping for the one change kind implemented so far (`original`) is a plain
+  static annotation (`As.PROPERTY`) instead, and `type` is not a property of `HistoryChange` or of any
+  implementation - it exists only on the wire. The originally planned fallback `UnknownChange`, together with the
+  feature requirement that an unregistered change type survives a round trip, was dropped in the same step:
+  Jackson 3's `defaultImpl` does not forward the resolved id into the fallback instance on read, and preserving it
+  would have needed a mechanism as involved as the plugin registry just removed. A `type` nobody mapped is now a
+  structural fault, same as every other unknown property. `OriginalChange` stays the same Kotlin `object`
+  singleton, resolved on read through a `@JvmStatic @JsonCreator` factory method, since Jackson needs a public
+  creator and an `object` has none of its own.
+
+Everything else matches the plan: the five data classes, `ProjectFormat`, `ProjectYamlException`, the module
+descriptor's `requires`/`exports`/`opens` (with `requires kotlin.stdlib` added, needed once the module carried real
+Kotlin sources), and the full developer and regression test set, all green together with `koverVerify`.
 
 **Objective**
 
@@ -290,7 +344,8 @@ Represent the YAML as Kotlin data classes and read and write them without loss.
 **Scope**
 
 * In: `Project`, `ProjectInfo`, `ProjectFolder`, `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange` with
-  `OriginalChange` and `UnknownChange`, the format constants, the change registry and the YAML codec
+  `OriginalChange`, the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`, the format constants
+  and the YAML codec
 * In: the module descriptor of `lib/model` (exports, `opens` to the databind module), the Gradle setup of its tests
 * In: developer tests per class and regression tests that read the golden files of IP-01, write them again and compare
 * Out: ZIP, header, encryption, property models, operations that change a project
@@ -309,7 +364,7 @@ IP-01.
 * Every valid example of IP-01 is read into data classes and written back to an equal YAML
 * Every invalid example with a structural cause (type, required field, UUID, time) is rejected with a typed error;
   name, limit and uniqueness errors are checked by the validation of IP-03
-* An unknown change type survives a read-write round trip
+* A change whose `type` is not registered with `HistoryChange` fails to read with a typed error
 
 **Technical Considerations**
 
@@ -319,6 +374,8 @@ IP-01.
 * `UUID` and `Instant` are used as value types; times are written in UTC
 * The interface `HistoryChange` and its implementations without fields need no property model; an implementation with
   fields gets one when it is defined (`fx-model` skill)
+* `ProjectContainer` is transparent to Jackson, because nothing is ever bound against the interface itself; it is a
+  code-side abstraction only and carries no annotation of its own
 * The codec reads the YAML into the data classes without any file access, so IP-03 and IP-04 can both build on it
 
 ### IP-03: Project File Storage And Crypto
@@ -370,6 +427,9 @@ IP-02. The `lib/crypto` part does not depend on IP-01 or IP-02 and can be built 
   parameter is detected
 * ZIP offsets are relative to the start of the ZIP, so the ZIP is written and read through a stream that starts after
   the header; reading never seeks in the file
+* The ZIP path of an entry starts at the project itself: a folder or media file directly in `Project.folders` or
+  `Project.media` becomes a directory in the ZIP root, since the root is no folder with an own UUID. The recursion
+  that computes the paths descends over `ProjectContainer`, so the project and a folder are the same case to it
 * The media content is moved into the media store while reading, not held in memory; a directory in the temporary
   folder is the default
 * The record cipher is a separate, simpler primitive than the block stream cipher: one random key per opened or
@@ -390,7 +450,8 @@ Give every POJO of the project a Java FX property model according to the `fx-mod
 **Scope**
 
 * In: `ProjectProperty`, `ProjectInfoProperty`, `ProjectFolderProperty`, `ProjectMediaProperty`,
-  `HistoryEntryProperty` in the mirrored package, `BeanFields` and the shared base, the module exports
+  `HistoryEntryProperty` in the mirrored package, the shared type mirroring `ProjectContainer`, `BeanFields` and the
+  shared base, the module exports
 * In: the full test set of the skill for every model: read, write through the property, write through a binding,
   change up to the root, change on the POJO plus `refresh()`, exchange of the wrapped object with equal and with
   other values; the nested tree tested through the root
@@ -413,6 +474,10 @@ IP-02. Independent of IP-03, so both can run in parallel.
 **Technical Considerations**
 
 * `UUID`, `Instant` and the `HistoryChange` interface are registered with `reference`, not with `model`
+* `ProjectProperty` carries `info` as a model and `folders` and `media` as model lists, exactly like
+  `ProjectFolderProperty`; it is the tree root itself, so there is no nested root model below it
+* `ProjectContainer` gets a counterpart on the FX side, so a consumer binds one type whether the container is the
+  project or a folder; the `fx-model` skill currently names no rule for such a shared type and is extended with one
 * `folders`, `media` and `history` are lists of POJOs that have models of their own, and `ProjectFolder` contains
   itself; how a change inside a list element reaches the root is the hardest point and is decided in the detailed plan
 * The skill mentions `ProjectPartProperty`, which does not exist yet; the detailed plan decides whether a shared base
@@ -423,7 +488,7 @@ IP-02. Independent of IP-03, so both can run in parallel.
 
 ```text
 IP-01 (Completed)
-└── IP-02
+└── IP-02 (Completed)
     ├── IP-03
     └── IP-04
 ```
@@ -443,6 +508,10 @@ IP-01 (Completed)
 * The directory implementation of the media store protects every temporary file it writes with a random,
   in-memory-only session key (the record cipher of `lib/crypto`), independent of the project's own password;
   this is the only runtime behaviour, the memory implementation stays a test-only alternative
+* `project.yaml` has no wrapping `root` object; the document itself is the project root and carries `folders` and
+  `media` next to `info`
+* The sealed interface `ProjectContainer` is the one common type over `Project` and `ProjectFolder`; every consumer
+  that walks the tree binds it instead of handling the root case itself
 
 ### Approved new dependencies (approved by the user; any further dependency needs a new approval)
 
@@ -473,6 +542,8 @@ IP-01 (Completed)
 * IP-03 is large; it may need splitting in its detailed plan, which does not change the four-plan shape of this feature
 * Recursive tree and nested lists in the property models (IP-04) may not fit the current `BeanFields` pattern
 * The concrete history changes are undefined; the schema stays open for `change` until they are specified
+* `ProjectContainer` has a counterpart on the FX side that the `fx-model` skill does not describe yet; whether the
+  `BeanFields` pattern carries such a shared type shows only in IP-04
 * The session key of the media store lives only in memory; like any in-memory secret it could in theory end up in
   a swap file or a crash dump while the process is running, the same residual risk already accepted for the
   password derived key. Treated as acceptable, not as a reason to persist it or to derive it differently
@@ -489,7 +560,8 @@ IP-01 (Completed)
   `project.yaml` first; every directory and file inside is named by a UUID, files with their extension
 * The real names exist only in the YAML; reading restores tree, names and history identically
 * A media file with several history entries is written as a directory of real files and read back with all of them
-* The history change is an interface; an unregistered change type survives a round trip
+* The history change is an interface over a fixed, statically mapped set of kinds; an unregistered `type` fails to
+  read with a typed error
 * A file written with a password cannot be read without it; a wrong password, a manipulated file (header included)
   and a cut file are rejected; the plain header shows plain or encrypted without a password
 * A file with a newer version, a damaged ZIP or a YAML that violates the schema is rejected with a typed error; a

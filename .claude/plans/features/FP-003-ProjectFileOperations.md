@@ -26,7 +26,10 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   only), and the FX property models of `lib/fx-model`. None of it exists in code yet; this feature builds on its
   result. In particular, FP-001 now fixes that the media store's directory implementation never writes
   decrypted media content to disk in the clear: every temporary file it writes is protected by a record cipher
-  of `lib/crypto` under a random, in-memory-only session key, unrelated to the project's own password
+  of `lib/crypto` under a random, in-memory-only session key, unrelated to the project's own password. FP-001
+  also fixes that `Project` is the root of the tree itself - it carries `folders` and `media` directly and there
+  is no root folder with an id and a name - and that the project and every folder share the sealed interface
+  `ProjectContainer`, mirrored on the FX side, so "the folders and media below this point" is one type
 * FP-002 (Main Window And Project Manager) is NOT_STARTED. It defines the main window (menu, toolbar, project
   tree, gallery, media preview, status bar) and a first `ProjectManager` in `lib/fx-model` that only offers
   `reset()`; "Open", "Save", "Save As", "Export" and "Import" exist as disabled menu and toolbar entries. It
@@ -34,7 +37,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   to fill, and explicitly leaves out loading, saving, a modified flag and recent files
 * The media preview (FP-002 IP-03) shows only an icon per medium type; no media content is read anywhere yet
 * The gallery (FP-002 IP-04) has no selection; `Gallery`, `GalleryView` and `GalleryViewModel` bind only to a
-  folder and show one tile per medium
+  container and show one tile per medium
 * No module in the repository has a dependency on a `FileChooser` or `DirectoryChooser` filter, no error dialog
   and no password dialog pattern exists yet
 * No code exists in `app/ui`, `lib/model` or `lib/fx-model` beyond their `module-info.java` at the time of this
@@ -62,7 +65,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   decoded from the content the `ProjectManager` resolves for the current history entry; the icon stays for every
   other medium and for a medium whose image cannot be decoded
 * "Import" lets the user pick one or more image files (every extension `ImageIO` can read) and adds each as a
-  new medium with an `original` history entry into the folder currently selected in the project tree; this
+  new medium with an `original` history entry into the container currently selected in the project tree; this
   marks the project as having unsaved changes
 * "Export" acts on the gallery selection: one selected medium is written to a file the user chooses; several
   selected media are written into a folder the user chooses, each under its stored name and extension; this
@@ -97,7 +100,8 @@ Give the `ProjectManager` real file operations and wire the main window to them:
       loaded from disk; this content is never exposed as a path into a decrypted file on disk, only as readable
       content (a stream), since the media store of FP-001 keeps its own temporary files protected
     * importing one or more image files adds one medium per file, with one `original` history entry each, into a
-      given folder of the held project, and marks the project as having unsaved changes
+      given container of the held project - a folder or the project root - and marks the project as having
+      unsaved changes
 * Main window
     * "Open" asks for a `.hai` file; if the file needs a password, the user is asked for it before the project
       is replaced; `load` is then called; "Save" calls `save`; "Save As" asks for a `.hai` file and, optionally,
@@ -108,13 +112,13 @@ Give the `ProjectManager` real file operations and wire the main window to them:
       unsaved changes; choosing to save runs the normal save path first; none of the three ask anything when
       there are no unsaved changes
     * "Import" asks for one or more image files (file chooser filtered by `ImageIO.getReaderFileSuffixes()`) and
-      imports them into the folder currently selected in the project tree (the root folder when none is
+      imports them into the container currently selected in the project tree (the project root when none is
       selected)
     * "Export" is enabled when the gallery holds a selection; with one selected medium it asks for a destination
       file (pre-filled with the stored name and extension); with several selected media it asks for a destination
       folder and writes every selected medium under its stored name and extension
-    * the gallery lets the user select one or more tiles; the selection is readable from outside like the folder
-      selection of the project tree
+    * the gallery lets the user select one or more tiles; the selection is readable from outside like the
+      container selection of the project tree
 * Media preview
     * the image provider decodes the real image of the current history entry from the content the
       `ProjectManager` resolves, instead of showing only the image icon; a medium that cannot be decoded as an
@@ -142,7 +146,9 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * The password dialog, the confirmation dialog and the error dialog are built following the `dialog` skill; this
   feature creates the first dialogs of the application, so it also sets the pattern for later ones
 * Components stay bound from outside and hold no project state of their own (rule already established by
-  FP-002); the gallery selection is exposed the same way the project tree already exposes its folder selection
+  FP-002); the gallery selection is exposed the same way the project tree already exposes its container selection
+* The import target is typed as the FX counterpart of `ProjectContainer` from FP-001, the same type the project
+  tree already reports as its selection; nothing here distinguishes a folder from the project root
 * Every text goes through the message bundles; every translation is written by the `translator` agent
 * Every new icon is drawn by the `icon-creator` agent and referenced through `HocalIcons`
 * Tests follow the `testing` skill: developer tests for `ProjectManager`, TestFX tests for the wired menu,
@@ -157,7 +163,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * `lib/model` (`hocal-model`)
     * `org.pcsoft.app.hocal.model.storage` - the public result and error types `load`, `save`, `save(file)` and
       the password check need beyond what FP-001 already defines; the public operation to import a file into a
-      folder
+      `ProjectContainer`
     * `org.pcsoft.app.hocal.model.storage.internal` - the media store gains the write path used by import (store
       a new file under a new history entry) and the read path used by preview and export (resolve the content of
       a history entry); both build on the directory-based media store FP-001 already designs as the default and
@@ -167,7 +173,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
     * `org.pcsoft.app.hocal.fx.model.project` (or a new package next to it) - `ProjectManager` gains `load`,
       `save`, `save(file)` (all password-aware), a way to check whether a file needs a password, the nullable
       held-file property, the unsaved-changes property, `resolveContent(historyEntry)` and
-      `import(folder, files)`; `reset()` is extended to clear the held file and the unsaved-changes state
+      `import(target, files)`; `reset()` is extended to clear the held file and the unsaved-changes state
 * `app/ui` (`hocal-ui`)
     * `org.pcsoft.app.hocal.app.ui.window` - `MainWindowViewModel` gains the open/save/save-as/import/export
       actions, the file choosers and the unsaved-changes confirmation around New, Open and window closing
@@ -191,10 +197,10 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   property -> with unsaved changes, the confirmation dialog offers save / discard / cancel -> "save" runs the
   Save data flow first, then continues; "discard" continues directly; "cancel" stops the action (and, for
   closing, keeps the window open)
-* Import: menu/toolbar -> view model -> image file chooser (multi selection) -> `ProjectManager.import(folder,
+* Import: menu/toolbar -> view model -> image file chooser (multi selection) -> `ProjectManager.import(target,
   files)` -> the media store stores each file's content, protected under its own session key, and the project
   model gains one medium and one history entry per file -> the unsaved-changes state is set -> tree selection
-  stays, the gallery of the target folder follows through its existing binding
+  stays, the gallery of the target follows through its existing binding
 * Preview: `MediaPreviewViewModel` asks `ProjectManager.resolveContent(historyEntry)` for the bound medium's
   current entry -> the media store decrypts its protected temporary file with the session key and hands back a
   stream -> the image provider decodes it with `ImageIO` and shows the picture, or falls back to the existing
@@ -456,9 +462,9 @@ Let the user add one or more existing image files to the project as new media.
 **Scope**
 
 * In: the "Import" action asks for one or more files through a `FileChooser` filtered by
-  `ImageIO.getReaderFileSuffixes()`; `ProjectManager.import(folder, files)` adds one medium with one `original`
-  history entry per chosen file into the given folder, and marks the project modified through the flag of IP-04
-* In: the target folder is the one currently selected in the project tree, the root folder when none is selected
+  `ImageIO.getReaderFileSuffixes()`; `ProjectManager.import(target, files)` adds one medium with one `original`
+  history entry per chosen file into the given target, and marks the project modified through the flag of IP-04
+* In: the target is the container currently selected in the project tree, the project root when none is selected
 * In: tests of importing one file, several files together, a file `ImageIO` cannot read (rejected, others still
   imported, or the whole call rejected - decided in the detailed plan), and that import marks the project
   modified
@@ -477,8 +483,8 @@ IP-01. IP-04, for the "mark modified" entry point import calls on success.
 
 **Expected Result**
 
-* Choosing one or more image files adds one medium per file to the selected folder; the gallery of that folder
-  shows them through the existing binding, and the project is marked as having unsaved changes
+* Choosing one or more image files adds one medium per file to the selected container; the gallery of that
+  container shows them through the existing binding, and the project is marked as having unsaved changes
 * A name is derived from each file's name without extension, duplicate names are handled consistently (rule
   decided in the detailed plan, following the existing name rules of FP-001)
 
@@ -486,6 +492,8 @@ IP-01. IP-04, for the "mark modified" entry point import calls on success.
 
 * Reuses the write path `resolveContent`'s media store already needs (IP-01), so a freshly imported medium is
   immediately resolvable by the preview of IP-05 without special-casing a "not yet saved" state
+* The target is the FX counterpart of `ProjectContainer`, the very type the project tree reports as its
+  selection, so `import` adds to `media` without asking whether the target is a folder or the project root
 * The imported file itself is read from the user's own disk in the clear, as it already was there; only what the
   media store caches afterwards is protected, exactly like every other medium
 * The project tree already reports its selection (FP-002); this plan only reads it, no change to the tree itself
@@ -499,7 +507,7 @@ Let the user select one or more media in the gallery and export them to a file o
 **Scope**
 
 * In: single and multiple selection on the gallery's tile control, reported outward the way the project tree
-  already reports its folder selection
+  already reports its container selection
 * In: the "Export" action, enabled only with a non-empty selection; one selected medium asks for a destination
   file (pre-filled with the stored name and extension); several selected media ask for a destination folder and
   are written there under their stored name and extension
@@ -569,10 +577,12 @@ FP-002 (ProjectManager, main window) ┘
   password; `ProjectManager.resolveContent` exposes only already-decrypted content (a stream), never a path into
   a temporary file. This is the final design for the media store and supersedes every earlier assumption of
   this plan about a plainly readable temporary file or a mounted ZIP filesystem
+* The import target is one type for a folder and for the project root: the FX counterpart of `ProjectContainer`
+  that FP-001 delivers and the project tree already reports
 
 ### Assumptions (to be corrected by the user if wrong)
 
-* Import targets the folder currently selected in the project tree, the root folder when no folder is selected
+* Import targets the container currently selected in the project tree, the project root when none is selected
 * A name collision on folder-based export is not specially handled in this feature; see the open question below
 * Export never marks the project as having unsaved changes, since it changes nothing about the project itself
 
@@ -608,7 +618,7 @@ FP-002 (ProjectManager, main window) ┘
   when there are unsaved changes
 * Every image medium shows its real picture in the gallery tile and in the media preview, falling back to the
   existing icon when it cannot be decoded
-* Several image files can be imported together into the selected folder, each becoming a new medium with an
+* Several image files can be imported together into the selected container, each becoming a new medium with an
   `original` history entry, and marking the project as having unsaved changes
 * The gallery supports selecting one or several media; exporting one writes it to a chosen file, exporting several
   writes them into a chosen folder under their stored names and extensions

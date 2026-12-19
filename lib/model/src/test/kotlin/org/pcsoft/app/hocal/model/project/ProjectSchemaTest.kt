@@ -79,8 +79,7 @@ class ProjectSchemaTest {
 
     /**
      * Use case: every example that represents a structurally correct `project.yaml` - an empty project, nested
-     * folders, a media file with several history entries, an unknown change type - must pass the schema without
-     * any reported error.
+     * folders, a media file with several history entries - must pass the schema without any reported error.
      */
     @TestFactory
     fun `every valid example passes the schema`(): List<DynamicTest> =

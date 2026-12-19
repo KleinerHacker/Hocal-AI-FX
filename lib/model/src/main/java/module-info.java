@@ -11,4 +11,13 @@
  */
 
 module org.pcsoft.app.hocal.model {
+    requires kotlin.stdlib;
+    requires tools.jackson.databind;
+    requires tools.jackson.dataformat.yaml;
+
+    exports org.pcsoft.app.hocal.model.project;
+    exports org.pcsoft.app.hocal.model.project.yaml;
+
+    opens org.pcsoft.app.hocal.model.project to tools.jackson.databind;
+    opens org.pcsoft.app.hocal.model.project.yaml to tools.jackson.databind;
 }
