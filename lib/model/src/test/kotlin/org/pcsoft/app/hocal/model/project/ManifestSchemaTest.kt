@@ -107,7 +107,7 @@ class ManifestSchemaTest {
     /**
      * Use case: every example whose fault is purely semantic - a duplicate UUID, a duplicate name under one
      * folder, a first history entry whose data is not `original` - is structurally correct and must still pass
-     * the schema; rejecting such a file is the task of the model validation added in a later implementation plan.
+     * the schema; rejecting such a file is the task of the model validation of the storage.
      */
     @TestFactory
     fun `every semantic example still passes the schema`(): List<DynamicTest> =

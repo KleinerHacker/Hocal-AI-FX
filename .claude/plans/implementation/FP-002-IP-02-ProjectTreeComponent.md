@@ -12,7 +12,7 @@
 * [ ] Agent `component-explore` starten; es gibt noch keine Vorlage, das Muster kommt aus den Skills
 * [ ] Festlegen: die Komponente erhält `ProjectProperty?` über eine einzige Eigenschaft von außen
 * [ ] Festlegen: der Projektknoten selbst ist die Baumwurzel; es gibt keinen Wurzelordner
-* [ ] Gewählter Behälter ist der FX-Obertyp aus FP-001 IP-04, Spiegel von `ProjectContainer`
+* [ ] Gewählter Behälter ist `ProjectContainerProperty`, Spiegel von `ProjectContainer`
 * [ ] Festlegen: ausgewählter Ordner als beschreibbare Eigenschaft der Komponente, Identität des Property-Modells als Schlüssel
 * [ ] Festlegen: die Auswahl kann die Projektwurzel sein, nicht nur ein `ProjectFolderProperty`
 * [ ] Festlegen, wie Auswahl und Aufgeklappt-Zustand beim Austausch des Modells erhalten bleiben

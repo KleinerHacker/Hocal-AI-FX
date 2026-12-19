@@ -23,7 +23,7 @@ import java.time.Instant
 
 /**
  * Checks the plain data classes of the project model: their default values and their equality, which
- * every later consumer - the YAML codec, the FX property models of a later plan - relies on.
+ * every later consumer - the YAML codec, the FX property models - relies on.
  */
 class ProjectModelTest {
 

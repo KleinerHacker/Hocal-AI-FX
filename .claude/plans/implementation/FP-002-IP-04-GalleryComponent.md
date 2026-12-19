@@ -11,7 +11,7 @@
 
 * [ ] Agent `component-explore` starten; Muster der Komponenten aus IP-02 und IP-03 verwenden
 * [ ] Festlegen: die Komponente erhält den gewählten Behälter über eine einzige Eigenschaft von außen
-* [ ] Behälter ist der FX-Obertyp aus FP-001 IP-04; er deckt Ordner und Projektwurzel ab
+* [ ] Behälter ist `ProjectContainerProperty`; er deckt Ordner und Projektwurzel ab
 * [ ] Kachel-Steuerelement festlegen; Dokumentation von ControlsFX unter `https://controlsfx.github.io/` verwenden
 * [ ] Festlegen, wie die Kachel die Vorschau-Komponente je Medium hält und beim Austausch wiederverwendet
 

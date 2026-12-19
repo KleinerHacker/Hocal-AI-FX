@@ -8,13 +8,16 @@ Unlike a normal implementation plan, do not describe every individual code chang
 
 ## Output Location
 
-All Feature Plans **must be stored in**:
+All Feature Plans **must be created in**:
 
 ```text
 .claude/plans/features/
 ```
 
-Before creating a new Feature Plan, inspect the directory and determine the next available sequential number.
+A completed Feature Plan is moved to `.claude/rules/feature/` and referenced in
+`.claude/rules/features.md`, see Feature Completion.
+
+Before creating a new Feature Plan, inspect both directories and determine the next available sequential number.
 
 Use the following naming convention:
 
@@ -35,9 +38,9 @@ The number must:
 
 * be sequential
 * use three digits
-* be determined from the existing Feature Plans
+* be determined from the existing Feature Plans, the completed ones in `.claude/rules/feature/` included
 * use the next available number
-* never overwrite an existing Feature Plan
+* never overwrite or reuse the number of an existing Feature Plan
 
 The Feature Plan filename should use a concise, descriptive PascalCase feature name.
 
@@ -115,7 +118,7 @@ Calculate the overall progress based on the number of completed implementation p
 
 Before creating the Feature Plan:
 
-1. Inspect `.claude/plans/features/`.
+1. Inspect `.claude/plans/features/` and `.claude/rules/feature/`.
 2. Determine the next available feature number.
 3. Inspect existing Feature Plans if they are relevant to the requested feature.
 4. Avoid creating a duplicate feature.
@@ -414,6 +417,14 @@ the last task of that plan, in this order:
 2. Remove the status file of the Feature Plan.
 3. Remove every file of the feature that is left in `.claude/plans/implementation/`: the plan files
    and the overview file.
+4. Move the Feature Plan with `git mv` to `.claude/rules/feature/`, keeping its file name.
+5. Add one line for the feature to the section "Completed Features" of `.claude/rules/features.md`:
+   number, name and the path to the moved Feature Plan. The line replaces the `none yet` entry, if
+   that is still there.
+6. Replace every remaining reference to the old path of the Feature Plan with the new one.
+7. Search the whole repository for references to implementation plans of this feature (`IP-`) and
+   replace each one with the feature number or the thing itself, see "References To Implementation
+   Plans".
 
 The Feature Plan itself is NEVER removed. It stays as the description of the feature.
 
@@ -422,14 +433,26 @@ The compressed Feature Plan contains:
 * the objective, in a few lines
 * the implementation: modules, packages and formats as built, and the behaviour the feature offers
 * the decisions that differ from what was planned
-* the implementation plans as a table with one sentence of result each, all marked as done
 * the known limits
 * the completion criteria as a ticked-off list
 
-It no longer contains the current state, the target state, individual requirements, the sections of
-the single implementation plans, the dependency graph, and the risks and open questions.
+It no longer contains the current state, the target state, individual requirements, the implementation
+plan overview, the sections of the single implementation plans, the dependency graph, and the risks and
+open questions. It names NO implementation plan and no `IP-` ID anywhere, neither in a table nor in a
+sentence.
 
 After the completion the Feature Plan is only changed to correct the description of what was built.
+
+## References To Implementation Plans
+
+Implementation plans are temporary. Their IDs, names and file paths are used ONLY inside the plan files
+of their own feature: the Feature Plan in progress, its status file, its overview file and its
+implementation plans.
+
+* Code never refers to them: no comment, KDoc, identifier, test name, resource or build file; the same
+  holds for README, MkDocs, CHANGELOG, rules and skills
+* Other features never refer to them, neither in their Feature Plan nor in their implementation plans
+* From outside, name the feature number or the thing itself (class, module, format)
 
 ## Important Rules
 
@@ -439,9 +462,9 @@ After the completion the Feature Plan is only changed to correct the description
 * Do not create normal implementation plans unless explicitly requested.
 * Create exactly one Feature Plan for the requested feature.
 * Create exactly one corresponding status file.
-* Always store both files in `.claude/plans/features/`.
+* Always create both files in `.claude/plans/features/`.
 * Never overwrite an existing Feature Plan.
-* Always determine the next sequential three-digit number from the existing files.
+* Always determine the next sequential three-digit number from the existing files, those in `.claude/rules/feature/` included.
 * The Feature Plan describes the **feature as a whole**.
 * Implementation Plans describe the **major units required to implement the feature**.
 * Do not artificially split the feature into many small plans.

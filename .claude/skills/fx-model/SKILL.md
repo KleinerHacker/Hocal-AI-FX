@@ -1,12 +1,21 @@
 ---
 name: fx-model
-description: Mirroring rule between the plain model POJOs in lib/model (hocal-model) and their Java FX property models in lib/fx-model (hocal-fx-model) - package mirroring, nested change propagation, mandatory tests and the usage in app/ui. Load before a POJO under lib/model is added, renamed, removed or changed in its fields, before an FX property model is created or changed, and whenever a POJO in lib/model has no counterpart in lib/fx-model yet.
+description: Mirroring rule between the plain model POJOs in lib/model (hocal-model) and their Java FX property models in lib/fx-model (hocal-fx-model) - package mirroring, nested change propagation, templates, mandatory tests and the usage in app/ui. Load before a POJO under lib/model is added, renamed, removed or changed in its fields, before an FX property model is created or changed, and whenever a POJO in lib/model has no counterpart in lib/fx-model yet.
 ---
 
 # FX Model
 
-* Neither `lib/model` nor `lib/fx-model` exists yet; both are created with the first POJO, and
-  from then on these rules apply
+## Template
+
+* A simplified template of the pattern is bundled with this skill under `templates/`
+  * `TemplatePojo.kt` - the plain objects, including a shared sealed interface
+  * `TemplateProperty.kt` - the root model
+  * `TemplatePartProperty.kt` - a nested model with one field of every kind
+  * `TemplateContainerProperty.kt` - the model of a shared type
+  * `TemplatePartPropertyTest.kt`, `ChangeRecorder.kt` - the tests of a model and their helper
+* Their design and architecture MUST be adopted; names and content are replaced for the new model
+* The templates omit the license header; every real source file carries it, and every public member and
+  test method is documented
 
 ## Mirroring Rule
 
@@ -22,41 +31,73 @@ description: Mirroring rule between the plain model POJOs in lib/model (hocal-mo
 
 * The package sub structure of `lib/model` MUST be mirrored under
   `org.pcsoft.app.hocal.fx.model`
-  * `org.pcsoft.app.hocal.model.pref.RecentOpened`
-    -> `org.pcsoft.app.hocal.fx.model.pref.RecentOpenedProperty`
+  * `org.pcsoft.app.hocal.model.template.Template`
+    -> `org.pcsoft.app.hocal.fx.model.template.TemplateProperty`
 * Naming scheme: `<PojoName>Property`
 * A storage of `lib/model` gets NO counterpart in `lib/fx-model`
   * A storage only reads and writes; it keeps nothing, so there is no state to offer as a property
-  * Whoever holds the loaded object holds it as a property model of `lib/fx-model` - the settings in
-    `IoController`, the open project in `ProjectManager` (`lib/fx-model`), which is bound by the view
-    models
+  * Whoever holds the loaded object holds it as a property model of `lib/fx-model`, which is bound by
+    the view models
 
 ## Structure Of An FX Model
 
 * EVERY FX model - root and nested alike - extends `SimpleObjectProperty<Pojo?>`
-  * A project part extends `ProjectPartProperty<Pojo>`, which is such a property
-  * A constructor parameter is FORBIDDEN, except the initial object of a root model
-* NO custom property base classes - a field is a plain `Simple*Property` from JavaFX
-* The connection to the POJO is made by `BeanFields` from
+  * A nested model extends `ProjectPartProperty<Pojo>` from `org.pcsoft.app.hocal.fx.model.project`,
+    which is such a property, and has an `internal constructor`
+  * A root model extends `SimpleObjectProperty<Pojo?>` directly; its only constructor parameter is the
+    initial object, which is mandatory
+  * Any other constructor parameter is FORBIDDEN
+* NO custom property base classes besides `ProjectPartProperty` - a field is a plain `Simple*Property`
+  from JavaFX
+* The connection to the POJO is made by `BeanFields<Pojo>` from
   `org.pcsoft.app.hocal.fx.model.internal`
   * `BeanFields` is `internal` and MUST NOT leave the module
-* EVERY field of the POJO gets an own property and is registered in `BeanFields` exactly once
+* EVERY field property is declared in the class and registered in `BeanFields` exactly once, the
+  property always as first argument
   * `string`, `integer`, `boolean` for the matching field types
-  * `list` for every list field
+  * `list` for a list field whose entries have no FX model
+  * `modelList` for a list field whose entries have an FX model, see "Lists"
   * `model` for every field whose value is a POJO with an FX model of its own - the third argument
     is that model's `::refresh`
   * `reference` ONLY for an object field without an own FX model, an enum constant for instance
   * Using `reference` where `model` belongs compiles and binds correctly, but a change INSIDE the
     nested object is then never picked up by `refresh()`
 * Registration and the listener that rebinds MUST stand in `init`, in field declaration order
-  * `addListener { _, _, newValue -> fields.rebind(newValue) }` followed by `fields.rebind(get())`
+  * `addListener(InvalidationListener { fields.rebind(get()) })` followed by `fields.rebind(get())`
+  * A `ChangeListener` is FORBIDDEN: it compares with `equals` and misses the exchange against an
+    equal object
 * For every field expose
   * `val <field>Property` - the property itself, typed as the JavaFX interface (`StringProperty`,
     `ListProperty<T>`, ...) or as the nested FX model
   * `var <field>` - delegating getter and setter onto the property
+  * A field `name` gets JVM names naming the object (`getFolderName`, `setFolderName`), because
+    `getName` belongs to the property itself
 * A change of a field MUST fire the change event of its parent property, up to the root
   * `BeanFields` does this through an `InvalidationListener` - a `ChangeListener` is FORBIDDEN here,
     it swallows the report of a nested model whose own value did not change
+  * The same applies to a consumer: a change inside an object reaches an `InvalidationListener` or a
+    binding, never a `ChangeListener` on the model
+
+## Lists
+
+* `<field>Property: ListProperty<Pojo>` is an observable view onto the list of the POJO itself
+  * It is never `null` and stays the same instance when the wrapped object is exchanged
+  * Without a wrapped object it is empty and drops what is written to it
+* `var <field>: List<Pojo>` - the setter calls `setAll(ArrayList(value))`, so the entries land in the list
+  of the POJO and assigning a list to itself keeps it
+* Entries with an FX model of their own
+  * A member `ModelList(<field>Property, ::<Name>Property)`, registered with
+    `fields.modelList(list, "<field>")`
+  * A read-only `<singular>Models: ObservableList<<Name>Property>` in the same order (`folders` ->
+    `folderModels`, `history` -> `historyModels`)
+  * A user interface binds these models; an element model belongs to its entry by identity, never by
+    `equals`, and stays as long as the entry is in the list
+
+## Shared Types
+
+* A sealed interface of `lib/model` over several POJOs gets a sealed interface `<Name>Property` in the
+  mirrored package, implemented by the FX models of those POJOs
+* It extends `javafx.beans.Observable` and offers the shared properties and model lists
 
 ## Reflection And Field Names
 
@@ -68,6 +109,7 @@ description: Mirroring rule between the plain model POJOs in lib/model (hocal-mo
   method is invoked reflectively without opening the package
 * A field declared `val` on the POJO (a `version` for instance) has NO setter and MUST NOT be
   registered
+* A field property never writes `null` into the POJO
 
 ## Reading The POJO Again
 
@@ -78,10 +120,8 @@ description: Mirroring rule between the plain model POJOs in lib/model (hocal-mo
 * EVERY FX model MUST offer `refresh()`
   * Its body is EXACTLY `fields.refresh()` - nothing else
   * The descent into a nested model is NOT written here; it comes from registering that model with
-    `fields.model(...)`, so a nested model can never be forgotten
+    `fields.model(...)` or `fields.modelList(...)`, so a nested model can never be forgotten
   * `ProjectPartProperty.refresh()` is `open` and MUST be overridden by a part with own fields
-  * `ProjectProperty.refresh()` additionally reads the attached plugin parts, which are entries of a
-    map and not fields of the project
 
 ## Visibility
 
@@ -108,11 +148,12 @@ description: Mirroring rule between the plain model POJOs in lib/model (hocal-mo
   * Its `threadCheck` is `internal`: only the tests of the library replace it, because they run without a
     toolkit; the application and its tests NEVER set it
 * Code that works on a background thread - loading previews for instance - MUST NOT call the `ProjectManager`
-  directly; it moves the call to the FX thread and waits for the answer, as `ProjectMediaSource` does
+  directly; it moves the call to the FX thread and waits for the answer
 
 ## Testing
 
 * Load the `testing` skill before writing the tests
+* EVERY FX model gets a test class of its own, watched through bindings the way a view watches it
 * For EVERY FX model a test MUST prove for ALL fields
   * The value is read from the wrapped POJO
   * A write through the property reaches the POJO

@@ -28,6 +28,7 @@ and the project file; neither is reachable from a user interface.
 | Project file (`*.hai`) with folders, media and their history   | Implemented (library)    |
 | Optional AES-256 encryption of the project file                | Implemented (library)    |
 | Temporary media files encrypted with a one time password       | Implemented (library)    |
+| Observable Java FX property models of a project                | Implemented (library)    |
 | Opening and saving projects in the application                 | Planned                  |
 | Connection to a local ComfyUI process                          | Planned                  |
 | Flows read from ComfyUI                                        | Planned                  |

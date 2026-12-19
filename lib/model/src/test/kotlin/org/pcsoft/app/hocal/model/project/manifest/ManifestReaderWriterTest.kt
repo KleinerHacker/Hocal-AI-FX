@@ -32,7 +32,7 @@ import java.time.Instant
  * normalization, that
  * neither call closes its stream, and that every structural fault among the invalid examples of this
  * package becomes a [ManifestException]. Name, limit and uniqueness faults are not checked here;
- * the reader does not enforce them, IP-03's model validation does.
+ * the reader does not enforce them, the model validation of the storage does.
  */
 class ManifestReaderWriterTest {
 

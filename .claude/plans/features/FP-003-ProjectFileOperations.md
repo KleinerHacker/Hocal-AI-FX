@@ -35,8 +35,8 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   `reset()`; "Open", "Save", "Save As", "Export" and "Import" exist as disabled menu and toolbar entries. It
   already reserves a read-only "project file state" property on the `ProjectManager` that this feature is meant
   to fill, and explicitly leaves out loading, saving, a modified flag and recent files
-* The media preview (FP-002 IP-03) shows only an icon per medium type; no media content is read anywhere yet
-* The gallery (FP-002 IP-04) has no selection; `Gallery`, `GalleryView` and `GalleryViewModel` bind only to a
+* The media preview of FP-002 shows only an icon per medium type; no media content is read anywhere yet
+* The gallery of FP-002 has no selection; `Gallery`, `GalleryView` and `GalleryViewModel` bind only to a
   container and show one tile per medium
 * No module in the repository has a dependency on a `FileChooser` or `DirectoryChooser` filter, no error dialog
   and no password dialog pattern exists yet

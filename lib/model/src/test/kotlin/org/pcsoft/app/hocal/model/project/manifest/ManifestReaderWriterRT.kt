@@ -24,7 +24,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper
 import java.nio.file.Path
 
 /**
- * Regression test spanning [ManifestReader], [ManifestWriter] and the JSON Schema of FP-001 IP-01: every example of
+ * Regression test spanning [ManifestReader], [ManifestWriter] and the JSON Schema of the manifest: every example of
  * `valid/` is read, written back and compared against the original as a YAML tree, so formatting
  * differences (indentation, list style) do not cause a false failure, and the schema accepts every
  * rewritten file.

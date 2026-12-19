@@ -231,7 +231,7 @@ IP-01.
 **Technical Considerations**
 
 * The project root has neither an id nor a name; its label is an I18N text, or the project name when the model has one
-* The selection is typed as the FX counterpart of `ProjectContainer` that FP-001 IP-04 delivers, so the project root
+* The selection is typed as `ProjectContainerProperty`, the FX counterpart of `ProjectContainer`, so the project root
   and a folder are one case; nothing here handles the root separately beyond its label
 * Folder data classes are equal by value; selection and expanded state work on object identity of the property model,
   as the `component` skill demands
@@ -467,8 +467,6 @@ FP-001 (complete)
   skills are corrected right after
 * The property models of FP-001 propagate a change to the root; a count derived from a recursive tree on every change
   may be slow for large projects and is optimized only when measured
-* The FX counterpart of `ProjectContainer` comes from FP-001 IP-04 and is not described by the `fx-model` skill yet;
-  if it does not carry the `BeanFields` pattern, tree and gallery have to bind two types after all
 * IP-06 uses a provisional project that IP-07 removes; the tests of IP-06 are adapted in IP-07
 * `ImageIO` readers differ by JDK; the preview decides by extension only, so a file with a wrong extension is not
   detected until content is loaded in a later feature
