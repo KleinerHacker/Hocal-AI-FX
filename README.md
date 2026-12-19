@@ -20,20 +20,25 @@ runs without building a ComfyUI graph.
 
 ## State of implementation
 
-The project is reduced to its build skeleton: the modules compile, but they contain no application
-code yet.
+The application itself contains no code yet. The libraries already hold the data model of a project
+and the project file; neither is reachable from a user interface.
 
-| Feature                                                        | State       |
-|----------------------------------------------------------------|-------------|
-| Connection to a local ComfyUI process                          | Planned     |
-| Flows read from ComfyUI                                        | Planned     |
-| Running a flow with its inputs and showing the result          | Planned     |
-| Model download and installation                                | Planned     |
+| Feature                                                        | State                    |
+|----------------------------------------------------------------|--------------------------|
+| Project file (`*.hai`) with folders, media and their history   | Implemented (library)    |
+| Optional AES-256 encryption of the project file                | Implemented (library)    |
+| Temporary media files encrypted with a one time password       | Implemented (library)    |
+| Opening and saving projects in the application                 | Planned                  |
+| Connection to a local ComfyUI process                          | Planned                  |
+| Flows read from ComfyUI                                        | Planned                  |
+| Running a flow with its inputs and showing the result          | Planned                  |
+| Model download and installation                                | Planned                  |
 
 ## Project structure
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
-* `lib/model` (`hocal-model`) - the JavaFX-free data model
+* `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
+* `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX property models mirroring the data model
 * `docs` - the MkDocs user documentation
 

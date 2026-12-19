@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.OriginalChange
 import java.time.Instant
 
 /**
@@ -81,7 +83,7 @@ class ProjectModelTest {
     }
 
     /**
-     * Use case: a default [HistoryEntry] carries [OriginalChange]; two entries built from the same
+     * Use case: a default [HistoryEntry] carries [org.pcsoft.app.hocal.model.project.history.OriginalChange]; two entries built from the same
      * values, including an equal change, are equal.
      */
     @Test

@@ -27,12 +27,12 @@
 
 ## Aufgabe 4: Property-Modelle
 
-* [ ] Paket `org.pcsoft.app.hocal.fx.model.project` anlegen
+* [ ] Pakete `org.pcsoft.app.hocal.fx.model.project` und `org.pcsoft.app.hocal.fx.model.project.history` anlegen
 * [ ] Agent `model-creator` für die Modelle starten; nichts davon inline schreiben
 * [ ] `ProjectInfoProperty`: `name` als `string`, `created` und `modified` als `reference`
 * [ ] `ProjectFolderProperty`: `id` als `reference`, `name` als `string`, `folders` und `media` als Modelllisten
 * [ ] `ProjectMediaProperty`: `id` als `reference`, `name` als `string`, `history` als Modellliste
-* [ ] `HistoryEntryProperty`: `id`, `created`, `change` als `reference`, `extension` als `string`
+* [ ] `HistoryEntryProperty` im Paket `project.history`: `id`, `created`, `change` als `reference`, `extension` als `string`
 * [ ] `ProjectProperty`: `info` als `model`, `folders` und `media` als Modelllisten; keine `root`-Eigenschaft
 * [ ] Gemeinsamen FX-Obertyp über `ProjectProperty` und `ProjectFolderProperty` anlegen, Spiegel von `ProjectContainer`
 * [ ] Obertyp bietet `foldersProperty()` und `mediaProperty()`; Baum und Galerie binden ihn
@@ -40,7 +40,7 @@
 
 ## Aufgabe 5: Moduldeskriptor
 
-* [ ] Paket `org.pcsoft.app.hocal.fx.model.project` in `module-info.java` von `lib/fx-model` exportieren
+* [ ] Pakete `project` und `project.history` in `module-info.java` von `lib/fx-model` exportieren
 * [ ] Paket `internal` nicht exportieren
 * [ ] Öffentliche Modelle zeigen keine Mitglieder von `internal`-Typen
 * [ ] Prüfen, dass `app/ui` die Modelle über das Modul sieht

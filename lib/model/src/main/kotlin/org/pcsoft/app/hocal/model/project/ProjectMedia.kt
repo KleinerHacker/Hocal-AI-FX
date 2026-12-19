@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.model.project
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import java.util.UUID
 
 /**

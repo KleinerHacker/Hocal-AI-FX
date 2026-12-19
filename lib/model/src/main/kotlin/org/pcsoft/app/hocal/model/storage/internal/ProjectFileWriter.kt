@@ -1,0 +1,138 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.model.storage.internal
+
+import org.pcsoft.app.hocal.crypto.DerivedKey
+import org.pcsoft.app.hocal.crypto.KeyDerivation
+import org.pcsoft.app.hocal.model.project.Project
+import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.manifest.ManifestException
+import org.pcsoft.app.hocal.model.project.manifest.ManifestWriter
+import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import java.io.ByteArrayOutputStream
+import java.nio.channels.FileChannel
+import java.nio.channels.SeekableByteChannel
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.time.LocalDateTime
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Writes a project file: the plain header followed by a ZIP with `manifest.yaml` first and the media files
+ * as the tree of the project places them, encrypted as a whole if a password is given.
+ *
+ * The project is validated and compared with the media store before the first byte is written. A given
+ * password array is overwritten before a write function returns, so a caller that saves again passes a copy.
+ *
+ * @param limits Bounds the written file has to keep.
+ */
+class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
+
+    /**
+     * Writes [project] to [path]. The content goes into a temporary file beside it first, which then
+     * replaces the target atomically, so a failed save leaves the previous file as it was.
+     *
+     * @throws InvalidProjectFileException if the project must not be written.
+     */
+    fun write(project: Project, store: MediaStore, path: Path, password: CharArray? = null) {
+        try {
+            val target = path.toAbsolutePath()
+            val temporary = target.resolveSibling(".${target.fileName}.${UUID.randomUUID()}.tmp")
+            try {
+                FileChannel.open(temporary, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { channel ->
+                    write(project, store, channel, password)
+                    channel.force(true)
+                }
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        } finally {
+            password?.fill('\u0000')
+        }
+    }
+
+    /**
+     * Writes [project] to [channel], from its current position on. The channel has to be seekable, because
+     * the header gets the hash of the content after the content was written. It is left open.
+     *
+     * @throws InvalidProjectFileException if the project must not be written.
+     */
+    fun write(project: Project, store: MediaStore, channel: SeekableByteChannel, password: CharArray? = null) {
+        var key: DerivedKey? = null
+        try {
+            ProjectValidator.validate(project)
+            val layout = project.zipEntries()
+            checkContent(layout, store)
+            val yaml = encode(project)
+
+            key = password?.let { KeyDerivation.createKey(it) }
+            val header = HeaderBlock.of(key?.parameters)
+            HeaderBlock.write(channel, header, key) { content ->
+                ZipOutputStream(content).use { zip -> writeEntries(zip, yaml, layout, store) }
+            }
+        } finally {
+            key?.close()
+            password?.fill('\u0000')
+        }
+    }
+
+    private fun checkContent(layout: Map<String, UUID?>, store: MediaStore) {
+        if (layout.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
+        for (id in layout.values.filterNotNull()) {
+            if (id !in store) invalid("The media store has no content for $id")
+            if (store.size(id) > limits.maxMediaSize) invalid("The media content of $id is too large")
+        }
+    }
+
+    private fun encode(project: Project): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        try {
+            ManifestWriter.write(project, bytes)
+        } catch (e: ManifestException) {
+            val entry = ProjectFileFormat.MANIFEST_ENTRY_NAME
+            throw InvalidProjectFileException("The project cannot be written as $entry", e)
+        }
+        if (bytes.size() > limits.maxManifestSize) invalid("${ProjectFileFormat.MANIFEST_ENTRY_NAME} is too large")
+        return bytes.toByteArray()
+    }
+
+    private fun writeEntries(zip: ZipOutputStream, yaml: ByteArray, layout: Map<String, UUID?>, store: MediaStore) {
+        zip.putNextEntry(entry(ProjectFileFormat.MANIFEST_ENTRY_NAME))
+        zip.write(yaml)
+        zip.closeEntry()
+        for ((name, id) in layout) {
+            val entry = entry(name)
+            entry.method = ZipEntry.STORED
+            entry.size = id?.let(store::size) ?: 0
+            entry.compressedSize = entry.size
+            entry.crc = id?.let(store::crc) ?: 0
+            zip.putNextEntry(entry)
+            if (id != null) zip.write(store.read(id))
+            zip.closeEntry()
+        }
+    }
+
+    // A fixed local time: the file does not depend on the time or the time zone it was written in.
+    private fun entry(name: String): ZipEntry = ZipEntry(name).apply { setTimeLocal(ENTRY_TIME) }
+
+    private fun invalid(message: String): Nothing = throw InvalidProjectFileException(message)
+
+    private companion object {
+        val ENTRY_TIME: LocalDateTime = LocalDateTime.of(2000, 1, 1, 0, 0)
+    }
+}

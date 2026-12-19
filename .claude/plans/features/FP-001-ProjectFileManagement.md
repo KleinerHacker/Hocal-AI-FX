@@ -36,8 +36,9 @@ representations that read, write and observe it:
 
 ## 3. Target State
 
-* A project file starts with a small plain header (magic, file version `1`, encrypted or not) and continues with a ZIP
-* The ZIP holds `project.yaml` as first entry in its root; the YAML describes the directory tree, the media files and
+* A project file starts with a small plain header (magic, file version `1`, encrypted or not, SHA-512 of the content)
+  and continues with a ZIP
+* The ZIP holds `manifest.yaml` as first entry in its root; the YAML describes the directory tree, the media files and
   the history of every media file
 * Every directory is a ZIP directory named `<uuid>`, every media file is a ZIP directory named `<uuid>` that contains
   one file `<uuid>.<extension>` per history version; the nesting of the ZIP equals the nesting of the tree in the YAML
@@ -62,7 +63,9 @@ representations that read, write and observe it:
     * the file is `header` + `ZIP`; the header precedes the ZIP and states the file version (`1`) and whether the
       content is encrypted
     * the file version lives in the header ONLY; the YAML carries no version of its own
-    * `project.yaml` is the first ZIP entry and the only entry in the ZIP root that is not a UUID
+    * the header holds the SHA-512 of everything behind it, so a damaged file is rejected; it is a check against
+      damage, not against deliberate changes, and a plain file is not protected against those
+    * `manifest.yaml` is the first ZIP entry and the only entry in the ZIP root that is not a UUID
     * every other entry is named by a UUID; files carry the extension after the UUID (`<uuid>.<extension>`),
       directories carry none
 * Names and tree
@@ -127,18 +130,21 @@ representations that read, write and observe it:
       derivation of its own) for the media store's temporary files, and the typed errors
 * `lib/model` (`hocal-model`)
     * `org.pcsoft.app.hocal.model.project` - the data classes: `Project` (the tree root itself), `ProjectInfo`,
-      `ProjectFolder`, `ProjectMedia`, `HistoryEntry`, the interface `HistoryChange`, the sealed interface
-      `ProjectContainer` over `Project` and `ProjectFolder`, and the format constants
-    * `org.pcsoft.app.hocal.model.project.yaml` - the YAML codec
+      `ProjectFolder`, `ProjectMedia`, the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`,
+      and the format constants
+    * `org.pcsoft.app.hocal.model.project.history` - `HistoryEntry`, the interface `HistoryChange` and
+      `OriginalChange`
+    * `org.pcsoft.app.hocal.model.project.manifest` - `ManifestReader`, `ManifestWriter` and `ManifestException`
     * `org.pcsoft.app.hocal.model.storage` - public errors and the header information object
     * `org.pcsoft.app.hocal.model.storage.internal` - header, ZIP reader and writer, validation, limits, the media
       store (a directory implementation whose temporary files are protected by the record cipher under a random,
       in-memory session key, and a memory implementation used only by the tests of this feature), use of
       `lib/crypto`
-    * resource `.../project.schema.json` - the JSON Schema
+    * resource `.../manifest.schema.json` - the JSON Schema
 * `lib/fx-model` (`hocal-fx-model`)
     * `org.pcsoft.app.hocal.fx.model.project` - one `<Pojo>Property` per POJO, `ProjectProperty` is the root, plus
       the shared type mirroring `ProjectContainer` over it and `ProjectFolderProperty`
+    * `org.pcsoft.app.hocal.fx.model.project.history` - `HistoryEntryProperty`, mirroring `model.project.history`
     * `org.pcsoft.app.hocal.fx.model.internal` - `BeanFields`, created with the first property model
 
 ### File format (proposal, fixed in the detailed plans)
@@ -152,10 +158,11 @@ representations that read, write and observe it:
 |   [encrypted only] crypto parameter block        |
 |     (key derivation id, iterations, salt,        |
 |      base IV, block size, password check value)  |
+|   SHA-512 of the content as stored in the file   |
 +--------------------------------------------------+
 | content: ZIP stream  (encrypted block-wise when  |
 |          the mode says so)                       |
-|   project.yaml                                   |
+|   manifest.yaml                                  |
 |   <folder-uuid>/                                 |
 |     <folder-uuid>/                                |
 |       <media-uuid>/                               |
@@ -166,10 +173,10 @@ representations that read, write and observe it:
 
 * The path of a ZIP entry is computed from the tree in the YAML at write time, so moving a folder in the tree moves
   nothing in the stored content; the content is addressed by the UUID of its history entry
-* Media files are stored without compression, `project.yaml` is compressed
+* Media files are stored without compression, `manifest.yaml` is compressed
 * Encrypted: the key is derived from the password by PBKDF2-HMAC-SHA256 with a high iteration count taken from the
   header; the content is cut into blocks, each block is AES-256-GCM with its own tag, the block IV is derived from a
-  base IV and a counter, the complete plain header and a last-block flag are authenticated data (so the header is
+  base IV and a counter, the plain header without the hash and a last-block flag are authenticated data (so it is
   protected against change, although it is not encrypted); a check value tells a wrong password before the first block
   is read. Block wise instead of one stream, because the JDK keeps a whole decrypted GCM stream in memory until its
   tag is verified. PBKDF2 and AES-GCM are part of the JDK, so no dependency is needed
@@ -229,9 +236,9 @@ media: []
 
 | ID    | Implementation Plan              | Objective                                                                        | Dependencies |
 |-------|-----------------------------------|-----------------------------------------------------------------------------------|--------------|
-| IP-01 | YAML Structure And JSON Schema (Completed) | Define the root file `project.yaml` and its JSON Schema, with example files      | -            |
+| IP-01 | YAML Structure And JSON Schema (Completed) | Define the manifest `manifest.yaml` and its JSON Schema, with example files      | -            |
 | IP-02 | Kotlin Data Classes And Codec (Completed) | Data classes of the YAML, change interface, YAML codec, golden-file tests | IP-01        |
-| IP-03 | Project File Storage And Crypto  | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
+| IP-03 | Project File Storage And Crypto (Completed) | Header, ZIP reading and writing, validation, AES encryption, `lib/crypto`        | IP-02        |
 | IP-04 | FX Property Models               | Property models of all POJOs in `lib/fx-model` according to the `fx-model` skill | IP-02        |
 
 ## 7. Implementation Plans
@@ -240,8 +247,8 @@ media: []
 
 **Completion Note**
 
-Built exactly as proposed in section 7 above: the YAML structure, the JSON Schema (`project.schema.json`,
-dialect 2020-12), the valid, invalid and semantic example files, and the regression-free `ProjectSchemaTest` all
+Built exactly as proposed in section 7 above: the YAML structure, the JSON Schema (`manifest.schema.json`,
+dialect 2020-12), the valid, invalid and semantic example files, and the regression-free `ManifestSchemaTest` all
 match this plan without any structural deviation. The two dependency questions left open in section 9 are now
 resolved: the licensee task passed for `tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1` and its transitive
 `org.snakeyaml:snakeyaml-engine:3.0.1` (both Apache-2.0); `com.ethlo.time:itu` (Apache-2.0) and
@@ -251,14 +258,14 @@ resolves cleanly to `3.3.1` everywhere, overriding the validator's own transitiv
 `jackson-bom:3.3.1` platform constraints.
 
 One structural change was made after IP-02: the wrapping object `root` was removed from the schema and from every
-example file. `folders` and `media` now stand at the top level of `project.yaml` next to `info`, so the document
+example file. `folders` and `media` now stand at the top level of `manifest.yaml` next to `info`, so the document
 itself is the project root. The `$defs/root` definition is gone; `$defs/folder` and `$defs/media` are unchanged and
 are referenced from the top level directly. The root therefore no longer carries a nil UUID and an empty name, which
 were values no reader ever needed and which the `name` rule of this very schema could not satisfy.
 
 **Objective**
 
-Make the root file `project.yaml` a precisely defined contract: structure, fields, types, constraints and the meaning
+Make the manifest `manifest.yaml` a precisely defined contract: structure, fields, types, constraints and the meaning
 of every part, written as a JSON Schema plus example files.
 
 **Scope**
@@ -279,7 +286,7 @@ None.
 
 **Expected Result**
 
-* One JSON Schema `project.schema.json` that is the normative description of the YAML of file version 1
+* One JSON Schema `manifest.schema.json` that is the normative description of the YAML of file version 1
 * Valid example files (empty project, nested folders, media with several history entries) and
   invalid ones (missing field, bad UUID, wrong type, duplicate UUID) with the reason each one is invalid
 * The examples are the golden files of IP-02 and IP-03
@@ -307,9 +314,9 @@ Built as proposed, with four points worked out differently once Jackson 3's actu
   property-based creators" - the plain Kotlin primary constructor alone, carrying the annotation once, is what
   Jackson now binds through. No Kotlin-specific Jackson module is used either way.
 * `Project` carries `folders` and `media` itself and is the root of the tree; there is no `root` property, no
-  wrapping root object in the YAML and no `ProjectFormat.NIL_ID`. The first implementation did have a `root`
+  wrapping root object in the YAML and no `ProjectFileFormat.NIL_ID`. The first implementation did have a `root`
   property of type `ProjectFolder`, bound through a hand-written `ProjectRootSerializer` and
-  `ProjectRootDeserializer`, because `project.yaml`'s root object carried only `folders` and `media` while every
+  `ProjectRootDeserializer`, because `manifest.yaml`'s root object carried only `folders` and `media` while every
   other `ProjectFolder` carries all four properties. Both classes were removed afterwards together with the `root`
   object of the schema: the wrapper held no information of its own, so flattening it makes the two shapes one
   shape, and Jackson binds `Project` through its plain creator with no custom code at all. What the two now share
@@ -333,7 +340,7 @@ Built as proposed, with four points worked out differently once Jackson 3's actu
   singleton, resolved on read through a `@JvmStatic @JsonCreator` factory method, since Jackson needs a public
   creator and an `object` has none of its own.
 
-Everything else matches the plan: the five data classes, `ProjectFormat`, `ProjectYamlException`, the module
+Everything else matches the plan: the five data classes, `ProjectFileFormat`, `ManifestException`, the module
 descriptor's `requires`/`exports`/`opens` (with `requires kotlin.stdlib` added, needed once the module carried real
 Kotlin sources), and the full developer and regression test set, all green together with `koverVerify`.
 
@@ -352,7 +359,7 @@ Represent the YAML as Kotlin data classes and read and write them without loss.
 
 **Affected Areas**
 
-* `lib/model`: `build.gradle.kts`, `module-info.java`, packages `project` and `project.yaml`
+* `lib/model`: `build.gradle.kts`, `module-info.java`, packages `project`, `project.history` and `project.manifest`
 * the YAML library (see 9)
 
 **Dependencies**
@@ -378,7 +385,29 @@ IP-01.
   code-side abstraction only and carries no annotation of its own
 * The codec reads the YAML into the data classes without any file access, so IP-03 and IP-04 can both build on it
 
-### IP-03: Project File Storage And Crypto
+### IP-03: Project File Storage And Crypto (Completed)
+
+**Completion Note**
+
+Built as proposed, with these points differing from or adding to the plan:
+
+* The Gradle project of the new library is `:lib:crypto` and is not renamed, unlike the other libraries; only its
+  JAR is named `hocal-crypto`. The Java module is `org.pcsoft.app.hocal.crypto`.
+* SnakeYAML Engine, the parser behind Jackson, stops at 3 MiB by default, so a large project could be written but
+  not read again. Jackson offers no setting of its own, so `org.snakeyaml:snakeyaml-engine:3.0.1` became a direct
+  dependency of `lib/model`. `ProjectFileFormat.MANIFEST_MAX_SIZE` (16 MiB) is the limit of the codec, and
+  `StorageLimits` cannot exceed it.
+* `StorageLimits` defaults to 100,000 ZIP entries, 16 MiB `manifest.yaml` and 512 MiB per media version. A media
+  version is held in memory as a whole while it is read, written or encrypted in the media store.
+* The name rules are public in `ProjectNameRules` of the `project` package, so a user interface can use them.
+  Folders and media files are checked for unique sibling names separately.
+* A function that receives a password overwrites the array, so a caller that needs it again passes a copy. A
+  derived key can encrypt exactly one stream, which rules out a repeated IV.
+* The header additionally holds the SHA-512 of the content as it stands in the file, for plain and encrypted
+  files alike. It is checked after reading and replaces a check of the ZIP end record. Because it is filled in
+  after the content, the writer takes a path or a seekable channel, not an arbitrary `OutputStream`.
+* The random source is not replaceable for tests. The reference files of the regression tests were built from the
+  format description alone, and the writer is compared by header and unpacked entries, not by compressed bytes.
 
 **Objective**
 
@@ -413,7 +442,7 @@ IP-02. The `lib/crypto` part does not depend on IP-01 or IP-02 and can be built 
 * A project written with a password cannot be read without it; a wrong password, a flipped byte (in the header as well),
   swapped blocks and a cut file are rejected
 * The header of an encrypted file is readable without a password and tells version and encryption
-* A newer file version, an unknown magic, a missing `project.yaml`, a ZIP entry the YAML does not know and a YAML
+* A newer file version, an unknown magic, a missing `manifest.yaml`, a ZIP entry the YAML does not know and a YAML
   entry without content are rejected with a typed error
 * A failed save leaves the previous file intact
 * A temporary file written by the media store is unreadable without its session key; the key lives only in
@@ -459,7 +488,7 @@ Give every POJO of the project a Java FX property model according to the `fx-mod
 
 **Affected Areas**
 
-* `lib/fx-model`: `build.gradle.kts`, `module-info.java`, packages `project` and `internal`
+* `lib/fx-model`: `build.gradle.kts`, `module-info.java`, packages `project`, `project.history` and `internal`
 
 **Dependencies**
 
@@ -489,7 +518,7 @@ IP-02. Independent of IP-03, so both can run in parallel.
 ```text
 IP-01 (Completed)
 └── IP-02 (Completed)
-    ├── IP-03
+    ├── IP-03 (Completed)
     └── IP-04
 ```
 
@@ -508,7 +537,7 @@ IP-01 (Completed)
 * The directory implementation of the media store protects every temporary file it writes with a random,
   in-memory-only session key (the record cipher of `lib/crypto`), independent of the project's own password;
   this is the only runtime behaviour, the memory implementation stays a test-only alternative
-* `project.yaml` has no wrapping `root` object; the document itself is the project root and carries `folders` and
+* `manifest.yaml` has no wrapping `root` object; the document itself is the project root and carries `folders` and
   `media` next to `info`
 * The sealed interface `ProjectContainer` is the one common type over `Project` and `ProjectFolder`; every consumer
   that walks the tree binds it instead of handling the root case itself
@@ -525,6 +554,9 @@ IP-01 (Completed)
     * depends on `tools.jackson.core:jackson-databind:3.1.8` and `tools.jackson.dataformat:jackson-dataformat-yaml:3.1.8`,
       so Gradle resolves it against the declared 3.3.1 - to be proven by the tests
     * brings `org.slf4j:slf4j-api` (MIT, allowed) and `com.ethlo.time:itu` (licence to be confirmed by the licence task)
+* `org.snakeyaml:snakeyaml-engine:3.0.1` as direct dependency of `lib/model` (IP-03), to raise the document size
+  limit of the YAML parser
+    * already part of the build through Jackson, licence Apache-2.0
 * If a licence is not allowed yet, the user is asked to allow it (rule `dependencies.md`)
 
 ### Risks
@@ -557,7 +589,7 @@ IP-01 (Completed)
 ## 10. Feature Completion Criteria
 
 * A project written by the application has the extension `.hai` and is a plain header followed by a ZIP with
-  `project.yaml` first; every directory and file inside is named by a UUID, files with their extension
+  `manifest.yaml` first; every directory and file inside is named by a UUID, files with their extension
 * The real names exist only in the YAML; reading restores tree, names and history identically
 * A media file with several history entries is written as a directory of real files and read back with all of them
 * The history change is an interface over a fixed, statically mapped set of kinds; an unregistered `type` fails to

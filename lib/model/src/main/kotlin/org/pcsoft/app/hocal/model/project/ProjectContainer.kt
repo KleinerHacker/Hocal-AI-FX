@@ -22,7 +22,7 @@ package org.pcsoft.app.hocal.model.project
  * only needs "the folders and media below this point" - a tree view, a media count, an import target - works
  * against this type and never repeats that distinction.
  *
- * The interface carries no Jackson annotation and is never bound by the YAML codec: `project.yaml` is always
+ * The interface carries no Jackson annotation and is never bound by the YAML codec: `manifest.yaml` is always
  * read into a [Project] and every nested folder into a [ProjectFolder], each as its own concrete type.
  *
  * @property folders Folders directly in this container.

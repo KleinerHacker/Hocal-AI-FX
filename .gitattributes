@@ -5,3 +5,7 @@
 *.bat text eol=crlf
 gradlew text eol=lf
 *.ttf binary
+
+# Reference files of the regression tests are compared byte for byte.
+*.hai binary
+*.bin binary
