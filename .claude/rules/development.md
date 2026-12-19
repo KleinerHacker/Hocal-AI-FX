@@ -73,6 +73,16 @@ name: development
     * This rule applies per file, NOT per task: several DIFFERENT files MAY be edited in
       parallel, each with exactly one call
 
+## Current Time
+
+* Production code MUST NEVER read the current time directly - `Instant.now()`, `LocalDateTime.now()`,
+  `System.currentTimeMillis()` and every other reading of the wall clock
+    * In `lib/model` the current time is ALWAYS taken from `AppClock.now()`
+      (package `org.pcsoft.app.hocal.model.internal`)
+    * `AppClock` stays `internal`; the setter of `AppClock.clock` is used by tests ONLY
+    * Another module that needs the current time cannot reach `AppClock` - the user MUST be asked how it gets it
+* Tests fix the time through the same `AppClock`, see the `testing` skill
+
 ## Building
 
 * A build MUST always be performed with the Gradle target `build` after every change

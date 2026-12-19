@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.model.project
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
+import org.pcsoft.app.hocal.model.internal.AppClock
 import java.time.Instant
 
 /**
@@ -27,6 +28,6 @@ import java.time.Instant
 @JsonPropertyOrder("name", "created", "modified")
 data class ProjectInfo @JsonCreator constructor(
     @JsonProperty("name", required = true) var name: String = "",
-    @JsonProperty("created", required = true) var created: Instant = Instant.now(),
-    @JsonProperty("modified", required = true) var modified: Instant = Instant.now(),
+    @JsonProperty("created", required = true) var created: Instant = AppClock.now(),
+    @JsonProperty("modified", required = true) var modified: Instant = AppClock.now(),
 )

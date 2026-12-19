@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.model.project.history
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
+import org.pcsoft.app.hocal.model.internal.AppClock
 import java.time.Instant
 import java.util.UUID
 
@@ -31,6 +32,6 @@ import java.util.UUID
 data class HistoryEntry @JsonCreator constructor(
     @JsonProperty("id", required = true) var id: UUID = UUID.randomUUID(),
     @JsonProperty("extension", required = true) var extension: String = "",
-    @JsonProperty("created", required = true) var created: Instant = Instant.now(),
+    @JsonProperty("created", required = true) var created: Instant = AppClock.now(),
     @JsonProperty("data", required = true) var data: HistoryEntryData = OriginalEntryData,
 )

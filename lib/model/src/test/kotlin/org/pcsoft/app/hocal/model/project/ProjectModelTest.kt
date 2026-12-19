@@ -12,20 +12,31 @@
 
 package org.pcsoft.app.hocal.model.project
 
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.pcsoft.app.hocal.model.internal.AppClock
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * Checks the plain data classes of the project model: their default values and their equality, which
  * every later consumer - the YAML codec, the FX property models - relies on.
  */
 class ProjectModelTest {
+
+    private val previousClock = AppClock.clock
+
+    @AfterEach
+    fun restoreClock() {
+        AppClock.clock = previousClock
+    }
 
     /**
      * Use case: a freshly constructed [ProjectInfo] starts with an empty name; two instances built
@@ -106,6 +117,8 @@ class ProjectModelTest {
      */
     @Test
     fun `Project default values and equality`() {
+        AppClock.clock = Clock.fixed(Instant.parse("2026-01-01T10:00:00Z"), ZoneOffset.UTC)
+
         val project = Project()
         assertEquals(ProjectInfo(), project.info)
         assertTrue(project.folders.isEmpty())

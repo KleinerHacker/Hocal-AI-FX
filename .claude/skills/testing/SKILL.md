@@ -15,6 +15,15 @@ description: Rules for writing tests - JUnit, TestFX for headless Java FX UI tes
 * ALL test data MUST be written in ENGLISH
     * This covers sample texts, names, JSON fixtures and expected values
     * Exception: a test that verifies a specific language or locale on purpose
+* A test MUST NEVER call `now()` - `Instant.now()`, `LocalDateTime.now()` and every other reading of the
+  current time (`System.currentTimeMillis()` included) - so that timestamps stay comparable
+    * Timestamps are fixed values, for instance `Instant.parse("2026-01-01T10:00:00Z")`
+    * A comparison MUST NEVER depend on the running time, also not through a production default (e.g.
+      `created` and `modified` of `ProjectInfo`, `created` of `HistoryEntry`): both sides get the same
+      fixed values, or the clock is fixed
+    * The clock is fixed with `AppClock.clock = Clock.fixed(...)`; the previous clock MUST be restored
+      afterwards (`@AfterEach`)
+    * `AppClock` is `internal` to `lib/model`, tests of other modules pass fixed timestamps
 * A UI component bound to an FX property model MUST prove the binding in BOTH directions
     * The proof MUST be made on the real controls the user works with - the `TextField`, the
       `TextArea`, the button - NOT on the properties of the view model alone
