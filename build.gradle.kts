@@ -14,7 +14,7 @@ import com.github.jk1.license.render.ReportRenderer
 
 plugins {
     id("org.jetbrains.kotlin.jvm") version "2.4.20" apply false
-    id("org.jetbrains.dokka") version "2.3.0" apply false
+    id("org.jetbrains.dokka") version "2.3.0"
     id("org.jetbrains.kotlinx.kover") version "0.9.9" apply false
     id("com.github.jk1.dependency-license-report") version "3.1.5" apply false
     id("org.cyclonedx.bom") version "3.4.1" apply false
@@ -23,8 +23,17 @@ plugins {
 
 val junitVersion = "6.1.3"
 
-// The UI module shipping the distribution; the licence report and the API docs are taken from it.
+// The UI module shipping the distribution; the licence report is taken from it.
 val uiProject = ":app:hocal-ui"
+
+// The API documentation aggregates every module into one site, so it has content as soon as any module has.
+// A new module has to be added here.
+dependencies {
+    dokka(project(uiProject))
+    dokka(project(":lib:crypto"))
+    dokka(project(":lib:hocal-model"))
+    dokka(project(":lib:hocal-fx-model"))
+}
 
 allprojects {
     group = "org.pcsoft.app.hocal"
@@ -112,10 +121,10 @@ tasks {
     //region Dokka
     register<Copy>("copyDokka") {
         group = "dokka"
-        description = "Copy all Dokka to MkDocs"
-        from(project(uiProject).layout.buildDirectory.dir("dokka"))
+        description = "Copy the aggregated Dokka of all modules to MkDocs"
+        from(layout.buildDirectory.dir("dokka"))
         into(File("docs/docs/dokka"))
-        dependsOn("$uiProject:dokkaGeneratePublicationHtml")
+        dependsOn("dokkaGeneratePublicationHtml")
     }
 
     register<Delete>("deleteDokka") {

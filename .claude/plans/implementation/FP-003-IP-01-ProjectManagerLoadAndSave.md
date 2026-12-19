@@ -10,14 +10,14 @@
 
 ## Aufgabe 2: Festlegungen
 
-* [ ] `ProjectManager` hält je offenem Projekt genau eine `DirectoryMediaStore`-Instanz
+* [ ] `ProjectManager` hält je offenem Projekt genau eine `EncryptedTempMediaStore`-Instanz
 * [ ] Schnittstelle festlegen: `fileProperty` (nullable, nur lesbar), `load(file)`, `save()`, `save(file)`
 * [ ] `resolveContent(entry)` liefert `InputStream` oder `ByteArray`; nie einen `Path`/`File`
 * [ ] Fehlerfall festlegen: `load`/`save` wirft einen typisierten Fehler, Projekt bleibt unverändert
 
 ## Aufgabe 3: Laden und Speichern
 
-* [ ] `load(file)`: neue `DirectoryMediaStore` anlegen, mit `ProjectFileReader` aus FP-001 lesen
+* [ ] `load(file)`: neue `EncryptedTempMediaStore` anlegen, mit `ProjectFileReader` aus FP-001 lesen
 * [ ] Bei Erfolg: Projekt, gehaltene Datei und Media Store gegen die neuen austauschen
 * [ ] Bei Fehler: alten Media Store unverändert lassen, Fehler weiterreichen
 * [ ] `save()` ohne gehaltene Datei verhält sich wie `save(file)`
@@ -27,7 +27,7 @@
 ## Aufgabe 4: reset() und Aufräumen
 
 * [ ] `reset()`: alten Media Store leeren und seinen temporären Ordner löschen
-* [ ] `reset()`: neues leeres `Project`, neue leere `DirectoryMediaStore`, gehaltene Datei auf `null`
+* [ ] `reset()`: neues leeres `Project`, neue leere `EncryptedTempMediaStore`, gehaltene Datei auf `null`
 * [ ] Jedes erfolgreiche `load()` räumt den vorherigen Media Store genauso auf
 * [ ] `resolveContent(entry)` liest aus dem aktuell gehaltenen Media Store über die Eintrags-UUID
 

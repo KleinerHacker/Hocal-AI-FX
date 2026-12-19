@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:org.pcsoft.app.hocal:manifest-schema:1",
+  "title": "Hocal AI Project Manifest",
+  "description": "Normative structure of manifest.yaml, the first ZIP entry of a Hocal AI project file (*.hai) of file version 1. The document itself is the project root: 'folders' and 'media' are the entries of the ZIP root, which has neither an id nor a display name and is never written as its own ZIP directory entry. The file version is not part of this document; it lives in the plain header that precedes the ZIP. This schema cannot verify everything the file format requires: it cannot check that every id is unique across the whole project, that no two folders or media files under the same folder share a name, or that the first history entry of a medium carries data of type 'original'. Those checks belong to the model validation performed when the file is loaded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "info",
+    "folders",
+    "media"
+  ],
+  "properties": {
+    "info": {
+      "$ref": "#/$defs/info"
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/folder"
+      },
+      "description": "Folders directly in the project root."
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      },
+      "description": "Media files directly in the project root."
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "A UUID, lower case, hyphenated. This schema cannot check that the UUID is unique across the whole project; that is a model validation concern."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
+      "description": "A point in time, ISO-8601, always in UTC and written with the 'Z' suffix."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^(?!.*[/\\\\:*?\"<>|])\\S(?:.*\\S)?$",
+      "description": "Display name of a folder or a media file, without any file extension. 1 to 255 characters, no space at the start or the end, and none of the characters / \\ : * ? \" < > |. This schema cannot check that the name is unique among the siblings of its own folder; that is a model validation concern."
+    },
+    "extension": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{1,16}$",
+      "description": "File extension of one history entry, lower case letters and digits only, 1 to 16 characters, without the leading dot."
+    },
+    "info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "created",
+        "modified"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name",
+          "description": "Display name of the whole project."
+        },
+        "created": {
+          "$ref": "#/$defs/timestamp",
+          "description": "Point in time the project was first created."
+        },
+        "modified": {
+          "$ref": "#/$defs/timestamp",
+          "description": "Point in time the project was last saved."
+        }
+      },
+      "description": "Metadata of the project, independent of its tree of folders and media files."
+    },
+    "folder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "folders",
+        "media"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid",
+          "description": "UUID of the folder. Mapped in the ZIP to a directory named by this UUID, without any extension."
+        },
+        "name": {
+          "$ref": "#/$defs/name",
+          "description": "Display name of the folder. Exists only in the YAML, never as part of the ZIP path."
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/folder"
+          },
+          "description": "Subfolders nested directly in this folder."
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          },
+          "description": "Media files directly in this folder."
+        }
+      },
+      "description": "One folder of the project tree, nested to any depth."
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "history"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid",
+          "description": "UUID of the media file. Mapped in the ZIP to a directory named by this UUID, which holds one real file per history entry."
+        },
+        "name": {
+          "$ref": "#/$defs/name",
+          "description": "Display name of the media file, without any extension. The extension is stored per history entry, not here."
+        },
+        "history": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/historyEntry"
+          },
+          "description": "Versions of the media file, ordered by time; the last entry is the current version. This schema cannot check that the first entry carries data of type 'original'; that is a model validation concern."
+        }
+      },
+      "description": "One media file of the project tree, with its full history of versions."
+    },
+    "historyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "extension",
+        "created",
+        "data"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid",
+          "description": "UUID of this history entry. Mapped in the ZIP to the file '<id>.<extension>' inside the directory of its media file."
+        },
+        "extension": {
+          "$ref": "#/$defs/extension",
+          "description": "File extension of this version, as used in the ZIP file name '<id>.<extension>'."
+        },
+        "created": {
+          "$ref": "#/$defs/timestamp",
+          "description": "Point in time this version was created."
+        },
+        "data": {
+          "$ref": "#/$defs/entryData",
+          "description": "The concrete data of this entry; its type says what produced the version."
+        }
+      },
+      "description": "One version of a media file."
+    },
+    "entryData": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Discriminator of the concrete data kind. A type unknown to the reader is a structural fault; there is no plugin mechanism for further kinds."
+        }
+      },
+      "description": "The concrete data of one history entry. Only 'type' is fixed here; every concrete kind and its own properties are defined later, so additional properties stay open on purpose."
+    }
+  }
+}

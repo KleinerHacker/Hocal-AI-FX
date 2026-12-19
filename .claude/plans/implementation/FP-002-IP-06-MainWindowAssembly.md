@@ -34,7 +34,7 @@
 * [ ] FXML: Kopfbereich mit Menü und Toolbar, `SplitPane` mit Baum links und Galerie in der Mitte, Statusleiste unten
 * [ ] Vorläufiges `ProjectProperty` mit leerem `Project` im ViewModel halten; IP-07 ersetzt es
 * [ ] Ausgewählten Ordner im ViewModel verwalten; Baum schreibt ihn, Galerie liest ihn
-* [ ] Wechsel des Projekts wählt den Wurzelordner
+* [ ] Wechsel des Projekts wählt die Projektwurzel
 * [ ] Gesamtzahl der Medien des Projekts als beobachtbaren Wert im ViewModel ableiten
 * [ ] Zahl der Medien im ausgewählten Ordner, Unterordner nicht eingerechnet, ableiten
 * [ ] Beide Zahlen an die Statusleiste binden; Titel aus ViewModel binden

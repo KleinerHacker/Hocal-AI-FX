@@ -1,0 +1,11 @@
+# Invalid: the folder "name" contains a forbidden character (":").
+info:
+  name: Invalid Name Sample
+  created: "2026-01-01T10:00:00Z"
+  modified: "2026-01-01T10:00:00Z"
+folders:
+  - id: 7c0ee6d2-8d1a-4e3a-9c3f-1a2b3c4d5e6f
+    name: "Bad:Name"
+    folders: []
+    media: []
+media: []

@@ -10,7 +10,8 @@
 ## Aufgabe 2: Erkundung
 
 * [ ] Agent `component-explore` starten; Muster der Komponenten aus IP-02 und IP-03 verwenden
-* [ ] Festlegen: die Komponente erhält `ProjectFolderProperty?` über eine einzige Eigenschaft von außen
+* [ ] Festlegen: die Komponente erhält den gewählten Behälter über eine einzige Eigenschaft von außen
+* [ ] Behälter ist `ProjectContainerProperty`; er deckt Ordner und Projektwurzel ab
 * [ ] Kachel-Steuerelement festlegen; Dokumentation von ControlsFX unter `https://controlsfx.github.io/` verwenden
 * [ ] Festlegen, wie die Kachel die Vorschau-Komponente je Medium hält und beim Austausch wiederverwendet
 
@@ -20,13 +21,13 @@
 * [ ] `Gallery`, `GalleryView` und `GalleryViewModel` im Paket `ui.component` anlegen, je Klasse eine Datei
 * [ ] FXML mit `fx:root` in dasselbe Ressourcenverzeichnis legen
 * [ ] Eigenschaft `folderProperty()` anbieten
-* [ ] Eine Kachel je Medium des Ordners: `MediaPreview` und Name; Medien von Unterordnern nicht anzeigen
+* [ ] Eine Kachel je Medium des Behälters: `MediaPreview` und Name; Medien von Unterordnern nicht anzeigen
 
 ## Aufgabe 4: Verhalten
 
 * [ ] Hinzufügen, Entfernen, Umbenennen und Austausch von Medien im Modell in den Kacheln nachführen
-* [ ] Austausch des gebundenen Ordners gibt die alte Bindung frei und baut die neue auf
-* [ ] Ordner ohne Medien oder ohne Ordner zeigt einen kurzen Hinweistext
+* [ ] Austausch des gebundenen Behälters gibt die alte Bindung frei und baut die neue auf
+* [ ] Behälter ohne Medien oder ohne Behälter zeigt einen kurzen Hinweistext
 * [ ] Auswahl oder Aktion auf einer Kachel gibt es noch nicht
 * [ ] Registrierung am langlebigen Modell an `showingBinding()` binden, `onShow()` und `onHide()` symmetrisch
 
@@ -40,8 +41,9 @@
 * [ ] Testpakete spiegeln die Produktionspakete; Test am echten Kachel-Steuerelement
 * [ ] Modell → Oberfläche: Medium über Property-Modell schreiben, am POJO schreiben mit `refresh()`
 * [ ] Medium hinzufügen, entfernen, umbenennen und austauschen; die übrigen Kacheln bleiben unberührt
-* [ ] Austausch des gebundenen Ordners zeigt dessen Medien; der alte Ordner bleibt unberührt
-* [ ] Medien von Unterordnern erscheinen nicht; leerer Ordner zeigt den Hinweistext
+* [ ] Austausch des gebundenen Behälters zeigt dessen Medien; der alte Behälter bleibt unberührt
+* [ ] Gebundene Projektwurzel zeigt die Medien direkt im Projekt
+* [ ] Medien von Unterordnern erscheinen nicht; leerer Behälter zeigt den Hinweistext
 * [ ] Kachel zeigt die Vorschau passend zum Medientyp
 * [ ] Lebenszyklus: unsichtbar, aus der Szene entfernt, Fenster verborgen; erneutes Zeigen stellt die Registrierung her
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch

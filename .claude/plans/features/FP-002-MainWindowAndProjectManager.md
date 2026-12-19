@@ -20,9 +20,14 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
     * the module descriptor of `app/ui` requires only `hocal-fx-model`
 * FP-001 (Project File Management) is NOT_STARTED; this feature starts only after FP-001 is complete (decided by the
   user). It delivers
-    * the data classes `Project`, `ProjectInfo`, `ProjectFolder`, `ProjectMedia`, `HistoryEntry` in `lib/model`
+    * the data classes `Project`, `ProjectInfo`, `ProjectFolder`, `ProjectMedia`, `HistoryEntry` in `lib/model`;
+      `Project` is the root of the tree itself and carries `folders` and `media` directly, there is no root folder
+    * the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`, so "the folders and media below
+      this point" is one type whether the point is the project root or a folder
     * the property models `ProjectProperty` (root), `ProjectInfoProperty`, `ProjectFolderProperty`,
-      `ProjectMediaProperty`, `HistoryEntryProperty` in `lib/fx-model`, a change anywhere firing up to the root
+      `ProjectMediaProperty`, `HistoryEntryProperty` in `lib/fx-model`, with the FX counterpart of
+      `ProjectContainer` over `ProjectProperty` and `ProjectFolderProperty`, and a change anywhere firing up to
+      the root
     * the project file storage, which this feature does NOT use
 * The rules already prescribe the shape
     * `ui-styling`: MVVM FX, every text through I18N bundles (`bundle.properties` English, `bundle_de.properties`
@@ -63,9 +68,10 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
   Ctrl+Shift+S), separator, Exit (icon, Alt+F4)
 * Menu "Content": Export... (icon, Ctrl+E), Import... (icon, Ctrl+I)
 * Toolbar below the menu bar: Open, Save, separator, Export, Import
-* Project tree (own component, left): the folders of the project as a tree, selecting a folder is the selection of
-  the main window
-* Gallery (own component, middle): the media of the selected folder as tiles, each tile with preview and name
+* Project tree (own component, left): the folders of the project as a tree below one root node for the project
+  itself, selecting a node is the selection of the main window
+* Gallery (own component, middle): the media of the selected folder as tiles, each tile with preview and name; the
+  selection may be the project root, whose media are the ones directly in the ZIP root
 * Media preview (own component): chosen by the type of the medium, exchangeable per type; first only an icon
     * type image: the extension of the current version is one `ImageIO` can read
     * every other medium: the new icon "content cannot be displayed"
@@ -83,6 +89,8 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 * `ImageIO` comes from `java.desktop`, which the module descriptor of `app/ui` requires
 * Components are bound from outside through one property each and own no project state; the selected folder is managed
   in the view model of the main window (decided by the user)
+* The selection is typed as the FX counterpart of `ProjectContainer`, so the project root and a folder are the same
+  case to tree, gallery and status bar
 * Components never copy project data; they observe the property models
 * Every text goes through the message bundles; every translation is written by the `translator` agent
 * Every icon is drawn by the `icon-creator` agent and referenced through `HocalIcons`
@@ -124,12 +132,12 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 ### Data flow
 
 * `ProjectManager.projectProperty` (`ProjectProperty`, root) -> `MainWindowViewModel`
-    * -> `ProjectTree` (root folder in) -> selection (out) -> `MainWindowViewModel.selectedFolder`
-    * -> `Gallery` (selected folder in) -> one `MediaPreview` per medium (medium in)
+    * -> `ProjectTree` (the project as tree root in) -> selection (out) -> `MainWindowViewModel.selectedFolder`
+    * -> `Gallery` (selected container in, the project root included) -> one `MediaPreview` per medium (medium in)
     * -> `ProjectStatusBar` (two counts in), both derived in the view model from the project and the selection
 * "New": menu or toolbar action -> view model -> `ProjectManager.reset()` -> a new empty `Project` in the root
   property -> the root change reaches tree, gallery and status bar through the existing bindings; the selection
-  falls back to the root folder
+  falls back to the project root
 * Title: the view model combines `Hocal AI` with the project name the `ProjectManager` reports for a saved project
 
 ### Media preview
@@ -198,8 +206,9 @@ Show the folder tree of the project model as a component and report the selected
 
 **Scope**
 
-* In: `ProjectTree`, `ProjectTreeView`, `ProjectTreeViewModel` with FXML (`fx:root`), bound from outside to the root
-  folder model; the selected folder as a property that can be written from outside as well; the folder icon
+* In: `ProjectTree`, `ProjectTreeView`, `ProjectTreeViewModel` with FXML (`fx:root`), bound from outside to the
+  project model, whose own node is the root of the tree; the selected container as a property that can be written
+  from outside as well; the folder icon
 * In: tests on the real tree control in both directions
 * Out: placing it in the main window, drag and drop, context menu, any change of the tree by the user
 
@@ -213,19 +222,21 @@ IP-01.
 
 **Expected Result**
 
-* The tree shows the folders of the bound root folder; media are not shown
+* The tree shows the folders of the bound project below its root node; media are not shown
 * Adding, removing, renaming and exchanging folders in the model is followed by the tree, expanded state and
   selection stay with the same folder
-* Selecting a node writes the selected folder; setting it from outside selects the node
+* Selecting a node writes the selected container; setting it from outside selects the node
 * This is the template the `component` skill names
 
 **Technical Considerations**
 
-* The root has no name; its label is an I18N text, or the project name when the model has one
+* The project root has neither an id nor a name; its label is an I18N text, or the project name when the model has one
+* The selection is typed as `ProjectContainerProperty`, the FX counterpart of `ProjectContainer`, so the project root
+  and a folder are one case; nothing here handles the root separately beyond its label
 * Folder data classes are equal by value; selection and expanded state work on object identity of the property model,
   as the `component` skill demands
 * The model is long-lived, so a listener on it is bound to `showingBinding()` (`fx-component-lifecycle`)
-* Exchanging the bound root (new project) releases the old binding, builds the new one and selects the root folder
+* Exchanging the bound project (new project) releases the old binding, builds the new one and selects the project root
 
 ### IP-03: Media Preview Component
 
@@ -271,8 +282,8 @@ Show the media of one folder as a tile view.
 
 **Scope**
 
-* In: `Gallery`, `GalleryView`, `GalleryViewModel` with FXML (`fx:root`), bound from outside to a folder model; one
-  tile per medium with a `MediaPreview` and the name
+* In: `Gallery`, `GalleryView`, `GalleryViewModel` with FXML (`fx:root`), bound from outside to the selected
+  container - a folder model or the project root; one tile per medium with a `MediaPreview` and the name
 * In: the empty state text; tests on the real tile control in both directions
 * Out: opening or selecting a medium, sorting, filtering, thumbnails with content, placing it in the main window
 
@@ -287,11 +298,14 @@ IP-03.
 **Expected Result**
 
 * Binding a folder shows one tile per medium of that folder; media of sub folders are not shown
-* Adding, removing, renaming and exchanging media, and exchanging the bound folder, update the tiles
-* A folder without media (or no folder) shows a short hint text
+* Binding the project root shows the media directly in the project root
+* Adding, removing, renaming and exchanging media, and exchanging the bound container, update the tiles
+* A container without media (or no container) shows a short hint text
 
 **Technical Considerations**
 
+* The bound container is the FX counterpart of `ProjectContainer`; the component reads `media` from it and never asks
+  whether that container is the project or a folder
 * The tile control is chosen in the detailed plan; ControlsFX is declared and documented at
   `https://controlsfx.github.io/`; a virtualized control is preferred because a project may hold many media
 * The tile keeps the preview component of its medium; a rebound medium reuses it instead of building a new one
@@ -337,7 +351,7 @@ Put menus, toolbar and the components into the main window and wire them to the 
 **Scope**
 
 * In: file and content menu, toolbar, the seven action icons, shortcuts, the actions in the view model, the layout
-  with `SplitPane`, tree, gallery and status bar, the selected folder in the view model, the counts, the title
+  with `SplitPane`, tree, gallery and status bar, the selected container in the view model, the counts, the title
 * In: a provisional project (`ProjectProperty` holding an empty `Project`) in the view model, replaced in IP-07
 * In: `IT` tests of the whole window, README, MkDocs page and CHANGELOG entry
 * Out: any function behind Open, Save, Save As, Export, Import (they stay disabled); the `ProjectManager`
@@ -358,8 +372,10 @@ IP-02, IP-04, IP-05.
 
 **Technical Considerations**
 
-* The selected folder lives in the main window view model and is passed to the components, never held by them
-* Total = all media of the whole project; folder = media directly in the selected folder
+* The selected container lives in the main window view model and is passed to the components, never held by them; it
+  starts at the project root, which is the selection whenever no folder is chosen
+* Total = all media of the whole project; folder = media directly in the selected container
+* The recursive count descends over the container type, so the project and a folder are the same case to it
 * Menu and toolbar share one definition per action (text, icon, shortcut, enabled state)
 * Shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Alt+F4, Ctrl+E, Ctrl+I; New has none (decided by the user)
 * Icons are stored at 32 px and scaled down; dark variants only where the contrast needs them
@@ -390,7 +406,7 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
 **Expected Result**
 
 * `reset()` replaces the project by a new empty one and fires the change of the root property
-* Choosing "New" in menu or toolbar empties tree, gallery and counts and selects the root folder
+* Choosing "New" in menu or toolbar empties tree, gallery and counts and selects the project root
 * The title shows the project name only for a saved project; in this feature it always shows `Hocal AI`
 
 **Technical Considerations**
@@ -430,11 +446,13 @@ FP-001 (complete)
 * The window is 1280 x 800 with a minimum of 900 x 600; "New" has no shortcut
 * The implementation plans are built in the order of the request: foundation, tree, preview, gallery, status bar,
   assembly, project manager
+* The project root and a folder are one type to every consumer: FP-001 delivers `ProjectContainer` and its FX
+  counterpart, and this feature binds that type instead of handling the root case per component
 
 ### Assumptions (to be corrected by the user if wrong)
 
 * Title format: `Hocal AI - <project name>`, the name only for a saved project
-* Total count = all media of the project; folder count = media directly in the selected folder, sub folders excluded
+* Total count = all media of the project; folder count = media directly in the selected container, sub folders excluded
 * Open, Save, Save As, Export and Import are visible but disabled; Exit closes the application without a question
 * Standard shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Alt+F4 for Exit (the Windows standard), Ctrl+E, Ctrl+I
 * The menus are named "File" and "Content" (German: "Datei", "Inhalt")
@@ -467,8 +485,8 @@ FP-001 (complete)
 * The tree shows the folders of the project, the gallery the media of the selected folder, the status bar the two
   counts; each follows a change of the model
 * Media of an image type show the image icon, every other medium the icon "content cannot be displayed"
-* "New" resets the project through the `ProjectManager`; tree, gallery and counts show the empty project and the root
-  folder is selected
+* "New" resets the project through the `ProjectManager`; tree, gallery and counts show the empty project and the
+  project root is selected
 * Tree, preview, gallery and status bar are components of their own, bound from outside and without own project state
 * Every text exists in English and German; every icon is reachable only through `HocalIcons`
 * `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and

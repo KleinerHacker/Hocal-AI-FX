@@ -11,4 +11,20 @@
  */
 
 module org.pcsoft.app.hocal.model {
+    requires kotlin.stdlib;
+    requires tools.jackson.databind;
+    requires tools.jackson.dataformat.yaml;
+    requires org.snakeyaml.engine;
+    requires org.pcsoft.app.hocal.crypto;
+
+    exports org.pcsoft.app.hocal.model.project;
+    exports org.pcsoft.app.hocal.model.project.manifest;
+    exports org.pcsoft.app.hocal.model.project.history;
+    exports org.pcsoft.app.hocal.model.storage;
+    // Operations on the project are reached through the property model library only.
+    exports org.pcsoft.app.hocal.model.storage.internal to org.pcsoft.app.hocal.fx.model;
+
+    opens org.pcsoft.app.hocal.model.project to tools.jackson.databind;
+    opens org.pcsoft.app.hocal.model.project.manifest to tools.jackson.databind;
+    opens org.pcsoft.app.hocal.model.project.history to tools.jackson.databind;
 }

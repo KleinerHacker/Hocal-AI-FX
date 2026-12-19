@@ -9,7 +9,7 @@
 
 ## Aufgabe 2: Festlegungen
 
-* [ ] Agent `component-explore` starten; bestehenden Bild-Provider aus FP-002 IP-03 untersuchen
+* [ ] Agent `component-explore` starten; bestehenden Bild-Provider der Medien-Vorschau aus FP-002 untersuchen
 * [ ] Festlegen: Provider liest über `ProjectManager.resolveContent`, nie über einen Pfad
 * [ ] Festlegen: Dekodierfehler fällt auf das bestehende Icon „Inhalt nicht darstellbar“ zurück
 * [ ] Festlegen: kein Zwischenspeichern des dekodierten Bildes in dieser Umsetzung

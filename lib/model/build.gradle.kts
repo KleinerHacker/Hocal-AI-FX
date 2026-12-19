@@ -16,9 +16,17 @@ plugins {
 }
 
 dependencies {
+    // The ciphers of the project file and of the temporary media files; no type of it appears in the public API.
+    implementation(project(":lib:crypto"))
     // JSON handling of the project file; the POJOs are read and written through their getters and setters.
     // Part of the API: the module descriptor requires the Jackson annotations, so consumers need them too.
     api("tools.jackson.core:jackson-databind:3.3.1")
+    // YAML reading and writing of manifest.yaml, the manifest of the project file.
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
+    // The YAML parser behind Jackson; used directly only to raise its document size limit of 3 MiB.
+    implementation("org.snakeyaml:snakeyaml-engine:3.0.1")
+    // JSON Schema validation of manifest.yaml against manifest.schema.json in the tests of this module.
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
 }
 
 // Like app/ui, the tests run on the classpath; the module plugin would otherwise patch them into the module.

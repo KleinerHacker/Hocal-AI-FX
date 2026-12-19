@@ -41,7 +41,21 @@ name: development
     * If the finished plan was the LAST implementation plan of its feature plan, the section
       "Feature Completion" of `.claude/commands/feature-plan.md` applies in the SAME change set: the
       feature plan is rewritten in compressed form, the feature status file and all remaining plan
-      files of the feature are removed, the feature plan itself stays
+      files of the feature are removed, the feature plan itself is moved to `.claude/rules/feature/`
+      and referenced in `.claude/rules/features.md`
+
+## References To Implementation Plans
+
+* Implementation plans are temporary - their IDs (`IP-01`), names and file paths mean nothing once the
+  plan file is gone
+* A reference to an implementation plan is allowed ONLY inside the plan files of its own feature: the
+  Feature Plan in progress, its status file, its overview file and its implementation plans
+* FORBIDDEN in code: comments, KDoc, identifiers, test names, resources and build files - and likewise
+  in README, MkDocs, CHANGELOG, rules and skills
+* FORBIDDEN in other features: their Feature Plans, status files, overview files and implementation plans
+* A reference from outside names the feature number (`FP-001`) or the thing itself (class, module,
+  format)
+* A completed Feature Plan names no implementation plan at all
 
 ## Implementation
 
@@ -58,6 +72,16 @@ name: development
       again - the complete new content MUST be written in one operation instead
     * This rule applies per file, NOT per task: several DIFFERENT files MAY be edited in
       parallel, each with exactly one call
+
+## Current Time
+
+* Production code MUST NEVER read the current time directly - `Instant.now()`, `LocalDateTime.now()`,
+  `System.currentTimeMillis()` and every other reading of the wall clock
+    * In `lib/model` the current time is ALWAYS taken from `AppClock.now()`
+      (package `org.pcsoft.app.hocal.model.internal`)
+    * `AppClock` stays `internal`; the setter of `AppClock.clock` is used by tests ONLY
+    * Another module that needs the current time cannot reach `AppClock` - the user MUST be asked how it gets it
+* Tests fix the time through the same `AppClock`, see the `testing` skill
 
 ## Building
 

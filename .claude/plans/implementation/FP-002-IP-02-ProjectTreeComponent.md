@@ -10,8 +10,11 @@
 ## Aufgabe 2: Erkundung
 
 * [ ] Agent `component-explore` starten; es gibt noch keine Vorlage, das Muster kommt aus den Skills
-* [ ] Festlegen: die Komponente erhält `ProjectFolderProperty?` als Wurzel über eine einzige Eigenschaft von außen
+* [ ] Festlegen: die Komponente erhält `ProjectProperty?` über eine einzige Eigenschaft von außen
+* [ ] Festlegen: der Projektknoten selbst ist die Baumwurzel; es gibt keinen Wurzelordner
+* [ ] Gewählter Behälter ist `ProjectContainerProperty`, Spiegel von `ProjectContainer`
 * [ ] Festlegen: ausgewählter Ordner als beschreibbare Eigenschaft der Komponente, Identität des Property-Modells als Schlüssel
+* [ ] Festlegen: die Auswahl kann die Projektwurzel sein, nicht nur ein `ProjectFolderProperty`
 * [ ] Festlegen, wie Auswahl und Aufgeklappt-Zustand beim Austausch des Modells erhalten bleiben
 
 ## Aufgabe 3: Komponente
@@ -19,7 +22,7 @@
 * [ ] Agent `component-creator` starten; nichts davon inline schreiben
 * [ ] `ProjectTree`, `ProjectTreeView` und `ProjectTreeViewModel` im Paket `ui.component` anlegen, je Klasse eine Datei
 * [ ] FXML mit `fx:root` und einem Baum-Steuerelement in dasselbe Ressourcenverzeichnis legen
-* [ ] Eigenschaften `folderProperty()` und `selectedFolderProperty()` der Komponente anbieten
+* [ ] Eigenschaften `projectProperty()` und `selectedFolderProperty()` der Komponente anbieten
 * [ ] Baum nur aus Ordnern bilden, Medien nicht anzeigen
 
 ## Aufgabe 4: Verhalten
@@ -28,7 +31,7 @@
 * [ ] Hinzufügen, Entfernen, Umbenennen und Austausch von Ordnern im Modell im Baum nachführen
 * [ ] Auswahl und Aufgeklappt-Zustand über Objektidentität des Property-Modells halten
 * [ ] Auswahl eines Knotens schreibt den ausgewählten Ordner; Setzen von außen wählt den Knoten
-* [ ] Austausch der Wurzel gibt die alte Bindung frei, baut die neue auf und wählt die Wurzel
+* [ ] Austausch des gebundenen Projekts gibt die alte Bindung frei, baut die neue auf und wählt die Projektwurzel
 * [ ] Registrierung am langlebigen Modell an `showingBinding()` binden, `onShow()` und `onHide()` symmetrisch
 
 ## Aufgabe 5: Icon und Texte
@@ -43,14 +46,15 @@
 * [ ] Testpakete spiegeln die Produktionspakete; Test an dem echten Baum-Steuerelement
 * [ ] Modell → Oberfläche: Wert über Property-Modell schreiben, am POJO schreiben mit `refresh()`
 * [ ] Oberfläche → Modell: Auswahl eines Knotens steht in der ausgewählten Eigenschaft
+* [ ] Auswahl des Wurzelknotens meldet die Projektwurzel, nicht einen Ordner
 * [ ] Ordner hinzufügen, entfernen, umbenennen und austauschen in beide Richtungen
-* [ ] Austausch des gebundenen Wurzelordners: neuer Baum, alter Ordner bleibt unberührt
+* [ ] Austausch des gebundenen Projekts: neuer Baum, altes Projekt bleibt unberührt
 * [ ] Lebenszyklus: unsichtbar, aus der Szene entfernt, Fenster verborgen; erneutes Zeigen stellt die Registrierung her
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 7: Dokumentation, Build und Abschluss
 
-* [ ] Skill `component` an den Stand anpassen: `VirtualFolder` und `folderProperty()` durch `ProjectFolderProperty` ersetzen
+* [ ] Skill `component` an den Stand anpassen: `VirtualFolder` und `folderProperty()` durch `ProjectProperty` und `ProjectFolderProperty` ersetzen
 * [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc und CHANGELOG prüfen
 * [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen
 * [ ] Fehler beheben und das Ergebnis des Builds melden

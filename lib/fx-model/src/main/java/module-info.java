@@ -10,6 +10,18 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
+/**
+ * The Java FX property models of the Hocal AI model: observable views onto the plain objects of
+ * `org.pcsoft.app.hocal.model`, which stay the single source of truth.
+ */
 module org.pcsoft.app.hocal.fx.model {
+    requires kotlin.stdlib;
+    // The property types are part of the public signatures.
+    requires transitive javafx.base;
+    // The builders of javafx.beans.property.adapter are based on java.beans.
+    requires java.desktop;
     requires transitive org.pcsoft.app.hocal.model;
+
+    exports org.pcsoft.app.hocal.fx.model.project;
+    exports org.pcsoft.app.hocal.fx.model.project.history;
 }
