@@ -11,6 +11,17 @@ Description: Basic architecture for a Java FX window component; required to crea
   * `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`,
     `TemplateWindowView.fxml`
   * Their design and architecture MUST be adopted (Component, View, ViewModel)
+* The first real window is the template as built: `MainWindow`, `MainWindowView`, `MainWindowViewModel` and
+  `MainWindowView.fxml` in `app/ui` (`ui.window`)
+  * The window loads its view with `FluentViewLoader` and the resource bundle `messages/bundle`
+  * Every text of the window, its title included, comes from that bundle through the view model, which
+    receives it by `@InjectResourceBundle`; the window only binds to the view model
+  * The window sets size, minimum size, icons and position itself; the icons come from `HocalIcons`
+  * MVVM FX creates views and view models through their constructor without parameters; there is no injector and
+    no registry, because the one shared object, the `ProjectManager`, is a singleton the view models use directly
+* The package of every new window MUST be opened in `module-info.java` to `javafx.fxml` and `de.saxsys.mvvmfx`
+* A test of the window is an integration test (`...IT`) with `ApplicationExtension` that reads the properties
+  from the real stage, see `MainWindowIT`
 
 ## Structure
 

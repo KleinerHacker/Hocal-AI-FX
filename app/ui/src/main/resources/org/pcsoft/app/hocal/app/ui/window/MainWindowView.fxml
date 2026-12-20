@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.BorderPane?>
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
+            fx:id="pnlRoot">
+    <!--
+        Regions to be filled:
+        top:    menu and toolbar
+        left:   project tree
+        center: gallery
+        bottom: status bar
+    -->
+</BorderPane>

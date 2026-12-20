@@ -1,0 +1,55 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+/**
+ * Tests of [HocalIcons].
+ */
+class HocalIconsTest {
+
+    /**
+     * Use case: the application icon exists in every size the object names, and every file has exactly the edge
+     * length its name promises.
+     */
+    @Test
+    fun applicationIconExistsInEverySize() {
+        HocalIcons.appSizes.forEach {
+            val image = HocalIcons.image("app", it)
+            assertEquals(it.toDouble(), image.width, "Width of app@$it")
+            assertEquals(it.toDouble(), image.height, "Height of app@$it")
+        }
+    }
+
+    /**
+     * Use case: the window asks for the whole set of application icons and gets one image per size, in the order
+     * of the sizes.
+     */
+    @Test
+    fun applicationReturnsOneImagePerSize() {
+        assertEquals(HocalIcons.appSizes.map { it.toDouble() }, HocalIcons.application().map { it.width })
+    }
+
+    /**
+     * Use case: a caller asks for an icon or a size that does not exist; this is reported at once instead of
+     * showing an empty image.
+     */
+    @Test
+    fun missingIconIsReported() {
+        assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("sample-missing", 32) }
+        assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("app", 7) }
+    }
+}

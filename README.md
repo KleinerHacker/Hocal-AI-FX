@@ -20,20 +20,22 @@ runs without building a ComfyUI graph.
 
 ## State of implementation
 
-The application itself contains no code yet. The libraries already hold the data model of a project
-and the project file; neither is reachable from a user interface.
+The application opens an empty main window; it has no menu, no content and no project yet. The libraries
+already hold the data model of a project and the project file; neither is reachable from the user
+interface.
 
-| Feature                                                        | State                    |
-|----------------------------------------------------------------|--------------------------|
-| Project file (`*.hai`) with folders, media and their history   | Implemented (library)    |
-| Optional AES-256 encryption of the project file                | Implemented (library)    |
-| Temporary media files encrypted with a one time password       | Implemented (library)    |
-| Observable Java FX property models of a project                | Implemented (library)    |
-| Opening and saving projects in the application                 | Planned                  |
-| Connection to a local ComfyUI process                          | Planned                  |
-| Flows read from ComfyUI                                        | Planned                  |
-| Running a flow with its inputs and showing the result          | Planned                  |
-| Model download and installation                                | Planned                  |
+| Feature                                                      | State                      |
+|--------------------------------------------------------------|----------------------------|
+| Project file (`*.hai`) with folders, media and their history | Implemented (library)      |
+| Optional AES-256 encryption of the project file              | Implemented (library)      |
+| Temporary media files encrypted with a one time password     | Implemented (library)      |
+| Observable Java FX property models of a project              | Implemented (library)      |
+| Main window with application icon, English and German texts  | Implemented (empty window) |
+| Opening and saving projects in the application               | Planned                    |
+| Connection to a local ComfyUI process                        | Planned                    |
+| Flows read from ComfyUI                                      | Planned                    |
+| Running a flow with its inputs and showing the result        | Planned                    |
+| Model download and installation                              | Planned                    |
 
 ## Project structure
 
@@ -66,11 +68,12 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 
 ## Run
 
-The application has no code to start yet. Once it has, it is started with:
-
 ```shell
 ./gradlew run
 ```
+
+This starts the application and opens the main window titled "Hocal AI". The texts follow the language of
+the system; English and German exist.
 
 ## Consume the artifacts
 

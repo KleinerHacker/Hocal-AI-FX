@@ -151,7 +151,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 
 | ID    | Implementation Plan             | Objective                                                                           | Dependencies       |
 |-------|---------------------------------|-------------------------------------------------------------------------------------|--------------------|
-| IP-01 | Main Window Foundation          | Application start, module setup, I18N, app icon, empty main window                  | FP-001             |
+| IP-01 | Main Window Foundation (COMPLETED) | Application start, module setup, I18N, app icon, empty main window                  | FP-001             |
 | IP-02 | Project Tree Component          | Component showing the folders of the project, selection out                         | IP-01              |
 | IP-03 | Media Preview Component         | Component with exchangeable preview providers; image and fallback icon             | IP-01              |
 | IP-04 | Gallery Component               | Component showing the media of one folder as tiles with previews                    | IP-03              |
@@ -161,7 +161,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 
 ## 7. Implementation Plans
 
-### IP-01: Main Window Foundation
+### IP-01: Main Window Foundation (COMPLETED)
 
 **Objective**
 
@@ -172,7 +172,7 @@ Make the application start and show an empty, correctly configured main window o
 * In: `Launcher`, application class, module descriptor of `app/ui`, `FxNodes.kt`, message bundles (English and
   German), logging configuration, application icon and `HocalIcons`, `MainWindow` with view, view model and FXML as
   an empty `BorderPane`, the headless test setup
-* In: how view models receive their dependencies (no new library)
+* In: the `ProjectManager` is a singleton the view models reach directly; no injector, no registry
 * Out: menus, toolbar, components, the `ProjectManager`
 
 **Affected Areas**
@@ -197,6 +197,23 @@ FP-001 complete.
   jlink, so a successful `jlink` is part of the proof
 * The application icon is derived 1:1 from `icon.png`; sizes that lose the motive when scaled are redrawn simplified
 * The window properties are fixed by the user (1280 x 800, minimum 900 x 600)
+
+**Result**
+
+* Built as planned: `Launcher`, `HocalApplication`, `HocalIcons` (names the sizes of the application icon, the file
+  name scheme lives only there), `FxNodes.kt`, `log4j2.xml`, the bundles `bundle.properties` and
+  `bundle_de.properties`, the application icon in seven sizes (16, 24 and 32 redrawn simplified), and `MainWindow`,
+  `MainWindowView`, `MainWindowViewModel` with `MainWindowView.fxml` as an empty `BorderPane`
+* The title is read from the bundle by the view model (`@InjectResourceBundle`); the window binds to it
+* No injector and no registry: the `ProjectManager` is a singleton the view models use directly (decided by the
+  user; a registry built first was removed again)
+* The module descriptor names the MVVM FX module `de.saxsys.mvvmfx`, opens the application package to
+  `javafx.graphics` and the window package to `javafx.fxml` and `de.saxsys.mvvmfx`; every later package with views
+  is opened the same way
+* The jlink image needed an addition not planned: Log4j 2 is found only through the service loader of SLF4J, so no
+  module requires it and jlink left it out; `app/ui/build.gradle.kts` names its two modules in the jlink options
+* The tests run headless on the class path; the centered position is set but not asserted, because the headless
+  screen gives no meaningful reference
 
 ### IP-02: Project Tree Component
 
@@ -397,7 +414,7 @@ Create the `ProjectManager` and wire "New" through it.
 **Affected Areas**
 
 * `lib/fx-model`: `ProjectManager`, `module-info.java`, tests
-* `app/ui`: view model of the main window, the way view models receive it, tests; docs
+* `app/ui`: view model of the main window (direct access to the singleton), tests; docs
 
 **Dependencies**
 
@@ -419,12 +436,14 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
   feature never sets it
 * "New" asks nothing before it discards the project, because nothing can be unsaved yet; the question belongs to
   the file operations
+* The `ProjectManager` is a singleton; view models use it directly and tests of the user interface return it
+  to the empty project through `reset()`
 
 ## 8. Dependency Graph
 
 ```text
 FP-001 (complete)
-└── IP-01
+└── IP-01 (COMPLETED)
     ├── IP-02 ──────────────┐
     ├── IP-03               │
     │   └── IP-04 ──────────┤
@@ -435,6 +454,7 @@ FP-001 (complete)
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
+* Completed implementation plans: IP-01
 
 ## 9. Risks and Open Questions
 
@@ -448,6 +468,9 @@ FP-001 (complete)
   assembly, project manager
 * The project root and a folder are one type to every consumer: FP-001 delivers `ProjectContainer` and its FX
   counterpart, and this feature binds that type instead of handling the root case per component
+* The `ProjectManager` is a singleton (a Kotlin `object` in `lib/fx-model`), because the application holds
+  exactly one open project at a time; view models use it directly, there is no injector and no registry
+  (a registry built first in the foundation was removed again)
 
 ### Assumptions (to be corrected by the user if wrong)
 
@@ -473,8 +496,6 @@ FP-001 (complete)
 
 ### Open Questions
 
-* How the `ProjectManager` reaches the view models without a new library (custom injector of MVVM FX or a holder
-  object); decided in IP-01
 * Which tile control the gallery uses; decided in IP-04
 
 ## 10. Feature Completion Criteria

@@ -1,12 +1,12 @@
 # Feature Status: Main Window And Project Manager
 
-Status: NOT_STARTED
+Status: IN_PROGRESS
 
 ## Implementation Plans
 
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
-| IP-01 | Main Window Foundation | NOT_STARTED |
+| IP-01 | Main Window Foundation | COMPLETED |
 | IP-02 | Project Tree Component | NOT_STARTED |
 | IP-03 | Media Preview Component | NOT_STARTED |
 | IP-04 | Gallery Component | NOT_STARTED |
@@ -16,8 +16,8 @@ Status: NOT_STARTED
 
 ## Overall Progress
 
-0%
+14%
 
 ## Notes
 
-Feature Plan created. No implementation plan has been started yet. The feature starts only after FP-001 is complete.
+IP-01 is completed: the application starts and shows an empty main window. IP-02, IP-03 and IP-05 may start next, in parallel.

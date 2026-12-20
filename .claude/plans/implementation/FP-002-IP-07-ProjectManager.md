@@ -12,7 +12,7 @@
 * [ ] `ProjectManager` liegt in `lib/fx-model`, Paket `org.pcsoft.app.hocal.fx.model`, öffentlich und exportiert
 * [ ] Schnittstelle festlegen: `projectProperty` als `ProjectProperty`, `reset()` und der Zustand der Projektdatei
 * [ ] Projektdatei-Zustand als nur lesbare Eigenschaft, leer bis eine spätere Funktion speichert
-* [ ] Festlegen, wie ViewModels den `ProjectManager` erhalten; Mechanismus aus IP-01 verwenden
+* [ ] `ProjectManager` als Singleton (`object`) anlegen; ViewModels greifen direkt zu, kein Injector
 
 ## Aufgabe 3: ProjectManager
 
@@ -40,6 +40,7 @@
 * [ ] Oberfläche: „Neu“ in Menü und Toolbar leert Baum, Galerie und Zahlen und wählt die Projektwurzel
 * [ ] Oberfläche: Titel zeigt den Projektnamen nur bei vorhandener Datei
 * [ ] Tests von IP-06 an den `ProjectManager` anpassen
+* [ ] Oberflächentests setzen den Singleton über `reset()` auf das leere Projekt zurück
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss

@@ -106,7 +106,14 @@ jlink {
     addExtraDependencies("javafx", "kotlin")
 
     imageZip.set(layout.buildDirectory.file("/distributions/hocal-ui-image-${javafx.platform.classifier}.zip"))
-    options.set(listOf("--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages"))
+    // Log4j 2 is found only through the service loader of SLF4J, so nothing requires its modules and jlink would
+    // leave them out: the image would log into the void. They are named here to keep them in the image.
+    options.set(
+        listOf(
+            "--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages",
+            "--add-modules", "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl",
+        )
+    )
     launcher {
         name = "hocal-ui"
     }
