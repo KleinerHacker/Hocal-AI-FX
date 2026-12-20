@@ -1,6 +1,6 @@
 ---
 name: ui-tooling
-description: The small helpers of app/ui for recurring Java FX plumbing - ReentryGuard against the echo of two states that follow each other, onFx to reach the FX thread. Load before a listener, binding or flag that keeps two states in step is written or changed, and before code that has to run on the FX thread.
+description: The small helpers of app/ui for recurring Java FX plumbing - ReentryGuard against the echo of two states that follow each other, runOnFxThread to reach the FX thread. Load before a listener, binding or flag that keeps two states in step is written or changed, and before code that has to run on the FX thread.
 ---
 
 # UI Tooling
@@ -28,13 +28,13 @@ description: The small helpers of app/ui for recurring Java FX plumbing - Reentr
   threading
 * `ProjectTreeView` (`selectionGuard`) and `ProjectTreeViewModel` (`syncGuard`) are the templates
 
-## FX Thread - `onFx`
+## FX Thread - `runOnFxThread`
 
 * Code that has to run on the FX thread, for instance a notification of a global registry, MUST use
-  `onFx { ... }`
+  `runOnFxThread { ... }`
   * On the FX thread the action runs at once, from any other thread it is queued with `Platform.runLater`
 * FORBIDDEN: repeating `if (Platform.isFxApplicationThread()) ... else Platform.runLater(...)`
-* The rules of `fx-component-lifecycle` for registrations stay as they are; `onFx` is only the way to the thread
+* The rules of `fx-component-lifecycle` for registrations stay as they are; `runOnFxThread` is only the way to the thread
 
 ## New helper
 

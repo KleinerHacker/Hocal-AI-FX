@@ -82,6 +82,7 @@ model. The demos live in the source set `app/ui/src/demo`. Start one by naming t
 
 ```shell
 ./gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
+./gradlew :app:hocal-ui:runDemo -Pdemo=MediaPreview
 ```
 
 ## Consume the artifacts

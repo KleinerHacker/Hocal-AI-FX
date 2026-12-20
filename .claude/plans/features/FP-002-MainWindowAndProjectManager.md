@@ -107,8 +107,9 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
     * `org.pcsoft.app.hocal.app` - `Launcher.kt` (entry point), the Java FX application class, `HocalIcons`
     * `org.pcsoft.app.hocal.app.ui` - `FxNodes.kt` (`Node.showingBinding()`)
     * `org.pcsoft.app.hocal.app.ui.window` - `MainWindow`, `MainWindowView`, `MainWindowViewModel`
-    * `org.pcsoft.app.hocal.app.ui.component` - `ProjectTree*`, `MediaPreview*` with the preview providers, `Gallery*`,
+    * `org.pcsoft.app.hocal.app.ui.component` - `ProjectTree*`, `MediaPreview*`, `Gallery*`,
       `ProjectStatusBar*` (not `StatusBar`, which would collide with the ControlsFX class)
+    * `org.pcsoft.app.hocal.app.ui.component.provider.preview` - `MediaPreviewProvider` with the image and the fallback provider
     * resources: `messages/bundle.properties`, `messages/bundle_de.properties`, `icons/*.png`, the FXML next to the
       classes in the mirrored resource directory
 * `lib/fx-model` (`hocal-fx-model`)
@@ -156,7 +157,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 |-------|---------------------------------|-------------------------------------------------------------------------------------|--------------------|
 | IP-01 | Main Window Foundation (COMPLETED) | Application start, module setup, I18N, app icon, empty main window                  | FP-001             |
 | IP-02 | Project Tree Component (COMPLETED) | Component showing the folders of the project, selection out                         | IP-01              |
-| IP-03 | Media Preview Component         | Component with exchangeable preview providers; image and fallback icon             | IP-01              |
+| IP-03 | Media Preview Component (COMPLETED) | Component with exchangeable preview providers; image and fallback icon          | IP-01              |
 | IP-04 | Gallery Component               | Component showing the media of one folder as tiles with previews                    | IP-03              |
 | IP-05 | Status Bar Component            | Component showing two counts                                                        | IP-01              |
 | IP-06 | Main Window Assembly            | Menus, toolbar, icons, components in the window, wiring through the view model      | IP-02, IP-04, IP-05 |
@@ -282,7 +283,7 @@ IP-01.
   The skill `component` forbids code for cases the application cannot produce
 * CHANGELOG stays untouched: the tree is not visible to the user before the main window shows it
 
-### IP-03: Media Preview Component
+### IP-03: Media Preview Component (COMPLETED)
 
 **Objective**
 
@@ -317,6 +318,25 @@ IP-01.
 * The provider is chosen by asking the registered providers in order; the fallback is last and answers for everything
 * No media content is read in this feature, so the preview never fails on a file
 * `java.desktop` comes into the module descriptor in IP-01
+
+**Result**
+
+* Built as planned: `MediaPreview` (a `BorderPane` with `fx:root`), `MediaPreviewView`, `MediaPreviewViewModel` and
+  `MediaPreviewView.fxml`; the only public API is `mediaProperty()`, which takes a `ProjectMediaProperty` or `null`
+  (a gallery tile rebinds the same preview to another medium)
+* The providers live in their own package `ui.component.provider.preview` (moved there by the user):
+  `MediaPreviewProvider` (`handles(extension)`, `createNode(resources)`, `standard()`), `ImageMediaPreviewProvider`
+  and `UnsupportedMediaPreviewProvider`. The provider list is the constructor argument of the component, the
+  standard list is the default, so a further provider is added without touching the component
+* The view model holds no node, only the chosen provider; the view builds the node and replaces it only when the
+  provider object changes. The view model listens to the medium while the component is on screen
+  (`showingBinding()`) and moves the listener when the medium is exchanged
+* Icons `media-image` and `media-unsupported` (32 px, no dark variants); the tooltip text
+  `component.mediaPreview.unsupported` (German "Inhalt kann nicht angezeigt werden")
+* Not done: the agent `component-explore` was skipped, because the finished project tree is the template and went
+  directly to the `component-creator`
+* Demo `MediaPreviewDemo` in the source set `demo`: `gradlew :app:hocal-ui:runDemo -Pdemo=MediaPreview`
+* CHANGELOG stays untouched: the preview is not visible to the user before the main window shows it
 
 ### IP-04: Gallery Component
 
@@ -478,7 +498,7 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
 FP-001 (complete)
 └── IP-01 (COMPLETED)
     ├── IP-02 (COMPLETED) ──┐
-    ├── IP-03               │
+    ├── IP-03 (COMPLETED)   │
     │   └── IP-04 ──────────┤
     └── IP-05 ──────────────┤
                             └── IP-06
@@ -487,7 +507,7 @@ FP-001 (complete)
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
-* Completed implementation plans: IP-01, IP-02
+* Completed implementation plans: IP-01, IP-02, IP-03
 
 ## 9. Risks and Open Questions
 
