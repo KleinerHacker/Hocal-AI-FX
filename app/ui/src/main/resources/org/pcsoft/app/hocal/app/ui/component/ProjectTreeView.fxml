@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.TreeView?>
+<fx:root type="javafx.scene.layout.BorderPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ProjectTreeView"
+         fx:id="pnlRoot">
+    <center>
+        <TreeView fx:id="treProject" showRoot="true"/>
+    </center>
+</fx:root>

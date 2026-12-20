@@ -1,0 +1,140 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component
+
+import javafx.application.Application
+import javafx.geometry.Insets
+import javafx.scene.Scene
+import javafx.scene.control.Button
+import javafx.scene.control.CheckBox
+import javafx.scene.control.Label
+import javafx.scene.control.Separator
+import javafx.scene.layout.BorderPane
+import javafx.scene.layout.VBox
+import javafx.stage.Stage
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.pcsoft.app.hocal.model.project.Project
+import org.pcsoft.app.hocal.model.project.ProjectFolder
+import org.pcsoft.app.hocal.model.project.ProjectInfo
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Demo of [ProjectTree]: the tree on the left, bound to a sample project the way the main window binds it, and
+ * buttons on the right that change the model in every way the component has to follow.
+ *
+ * The texts are plain English, because a demo is a tool of the developer and no part of the application.
+ */
+class ProjectTreeDemoApplication : Application() {
+    private val stamp: Instant = Instant.parse("2026-01-01T10:00:00Z")
+    private val project = ProjectProperty(sampleProject("Demo Project"))
+    private var counter = 0
+
+    override fun start(stage: Stage) {
+        val tree = ProjectTree(project)
+        tree.setPrefWidth(300.0)
+
+        val selection = Label()
+        fun showSelection() {
+            selection.text = "Selected: " + when (val selected = tree.selectedFolderProperty().get()) {
+                null -> "nothing"
+                is ProjectProperty -> "the project root"
+                is ProjectFolderProperty -> "folder '${selected.name}'"
+            }
+        }
+        tree.selectedFolderProperty().addListener { _, _, _ -> showSelection() }
+        showSelection()
+
+        val visible = CheckBox("Tree visible (off: the tree releases the model)")
+        visible.isSelected = true
+        tree.visibleProperty().bind(visible.selectedProperty())
+
+        val controls = VBox(
+            8.0,
+            selection,
+            Separator(),
+            button("Add folder below the selection") { addFolder(tree) },
+            button("Remove selected folder") { removeSelected(tree) },
+            button("Rename selected node") { renameSelected(tree) },
+            button("Add folder past the model, then refresh()") { addPastModel() },
+            Separator(),
+            button("Select the project root") { tree.selectedFolderProperty().set(project) },
+            button("Replace the content of the project") { project.set(sampleProject("Second Project")) },
+            Separator(),
+            visible,
+        )
+        controls.padding = Insets(12.0)
+
+        stage.title = "ProjectTree demo"
+        stage.scene = Scene(BorderPane().also {
+            it.left = tree
+            it.center = controls
+        }, 760.0, 520.0)
+        stage.show()
+    }
+
+    private fun button(text: String, action: () -> Unit): Button =
+        Button(text).also {
+            it.maxWidth = Double.MAX_VALUE
+            it.setOnAction { action() }
+        }
+
+    private fun addFolder(tree: ProjectTree) {
+        val target = tree.selectedFolderProperty().get() ?: project
+        target.folders = target.folders + newFolder()
+    }
+
+    private fun removeSelected(tree: ProjectTree) {
+        val selected = tree.selectedFolderProperty().get() as? ProjectFolderProperty ?: return
+        val parent = parentOf(project, selected) ?: return
+        parent.folders = parent.folders.filter { it !== selected.get() }
+    }
+
+    private fun renameSelected(tree: ProjectTree) {
+        when (val selected = tree.selectedFolderProperty().get()) {
+            null -> Unit
+            is ProjectProperty -> selected.info = ProjectInfo("Renamed Project ${++counter}", stamp, stamp)
+            is ProjectFolderProperty -> selected.name = "Renamed ${++counter}"
+        }
+    }
+
+    /** Writes at the plain object, which the property model cannot notice, and tells it with `refresh()`. */
+    private fun addPastModel() {
+        project.get()?.folders?.add(newFolder())
+        project.refresh()
+    }
+
+    private fun parentOf(container: ProjectContainerProperty, target: ProjectFolderProperty): ProjectContainerProperty? {
+        for (child in container.folderModels) {
+            if (child === target) return container
+            parentOf(child, target)?.let { return it }
+        }
+        return null
+    }
+
+    private fun newFolder(): ProjectFolder = ProjectFolder(UUID.randomUUID(), "Folder ${++counter}")
+
+    private fun sampleProject(name: String): Project = Project(
+        ProjectInfo(name, stamp, stamp),
+        mutableListOf(
+            folder("Landscapes", folder("Mountains"), folder("Sea")),
+            folder("Portraits", folder("Studio")),
+            folder("Archive"),
+        ),
+    )
+
+    private fun folder(name: String, vararg children: ProjectFolder): ProjectFolder =
+        ProjectFolder(UUID.randomUUID(), name, children.toMutableList())
+}

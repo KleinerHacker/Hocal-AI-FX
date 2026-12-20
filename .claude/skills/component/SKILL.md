@@ -24,18 +24,55 @@ Description: Basic architecture for a Java FX component (NOT a window); required
 ## Model Binding
 
 * A component editing project data MUST be bound to the FX property model of `lib/fx-model`
-  * `ProjectTree` shows the folders of the project: its `folderProperty()` is bound to the tree
-    property of the project model by the caller, and it observes that property while it is on screen
-  * The component MUST NOT copy the data and MUST NOT own a state of its own
-  * The property model is bound from outside to a property of the component, its single interface
-* The binding MUST be released when the bound model object is exchanged, and built up anew for the
-  new object
+  * `ProjectTree` (`ui.component`) is the template: the caller passes the `ProjectProperty` of the project once,
+    as constructor argument; the project node itself is the root of the tree, and the component observes that
+    property model while it is on screen
+  * The selection is `selectedFolderProperty()`, typed `ProjectContainerProperty` (the FX counterpart of
+    `ProjectContainer`), so the project root and a `ProjectFolderProperty` are one case; it is writable
+    from outside
+  * The component MUST NOT copy the data and MUST NOT own a state of its own; tree items only present
+    the model
+* How the property model gets into the component depends on whether the application can exchange it
+  * A model object that stays the same for the whole run, like the one `ProjectProperty` of the
+    `ProjectManager` (only the `Project` inside it is exchanged), is passed ONCE as constructor argument
+  * A model object that the application really replaces while the component lives is bound through a property of
+    the component; the binding MUST be released when the object is exchanged, and built up anew for the new one
+* FORBIDDEN: code for a case the application cannot produce - an exchange that never happens, a `null` that never
+  occurs - not even "for completeness"; the plan and the component pattern do not replace this check
 * Both directions MUST be proven by tests on the real controls, as described in the `testing` skill
-* A `VirtualFolder` is equal to another by VALUE (name and children); everything that has to find
-  a folder again - selection, expanded state - MUST work on object identity
+* A `ProjectFolder` is a data class and equal to another by VALUE (name, folders, media); everything
+  that has to find a folder again - selection, expanded state - MUST work on object identity of the
+  property model (`IdentityHashMap`, `===`), never on `equals`, `hashCode` or a plain map
+* The long-lived model is observed with an `InvalidationListener` bound to `showingBinding()`
+  (`fx-component-lifecycle`); a `ChangeListener` does not report a change inside the wrapped object
+* Icons that depend on a state (e.g. `folder` and `folder-open`) are reached through `HocalIcons`
+  only; the cell follows the state through a listener on the item
 
 ## Location
 
 * Component classes MUST be placed under the root package in `ui.component`
   * Every required class MUST be placed in its own file
 * Component FXML MUST be placed in the same directory within the resource directory
+
+## Demo
+
+* EVERY component MUST come with a demo that shows it on its own, without the main window
+  * The demo is created in the SAME change set as the component
+  * `ProjectTreeDemo.kt` and `ProjectTreeDemoApplication.kt` are the template
+* The demo lives in the source set `demo` of `app/ui`, in `app/ui/src/demo/kotlin` - NEVER in `main` or `test`
+  * It sees the production code and its runtime classpath; nothing depends on it and it never ships
+  * The package of the component is mirrored: `org.pcsoft.app.hocal.app.ui.component`
+  * `<Component>Demo.kt` holds ONLY the top level `fun main`
+  * The Java FX `Application` is the class `<Component>DemoApplication` in a file of its own
+    (the launcher MUST NOT be a subclass of `Application` while the demo runs on the class path)
+* The demo binds the component the way the real window does and offers controls for EVERY change
+  the component has to follow
+  * For a bound model: add, remove, rename, exchange the bound object, bind `null`, write past the
+    property model and call `refresh()`, select from outside, switch the component invisible
+  * Sample data is fixed; the demo reads no clock
+  * The texts of a demo are plain English, no I18N; a demo is a tool of the developer, no part of
+    the application
+* It is started with `gradlew :app:hocal-ui:runDemo -Pdemo=<Component>`
+  * The task `runDemo` derives the main class `<Component>DemoKt` from the property
+  * FORBIDDEN: a session or an agent starts a demo; only the user does, because it opens a window
+* `check` compiles the demo, so it keeps up with the component; Kover and Dokka exclude the source set

@@ -34,6 +34,7 @@
 * [ ] Anfangswerte, null und große Zahlen werden korrekt angezeigt
 * [ ] Beide Sprachen zeigen die Platzhalter korrekt gefüllt
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
+* [ ] Demo `ProjectStatusBarDemo` im Source Set `demo` anlegen, Start mit `runDemo -Pdemo=ProjectStatusBar`; Abschnitt Demo des Skills `component`
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss
 

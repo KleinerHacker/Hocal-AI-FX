@@ -94,6 +94,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 * Components never copy project data; they observe the property models
 * Every text goes through the message bundles; every translation is written by the `translator` agent
 * Every icon is drawn by the `icon-creator` agent and referenced through `HocalIcons`
+* Every component has a demo in the source set `demo` of `app/ui`, started by hand with `runDemo`
 * Tests follow the `testing` skill: TestFX headless, both binding directions on the real controls, `IT` tests for the
   main window, test data in English
 * KDoc, README and MkDocs are checked; the CHANGELOG gets an entry because the end user sees a window
@@ -132,12 +133,14 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 ### Data flow
 
 * `ProjectManager.projectProperty` (`ProjectProperty`, root) -> `MainWindowViewModel`
-    * -> `ProjectTree` (the project as tree root in) -> selection (out) -> `MainWindowViewModel.selectedFolder`
+    * -> `ProjectTree` (the project as tree root, passed once to its constructor) -> selection (out) -> `MainWindowViewModel.selectedFolder`
     * -> `Gallery` (selected container in, the project root included) -> one `MediaPreview` per medium (medium in)
     * -> `ProjectStatusBar` (two counts in), both derived in the view model from the project and the selection
-* "New": menu or toolbar action -> view model -> `ProjectManager.reset()` -> a new empty `Project` in the root
-  property -> the root change reaches tree, gallery and status bar through the existing bindings; the selection
-  falls back to the project root
+* "New": menu or toolbar action -> view model -> `ProjectManager.reset()` -> a new empty `Project` is set into the
+  one existing `ProjectProperty` -> its change reaches tree, gallery and status bar; the selection falls back to the
+  project root
+* The `ProjectProperty` is created once by the `ProjectManager` and never replaced; "New" and any later loading only
+  put a new `Project` into it, so no component is ever bound again
 * Title: the view model combines `Hocal AI` with the project name the `ProjectManager` reports for a saved project
 
 ### Media preview
@@ -152,7 +155,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 | ID    | Implementation Plan             | Objective                                                                           | Dependencies       |
 |-------|---------------------------------|-------------------------------------------------------------------------------------|--------------------|
 | IP-01 | Main Window Foundation (COMPLETED) | Application start, module setup, I18N, app icon, empty main window                  | FP-001             |
-| IP-02 | Project Tree Component          | Component showing the folders of the project, selection out                         | IP-01              |
+| IP-02 | Project Tree Component (COMPLETED) | Component showing the folders of the project, selection out                         | IP-01              |
 | IP-03 | Media Preview Component         | Component with exchangeable preview providers; image and fallback icon             | IP-01              |
 | IP-04 | Gallery Component               | Component showing the media of one folder as tiles with previews                    | IP-03              |
 | IP-05 | Status Bar Component            | Component showing two counts                                                        | IP-01              |
@@ -215,7 +218,7 @@ FP-001 complete.
 * The tests run headless on the class path; the centered position is set but not asserted, because the headless
   screen gives no meaningful reference
 
-### IP-02: Project Tree Component
+### IP-02: Project Tree Component (COMPLETED)
 
 **Objective**
 
@@ -253,7 +256,31 @@ IP-01.
 * Folder data classes are equal by value; selection and expanded state work on object identity of the property model,
   as the `component` skill demands
 * The model is long-lived, so a listener on it is bound to `showingBinding()` (`fx-component-lifecycle`)
-* Exchanging the bound project (new project) releases the old binding, builds the new one and selects the project root
+* The bound `ProjectProperty` is passed once and never exchanged; exchanging the `Project` inside it rebuilds the tree
+  and selects the project root
+
+**Result**
+
+* Built as planned: `ProjectTree` (a `BorderPane` with `fx:root`), `ProjectTreeView`, `ProjectTreeViewModel` and
+  `ProjectTreeView.fxml`; the component takes the `ProjectProperty` once as constructor argument and offers `selectedFolderProperty()`
+* The tree items carry `ProjectContainerProperty`, so the project root and a folder are one case; only the label
+  differs (project name or the text `component.projectTree.root`, German "Projekt")
+* Items and models are matched by identity (`IdentityHashMap`); the tree is synchronised, never rebuilt, so the
+  expanded state of a folder survives changes elsewhere. A folder replaced by a value-equal copy is another model
+  object and therefore a new node; a selected folder that disappears makes the project root the selection
+* Two icons instead of one: `folder` (collapsed) and `folder-open` (expanded); the cell follows the `expanded`
+  state of its item, the root starts expanded
+* The module descriptor opens the package `ui.component` to `javafx.fxml` and `de.saxsys.mvvmfx`
+* Not planned, added on request of the user: every component gets a demo. The source set `demo`
+  (`app/ui/src/demo/kotlin`, neither `main` nor `test`) holds `ProjectTreeDemo` and `ProjectTreeDemoApplication`;
+  `gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree` starts it by hand, `check` compiles it, Kover and Dokka skip it.
+  The skill `component` now demands a demo for every component; the plans of the further components name it
+* The skill `component` names `ProjectProperty` and `ProjectFolderProperty` instead of the old `VirtualFolder`
+* Simplified after review: the component first bound the project through a property and supported the exchange of the
+  bound object and `null`. The application never does either - the `ProjectManager` keeps one `ProjectProperty` for the
+  whole run and exchanges only the `Project` inside it - so both were removed; the tree still follows that exchange.
+  The skill `component` forbids code for cases the application cannot produce
+* CHANGELOG stays untouched: the tree is not visible to the user before the main window shows it
 
 ### IP-03: Media Preview Component
 
@@ -397,6 +424,9 @@ IP-02, IP-04, IP-05.
 * Shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Alt+F4, Ctrl+E, Ctrl+I; New has none (decided by the user)
 * Icons are stored at 32 px and scaled down; dark variants only where the contrast needs them
 * The provisional project is an interim step so that IP-06 is testable before IP-07 exists
+* The tree receives the `ProjectProperty` once as constructor argument, so the main window creates it in code and
+  not through `<ProjectTree/>` in FXML; the counts derive from that one object and stay valid when its `Project`
+  is exchanged
 
 ### IP-07: Project Manager
 
@@ -422,7 +452,8 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
 
 **Expected Result**
 
-* `reset()` replaces the project by a new empty one and fires the change of the root property
+* `reset()` sets a new empty `Project` into the one `ProjectProperty`, which fires its change; the
+  `ProjectProperty` object stays the same
 * Choosing "New" in menu or toolbar empties tree, gallery and counts and selects the project root
 * The title shows the project name only for a saved project; in this feature it always shows `Hocal AI`
 
@@ -431,7 +462,9 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
 * Every call belongs to the FX thread, recognized with `Platform.isFxApplicationThread()`; only the library tests
   replace the check (`fx-model` skill)
 * The new project is a fresh `Project` with an empty name and the current time as creation and modification time
-* `reset()` exchanges the wrapped object of the existing root property, so existing bindings are kept and rebind
+* The `ProjectProperty` is created once, when the `ProjectManager` is created, and never replaced; `reset()` and a
+  later loading only set a new `Project` POJO into it, so no component is ever bound again and nothing handles an
+  exchange of the `ProjectProperty` itself (decided by the user)
 * The project file state is a read-only property the later file feature sets through its own entry point; this
   feature never sets it
 * "New" asks nothing before it discards the project, because nothing can be unsaved yet; the question belongs to
@@ -444,7 +477,7 @@ IP-06. The `lib/fx-model` part depends on FP-001 only and can be built earlier.
 ```text
 FP-001 (complete)
 └── IP-01 (COMPLETED)
-    ├── IP-02 ──────────────┐
+    ├── IP-02 (COMPLETED) ──┐
     ├── IP-03               │
     │   └── IP-04 ──────────┤
     └── IP-05 ──────────────┤
@@ -454,7 +487,7 @@ FP-001 (complete)
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
-* Completed implementation plans: IP-01
+* Completed implementation plans: IP-01, IP-02
 
 ## 9. Risks and Open Questions
 
@@ -471,6 +504,9 @@ FP-001 (complete)
 * The `ProjectManager` is a singleton (a Kotlin `object` in `lib/fx-model`), because the application holds
   exactly one open project at a time; view models use it directly, there is no injector and no registry
   (a registry built first in the foundation was removed again)
+* The `ProjectManager` creates ONE `ProjectProperty` for the whole run; "New" and a later loading only set a new
+  `Project` into it, and components take it once and are never bound again (the exchange of the bound object and
+  `null` were removed from the tree for that reason)
 
 ### Assumptions (to be corrected by the user if wrong)
 
@@ -509,6 +545,7 @@ FP-001 (complete)
 * "New" resets the project through the `ProjectManager`; tree, gallery and counts show the empty project and the
   project root is selected
 * Tree, preview, gallery and status bar are components of their own, bound from outside and without own project state
+* Each of the four components has a demo in the source set `demo`
 * Every text exists in English and German; every icon is reachable only through `HocalIcons`
 * `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and
   `component` are up to date

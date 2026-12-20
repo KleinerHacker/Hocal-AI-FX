@@ -75,6 +75,15 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 This starts the application and opens the main window titled "Hocal AI". The texts follow the language of
 the system; English and German exist.
 
+### Component demos
+
+Every user interface component has a small demo that shows it on its own, with buttons that change its
+model. The demos live in the source set `app/ui/src/demo`. Start one by naming the component:
+
+```shell
+./gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
+```
+
 ## Consume the artifacts
 
 * `./gradlew packageDist` writes the portable archive

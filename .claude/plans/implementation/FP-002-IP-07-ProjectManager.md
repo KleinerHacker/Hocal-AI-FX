@@ -13,11 +13,12 @@
 * [ ] Schnittstelle festlegen: `projectProperty` als `ProjectProperty`, `reset()` und der Zustand der Projektdatei
 * [ ] Projektdatei-Zustand als nur lesbare Eigenschaft, leer bis eine spätere Funktion speichert
 * [ ] `ProjectManager` als Singleton (`object`) anlegen; ViewModels greifen direkt zu, kein Injector
+* [ ] Festlegen: das `ProjectProperty` entsteht einmal und wird nie ersetzt; Neu und späteres Laden setzen nur ein `Project` hinein
 
 ## Aufgabe 3: ProjectManager
 
-* [ ] `ProjectManager` anlegen; Wurzel-Modell mit leerem `Project` als Startobjekt
-* [ ] `reset()` tauscht das umschlossene Projekt gegen ein neues leeres `Project` aus
+* [ ] `ProjectManager` anlegen; das einzige `ProjectProperty` einmal mit leerem `Project` anlegen, als `val`
+* [ ] `reset()` setzt ein neues leeres `Project` per `set` in das bestehende `ProjectProperty`
 * [ ] Neues Projekt: leerer Name, aktuelle Zeit als Erstellungs- und Änderungszeit
 * [ ] Alle Aufrufe prüfen den FX-Thread mit `Platform.isFxApplicationThread()`; `threadCheck` bleibt `internal`
 * [ ] Package in `module-info.java` von `lib/fx-model` exportieren
@@ -34,6 +35,7 @@
 ## Aufgabe 5: Tests
 
 * [ ] Bibliothek: `reset()` ersetzt das Projekt, die Wurzel feuert, bestehende Bindungen bleiben erhalten
+* [ ] Bibliothek: `projectProperty` bleibt nach `reset()` dasselbe Objekt (Identität)
 * [ ] Bibliothek: Zurücksetzen eines geänderten Projekts liefert ein leeres Projekt mit neuen Zeiten
 * [ ] Bibliothek: Aufruf außerhalb des FX-Threads wird abgewiesen; der Prüfmechanismus nur in Tests ersetzt
 * [ ] Bibliothek: Moduldeskriptor exportiert das Paket

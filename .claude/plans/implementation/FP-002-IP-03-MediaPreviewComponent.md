@@ -46,6 +46,7 @@
 * [ ] Änderung des Verlaufs im Modell ändert die Vorschau; Austausch des Mediums ebenso
 * [ ] Weiterer Anbieter lässt sich ohne Änderung der Komponente hinzufügen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
+* [ ] Demo `MediaPreviewDemo` im Source Set `demo` anlegen, Start mit `runDemo -Pdemo=MediaPreview`; Abschnitt Demo des Skills `component`
 
 ## Aufgabe 7: Dokumentation, Build und Abschluss
 

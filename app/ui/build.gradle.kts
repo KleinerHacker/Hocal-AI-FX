@@ -93,8 +93,45 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     filter { includeTestsMatching("*IT") }
 }
 
+// The demos of the components live in a source set of their own, neither "main" nor "test": they see
+// the production code and its runtime classpath, but nothing depends on them and they never ship.
+val demoSourceSet = sourceSets.create("demo") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations.named("demoImplementation") { extendsFrom(configurations.implementation.get()) }
+configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly.get()) }
+
+// A demo opens a window, so it is started by hand only: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
+// It runs on the class path like the tests, so the module descriptor does not apply to it.
+tasks.register<JavaExec>("runDemo") {
+    group = "demo"
+    description = "Starts the demo of a component: -Pdemo=<Component>, for example -Pdemo=ProjectTree"
+    classpath = demoSourceSet.runtimeClasspath
+    mainClass.set(providers.gradleProperty("demo").map { "org.pcsoft.app.hocal.app.ui.component.${it}DemoKt" })
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// Demos are no production code: they are neither measured for coverage nor part of the API documentation.
+extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
+    currentProject {
+        sources {
+            excludedSourceSets.add("demo")
+        }
+    }
+}
+
+extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
+    dokkaSourceSets.configureEach {
+        if (name == "demo") suppress.set(true)
+    }
+}
+
 tasks.named("check") {
     dependsOn(integrationTest)
+    // The demos must keep compiling, although nothing runs them.
+    dependsOn("compileDemoKotlin")
 }
 
 jlink {

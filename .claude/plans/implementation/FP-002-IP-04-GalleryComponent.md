@@ -47,6 +47,7 @@
 * [ ] Kachel zeigt die Vorschau passend zum Medientyp
 * [ ] Lebenszyklus: unsichtbar, aus der Szene entfernt, Fenster verborgen; erneutes Zeigen stellt die Registrierung her
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
+* [ ] Demo `GalleryDemo` im Source Set `demo` anlegen, Start mit `runDemo -Pdemo=Gallery`; Abschnitt Demo des Skills `component`
 
 ## Aufgabe 7: Dokumentation, Build und Abschluss
 

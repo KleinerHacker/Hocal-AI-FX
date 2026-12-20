@@ -10,6 +10,8 @@
 
 * The following skills carry binding rules and MUST be loaded in the named situation:
   * `ui-styling` - before ANY change under `app/ui` (Kotlin, FXML, message bundles, CSS)
+  * `ui-tooling` - before a listener, binding or flag that keeps two states in step is written or changed, and
+    before code that has to run on the FX thread
   * `fx-component-lifecycle` - before a view registers or deregisters anything global (listener,
     subscription, timer) or `showingBinding` is touched
   * `icons` - before an icon is drawn, moved, renamed, registered or referenced

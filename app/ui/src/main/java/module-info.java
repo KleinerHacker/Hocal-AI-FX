@@ -31,4 +31,5 @@ module org.pcsoft.app.hocal.ui {
     // The FXML loader reaches the @FXML fields of the views, MVVM FX the @InjectViewModel fields.
     // Every package that holds a view or a view model is opened to both.
     opens org.pcsoft.app.hocal.app.ui.window to javafx.fxml, de.saxsys.mvvmfx;
+    opens org.pcsoft.app.hocal.app.ui.component to javafx.fxml, de.saxsys.mvvmfx;
 }
