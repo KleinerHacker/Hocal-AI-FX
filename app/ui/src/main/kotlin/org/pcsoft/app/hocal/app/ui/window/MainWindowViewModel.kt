@@ -14,8 +14,8 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
-import javafx.beans.property.ReadOnlyStringProperty
-import javafx.beans.property.ReadOnlyStringWrapper
+import javafx.beans.binding.Bindings
+import javafx.beans.binding.StringBinding
 import java.util.ResourceBundle
 
 /**
@@ -28,14 +28,9 @@ class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
-    private val titleProperty = ReadOnlyStringWrapper()
-
-    /** The localized window title (bundle key `window.main.title`); read-only. */
-    val title: ReadOnlyStringProperty
-        get() {
-            if (titleProperty.get() == null) {
-                titleProperty.set(resources.getString("window.main.title"))
-            }
-            return titleProperty.readOnlyProperty
-        }
+    /**
+     * The localized window title (bundle key `window.main.title`); a binding on the message bundle. It is built on
+     * first use, because the bundle is injected after the view model was created.
+     */
+    val title: StringBinding by lazy { Bindings.createStringBinding({ resources.getString("window.main.title") }) }
 }

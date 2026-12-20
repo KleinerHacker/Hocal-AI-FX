@@ -107,7 +107,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
     * `org.pcsoft.app.hocal.app` - `Launcher.kt` (entry point), the Java FX application class, `HocalIcons`
     * `org.pcsoft.app.hocal.app.ui` - `FxNodes.kt` (`Node.showingBinding()`)
     * `org.pcsoft.app.hocal.app.ui.window` - `MainWindow`, `MainWindowView`, `MainWindowViewModel`
-    * `org.pcsoft.app.hocal.app.ui.component` - `ProjectTree*`, `MediaPreview*`, `Gallery*`,
+    * `org.pcsoft.app.hocal.app.ui.component` - `ProjectTree*`, `MediaPreview*`, `Gallery*`, `GalleryItem*`,
       `ProjectStatusBar*` (not `StatusBar`, which would collide with the ControlsFX class)
     * `org.pcsoft.app.hocal.app.ui.component.provider.preview` - `MediaPreviewProvider` with the image and the fallback provider
     * resources: `messages/bundle.properties`, `messages/bundle_de.properties`, `icons/*.png`, the FXML next to the
@@ -158,7 +158,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 | IP-01 | Main Window Foundation (COMPLETED) | Application start, module setup, I18N, app icon, empty main window                  | FP-001             |
 | IP-02 | Project Tree Component (COMPLETED) | Component showing the folders of the project, selection out                         | IP-01              |
 | IP-03 | Media Preview Component (COMPLETED) | Component with exchangeable preview providers; image and fallback icon          | IP-01              |
-| IP-04 | Gallery Component               | Component showing the media of one folder as tiles with previews                    | IP-03              |
+| IP-04 | Gallery Component (COMPLETED)   | Component showing the media of one folder as tiles with previews                    | IP-03              |
 | IP-05 | Status Bar Component            | Component showing two counts                                                        | IP-01              |
 | IP-06 | Main Window Assembly            | Menus, toolbar, icons, components in the window, wiring through the view model      | IP-02, IP-04, IP-05 |
 | IP-07 | Project Manager                 | `ProjectManager` with `reset()`; "New" wired through it, title from its state       | IP-06              |
@@ -338,7 +338,7 @@ IP-01.
 * Demo `MediaPreviewDemo` in the source set `demo`: `gradlew :app:hocal-ui:runDemo -Pdemo=MediaPreview`
 * CHANGELOG stays untouched: the preview is not visible to the user before the main window shows it
 
-### IP-04: Gallery Component
+### IP-04: Gallery Component (COMPLETED)
 
 **Objective**
 
@@ -374,6 +374,34 @@ IP-03.
   `https://controlsfx.github.io/`; a virtualized control is preferred because a project may hold many media
 * The tile keeps the preview component of its medium; a rebound medium reuses it instead of building a new one
 * The name is the name of the model without extension, as stored
+
+**Result**
+
+* Built as planned, plus one component that was not planned and was asked for by the user: `GalleryItem` (with
+  `GalleryItemView`, `GalleryItemViewModel` and `GalleryItemView.fxml`) is the content of one tile - the
+  `MediaPreview` filling the tile (a `StackPane`), with the name of the medium laid over it at the bottom left,
+  truncated with an ellipsis. Besides it
+  `Gallery`, `GalleryView`, `GalleryViewModel` and `GalleryView.fxml`; the only API is `folderProperty()`, typed
+  `ProjectContainerProperty`, so the project root and a folder are one case
+* The tile control is NOT the ControlsFX `GridView`: it was built first and replaced on request of the user by a
+  `FlowPane` inside a `ScrollPane` (fit to width, horizontal bar never, vertical bar as needed). The tiles wrap by
+  themselves when the window is resized and all have the identical fixed size 132 x 142. The price is that nothing
+  is virtualized: every medium is a node; this is to be measured when projects get large. ControlsFX stays declared
+  but is not used yet
+* One `GalleryItem` per medium, kept as long as the medium is in the list of the view model (matched by object
+  identity) and released when it leaves; the planned rebinding of a reused tile only existed for the grid cells
+* The view model keeps its own list `items`; the view follows that list. The listener at the model
+  (`mediaModels` of the container) exists only between `onShow` and `onHide` (`showingBinding()`) and moves when
+  the container is exchanged
+* Values that follow from others are bindings, not properties: `GalleryViewModel.empty`, `GalleryItemViewModel.name`
+  (`flatMap` onto the name of the medium) and, changed on request of the user, `MainWindowViewModel.title`. The
+  skills `component`, `dialog` and `window` and their templates now carry this rule
+* Text `component.gallery.empty` (German "Keine Medien vorhanden") for the empty gallery
+* Not done: the agent `component-explore` was skipped, because the finished components are the template and went
+  directly to the `component-creator`
+* Demos `GalleryItemDemo` and `GalleryDemo` in the source set `demo`: `gradlew :app:hocal-ui:runDemo -Pdemo=GalleryItem`
+  and `-Pdemo=Gallery`
+* CHANGELOG stays untouched: the gallery is not visible to the user before the main window shows it
 
 ### IP-05: Status Bar Component
 
@@ -499,7 +527,7 @@ FP-001 (complete)
 └── IP-01 (COMPLETED)
     ├── IP-02 (COMPLETED) ──┐
     ├── IP-03 (COMPLETED)   │
-    │   └── IP-04 ──────────┤
+    │   └── IP-04 (COMPLETED) ──┤
     └── IP-05 ──────────────┤
                             └── IP-06
                                 └── IP-07
@@ -507,7 +535,7 @@ FP-001 (complete)
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
-* Completed implementation plans: IP-01, IP-02, IP-03
+* Completed implementation plans: IP-01, IP-02, IP-03, IP-04
 
 ## 9. Risks and Open Questions
 
@@ -552,7 +580,7 @@ FP-001 (complete)
 
 ### Open Questions
 
-* Which tile control the gallery uses; decided in IP-04
+* None
 
 ## 10. Feature Completion Criteria
 

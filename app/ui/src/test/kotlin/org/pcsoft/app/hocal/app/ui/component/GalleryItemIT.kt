@@ -1,0 +1,168 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component
+
+import javafx.scene.Scene
+import javafx.scene.control.ContentDisplay
+import javafx.scene.control.OverrunStyle
+import javafx.geometry.Pos
+import javafx.stage.Stage
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.LONG_NAME
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+
+/**
+ * Integration test of the gallery item: shown in a real stage on the headless toolkit, checked on the real label
+ * and the real preview inside.
+ */
+@ExtendWith(ApplicationExtension::class)
+class GalleryItemIT {
+
+    private lateinit var item: GalleryItem
+    private lateinit var media: List<ProjectMediaProperty>
+
+    /**
+     * Shows an item of the size of a tile, bound to the first of four media: an image, a video, a medium without
+     * history and an image with a very long name.
+     *
+     * @param stage the stage the test framework provides
+     */
+    @Start
+    fun start(stage: Stage) {
+        media = project(
+            listOf(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Empty"), medium(4, LONG_NAME, "png")),
+        ).mediaModels
+        item = GalleryItem()
+        item.mediaProperty().set(media[0])
+        // The size of a tile is set like the gallery does it. A group never resizes its child, so the item keeps it
+        // even though the test framework reuses one stage whose size another test may have changed.
+        item.setPrefSize(132.0, 142.0)
+        item.setMinSize(132.0, 142.0)
+        item.setMaxSize(132.0, 142.0)
+        stage.scene = Scene(javafx.scene.Group(item), 132.0, 142.0)
+        stage.show()
+    }
+
+    /**
+     * Use case: the item shows the name of the medium as stored, without any handling of an extension.
+     */
+    @Test
+    fun nameIsShown() {
+        assertEquals("Picture", nameLabel(item).text)
+    }
+
+    /**
+     * Use case: a rename through the property model and a rename on the plain object followed by `refresh()` reach
+     * the label.
+     */
+    @Test
+    fun renameFollowsModel() {
+        fx { media[0].name = "Renamed" }
+        assertEquals("Renamed", nameLabel(item).text)
+        fx {
+            media[0].get()!!.name = "Past model"
+            media[0].refresh()
+        }
+        assertEquals("Past model", nameLabel(item).text)
+    }
+
+    /**
+     * Use case: the item is rebound to another medium; label and preview show the new one, and a rename of the old
+     * one is ignored. `null` clears the name and the preview.
+     */
+    @Test
+    fun exchangeAndClear() {
+        val previewNode = preview(item)
+        fx { item.mediaProperty().set(media[1]) }
+        assertEquals("Video", nameLabel(item).text)
+        assertEquals("media-unsupported", icon(item))
+        assertSame(previewNode, preview(item))
+        fx { media[0].name = "Ignored" }
+        assertEquals("Video", nameLabel(item).text)
+        fx { item.mediaProperty().set(null) }
+        assertNull(nameLabel(item).text)
+        assertNull(preview(item).center)
+    }
+
+    /**
+     * Use case: the preview matches the type of the medium: an image shows the image icon, other types and a
+     * medium without history the fallback icon.
+     */
+    @Test
+    fun previewMatchesType() {
+        assertEquals("media-image", icon(item))
+        for (index in listOf(1, 2)) {
+            fx { item.mediaProperty().set(media[index]) }
+            assertEquals("media-unsupported", icon(item))
+        }
+    }
+
+    /**
+     * Use case: the name label sits at the bottom of the item, is left aligned, spans the item width, does not wrap
+     * and is truncated with an ellipsis; a very long name does not grow the item.
+     */
+    @Test
+    fun nameIsBottomLeftAndTruncated() {
+        fx { item.mediaProperty().set(media[3]) }
+        fx { item.applyCss(); item.layout() }
+        val label = nameLabel(item)
+        assertEquals(Pos.CENTER_LEFT, label.alignment)
+        assertEquals(OverrunStyle.ELLIPSIS, label.textOverrun)
+        assertFalse(label.isWrapText)
+        assertEquals(ContentDisplay.LEFT, label.contentDisplay)
+        val bounds = label.localToScene(label.boundsInLocal)
+        assertEquals(0.0, bounds.minX, 0.5)
+        assertEquals(132.0, bounds.width, 0.5)
+        assertEquals(142.0, bounds.maxY, 0.5)
+        assertEquals(132.0, item.width, 0.5)
+        assertEquals(142.0, item.height, 0.5)
+    }
+
+    /**
+     * Use case: the preview fills the whole item, its icon lies within the item and is centered, and the name label
+     * is laid over its lower part, drawn after the preview.
+     */
+    @Test
+    fun previewFillsItemUnderName() {
+        fx { item.applyCss(); item.layout() }
+        val area = preview(item).localToScene(preview(item).boundsInLocal)
+        assertEquals(0.0, area.minX, 0.5)
+        assertEquals(0.0, area.minY, 0.5)
+        assertEquals(132.0, area.width, 0.5)
+        assertEquals(142.0, area.height, 0.5)
+        val label = nameLabel(item).localToScene(nameLabel(item).boundsInLocal)
+        assertTrue(label.minX >= area.minX - 0.5 && label.maxX <= area.maxX + 0.5)
+        assertTrue(label.minY >= area.minY + area.height / 2 && label.maxY <= area.maxY + 0.5)
+        val icon = preview(item).center!!
+        val iconBounds = icon.localToScene(icon.boundsInLocal)
+        assertTrue(iconBounds.width > 0.0 && iconBounds.height > 0.0)
+        assertTrue(iconBounds.minX >= -0.5 && iconBounds.maxX <= 132.5 && iconBounds.minY >= -0.5 && iconBounds.maxY <= 142.5)
+        assertEquals(66.0, (iconBounds.minX + iconBounds.maxX) / 2, 1.5)
+        assertEquals(71.0, (iconBounds.minY + iconBounds.maxY) / 2, 1.5)
+        assertTrue(item.children.indexOf(nameLabel(item)) > item.children.indexOf(preview(item)))
+    }
+}

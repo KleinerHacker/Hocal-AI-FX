@@ -48,6 +48,23 @@ Description: Basic architecture for a Java FX component (NOT a window); required
 * Icons that depend on a state (e.g. `folder` and `folder-open`) are reached through `HocalIcons`
   only; the cell follows the state through a listener on the item
 
+## Properties And Bindings
+
+* A value that follows from other observables is a BINDING, never a read-only property that a listener or a
+  method writes afterwards
+  * The tools are `Bindings.isEmpty(list)`, `property.isNull`, `property.not()`, `Bindings.createStringBinding`,
+    `Bindings.createBooleanBinding` and `observableValue.flatMap { }` / `map { }`
+  * The view binds to it (`bind`); it does not copy the value with a listener
+  * `TemplateComponentViewModel.hasSelection` shows it; `GalleryViewModel.empty` and `MainWindowViewModel.title`
+    are the built examples
+* A property stays a property only if it cannot be derived
+  * A value written from outside (`data`, `media`, `folder`)
+  * A state that an action of the user or an operation sets (`selection`), kept read-only from outside through a
+    `ReadOnly...Wrapper`
+  * A state that has to follow a long-lived model only between `onShow` and `onHide`
+    (`fx-component-lifecycle`)
+* A listener whose only job is `other.set(f(this))` is the sign of a property that should be a binding
+
 ## Location
 
 * Component classes MUST be placed under the root package in `ui.component`

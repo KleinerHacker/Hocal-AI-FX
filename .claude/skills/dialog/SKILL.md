@@ -38,6 +38,16 @@ Description: Basic architecture of a Java FX alert (dialog) component; required 
   * Is an icon required, and if so, which one from the standard Java FX icon set, or must a new one be generated?
 * ALL properties are relevant
 
+## Properties And Bindings
+
+* A value that follows from other observables of the view model (the enabled state of a button, a text built
+  from the input) is a BINDING, never a read-only property that a listener or a method writes afterwards
+  * `TemplateDialogViewModel.okDisabled` is the template: `result.isNull`
+  * The view binds to it (`bind`); it does not copy the value with a listener
+* A property stays a property only if it cannot be derived: the input handed in from outside and the result the
+  user chooses
+* A listener whose only job is `other.set(f(this))` is the sign of a property that should be a binding
+
 ## Manual check
 
 * A dialog is looked at by a human being, because an assertion does not see the contrast of an icon,
