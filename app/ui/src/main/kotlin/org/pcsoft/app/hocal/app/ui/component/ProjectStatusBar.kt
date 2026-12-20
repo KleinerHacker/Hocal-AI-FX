@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component
+
+import de.saxsys.mvvmfx.FluentViewLoader
+import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.value.ObservableValue
+import org.controlsfx.control.StatusBar
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import java.util.ResourceBundle
+
+/**
+ * The status bar of the main window (Component, View, ViewModel), built on the ControlsFX `StatusBar`: the number
+ * of all media of the project in its left items and the number of media directly in the selected container in its
+ * right items. Its own text and progress stay unused.
+ *
+ * The caller passes both observables once, as constructor arguments: the property model of the project, which lives
+ * as long as the application (only the project inside it is exchanged, which the property model reports itself),
+ * and the selection, for instance `ProjectTree.selectedFolderProperty()`. The component owns no state of its own,
+ * calculates both numbers itself and follows every change of the model while it is on screen. Its content lives in
+ * `ProjectStatusBarView.fxml`; the integration happens via the component as a node.
+ *
+ * @param project the property model of the project whose media are counted; it is never copied
+ * @param selectedFolder the selected container (project root or folder) whose own media are counted; `null` counts 0
+ */
+class ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerProperty?>) : StatusBar() {
+    // Kept as a field for the life of the bar: the showing binding lives in the view and its observers hold it only
+    // weakly, so a view nobody references would be collected and the registration at the project would be lost.
+    private val tuple: ViewTuple<ProjectStatusBarView, ProjectStatusBarViewModel>
+
+    init {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        // fx:root: this instance is both the node and the root of its own FXML file.
+        tuple = FluentViewLoader.fxmlView(ProjectStatusBarView::class.java)
+            .resourceBundle(bundle)
+            .root(this)
+            .load()
+        tuple.viewModel.bind(project, selectedFolder)
+    }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+
+<fx:root type="org.controlsfx.control.StatusBar"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarView"
+         fx:id="pnlRoot"
+         text="">
+    <leftItems>
+        <Label fx:id="lblTotal"/>
+    </leftItems>
+    <rightItems>
+        <Label fx:id="lblFolder"/>
+    </rightItems>
+</fx:root>

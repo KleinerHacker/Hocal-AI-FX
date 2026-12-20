@@ -81,11 +81,15 @@ Every user interface component has a small demo that shows it on its own, with b
 model. The demos live in the source set `app/ui/src/demo`. Start one by naming the component:
 
 ```shell
-./gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
-./gradlew :app:hocal-ui:runDemo -Pdemo=MediaPreview
-./gradlew :app:hocal-ui:runDemo -Pdemo=GalleryItem
-./gradlew :app:hocal-ui:runDemo -Pdemo=Gallery
+./gradlew :app:hocal-ui:runDemoProjectTree
+./gradlew :app:hocal-ui:runDemoMediaPreview
+./gradlew :app:hocal-ui:runDemoGalleryItem
+./gradlew :app:hocal-ui:runDemoGallery
+./gradlew :app:hocal-ui:runDemoProjectStatusBar
 ```
+
+Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a
+double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same by name.
 
 ## Consume the artifacts
 

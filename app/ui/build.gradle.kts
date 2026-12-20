@@ -103,13 +103,37 @@ val demoSourceSet = sourceSets.create("demo") {
 configurations.named("demoImplementation") { extendsFrom(configurations.implementation.get()) }
 configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly.get()) }
 
-// A demo opens a window, so it is started by hand only: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
-// It runs on the class path like the tests, so the module descriptor does not apply to it.
+// A demo opens a window, so it is started by hand only. It runs on the class path like the tests, so the module
+// descriptor does not apply to it.
+val demoPackage = "org.pcsoft.app.hocal.app.ui.component"
+
+// One task per demo, found from the files `<Component>Demo.kt` of the source set: the Gradle tool window of the IDE
+// lists every demo in the group "demo" (for example runDemoProjectTree) and starts it with a double click.
+file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
+    .listFiles { file -> file.name.endsWith("Demo.kt") }
+    .orEmpty()
+    .map { it.name.removeSuffix("Demo.kt") }
+    .sorted()
+    .forEach { demo ->
+        tasks.register<JavaExec>("runDemo$demo") {
+            group = "demo"
+            description = "Starts the demo of the component $demo"
+            classpath = demoSourceSet.runtimeClasspath
+            mainClass.set("$demoPackage.${demo}DemoKt")
+            jvmArgs("--enable-native-access=ALL-UNNAMED")
+        }
+    }
+
+// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
 tasks.register<JavaExec>("runDemo") {
     group = "demo"
     description = "Starts the demo of a component: -Pdemo=<Component>, for example -Pdemo=ProjectTree"
     classpath = demoSourceSet.runtimeClasspath
-    mainClass.set(providers.gradleProperty("demo").map { "org.pcsoft.app.hocal.app.ui.component.${it}DemoKt" })
+    mainClass.set(
+        providers.gradleProperty("demo")
+            .map { "$demoPackage.${it}DemoKt" }
+            .orElse(provider { throw GradleException("Name the demo: -Pdemo=<Component>, or start runDemo<Component> instead") }),
+    )
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 

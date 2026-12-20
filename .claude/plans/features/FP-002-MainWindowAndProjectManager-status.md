@@ -10,14 +10,14 @@ Status: IN_PROGRESS
 | IP-02 | Project Tree Component | COMPLETED |
 | IP-03 | Media Preview Component | COMPLETED |
 | IP-04 | Gallery Component | COMPLETED |
-| IP-05 | Status Bar Component | NOT_STARTED |
+| IP-05 | Status Bar Component | COMPLETED |
 | IP-06 | Main Window Assembly | NOT_STARTED |
 | IP-07 | Project Manager | NOT_STARTED |
 
 ## Overall Progress
 
-57%
+71%
 
 ## Notes
 
-IP-01 to IP-04 are completed: the application shows an empty main window, and the project tree, the media preview and the gallery exist with their demos. IP-05 may start next.
+IP-01 to IP-05 are completed: the application shows an empty main window, and the project tree, the media preview, the gallery and the status bar exist with their demos. IP-06 may start next.

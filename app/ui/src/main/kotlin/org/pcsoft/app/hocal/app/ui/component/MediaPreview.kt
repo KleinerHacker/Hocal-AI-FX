@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
+import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
@@ -30,16 +31,19 @@ import java.util.ResourceBundle
  * @param providers the providers in the order they are asked; the last one has to handle every extension
  */
 class MediaPreview(providers: List<MediaPreviewProvider> = MediaPreviewProvider.standard()) : BorderPane() {
+    // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
+    // only weakly, so a view nobody references would be collected and its registration would be lost.
+    private val tuple: ViewTuple<MediaPreviewView, MediaPreviewViewModel>
     private val viewModel: MediaPreviewViewModel
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         // fx:root: this instance is both the node and the root of its own FXML file.
-        viewModel = FluentViewLoader.fxmlView(MediaPreviewView::class.java)
+        tuple = FluentViewLoader.fxmlView(MediaPreviewView::class.java)
             .resourceBundle(bundle)
             .root(this)
             .load()
-            .viewModel
+        viewModel = tuple.viewModel
         viewModel.bindMediaPreviewProviders(providers)
     }
 

@@ -108,7 +108,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
     * `org.pcsoft.app.hocal.app.ui` - `FxNodes.kt` (`Node.showingBinding()`)
     * `org.pcsoft.app.hocal.app.ui.window` - `MainWindow`, `MainWindowView`, `MainWindowViewModel`
     * `org.pcsoft.app.hocal.app.ui.component` - `ProjectTree*`, `MediaPreview*`, `Gallery*`, `GalleryItem*`,
-      `ProjectStatusBar*` (not `StatusBar`, which would collide with the ControlsFX class)
+      `ProjectStatusBar*` (built on the ControlsFX `StatusBar`)
     * `org.pcsoft.app.hocal.app.ui.component.provider.preview` - `MediaPreviewProvider` with the image and the fallback provider
     * resources: `messages/bundle.properties`, `messages/bundle_de.properties`, `icons/*.png`, the FXML next to the
       classes in the mirrored resource directory
@@ -136,7 +136,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 * `ProjectManager.projectProperty` (`ProjectProperty`, root) -> `MainWindowViewModel`
     * -> `ProjectTree` (the project as tree root, passed once to its constructor) -> selection (out) -> `MainWindowViewModel.selectedFolder`
     * -> `Gallery` (selected container in, the project root included) -> one `MediaPreview` per medium (medium in)
-    * -> `ProjectStatusBar` (two counts in), both derived in the view model from the project and the selection
+    * -> `ProjectStatusBar` (the project and the selection of the tree in), it counts itself
 * "New": menu or toolbar action -> view model -> `ProjectManager.reset()` -> a new empty `Project` is set into the
   one existing `ProjectProperty` -> its change reaches tree, gallery and status bar; the selection falls back to the
   project root
@@ -159,7 +159,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 | IP-02 | Project Tree Component (COMPLETED) | Component showing the folders of the project, selection out                         | IP-01              |
 | IP-03 | Media Preview Component (COMPLETED) | Component with exchangeable preview providers; image and fallback icon          | IP-01              |
 | IP-04 | Gallery Component (COMPLETED)   | Component showing the media of one folder as tiles with previews                    | IP-03              |
-| IP-05 | Status Bar Component            | Component showing two counts                                                        | IP-01              |
+| IP-05 | Status Bar Component (COMPLETED) | Component showing two counts                                                        | IP-01              |
 | IP-06 | Main Window Assembly            | Menus, toolbar, icons, components in the window, wiring through the view model      | IP-02, IP-04, IP-05 |
 | IP-07 | Project Manager                 | `ProjectManager` with `reset()`; "New" wired through it, title from its state       | IP-06              |
 
@@ -403,7 +403,7 @@ IP-03.
   and `-Pdemo=Gallery`
 * CHANGELOG stays untouched: the gallery is not visible to the user before the main window shows it
 
-### IP-05: Status Bar Component
+### IP-05: Status Bar Component (COMPLETED)
 
 **Objective**
 
@@ -411,10 +411,11 @@ Show the two counts as a component at the bottom of the window.
 
 **Scope**
 
-* In: `ProjectStatusBar`, `ProjectStatusBarView`, `ProjectStatusBarViewModel` with FXML (`fx:root`); two read-only
-  count properties bound from outside; texts with placeholders in the bundles
+* In: `ProjectStatusBar`, `ProjectStatusBarView`, `ProjectStatusBarViewModel` with FXML (`fx:root`); the project
+  property and the selection passed to the constructor, the counts calculated by the component; texts with
+  placeholders in the bundles
 * In: tests that a changed count changes the label
-* Out: deriving the counts, placing it in the main window
+* Out: placing it in the main window
 
 **Affected Areas**
 
@@ -431,8 +432,34 @@ IP-01.
 
 **Technical Considerations**
 
-* The component receives plain numbers and knows no project model; the counting lives in the main window view model
-* The class is not called `StatusBar`, because ControlsFX has a class of that name
+* The component receives the project property model and the selection and counts itself
+* The class is built on the ControlsFX `StatusBar` and named `ProjectStatusBar`
+
+**Result**
+
+* Built on the ControlsFX `StatusBar` (`ProjectStatusBar` extends it) instead of an own layout: `ProjectStatusBar`,
+  `ProjectStatusBarView`, `ProjectStatusBarViewModel` and `ProjectStatusBarView.fxml`; the total is in its left items,
+  the folder count in its right items, its own text stays empty
+* Differs from the plan on request of the user: the bar is NOT given two numbers. It takes
+  `ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerProperty?>)` and counts
+  itself; the counting does not live in the main window view model, which only passes the project property and the
+  selection of the tree
+* Total = media of the project root plus all folders at any depth; folder count = media directly in the selected
+  container (sub folders excluded). Both counts and both texts are bindings; one listener at the project property,
+  registered only between `onShow` and `onHide`, raises a revision counter in a deferred step of the FX thread
+* The project property is passed once and never wrapped into a property; the selection is an `ObservableValue` of the
+  caller. The view model keeps one private holder, bound once, because the view binds its labels before `bind` runs
+* A defect found on the way: a component that drops the `ViewTuple` after loading loses the `showing` binding of its
+  view to garbage collection (observers hold it weakly), so the registration at the model never happens and the counts
+  stay stale. `ProjectStatusBar`, `Gallery`, `MediaPreview` and `ProjectTree` keep the tuple in a field now; the skills
+  `component` and `fx-component-lifecycle` and the component template carry the rule
+* The skill `component` carries a general rule against a property model wrapped in a property of the component
+* The resource bundle injected by MVVM FX reports no locale; the numbers are written in the default locale
+* Texts `component.projectStatusBar.total` ("All media: {0}", German "Alle Medien: {0}") and
+  `component.projectStatusBar.folder` ("In folder: {0}", German "Im Ordner: {0}")
+* Not done: the agent `component-explore` was skipped, because the finished components are the template
+* Demo `ProjectStatusBarDemo` in the source set `demo`: `gradlew :app:hocal-ui:runDemo -Pdemo=ProjectStatusBar`
+* CHANGELOG stays untouched: the status bar is not visible to the user before the main window shows it
 
 ### IP-06: Main Window Assembly
 
@@ -443,7 +470,7 @@ Put menus, toolbar and the components into the main window and wire them to the 
 **Scope**
 
 * In: file and content menu, toolbar, the seven action icons, shortcuts, the actions in the view model, the layout
-  with `SplitPane`, tree, gallery and status bar, the selected container in the view model, the counts, the title
+  with `SplitPane`, tree, gallery and status bar, the selected container in the view model, the title
 * In: a provisional project (`ProjectProperty` holding an empty `Project`) in the view model, replaced in IP-07
 * In: `IT` tests of the whole window, README, MkDocs page and CHANGELOG entry
 * Out: any function behind Open, Save, Save As, Export, Import (they stay disabled); the `ProjectManager`
@@ -466,15 +493,14 @@ IP-02, IP-04, IP-05.
 
 * The selected container lives in the main window view model and is passed to the components, never held by them; it
   starts at the project root, which is the selection whenever no folder is chosen
-* Total = all media of the whole project; folder = media directly in the selected container
-* The recursive count descends over the container type, so the project and a folder are the same case to it
+* The status bar counts itself from the project property and the selection that it receives
 * Menu and toolbar share one definition per action (text, icon, shortcut, enabled state)
 * Shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Alt+F4, Ctrl+E, Ctrl+I; New has none (decided by the user)
 * Icons are stored at 32 px and scaled down; dark variants only where the contrast needs them
 * The provisional project is an interim step so that IP-06 is testable before IP-07 exists
 * The tree receives the `ProjectProperty` once as constructor argument, so the main window creates it in code and
-  not through `<ProjectTree/>` in FXML; the counts derive from that one object and stay valid when its `Project`
-  is exchanged
+  not through `<ProjectTree/>` in FXML; tree and status bar take that one object once and stay valid when its
+  `Project` is exchanged
 
 ### IP-07: Project Manager
 
@@ -528,14 +554,14 @@ FP-001 (complete)
     ├── IP-02 (COMPLETED) ──┐
     ├── IP-03 (COMPLETED)   │
     │   └── IP-04 (COMPLETED) ──┤
-    └── IP-05 ──────────────┤
+    └── IP-05 (COMPLETED) ──┤
                             └── IP-06
                                 └── IP-07
 ```
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
-* Completed implementation plans: IP-01, IP-02, IP-03, IP-04
+* Completed implementation plans: IP-01, IP-02, IP-03, IP-04, IP-05
 
 ## 9. Risks and Open Questions
 
