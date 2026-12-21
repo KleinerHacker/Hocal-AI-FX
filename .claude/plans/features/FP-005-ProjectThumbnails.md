@@ -54,10 +54,11 @@ thumbnails again at every opening. This feature also builds the missing module `
 * Creation
     * `lib/thumbnail` creates the thumbnail of an image from its content (stream) and returns PNG content
     * a medium whose type has no creator gets no thumbnail; the consumer shows the icon of the type as before
-    * the `ProjectManager` reports every entry without a thumbnail, whether it comes from an opened file, an import or
-      a new history version; the user interface creates the missing ones and hands them over
-    * the same creation runs after opening, after an import and after a new version, so there is no separate path per
-      reason; an entry that cannot be decoded stays without a thumbnail and shows the icon
+    * the `ProjectManager` itself notices every entry without a thumbnail, whether it comes from an opened file, an
+      import or a new history version, and creates it through `lib/thumbnail`; no caller creates or hands over one
+    * the same creation covers every reason, so there is no separate path per reason; an entry that cannot be
+      decoded stays without a thumbnail and shows the icon
+    * creating a thumbnail never sets the unsaved-changes flag
 * Use
     * gallery tile and history list read the thumbnail through the `ProjectManager`; the memory cache of
       `lib/thumbnail` avoids decoding twice during a run
@@ -72,14 +73,18 @@ thumbnails again at every opening. This feature also builds the missing module `
 * `lib/thumbnail` (module `org.pcsoft.app.hocal.thumbnail`) is free of Java FX: it creates, scales and encodes
   thumbnails as bytes with `ImageIO` and never maps them to a displayable image; mapping to a Java FX `Image` is the
   job of `app/ui`; the Java FX exception for `lib/thumbnail` is removed from the architecture rule
-* `app/ui` creates thumbnails through `lib/thumbnail` and hands the bytes to the `ProjectManager`; whether the
-  `ProjectManager` could call the module itself is an open question (section 9)
+* `lib/fx-model` depends on `lib/thumbnail` (allowed, since the module is free of Java FX) and the `ProjectManager`
+  creates the missing thumbnails itself; `lib/model` stays free of `lib/thumbnail`
+* The architecture rule names this dependency of `lib/fx-model`
 * Thumbnails are never written to disk in the clear: they live in the media store like all content, under the same
   protection
 * Only bytes are stored in the model and the cache of `lib/thumbnail`; a decoded `Image` lives in `app/ui` only
 * Time comes from `AppClock`; no wall clock in production code
-* Every `ProjectManager` call stays on the FX thread; creation of many thumbnails on opening may run in the
-  background, a result is handed over on the FX thread (skill `ui-tooling`)
+* Every public `ProjectManager` call stays on the FX thread; the creation of thumbnails runs on a background thread
+  owned by the `ProjectManager` and hands each result over on the FX thread (`Platform` only, as the rule for
+  `lib/fx-model` allows); FP-003 itself adds no background thread, this feature is the first
+* The media store is read from the background thread: it must allow that, or the content is copied on the FX
+  thread first (decided in the first plan that needs it, section 9)
 * Skills to load: `features`, `fx-model`, `ui-styling`, `ui-tooling`, `testing`, `ci-pipeline`, `project-docs`
 * Tests follow the `testing` skill; the file format change gets format tests and a regression test (`RT`) with a file
   of the old kind
@@ -94,17 +99,17 @@ thumbnails again at every opening. This feature also builds the missing module `
   (memory), size limit, PNG conversion; free of every other project module
 * `lib/model` (`hocal-model`): `storage.internal` - media store and ZIP reader/writer carry the optional thumbnail per
   history entry; public `storage` types report entries without thumbnail
-* `lib/fx-model` (`hocal-fx-model`): `ProjectManager` - `thumbnail(entry)`, `setThumbnail(entry, content)`, the list of
-  entries without thumbnail
-* `app/ui` (`hocal-ui`): creation at import, at edit and at opening; gallery and history list read thumbnails
+* `lib/fx-model` (`hocal-fx-model`): `ProjectManager` - `thumbnail(entry)`, the observable list of entries without
+  thumbnail, the creation of the missing ones on a background thread; requires `hocal-thumbnail`
+* `app/ui` (`hocal-ui`): gallery and history list read thumbnails
 * `.claude/rules/architecture.md`, `settings.gradle.kts`, `.github` pipeline files
 
 ### Data flow
 
 * Import / edit / open: content enters the project without thumbnail -> the entry is listed as missing a thumbnail
 * Save: media store writes `<uuid>.<extension>` and `<uuid>.thumb.png` of each entry into its medium directory
-* Creation: `app/ui` watches the list of entries without thumbnail -> `ThumbnailCreator` -> PNG bytes ->
-  `setThumbnail`; the entry leaves the list
+* Creation: `ProjectManager` watches its list of entries without thumbnail -> background thread reads the content ->
+  `ThumbnailCreator` -> PNG bytes -> handed over on the FX thread -> stored in the media store; the entry leaves the list
 * Display: tile or list cell asks `ProjectManager.thumbnail(entry)` -> decoded image through `ThumbnailCache` -> shown;
   without thumbnail the icon of the type is shown
 
@@ -114,8 +119,8 @@ thumbnails again at every opening. This feature also builds the missing module `
 |-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
 | IP-01 | Thumbnail Module                     | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
 | IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
-| IP-03 | Project Manager Thumbnail Access     | Access, setting and observable list of missing thumbnails in `ProjectManager`            | IP-02                 |
-| IP-04 | Thumbnail Creation                   | One creation for every entry without thumbnail (open, import, new version)       | IP-01, IP-03, FP-003, FP-004 |
+| IP-03 | Project Manager Thumbnail Access     | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
+| IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread   | IP-01, IP-03          |
 | IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show stored thumbnails                             | IP-01, IP-03, FP-003, FP-004 |
 
 ## 7. Implementation Plans
@@ -191,17 +196,15 @@ FP-003 (media store with write and read path).
 
 **Objective**
 
-Give consumers access to the stored thumbnails.
+Give consumers access to the stored thumbnails and tell which ones are missing.
 
 **Scope**
 
-* In: `ProjectManager.thumbnail(entry)` as readable content, `setThumbnail(entry, content)`, the list of entries
-  without thumbnail; calls only on the FX thread
-* In: the list of entries without thumbnail is observable and holds every entry lacking one, from any source (opened
-  file, import, new version); `setThumbnail` removes the entry from it
-* In: the unsaved-changes flag is NOT set by `setThumbnail` alone; a thumbnail that belongs to a version just added is
-  covered by the flag of that change
-* Out: creation, UI
+* In: `ProjectManager.thumbnail(entry)` as readable content; calls only on the FX thread
+* In: an observable list of entries without thumbnail that holds every entry lacking one, from any source (opened
+  file, import, new version); an entry leaves it when its thumbnail is stored
+* In: an internal way to store a thumbnail for an entry, used by IP-04; it does not set the unsaved-changes flag
+* Out: creating thumbnails, UI
 
 **Affected Areas**
 
@@ -213,45 +216,49 @@ IP-02.
 
 **Expected Result**
 
-* A thumbnail set for an entry can be read again, saved and loaded; missing ones are listed
+* A stored thumbnail can be read again, saved and loaded; missing ones are listed and the list follows the project
 
 **Technical Considerations**
 
 * Skill `fx-model` applies; content is a stream, never a path
 * A replaced project drops its thumbnails together with the media store
 
-### IP-04: Thumbnail Creation
+### IP-04: Automatic Thumbnail Creation
 
 **Objective**
 
-Create the missing thumbnails through one mechanism.
+Let the `ProjectManager` create every missing thumbnail itself.
 
 **Scope**
 
-* In: one service that creates a thumbnail for every entry of the list of entries without thumbnail, whatever put it
-  there: opened old file, image import or a version added by a filter
-* In: creation runs off the FX thread and hands each result over on it; a failed entry is logged and left without
-  thumbnail and not tried again in the same run
-* In: tests that each source (old file, import, new version) ends with a thumbnail; a project of many images opens
-  without the user waiting for the creation
+* In: `lib/fx-model` requires `hocal-thumbnail`; the `ProjectManager` works off the list of IP-03 on a background thread
+  and stores each result on the FX thread
+* In: an entry whose medium type has no creator, or whose content cannot be decoded, is logged, stays without
+  thumbnail and is not tried again for the same project in this run
+* In: replacing the project stops the work of the old one; the thread ends with the application
+* In: the architecture rule names the dependency of `lib/fx-model` on `lib/thumbnail`
+* In: tests that old file, import and new version each end with a thumbnail, that the flag stays unset, and that a
+  large project opens without waiting for the creation
 * Out: audio and video thumbnails, a progress dialog
 
 **Affected Areas**
 
-* `app/ui` (`ui.window`, services next to the existing flows), tests
+* `lib/fx-model`, `module-info.java`, `.claude/rules/architecture.md`, tests
 
 **Dependencies**
 
-IP-01, IP-03, FP-003 (import, open), FP-004 (filter apply).
+IP-01, IP-03.
 
 **Expected Result**
 
 * Every entry gets its thumbnail shortly after it appears, from any source; nothing is created twice
+* No caller of import, edit or open knows about thumbnails
 
 **Technical Considerations**
 
-* Skill `ui-tooling` for the hand-over to the FX thread
-* Nothing at the call sites of import, edit or open knows about thumbnails; they only add content
+* Skills `fx-model` and `ui-tooling` apply; the thread is owned by the `ProjectManager` and daemon-style
+* Reading the media store from the background thread is checked here; if it is not safe, content is copied first
+* Results are discarded if the entry or the project is gone when they arrive
 
 ### IP-05: Thumbnails In Gallery And History
 
@@ -272,7 +279,7 @@ Show the stored thumbnails.
 
 **Dependencies**
 
-IP-01, IP-03, FP-003 (real image in tile), FP-004 (history list).
+IP-01, IP-03, IP-04, FP-003 (real image in tile), FP-004 (history list).
 
 **Expected Result**
 
@@ -291,23 +298,25 @@ FP-002 (completed)
 FP-003                                  │
 └── IP-02 Thumbnail Storage In Project File
     └── IP-03 Project Manager Thumbnail Access
-        ├── IP-04 Thumbnail Creation        (also needs IP-01, FP-003, FP-004)
-        └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-004)
+        └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
+            └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-004)
 ```
 
-IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
+IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 
 ## 9. Risks and Open Questions
 
 ### Open Questions
 
-* Could `ProjectManager` now create the thumbnails itself, since `lib/thumbnail` is free of Java FX and `lib/model` and
-  `lib/fx-model` may depend on it? Assumption: no, `app/ui` creates them and hands the bytes over, as planned
+* Is the media store safe to read from the background thread of IP-04? To be checked there; fallback is copying the
+  content on the FX thread first
 
 ### Risks
 
-* FP-003 and FP-004 are not completed; IP-04 and IP-05 depend on their import, open, filter apply and history list
-* Creating thumbnails of a large old project takes time; done in the background, not measured yet
+* FP-003 and FP-004 are not completed; IP-02 builds on the media store of FP-003, IP-05 on the real image tile of FP-003
+  and the history list of FP-004
+* The `ProjectManager` gets its first background thread; the FX-thread rule of `lib/fx-model` must stay true
+* Creating thumbnails of a large project takes time; done in the background, not measured yet
 * The file grows by the thumbnails; small by design, to be measured
 * A video thumbnail later (naming, kind) is only prepared by keeping the name in one place; it is not part of this
   feature
@@ -316,7 +325,7 @@ IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
 
 * PNG is the only thumbnail format now; media of other types (audio, video) are ignored for now, get no stored
   thumbnail and show the icon of their type
-* Missing thumbnails are created whenever they are found missing, old files need no new file version
+* Missing thumbnails are created by the `ProjectManager` whenever they are found missing; old files need no new file version
 
 ## 10. Feature Completion Criteria
 
