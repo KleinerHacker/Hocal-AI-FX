@@ -32,8 +32,8 @@ area; it does not build the finished editor:
 
 * A double click on an image tile of the gallery opens the image editor window of that medium; media of every other
   type do nothing on a double click
-* The window is not modal, has no owner (so it appears in the task bar of its own) and may be open several times,
-  once per medium or even several times for the same medium
+* The window is not modal, has no owner (so it appears in the task bar of its own) and may be open several times for
+  different media; a medium is open in at most one window at any time
 * Centre: the current image in a `ScrollPane`; `Ctrl` + mouse wheel zooms between 50 % and 200 %; the image stays
   centred while it is smaller than the viewport
 * Left, right and bottom: vertical tab bars with an icon instead of text (tooltip with the text); one tab of a bar is
@@ -62,6 +62,8 @@ area; it does not build the finished editor:
     * double click on a tile of a medium with an image extension (the same decision the media preview provider makes)
       opens the editor for that medium; the gallery reports the activation outward like its other state, it does not
       open windows itself
+    * a medium that is already open in an editor window is NOT opened a second time; the double click brings the
+      existing window of that medium to the front instead (restored first if it is minimized, focused)
     * the window title shows the medium name (`<medium name> - Hocal AI`)
 * Zoom
     * `Ctrl` + wheel up zooms in, down zooms out, in fixed steps; limits 200 % (in) and 50 % (out); outside `Ctrl`
@@ -151,8 +153,10 @@ area; it does not build the finished editor:
 
 ### Data flow
 
-* Open: double click on a tile -> `Gallery` reports the medium -> `MainWindowViewModel` asks a window opener ->
-  `ImageEditorWindow` is created with the medium and shown (no owner, not modal) -> its view model reads the current
+* Open: double click on a tile -> `Gallery` reports the medium -> `MainWindowViewModel` asks a window opener, which
+  keeps the open editor windows by medium -> a window of that medium exists: it is restored and brought to the front;
+  otherwise `ImageEditorWindow` is created with the medium and shown (no owner, not modal) and registered, the
+  registration ends when the window closes -> its view model reads the current
   history entry through `ProjectManager.resolveContent` and decodes the image
 * Zoom: `Ctrl` + wheel on the scroll pane -> `ZoomImageView` changes its zoom property inside 0.5..2.0 -> the image
   node is scaled; the content node is sized to at least the viewport so it centres
@@ -461,7 +465,11 @@ A double click on an image tile opens the editor window.
 
 * In: activation event of `Gallery` and `GalleryItem` for media of an image type; the main window reacts and opens
   the editor window for that medium
-* In: `IT` tests: image opens, other types do not, several windows may exist
+* In: a registry of the open editor windows by medium, held by the main window side; a second double click on an
+  open medium restores (if minimized) and brings its window to the front and focuses it, and creates no window; the
+  entry leaves the registry when its window closes
+* In: `IT` tests: image opens, other types do not, two different media open two windows, the same medium opens only
+  one window and brings it to the front, a medium can be opened again after its window was closed
 * Out: anything inside the editor window
 
 **Affected Areas**
@@ -474,7 +482,7 @@ IP-08, FP-003 (real image, gallery selection).
 
 **Expected Result**
 
-* A double click opens a separate window in the task bar
+* A double click opens a separate window in the task bar; a second one on the same medium brings that window forward
 
 **Technical Considerations**
 
@@ -575,10 +583,12 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * The name of a history entry is a stored field of `HistoryEntry`
 * The history list uses the stored thumbnails of FP-005, no scaling in this feature
 * Apply of a filter and the crop set the unsaved-changes flag
+* A medium that is already open in an editor window is never opened a second time; its window comes to the front
 
 ### Open Questions
 
-* The editor opens the medium of the selection of the gallery; may the same medium be opened twice? Assumption: yes
+* What happens to open editor windows when "New" or "Open" replaces the project, or a medium is removed? Not decided;
+  FP-003 gives no such operation yet beyond replacing the project. To be settled before IP-09 starts
 * Crop on release: the user described "the area stays" - read here as the image being cut at once; there is no undo
   before a later feature
 
@@ -605,6 +615,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 
 * [ ] A double click on an image tile opens a separate non-modal editor window that shows in the task bar; other media
   types do nothing
+* [ ] A medium that is already open is not opened again; its window comes to the front
 * [ ] The image is shown in a `ScrollPane`; `Ctrl` + wheel zooms between 50 % and 200 %; a smaller image stays centred
 * [ ] Left, right and bottom show vertical icon tab bars; one tab per bar is always selected
 * [ ] Each side is resizable by a splitter; between the top and the bottom area of the right column is a splitter

@@ -12,7 +12,7 @@
 * [ ] Agent `window-explore` starten; `MainWindow` als Vorlage untersuchen
 * [ ] Nutzer nach den Fenster-Eigenschaften fragen: Titel, modal, Größe, Position, feste Größe, Icon
 * [ ] Festlegen: Fenster hat keinen Owner, ist nicht modal und erscheint eigenständig in der Taskleiste
-* [ ] Festlegen: Titel `<Medienname> - Hocal AI`; Fenster darf mehrfach geöffnet sein
+* [ ] Festlegen: Titel `<Medienname> - Hocal AI`; ein Medium ist höchstens in einem Fenster offen, verschiedene Medien in mehreren
 * [ ] Festlegen: Anzeigebild ist der Inhalt des neuesten History-Eintrags; die Komponenten kennen einander nicht
 
 ## Aufgabe 3: Fenster

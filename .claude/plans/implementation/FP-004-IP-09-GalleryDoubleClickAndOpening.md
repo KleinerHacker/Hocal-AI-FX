@@ -12,7 +12,10 @@
 * [ ] Agent `component-explore` starten; `Gallery`, `GalleryItem` und Auswahl aus FP-003 untersuchen
 * [ ] Festlegen: Galerie meldet ein Aktivierungsereignis mit dem Medium; sie öffnet selbst kein Fenster
 * [ ] Festlegen: nur Medien mit Bild-Erweiterung lösen aus, nach derselben Entscheidung wie der Vorschau-Provider
-* [ ] Festlegen: das Hauptfenster öffnet das Editor-Fenster; mehrere Fenster sind erlaubt
+* [ ] Festlegen: das Hauptfenster öffnet das Editor-Fenster und führt die offenen Fenster je Medium in einer Registrierung
+* [ ] Festlegen: ein bereits offenes Medium öffnet kein zweites Fenster; sein Fenster wird wiederhergestellt, nach vorn geholt und fokussiert
+* [ ] Festlegen: ein Eintrag verlässt die Registrierung, wenn sein Fenster schließt
+* [ ] Vor Beginn klären: Verhalten offener Editor-Fenster, wenn „Neu“ oder „Öffnen“ das Projekt ersetzt
 
 ## Aufgabe 3: Ereignis
 
@@ -25,15 +28,24 @@
 * [ ] `MainWindowViewModel` reagiert auf das Ereignis und erzeugt das Editor-Fenster für das Medium
 * [ ] Fenster wird nicht doppelt für denselben Klick geöffnet
 
-## Aufgabe 5: Tests
+## Aufgabe 5: Registrierung
+
+* [ ] Registrierung der offenen Editor-Fenster je Medium anlegen; Fenster trägt sich beim Öffnen ein und beim Schließen aus
+* [ ] Zweiter Doppelklick auf ein offenes Medium stellt das Fenster aus dem Minimierten wieder her, holt es nach vorn und fokussiert es
+* [ ] Kein zweites Fenster für dasselbe Medium erzeugen
+
+## Aufgabe 6: Tests
 
 * [ ] Doppelklick auf ein Bild öffnet das Editor-Fenster mit dessen Namen im Titel
 * [ ] Doppelklick auf ein anderes Medium öffnet nichts
-* [ ] Zwei Medien öffnen zwei Fenster
+* [ ] Zwei verschiedene Medien öffnen zwei Fenster
+* [ ] Dasselbe Medium zweimal geöffnet ergibt ein Fenster, das nach vorn kommt
+* [ ] Minimiertes Fenster wird beim zweiten Doppelklick wiederhergestellt
+* [ ] Nach dem Schließen lässt sich das Medium wieder öffnen
 * [ ] Einfacher Klick ändert die Auswahl, öffnet aber kein Fenster
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
-## Aufgabe 6: Dokumentation, Build und Abschluss
+## Aufgabe 7: Dokumentation, Build und Abschluss
 
 * [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc prüfen; CHANGELOG-Eintrag ergänzen
 * [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen
