@@ -1,0 +1,324 @@
+# Feature Plan: Project Thumbnails
+
+## 1. Objective
+
+Thumbnails become part of the stored project. Every history version of a medium gets a small preview image, stored in
+the `.hai` file beside the version itself and created once, so a large project no longer has to render all
+thumbnails again at every opening. This feature also builds the missing module `lib/thumbnail` that creates them.
+
+## 2. Current State
+
+* FP-001 (file format) and FP-002 (main window) are completed, FP-003 (file operations) and FP-004 (image editor
+  window) are planned and not completed
+* The project file is a plain header followed by a ZIP; every medium is a directory `<uuid>` with one file
+  `<uuid>.<extension>` per history version; `manifest.yaml` lists folders, media and history entries but no file names
+* The media store of `lib/model` (`storage.internal`) holds the content of each version and never writes it to disk in
+  the clear; it knows one content per history entry
+* `lib/thumbnail` (`hocal-thumbnail`) exists only as a rule in `.claude/rules/architecture.md` (caches in memory and in
+  a ZIP file, conversion of images, encryption of that file through `lib/crypto`); there is no module, no code, no
+  thumbnail anywhere in the repository
+* The gallery tile and the media preview show an icon per medium type (FP-002); FP-003 plans the real image there and
+  leaves "scaling, caching or thumbnailing" to a later thumbnail feature; FP-004 plans a history list with
+  thumbnails made inside `app/ui`
+* `lib/model` is free of Java FX; `lib/thumbnail` may use from `javafx.graphics` only `javafx.scene.image`;
+  `lib/fx-model` uses from `javafx.graphics` only `javafx.application`
+
+## 3. Target State
+
+* A new module `lib/thumbnail` creates a thumbnail from the content of an image and keeps created ones in a memory cache
+* The project file holds one thumbnail per history version as `<uuid>.thumb.png`, beside `<uuid>.<extension>` in the
+  directory of the medium, with the same `<uuid>` as the version; the manifest does not name it
+* Saving writes every thumbnail the project holds, loading reads them; an encrypted project encrypts them like every
+  other content
+* `ProjectManager` hands out the thumbnail of a history entry as readable content and accepts one for an entry
+* A thumbnail is created when a medium is imported and when an edit adds a new history version, and is never created
+  again for an unchanged version
+* A file written before this feature has no thumbnails: they are created when the file is opened and written with the
+  next save; the file version stays `1`
+* Gallery tiles and the history list show the stored thumbnails; the media preview keeps showing the real image
+* The architecture rule no longer names the ZIP file cache of `lib/thumbnail`
+
+## 4. Requirements
+
+### Functional Requirements
+
+* Thumbnail file
+    * name `<uuid>.thumb.png` with the `<uuid>` of the history entry, in the directory of its medium
+    * PNG, longest edge limited (assumption: 256 pixels), aspect ratio kept, never enlarged
+    * not listed in `manifest.yaml`; the code derives the name from the entry
+    * a version without a thumbnail is allowed on reading (old file) and is reported, never an error
+* Storage
+    * writer stores every thumbnail the media store holds, uncompressed like media; reader and validation accept the
+      optional file for every entry and reject a thumbnail file that belongs to no entry
+    * a failed read of a thumbnail never fails the load of the project
+* Creation
+    * `lib/thumbnail` creates the thumbnail of an image from its content (stream) and returns PNG content
+    * a medium whose type has no creator gets no thumbnail; the consumer shows the icon of the type as before
+    * import and every new history version get their thumbnail from the caller; the project never decides alone
+    * on opening a project, every entry that reports no thumbnail gets one created; an entry that cannot be decoded
+      stays without it and shows the icon
+* Use
+    * gallery tile and history list read the thumbnail through the `ProjectManager`; the memory cache of
+      `lib/thumbnail` avoids decoding twice during a run
+    * the media preview is unchanged
+* Compatibility
+    * a file with thumbnails stays readable by the reader of FP-001 only if unknown optional files are tolerated;
+      to be checked in the first plan (section 9)
+
+### Technical Requirements
+
+* Kotlin, Gradle and MVVM FX only; a new dependency needs the approval of the user (rule `dependencies.md`)
+* `lib/thumbnail` follows the architecture rule: module `org.pcsoft.app.hocal.thumbnail`, from `javafx.graphics` only the
+  package `javafx.scene.image`; `lib/model` and `lib/fx-model` do not depend on it, so `app/ui` creates thumbnails and
+  hands the bytes to the `ProjectManager`
+* Thumbnails are never written to disk in the clear: they live in the media store like all content, under the same
+  protection
+* Decoded `Image` objects are not stored in the model; only bytes are
+* Time comes from `AppClock`; no wall clock in production code
+* Every `ProjectManager` call stays on the FX thread; creation of many thumbnails on opening may run in the
+  background, a result is handed over on the FX thread (skill `ui-tooling`)
+* Skills to load: `features`, `fx-model`, `ui-styling`, `ui-tooling`, `testing`, `ci-pipeline`, `project-docs`
+* Tests follow the `testing` skill; the file format change gets format tests and a regression test (`RT`) with a file
+  of the old kind
+* The pipeline (`ci-pipeline` skill), the Gradle settings, the architecture rule, README, MkDocs, KDoc and CHANGELOG
+  are checked; the description of the file format in FP-001 is corrected at completion
+
+## 5. Architecture
+
+### Modules and packages
+
+* `lib/thumbnail` (`:lib:hocal-thumbnail`, new): `ThumbnailCreator` per media kind (image first), `ThumbnailCache`
+  (memory), size limit, PNG conversion; free of every other project module
+* `lib/model` (`hocal-model`): `storage.internal` - media store and ZIP reader/writer carry the optional thumbnail per
+  history entry; public `storage` types report entries without thumbnail
+* `lib/fx-model` (`hocal-fx-model`): `ProjectManager` - `thumbnail(entry)`, `setThumbnail(entry, content)`, the list of
+  entries without thumbnail
+* `app/ui` (`hocal-ui`): creation at import, at edit and at opening; gallery and history list read thumbnails
+* `.claude/rules/architecture.md`, `settings.gradle.kts`, `.github` pipeline files
+
+### Data flow
+
+* Import / edit: the caller decodes the new content -> `ThumbnailCreator` -> PNG bytes -> `ProjectManager` stores content
+  and thumbnail together as one history version
+* Save: media store writes `<uuid>.<extension>` and `<uuid>.thumb.png` of each entry into its medium directory
+* Open: reader loads the contents; entries without thumbnail are listed -> `app/ui` creates them -> `setThumbnail`
+* Display: tile or list cell asks `ProjectManager.thumbnail(entry)` -> decoded image through `ThumbnailCache` -> shown;
+  without thumbnail the icon of the type is shown
+
+## 6. Implementation Plan Overview
+
+| ID    | Implementation Plan                  | Objective                                                                        | Dependencies          |
+|-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
+| IP-01 | Thumbnail Module                     | Module `lib/thumbnail` with image creator, size limit and memory cache, rule update | FP-002              |
+| IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
+| IP-03 | Project Manager Thumbnail Access     | Access, setting and listing of missing thumbnails in `ProjectManager`            | IP-02                 |
+| IP-04 | Thumbnail Creation                   | Creation at import, at edit and at opening of a file                             | IP-01, IP-03, FP-003, FP-004 |
+| IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show stored thumbnails                             | IP-01, IP-03, FP-003, FP-004 |
+
+## 7. Implementation Plans
+
+### IP-01: Thumbnail Module
+
+**Objective**
+
+Build the module that creates and caches thumbnails.
+
+**Scope**
+
+* In: Gradle module `:lib:hocal-thumbnail`, `module-info.java`, `ThumbnailCreator` for image content, size limit,
+  PNG output, `ThumbnailCache` in memory; entry in `settings.gradle.kts`, pipeline, Kover and Dokka as for the other
+  modules; tests
+* In: the architecture rule drops the ZIP file cache and its encryption
+* Out: any project storage, any UI, audio or video creators
+
+**Affected Areas**
+
+* `lib/thumbnail`, `settings.gradle.kts`, `.github`, `.claude/rules/architecture.md`, README, MkDocs
+
+**Dependencies**
+
+FP-002 (completed).
+
+**Expected Result**
+
+* From the content of any image `ImageIO`/`javafx.scene.image` can read, a PNG thumbnail within the limit comes back
+* A second request for the same entry comes from the cache
+
+**Technical Considerations**
+
+* From `javafx.graphics` only `javafx.scene.image`; the module must run headless in tests
+* A creator interface per media kind keeps audio and video open for later features
+* Cache size is bounded; entries are removed when their key is released
+
+### IP-02: Thumbnail Storage In Project File
+
+**Objective**
+
+Store the thumbnail of each history version in the project file.
+
+**Scope**
+
+* In: media store keeps an optional thumbnail per entry; writer writes `<uuid>.thumb.png`; reader reads it; validation
+  accepts it, rejects an orphan thumbnail file and keeps the limits
+* In: public report of entries without thumbnail on a loaded project
+* In: encrypted files hold the thumbnails encrypted; round trip tests, a regression test with a file of the old kind
+* In: file format description (README of the format, schema notes) and the correction of the description in FP-001
+* Out: creation of thumbnails, `ProjectManager`, UI
+
+**Affected Areas**
+
+* `lib/model` (`storage`, `storage.internal`), tests, documentation, FP-001 description at completion
+
+**Dependencies**
+
+FP-003 (media store with write and read path).
+
+**Expected Result**
+
+* A project with thumbnails is written and read back with them; a file without them still loads
+
+**Technical Considerations**
+
+* Skills `features` and `testing` apply; the file version stays `1` if the reader tolerates the new file (checked first)
+* Thumbnails count against the memory limits like media; they are small and need no extra limit beyond a sane one
+* The naming rule lives in one place of the code, so a later thumbnail kind (video) changes one place
+
+### IP-03: Project Manager Thumbnail Access
+
+**Objective**
+
+Give consumers access to the stored thumbnails.
+
+**Scope**
+
+* In: `ProjectManager.thumbnail(entry)` as readable content, `setThumbnail(entry, content)`, the list of entries
+  without thumbnail; calls only on the FX thread
+* In: setting a thumbnail for a version created by import or by an edit is part of storing that version (parameter or
+  follow-up call, decided here)
+* In: the unsaved-changes flag is NOT set when thumbnails of an old file are created on opening
+* Out: creation, UI
+
+**Affected Areas**
+
+* `lib/fx-model`, tests
+
+**Dependencies**
+
+IP-02.
+
+**Expected Result**
+
+* A thumbnail set for an entry can be read again, saved and loaded; missing ones are listed
+
+**Technical Considerations**
+
+* Skill `fx-model` applies; content is a stream, never a path
+* A replaced project drops its thumbnails together with the media store
+
+### IP-04: Thumbnail Creation
+
+**Objective**
+
+Create thumbnails where versions are born.
+
+**Scope**
+
+* In: creation at image import, when a filter adds a history version, and at opening for every entry without thumbnail
+* In: creation at opening runs off the FX thread and hands each result over on it; a failed entry is logged and left
+  without thumbnail
+* In: tests of each path; a project of many images opens without the user waiting for the creation
+* Out: audio and video thumbnails, a progress dialog
+
+**Affected Areas**
+
+* `app/ui` (`ui.window`, services next to the existing flows), tests
+
+**Dependencies**
+
+IP-01, IP-03, FP-003 (import, open), FP-004 (filter apply).
+
+**Expected Result**
+
+* Every new image version has a thumbnail at once; an old file gets its thumbnails after opening
+
+**Technical Considerations**
+
+* Skill `ui-tooling` for the hand-over to the FX thread
+* No new thumbnail for an unchanged version after the first save
+
+### IP-05: Thumbnails In Gallery And History
+
+**Objective**
+
+Show the stored thumbnails.
+
+**Scope**
+
+* In: gallery tile and history list read thumbnails through the `ProjectManager` and the cache; fallback to the type icon
+* In: the thumbnail made inside `app/ui` by the history list of FP-004 is removed in favour of the stored one
+* In: tests; the media preview stays as it is
+* Out: any other component
+
+**Affected Areas**
+
+* `app/ui` (`ui.component`), tests
+
+**Dependencies**
+
+IP-01, IP-03, FP-003 (real image in tile), FP-004 (history list).
+
+**Expected Result**
+
+* Tiles and list cells show thumbnails quickly, also right after opening a large project
+
+**Technical Considerations**
+
+* Components stay bound from outside and hold no project state
+* A tile releases its cache entry when it leaves the screen (skill `fx-component-lifecycle`)
+
+## 8. Dependency Graph
+
+```
+FP-002 (completed)
+└── IP-01 Thumbnail Module ─────────────┐
+FP-003                                  │
+└── IP-02 Thumbnail Storage In Project File
+    └── IP-03 Project Manager Thumbnail Access
+        ├── IP-04 Thumbnail Creation        (also needs IP-01, FP-003, FP-004)
+        └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-004)
+```
+
+IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
+
+## 9. Risks and Open Questions
+
+### Open Questions
+
+* Longest edge of a thumbnail: assumption 256 pixels; may a project choose it?
+* Media of other types (audio, video): no thumbnail is stored now; the gallery shows the type icon. Confirmed?
+* Reading a new file with an old program: unknown files in the ZIP may be refused by the reader of FP-001; if so, the
+  file version must go to `2`. Decided in IP-02 after a look at the reader
+
+### Risks
+
+* FP-003 and FP-004 are not completed; IP-04 and IP-05 depend on their import, open, filter apply and history list
+* Creating thumbnails of a large old project takes time; done in the background, not measured yet
+* The file grows by the thumbnails; small by design, to be measured
+* A video thumbnail later (naming, kind) is only prepared by keeping the name in one place; it is not part of this
+  feature
+
+### Assumptions
+
+* PNG is the only thumbnail format now
+* Thumbnails of old files are created at opening and need no new file version
+
+## 10. Feature Completion Criteria
+
+* [ ] Module `lib/thumbnail` exists, is part of build and pipeline, and creates PNG thumbnails of images within the size limit
+* [ ] A saved project holds `<uuid>.thumb.png` beside every image version; the manifest does not name it
+* [ ] An encrypted project holds its thumbnails encrypted; a damaged or orphan thumbnail file is handled as specified
+* [ ] A file without thumbnails opens, gets them created and writes them with the next save
+* [ ] Import and every new history version get their thumbnail at once
+* [ ] Gallery tiles and the history list show stored thumbnails; the preview shows the real image
+* [ ] The architecture rule no longer names the ZIP file cache; the description of the file format is corrected
+* [ ] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the pipeline are up to date
