@@ -20,8 +20,8 @@ thumbnails again at every opening. This feature also builds the missing module `
 * The gallery tile and the media preview show an icon per medium type (FP-002); FP-003 plans the real image there and
   leaves "scaling, caching or thumbnailing" to a later thumbnail feature; FP-004 plans a history list with
   thumbnails made inside `app/ui`
-* `lib/model` is free of Java FX; `lib/thumbnail` may use from `javafx.graphics` only `javafx.scene.image`;
-  `lib/fx-model` uses from `javafx.graphics` only `javafx.application`
+* The architecture rule allows `lib/thumbnail` a Java FX exception (`javafx.scene.image`, "to convert images to pixels
+  and back"); nothing in the repository uses it yet, and `ImageIO` (`java.desktop`) is already used for images
 
 ## 3. Target State
 
@@ -44,7 +44,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 * Thumbnail file
     * name `<uuid>.thumb.png` with the `<uuid>` of the history entry, in the directory of its medium
-    * PNG, longest edge limited (assumption: 256 pixels), aspect ratio kept, never enlarged
+    * PNG inside a box of at most 256 pixels wide and 72 pixels high, aspect ratio kept, never enlarged
     * not listed in `manifest.yaml`; the code derives the name from the entry
     * a version without a thumbnail is allowed on reading (old file) and is reported, never an error
 * Storage
@@ -63,18 +63,20 @@ thumbnails again at every opening. This feature also builds the missing module `
       `lib/thumbnail` avoids decoding twice during a run
     * the media preview is unchanged
 * Compatibility
-    * a file with thumbnails stays readable by the reader of FP-001 only if unknown optional files are tolerated;
-      to be checked in the first plan (section 9)
+    * the file version stays `1`; the project is not in productive use, so no file written by an older program
+      needs to be read
 
 ### Technical Requirements
 
 * Kotlin, Gradle and MVVM FX only; a new dependency needs the approval of the user (rule `dependencies.md`)
-* `lib/thumbnail` follows the architecture rule: module `org.pcsoft.app.hocal.thumbnail`, from `javafx.graphics` only the
-  package `javafx.scene.image`; `lib/model` and `lib/fx-model` do not depend on it, so `app/ui` creates thumbnails and
-  hands the bytes to the `ProjectManager`
+* `lib/thumbnail` (module `org.pcsoft.app.hocal.thumbnail`) is free of Java FX: it creates, scales and encodes
+  thumbnails as bytes with `ImageIO` and never maps them to a displayable image; mapping to a Java FX `Image` is the
+  job of `app/ui`; the Java FX exception for `lib/thumbnail` is removed from the architecture rule
+* `app/ui` creates thumbnails through `lib/thumbnail` and hands the bytes to the `ProjectManager`; whether the
+  `ProjectManager` could call the module itself is an open question (section 9)
 * Thumbnails are never written to disk in the clear: they live in the media store like all content, under the same
   protection
-* Decoded `Image` objects are not stored in the model; only bytes are
+* Only bytes are stored in the model and the cache of `lib/thumbnail`; a decoded `Image` lives in `app/ui` only
 * Time comes from `AppClock`; no wall clock in production code
 * Every `ProjectManager` call stays on the FX thread; creation of many thumbnails on opening may run in the
   background, a result is handed over on the FX thread (skill `ui-tooling`)
@@ -110,7 +112,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 | ID    | Implementation Plan                  | Objective                                                                        | Dependencies          |
 |-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
-| IP-01 | Thumbnail Module                     | Module `lib/thumbnail` with image creator, size limit and memory cache, rule update | FP-002              |
+| IP-01 | Thumbnail Module                     | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
 | IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
 | IP-03 | Project Manager Thumbnail Access     | Access, setting and observable list of missing thumbnails in `ProjectManager`            | IP-02                 |
 | IP-04 | Thumbnail Creation                   | One creation for every entry without thumbnail (open, import, new version)       | IP-01, IP-03, FP-003, FP-004 |
@@ -126,10 +128,11 @@ Build the module that creates and caches thumbnails.
 
 **Scope**
 
-* In: Gradle module `:lib:hocal-thumbnail`, `module-info.java`, `ThumbnailCreator` for image content, size limit,
+* In: Gradle module `:lib:hocal-thumbnail`, `module-info.java`, `ThumbnailCreator` for image content, size box,
   PNG output, `ThumbnailCache` in memory; entry in `settings.gradle.kts`, pipeline, Kover and Dokka as for the other
   modules; tests
-* In: the architecture rule drops the ZIP file cache and its encryption
+* In: the architecture rule drops the ZIP file cache and its encryption, and drops the Java FX exception of
+  `lib/thumbnail`
 * Out: any project storage, any UI, audio or video creators
 
 **Affected Areas**
@@ -142,12 +145,12 @@ FP-002 (completed).
 
 **Expected Result**
 
-* From the content of any image `ImageIO`/`javafx.scene.image` can read, a PNG thumbnail within the limit comes back
+* From the content of any image `ImageIO` can read, PNG bytes within the box of 256 x 72 pixels come back
 * A second request for the same entry comes from the cache
 
 **Technical Considerations**
 
-* From `javafx.graphics` only `javafx.scene.image`; the module must run headless in tests
+* Uses `java.desktop` only (`ImageIO`, no Java FX); runs headless in tests; the bytes cache holds no `Image` objects
 * A creator interface per media kind keeps audio and video open for later features
 * Cache size is bounded; entries are removed when their key is released
 
@@ -180,7 +183,7 @@ FP-003 (media store with write and read path).
 
 **Technical Considerations**
 
-* Skills `features` and `testing` apply; the file version stays `1` if the reader tolerates the new file (checked first)
+* Skills `features` and `testing` apply; the file version stays `1`; the reader accepts the thumbnail file without a version check
 * Thumbnails count against the memory limits like media; they are small and need no extra limit beyond a sane one
 * The naming rule lives in one place of the code, so a later thumbnail kind (video) changes one place
 
@@ -298,10 +301,8 @@ IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
 
 ### Open Questions
 
-* Longest edge of a thumbnail: assumption 256 pixels; may a project choose it?
-* Media of other types (audio, video): no thumbnail is stored now; the gallery shows the type icon. Confirmed?
-* Reading a new file with an old program: unknown files in the ZIP may be refused by the reader of FP-001; if so, the
-  file version must go to `2`. Decided in IP-02 after a look at the reader
+* Could `ProjectManager` now create the thumbnails itself, since `lib/thumbnail` is free of Java FX and `lib/model` and
+  `lib/fx-model` may depend on it? Assumption: no, `app/ui` creates them and hands the bytes over, as planned
 
 ### Risks
 
@@ -313,7 +314,8 @@ IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
 
 ### Assumptions
 
-* PNG is the only thumbnail format now
+* PNG is the only thumbnail format now; media of other types (audio, video) are ignored for now, get no stored
+  thumbnail and show the icon of their type
 * Missing thumbnails are created whenever they are found missing, old files need no new file version
 
 ## 10. Feature Completion Criteria
