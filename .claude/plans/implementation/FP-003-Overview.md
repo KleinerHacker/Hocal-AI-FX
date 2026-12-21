@@ -15,6 +15,7 @@
 * IP-05 - Real Image In Gallery And Preview - `FP-003-IP-05-RealImageInGalleryAndPreview.md`
 * IP-06 - Image Import - `FP-003-IP-06-ImageImport.md`
 * IP-07 - Gallery Selection And Export - `FP-003-IP-07-GallerySelectionAndExport.md`
+* IP-08 - Asynchronous Save - `FP-003-IP-08-AsynchronousSave.md`
 
 ## Reihenfolge
 
@@ -26,4 +27,5 @@
 * 3. IP-03 - Voraussetzung: IP-02
 * 4. IP-04 - Voraussetzung: IP-03
 * 5. IP-06 - Voraussetzung: IP-01, IP-04
+* 6. IP-08 - Voraussetzung: IP-03, IP-04, IP-06; als letzter Plan ans Ende gehängt
 * Der Plan, der als letzter fertig wird, führt die Feature Completion aus

@@ -13,6 +13,7 @@ Status: NOT_STARTED
 | IP-05 | Real Image In Gallery And Preview | NOT_STARTED |
 | IP-06 | Image Import | NOT_STARTED |
 | IP-07 | Gallery Selection And Export | NOT_STARTED |
+| IP-08 | Asynchronous Save | NOT_STARTED |
 
 ## Overall Progress
 

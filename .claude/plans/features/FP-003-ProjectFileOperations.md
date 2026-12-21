@@ -74,6 +74,10 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   components
 * No media content is ever held on disk in the clear, at any point of Open, Save, Import, preview or Export; the
   media store of FP-001 takes care of that transparently, hidden behind `lib/model`'s internal boundary
+* "Save" and "Save As" run asynchronously: the write runs on a background thread, the status bar shows an endless
+  indicator with the text "Saving" while it runs, and every entry that changes the project (New, Open, Save,
+  Save As, Import) is disabled meanwhile; the `ProjectManager` also refuses a second save or any change of the
+  project while a save runs, with an exception
 * No progress dialog for long running file operations is part of this feature; see section 9
 
 ## 4. Requirements
@@ -136,8 +140,9 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   FP-001 protects its own temporary files under a random, in-memory session key, and `ProjectManager` never
   exposes a path into those temporary files - only decrypted content as a stream, decrypted on demand when asked
   for
-* Every `ProjectManager` call stays on the FX thread, checked exactly as the `fx-model` skill prescribes; this
-  feature does not introduce a background thread or a progress dialog (see section 9)
+* Every `ProjectManager` call stays on the FX thread, checked exactly as the `fx-model` skill prescribes; only the
+  write of a save runs on a background thread, its result is handed back on the FX thread; this feature adds no
+  progress dialog (see section 9)
 * Passwords are held as `CharArray` and wiped after use, exactly as the `lib/crypto` rule of FP-001 already
   requires; `app/ui` never logs or stores a password
 * `ImageIO` and `FileChooser`/`DirectoryChooser` filters use `ImageIO.getReaderFileSuffixes()` directly; no
@@ -220,6 +225,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
+| IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
 
 ## 7. Implementation Plans
 
@@ -539,6 +545,54 @@ IP-01.
 * How a name collision inside the chosen folder is handled (overwrite, skip, rename) is an open question, see
   section 9
 
+### IP-08: Asynchronous Save
+
+**Objective**
+
+Run "Save" and "Save As" on a background thread, show the running save in the status bar and block every change of
+the project meanwhile.
+
+**Scope**
+
+* In: `ProjectManager.save()` and `save(file)` start the write on a background thread and return at once; a read-only
+  property tells that a save is running; the result (success or error) arrives on the FX thread
+* In: a second `save` while one runs, and `load`, `reset` and `import` while one runs, throw a dedicated exception;
+  the user interface prevents this on its own, the exception is the second line of defence
+* In: the status bar shows an endless progress indicator with the text "Saving" while a save runs
+* In: "New", "Open", "Save", "Save As" and "Import" of menu and toolbar are disabled while a save runs
+* In: "Save" of the unsaved-changes question continues the original action only after the save has finished
+  successfully; a failed save stops it and shows the error alert as before
+* In: tests of the guard, the status bar, the disabled entries and the continuation after a save
+* Out: a progress dialog, cancelling a save, a progress value, asynchronous load, import or export
+
+**Affected Areas**
+
+* `lib/fx-model`: `ProjectManager`, tests
+* `app/ui`: `ProjectStatusBar` (component, bound from outside), `ui.window` (enabled state, continuation), bundles,
+  tests; README, MkDocs, CHANGELOG
+
+**Dependencies**
+
+IP-03 (save wiring), IP-04 (confirmation that saves first), IP-06 (import entry).
+
+**Expected Result**
+
+* While a save runs, the window stays responsive, the status bar shows the indicator, and no entry that changes the
+  project can be used; after the save the indicator disappears and the entries are enabled again
+* A save, load, reset or import attempted in code during a save fails with the exception and changes nothing
+
+**Technical Considerations**
+
+* Skills `fx-model`, `ui-tooling` and `ui-styling` apply; the background work and the hand-over to the FX thread
+  follow `runOnFxThread`
+* The project must not change while the write runs; the guard keeps every mutating call out, and the background
+  thread reads the project and the media store only
+* The password is wiped after the background task has finished, not when the call returns
+* The enabled state is one binding of the view model to the saving property, used by menu and toolbar entry alike
+* The status bar stays a component bound from outside: it gets the saving property like its other values
+* The write replaces the file atomically as FP-001 defines; a crash during the save leaves the old file intact
+* The text "Saving" is a bundle key; the translation is written by the `translator` agent
+
 ## 8. Dependency Graph
 
 ```text
@@ -549,6 +603,7 @@ FP-002 (ProjectManager, main window) ┘
     │   └── IP-03
     │       └── IP-04
     │           └── IP-06 (also uses IP-01's import write path)
+    │               └── IP-08 (also needs IP-03, IP-04)
     ├── IP-05
     └── IP-07
 ```
@@ -557,6 +612,7 @@ FP-002 (ProjectManager, main window) ┘
 * IP-03 needs IP-02, IP-04 needs IP-03, and IP-06 needs IP-04 (plus IP-01); this chain is sequential by the
   user's own ordering of the five original requests plus the two inserted plans
 * IP-05 and IP-07 stay independent of the whole IP-02 … IP-06 chain
+* IP-08 is the last plan; it needs IP-03, IP-04 and IP-06 and is appended at the end by the user's order
 
 ## 9. Risks and Open Questions
 
@@ -571,7 +627,8 @@ FP-002 (ProjectManager, main window) ┘
   this feature, not deferred to a later one
 * Import is limited to images (every extension `ImageIO` can read); several files can be imported together
 * Export writes one selected medium to a file, several selected media into a folder
-* `load`, `save` and `import` run synchronously on the FX thread, without a background task or a progress dialog
+* `load` and `import` run synchronously on the FX thread, without a background task or a progress dialog; `save` and
+  `save(file)` run asynchronously, shown by an endless indicator in the status bar (last implementation plan)
 * No medium content is ever held on disk in the clear. The directory-based media store of FP-001 protects every
   temporary file it writes with a random, in-memory-only session key, independent of the project's own
   password; `ProjectManager.resolveContent` exposes only already-decrypted content (a stream), never a path into
@@ -581,6 +638,11 @@ FP-002 (ProjectManager, main window) ┘
   that FP-001 delivers and the project tree already reports
 
 ### Assumptions (to be corrected by the user if wrong)
+
+* While a save runs, "Import" is disabled too, and the code guard also refuses `load`, `reset` and `import`; "Export"
+  stays usable, since it only reads
+* While a save runs, the close request of the window is held back (the window stays open) until the save has ended;
+  not yet confirmed by the user
 
 * Import targets the container currently selected in the project tree, the project root when none is selected
 * A name collision on folder-based export is not specially handled in this feature; see the open question below
@@ -605,6 +667,8 @@ FP-002 (ProjectManager, main window) ┘
   decided in the detailed plan of IP-07
 * Whether an import with a mix of readable and unreadable files imports the readable ones and reports the rest,
   or rejects the whole call - decided in the detailed plan of IP-06
+* Whether closing the application during a running save should wait for it, ask, or be held back - assumed held
+  back, see the assumptions
 * The exact shape of the password dialogs, the confirmation dialog and the error alert (buttons, icon, how the
   message text is built) - decided in the detailed plans of IP-02 and IP-04
 
@@ -624,4 +688,7 @@ FP-002 (ProjectManager, main window) ┘
   writes them into a chosen folder under their stored names and extensions
 * No medium content is ever held on disk in the clear; only the media store of FP-001 knows how its temporary
   files are protected, and nothing outside `lib/model` ever sees a path into one
+* "Save" and "Save As" run in the background; the status bar shows an endless indicator with "Saving"; New, Open,
+  Save, Save As and Import are disabled meanwhile; a second save or a change of the project in code during a save
+  fails with an exception
 * `build` passes with the tests of all affected modules; README, MkDocs, KDoc and the CHANGELOG are up to date
