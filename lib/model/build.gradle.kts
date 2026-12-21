@@ -24,7 +24,7 @@ dependencies {
     // YAML reading and writing of manifest.yaml, the manifest of the project file.
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
     // The YAML parser behind Jackson; used directly only to raise its document size limit of 3 MiB.
-    implementation("org.snakeyaml:snakeyaml-engine:3.0.1")
+    implementation("org.snakeyaml:snakeyaml-engine:3.2")
     // JSON Schema validation of manifest.yaml against manifest.schema.json in the tests of this module.
     testImplementation("com.networknt:json-schema-validator:3.0.9")
 }
