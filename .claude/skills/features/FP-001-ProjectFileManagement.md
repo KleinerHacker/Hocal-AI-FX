@@ -3,7 +3,7 @@
 ## Objective
 
 The file in which a Hocal AI project is stored (`*.hai`), together with the object representations that read, write
-and observe it. The user interface does not use any of it yet.
+and observe it.
 
 ## Implementation
 
@@ -51,9 +51,9 @@ and observe it. The user interface does not use any of it yet.
   exchanged. A change anywhere in the tree reports up to the root, `refresh()` picks up writes made past the model,
   and every list offers one model per entry; an entry replaced in its list and an exchanged `info` get a new model
 
-## Decisions that differ from the plan
+## Decisions
 
-* The wrapping object `root` was dropped: `Project` carries `folders` and `media` itself, there is no `NIL_ID`
+* `Project` carries `folders` and `media` itself; there is no wrapping object `root` and no `NIL_ID`
 * The data classes bind through an explicit `@JsonCreator` constructor; timestamps are read by an own strict
   deserializer
 * History data kinds are a static `@JsonTypeInfo` mapping; no registry, no fallback for unknown kinds

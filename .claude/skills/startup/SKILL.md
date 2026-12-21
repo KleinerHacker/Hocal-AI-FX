@@ -11,33 +11,27 @@ description: The background area behind the splash screen that runs every job th
   with the first job the application has to do before its first window, and from then on these
   rules apply
 * A simplified template of the whole area is bundled with this skill under `templates/`
-  * `SplashStage.kt`, `StartupStep.kt`, `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`,
-    `Launcher.kt`
-  * Their design and architecture MUST be adopted when the first `StartupStep` is built
-
-* While the application starts, `SplashStage` floats on the desktop - borderless, transparent,
-  animated.
-* Behind it, `Startup` runs a background thread:
-  1. the splash is held for one second (`Thread.sleep`)
-  2. `Startup.discoverSteps()` scans the package `org.pcsoft.app.hocal.app.startup.step` with
-     ClassGraph for `StartupStep` implementations, builds each one and sorts them by `@StartupOrder`
+  (`SplashStage.kt`, `StartupStep.kt`, `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`, `Launcher.kt`);
+  its design and architecture MUST be adopted when the first `StartupStep` is built
+* Flow: `SplashStage` floats on the desktop (borderless, transparent, animated) while `Startup` runs a background
+  thread
+  1. the splash is held for one second
+  2. `Startup.discoverSteps()` scans the package `org.pcsoft.app.hocal.app.startup.step` with ClassGraph for
+     `StartupStep` implementations and sorts them by `@StartupOrder`
   3. every step runs, one after another
-  4. `Startup.run` calls its `onDone` on the FX thread; `Launcher` then shows
-     the main window and fades the splash out
-* `Launcher` is the only caller of `Startup.run`.
+  4. `Startup.run` calls its `onDone` on the FX thread; `Launcher` (the only caller of `Startup.run`) shows the
+     main window and fades the splash out
 
 ## The rule
 
-* EVERY job the application has to do before its first window is a `StartupStep` and MUST live in
-  the package `org.pcsoft.app.hocal.app.startup.step`
-  * Examples: loading plugins, warming a cache, checking for updates
+* EVERY job the application has to do before its first window (loading plugins, warming a cache, checking for
+  updates) is a `StartupStep` and MUST live in the package `org.pcsoft.app.hocal.app.startup.step`
 * A step is picked up by the scan on its own - there is NO list to add it to
 * FORBIDDEN: doing such work directly in `Launcher.start`, in `main`, or in a view model
-* FORBIDDEN: a `StartupStep` implementation outside `org.pcsoft.app.hocal.app.startup.step`
+* FORBIDDEN: a `StartupStep` implementation outside that package
 
 ## Writing a step
 
-* Put the class in `org.pcsoft.app.hocal.app.startup.step`
 * It MUST be a concrete class with a public no-argument constructor - the scan builds it that way;
   a Kotlin `object` does NOT work
 * Give it a `@StartupOrder(n)` when it must run before or after another step; lower runs earlier,
@@ -51,8 +45,8 @@ description: The background area behind the splash screen that runs every job th
 * A step that handles its own problem (dialog, `app.stop()`) does so inside an `onFxThread` block
 * An unhandled exception from a step aborts the startup: `Startup` reports it
   (`text.startup.error.*`) and stops the application
-* A step MUST finish on its own - no endless wait, no blocking on user input outside a dialog
-* The splash stays on screen until every step returned, so keep steps reasonably quick
+* A step MUST finish on its own - no endless wait, no blocking on user input outside a dialog; the splash stays
+  on screen until every step returned, so keep steps reasonably quick
 
 ## Module system
 

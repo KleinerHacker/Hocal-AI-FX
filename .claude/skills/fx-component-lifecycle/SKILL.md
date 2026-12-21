@@ -58,7 +58,7 @@ override fun initialize(location: URL?, resources: ResourceBundle?) {
 ## Threading
 
 * A global registry MAY notify on any thread, while the bound property belongs to the FX thread
-  * The view model MUST dispatch with `Platform.runLater` unless it already is on the FX thread
+  * The view model MUST dispatch with `runOnFxThread { ... }` of the `ui-tooling` skill
 
 ## Testing
 

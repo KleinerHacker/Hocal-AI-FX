@@ -1,13 +1,11 @@
 ---
 name: window-explore
 description: Explores a typical Java FX window to gather design and architecture information.
-
 model: sonnet
 effort: low
-
 skills:
- - window
- - icons
+  - window
+  - icons
 ---
 
 # Role

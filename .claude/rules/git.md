@@ -1,5 +1,5 @@
 ---
-name: git and GitHub
+name: git
 ---
 
 # GIT
@@ -17,9 +17,8 @@ name: git and GitHub
     * User's own machine - the variable is NOT set:
         * they MUST NEVER be invoked, should it be required, the user MUST be asked
     * Environment cannot be determined: treat it as the user's own machine
-* Plans and plan status files (`.claude/plans`) are NOT excluded:
-    * they MUST be added and committed like every other file, status files included
-    * this applies to feature plans, implementation plans and their status files
+* Plans and plan status files (`.claude/plans`) are NOT excluded: they MUST be added and committed like every
+  other file - feature plans, implementation plans and status files
 
 ## Branches
 
@@ -27,9 +26,6 @@ name: git and GitHub
     * ALL implementation plans of a Feature Plan are delivered through that one branch
     * A new branch is started only for the next Feature Plan, never per implementation plan
 
-## Target Environment
+## GitHub
 
-* GitHub MUST be used
-* All files around GitHub reside in `.github`
-* Structure of the pipelines is in the `ci-pipeline` skill, which MUST be loaded before a workflow
-  file is created or changed and after structural project changes
+* GitHub MUST be used; everything around it resides in `.github` (pipelines: `ci-pipeline` skill)

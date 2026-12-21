@@ -1,16 +1,14 @@
 ---
-Name: window
-Description: Basic architecture for a Java FX window component; required to create or edit Java FX windows.
+name: window
+description: Basic architecture for a Java FX window component; required to create or edit Java FX windows.
 ---
 
 # Java FX Windows
 
 ## Template
 
-* A simplified template of the pattern is bundled with this skill under `templates/`
-  * `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`,
-    `TemplateWindowView.fxml`
-  * Their design and architecture MUST be adopted (Component, View, ViewModel)
+* Adopt the design and architecture (Component, View, ViewModel) of the templates under `templates/`:
+  `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`, `TemplateWindowView.fxml`
 * The first real window is the template as built: `MainWindow`, `MainWindowView`, `MainWindowViewModel` and
   `MainWindowView.fxml` in `app/ui` (`ui.window`)
   * The window loads its view with `FluentViewLoader` and the resource bundle `messages/bundle`
@@ -25,32 +23,24 @@ Description: Basic architecture for a Java FX window component; required to crea
 
 ## Structure
 
-* The FXML always contains the window content
-  * The content is fully defined there
-* The window is assembled through the Stage class
-  * Integration always happens via the `scene`
-* You MUST ask the user which properties apply to the window:
+* The FXML always contains the complete window content
+* The window is assembled through the Stage class; integration always happens via the `scene`
+* You MUST ask the user which properties apply to the window - ALL of them are relevant:
   * Window title
   * Modal?
   * Window size
   * Window position (relative to a parent?)
   * Fix the window size?
   * Is an icon required, and if so, which one or should a new one be generated?
-* ALL properties are relevant
 
 ## Properties And Bindings
 
-* A value that follows from other observables or from the injected resource bundle (the window title, the enabled
-  state of an action) is a BINDING, never a read-only property that a listener or a method writes afterwards
-  * `TemplateWindowViewModel.title` shows it; `MainWindowViewModel.title` is the built example
+* The rules of `ui-styling` apply; `TemplateWindowViewModel.title` shows it, `MainWindowViewModel.title` is the
+  built example
   * The window binds to it (`titleProperty().bind(viewModel.title)`); it does not copy the value
   * A binding on the injected bundle is built lazily, because the bundle arrives after the constructor
-* A property stays a property only if it cannot be derived: a value written from outside or a state that an
-  action of the user sets
-* A listener whose only job is `other.set(f(this))` is the sign of a property that should be a binding
 
 ## Location
 
-* Window classes MUST be placed under the root package in `ui.window`
-  * Every required class MUST be placed in its own file
+* Window classes MUST be placed under the root package in `ui.window`, one class per file
 * Window FXML MUST be placed in the same directory within the resource directory

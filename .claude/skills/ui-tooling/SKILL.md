@@ -1,6 +1,6 @@
 ---
 name: ui-tooling
-description: The small helpers of app/ui for recurring Java FX plumbing - ReentryGuard against the echo of two states that follow each other, runOnFxThread to reach the FX thread. Load before a listener, binding or flag that keeps two states in step is written or changed, and before code that has to run on the FX thread.
+description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (echo of two synchronized states), runOnFxThread (reach the FX thread). Load before writing or changing a listener, binding or flag that keeps two states in step, and before code that has to run on the FX thread.
 ---
 
 # UI Tooling

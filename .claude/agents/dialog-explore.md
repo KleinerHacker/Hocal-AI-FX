@@ -1,13 +1,11 @@
 ---
 name: dialog-explore
 description: Explores a typical Java FX alert (dialog) to gather design and architecture information.
-
 model: sonnet
 effort: low
-
 skills:
- - dialog
- - icons
+  - dialog
+  - icons
 ---
 
 # Role
