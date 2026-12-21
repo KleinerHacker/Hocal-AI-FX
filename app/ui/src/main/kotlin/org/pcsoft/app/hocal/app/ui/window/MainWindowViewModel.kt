@@ -15,14 +15,10 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.ObjectBinding
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
-import javafx.beans.value.ObservableBooleanValue
-import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyCodeCombination
-import javafx.scene.input.KeyCombination
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
@@ -31,9 +27,9 @@ import java.util.ResourceBundle
 /**
  * View model of the main window.
  *
- * Holds what the controls of the main window are bound to: the window title, the actions of menu and toolbar,
- * the model of the project and the selected container. The texts are read from the message bundle the view was
- * loaded with.
+ * Holds what the controls of the main window are bound to: the window title, the model of the project and the
+ * selected container, and offers what the menu entries that work do. Menu and toolbar themselves, with their texts,
+ * shortcuts and enabled states, are defined in `MainWindowView.fxml`.
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
@@ -45,6 +41,12 @@ class MainWindowViewModel : ViewModel {
      * manager that owns it.
      */
     val project = ProjectProperty(Project())
+
+    /**
+     * The model of the project as the components take it: the tree and the status bar bind their project property to
+     * it. It never changes, it is the project model itself.
+     */
+    val projectModel: ObjectBinding<ProjectContainerModel?> = Bindings.createObjectBinding<ProjectContainerModel?>({ project })
 
     /**
      * The selected container, the project root or a folder; the tree writes it, the gallery and the status bar read
@@ -62,42 +64,15 @@ class MainWindowViewModel : ViewModel {
      * The localized window title (bundle key `window.main.title`); a binding on the message bundle. It is built on
      * first use, because the bundle is injected after the view model was created.
      */
-    val title: StringBinding by lazy { text("window.main.title") }
+    val title: StringBinding by lazy { Bindings.createStringBinding({ resources.getString("window.main.title") }) }
 
-    /** Starts a new project: puts an empty project into the model; tree, gallery and counts follow. Always enabled. */
-    val newAction: MainWindowAction by lazy {
-        MainWindowAction(text("window.main.action.new"), "new", null, ENABLED) { project.set(Project()) }
+    /** Starts a new project: puts an empty project into the model; tree, gallery and counts follow. */
+    fun newProject() {
+        project.set(Project())
     }
 
-    /** Opens a project file; disabled until the file operations exist. */
-    val openAction: MainWindowAction by lazy { disabled("open", "window.main.action.open", KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN)) }
-
-    /** Saves the project; disabled until the file operations exist. */
-    val saveAction: MainWindowAction by lazy { disabled("save", "window.main.action.save", KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN)) }
-
-    /** Saves the project under another name; disabled until the file operations exist. */
-    val saveAsAction: MainWindowAction by lazy {
-        disabled("save-as", "window.main.action.saveAs", KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN))
-    }
-
-    /** Closes the application without asking. Always enabled. */
-    val exitAction: MainWindowAction by lazy {
-        MainWindowAction(text("window.main.action.exit"), "exit", KeyCodeCombination(KeyCode.F4, KeyCombination.ALT_DOWN), ENABLED) { onExit() }
-    }
-
-    /** Exports media; disabled until the content operations exist. */
-    val exportAction: MainWindowAction by lazy { disabled("export", "window.main.action.export", KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN)) }
-
-    /** Imports media; disabled until the content operations exist. */
-    val importAction: MainWindowAction by lazy { disabled("import", "window.main.action.import", KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN)) }
-
-    private fun disabled(icon: String, key: String, accelerator: KeyCombination): MainWindowAction =
-        MainWindowAction(text(key), icon, accelerator, DISABLED) {}
-
-    private fun text(key: String): StringBinding = Bindings.createStringBinding({ resources.getString(key) })
-
-    private companion object {
-        val ENABLED: ObservableBooleanValue = SimpleBooleanProperty(true)
-        val DISABLED: ObservableBooleanValue = SimpleBooleanProperty(false)
+    /** Closes the application without asking, through the handler the window registered. */
+    fun exit() {
+        onExit()
     }
 }

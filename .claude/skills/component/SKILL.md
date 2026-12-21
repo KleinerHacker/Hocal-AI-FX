@@ -24,25 +24,39 @@ description: Basic architecture for a Java FX component (NOT a window); required
 * A component editing project data is bound to the FX models of `lib/fx-model` (`fx-model` skill)
   * It MUST NOT copy the data, MUST NOT own a state of its own, never reaches the plain object and never builds a
     model; tree items only present the model
-  * `ProjectTree` (`ui.component`) is the template: the caller passes the `ProjectProperty` of the project once, as
-    constructor argument; the project node itself is the root of the tree, and the component observes that holder
-    while it is on screen
-  * The selection is `selectedFolderProperty()`, typed `ProjectContainerModel`, so the project root and a
-    `ProjectFolderModel` are one case; it is writable from outside
+  * `ProjectTree` (`ui.component`) is the template: the project node itself is the root of the tree, and the
+    component observes that model while it is on screen
+* A component is DECLARED in an FXML file (of a window, a dialog or another component)
+  * Its constructor has NO parameters, and the FXML carries NO attribute and NO expression for its model
+    * FORBIDDEN: a constructor argument, `@NamedArg`, `project="$controller.project"` or any other way to hand a model
+      over through the FXML
+    * The FXML only declares the component with an `fx:id`: `<ProjectTree fx:id="tree"/>`
+  * EVERYTHING the component shows or reads from outside is a PROPERTY of the component: `projectProperty()`,
+    `folderProperty()`, `selectedFolderProperty()`
+    * Typed with the model interface, `ObjectProperty<ProjectContainerModel?>`; the project root and a folder are one
+      case. The holder `ProjectProperty` enters as `ProjectContainerModel`
+    * The view model of the component owns the property and takes the model when the property gets its value, with a
+      listener on it; before that the component shows nothing
+  * The view of the CALLER binds it in `initialize`, with `bind` - never in the FXML and never with `set`
+    * `tree.projectProperty().bind(viewModel.projectModel)`, `gallery.folderProperty().bind(viewModel.selectedFolder)`,
+      `statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)`
+    * A state that the component writes itself and the caller keeps in step is bound both ways:
+      `tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)`
+    * The order follows the dependency: the property that the others need (the project) is bound first
+    * Only tests and demos write a property directly with `set`
+  * The view model of the caller offers
+    * a model that never changes (the project) as a BINDING without dependencies, `MainWindowViewModel.projectModel`
+      (`Bindings.createObjectBinding({ project })`), never as a property that holds it
+    * a model that the user chooses (the selection) as a property, `MainWindowViewModel.selectedFolder`
+* "Property in property" never occurs: the holder `ProjectProperty` is an `ObservableValue`, so it is NEVER the value
+  type of a property (`ObjectProperty<ProjectProperty>` is FORBIDDEN); the models of the entries are only
+  `Observable` and are held in a property of the interface type
 * A model is fixed, so a component never handles its exchange; what it holds in a property is the CHOICE of
-  a model (a selection, a tile's medium), not a value that is replaced inside it
-  * A model object that stays the same for the whole life of the component is passed ONCE as constructor argument
-    * The one `ProjectProperty` of the `ProjectManager` (only the `Project` inside it is exchanged)
-    * The medium of a tile or of a preview: one component per medium, released with its screen state
-    * The view model takes it once through a `bind(...)`, as `ProjectTreeViewModel` does
-  * A model that changes while the component lives, but is the state of ANOTHER component (the selection of
-    the tree), is passed as `ObservableValue<...Model?>` constructor argument
-    * The component owns no property for it; the view model derives its values through bindings that depend on
-      that observable; the caller connects the owner of the state with it
-  * A property holding a model is allowed ONLY where the component itself owns that state and writes it:
-    the selection of `ProjectTree` (`selectedFolderProperty()`), written by the tree and from outside
+  a model (a selection, a tile's medium, the project it shows), not a value that is replaced inside it
+  * The one `ProjectProperty` of the `ProjectManager` stays the same (only the `Project` inside it is exchanged)
+  * The medium of a tile or of a preview: one component per medium, released with its screen state
   * A model that the application really replaces while the component lives, and that no other component
-    owns, is bound through a property of the component; the registration at the model MUST be released when
+    owns, is bound through the same property; the registration at the model MUST be released when
     the model is replaced, and built up anew for the new one - by `showingBinding()`
     (`fx-component-lifecycle`), never by writing `null` into such a property
 * FORBIDDEN: code for a case the application cannot produce - an exchange that never happens, a `null` that never
@@ -75,7 +89,8 @@ description: Basic architecture for a Java FX component (NOT a window); required
   * The Java FX `Application` is the class `<Component>DemoApplication` in a file of its own
     (the launcher MUST NOT be a subclass of `Application` while the demo runs on the class path)
   * FORBIDDEN: a test class in the source set
-* The demo binds the component the way the real window does and offers controls for EVERY change
+* The demo binds the component the way the real window does (a property with `bind`; the demo owns the state it
+  writes, so it may use `set` for that) and offers controls for EVERY change
   the component has to follow
   * For a bound model: add, remove, rename, write past the model and call `refresh()`, select from
     outside, switch the component invisible; exchange the object of the holder and bind `null` only where the

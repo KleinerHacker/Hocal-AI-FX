@@ -18,10 +18,7 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.stage.Stage
 import org.controlsfx.control.StatusBar
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -33,8 +30,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
-import java.util.Locale
-import java.util.ResourceBundle
+import java.util.*
 
 /**
  * Tests of [ProjectStatusBarViewModel], loaded through MVVM FX together with its view. The selection is a property
@@ -85,7 +81,8 @@ class ProjectStatusBarViewModelTest {
                 .resourceBundle(ResourceBundle.getBundle("messages/bundle", locale))
                 .root(StatusBar())
                 .load()
-            tuple.viewModel.bind(model, selection)
+            tuple.viewModel.projectModel.set(model)
+            tuple.viewModel.selectedFolder.bind(selection)
             result = tuple.viewModel
         }
         return result!!
@@ -114,12 +111,16 @@ class ProjectStatusBarViewModelTest {
     }
 
     /**
-     * Use case: the project can be bound only once.
+     * Use case: a project that the caller gives after the first one, while the component is already bound, is
+     * counted from then on.
      */
     @Test
-    fun projectIsBoundOnce() {
-        val viewModel = load(sampleProject())
-        assertThrows(IllegalStateException::class.java) { viewModel.bind(sampleProject(), selection) }
+    fun projectWrittenLaterIsCounted() {
+        val viewModel = load(project(emptyList()))
+        assertEquals(0, viewModel.totalCount.get())
+        fx { viewModel.projectModel.set(sampleProject()) }
+        assertEquals(9, viewModel.totalCount.get())
+        assertEquals("All media: 9", viewModel.totalText.value)
     }
 
     /**

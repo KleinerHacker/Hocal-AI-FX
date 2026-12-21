@@ -17,20 +17,17 @@ import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
-import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.util.ResourceBundle
 
 /**
  * The tree of the folders of a project (Component, View, ViewModel).
  *
  * The project itself is the root of the tree, below it only folders are shown, never media files. The component
- * owns no data: it presents the model of the project passed once to the constructor (the model
+ * owns no data: it presents the model of the project that the caller binds to [projectProperty] (the model
  * itself is never exchanged, only the project inside it), and [selectedFolderProperty] carries the selected node in
  * both directions. Its content lives in `ProjectTreeView.fxml`; the integration happens via the component as a node.
- *
- * @param project the model of the project; it is the root of the tree
  */
-class ProjectTree(project: ProjectProperty) : BorderPane() {
+class ProjectTree : BorderPane() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
     // only weakly, so a view nobody references would be collected and its registration would be lost.
     private val tuple: ViewTuple<ProjectTreeView, ProjectTreeViewModel>
@@ -44,11 +41,16 @@ class ProjectTree(project: ProjectProperty) : BorderPane() {
             .root(this)
             .load()
         viewModel = tuple.viewModel
-        viewModel.bind(project)
     }
 
     /**
-     * The selected node: the [ProjectProperty] for the project root, a folder model otherwise. Writing it from
+     * The model of the project, the root of the tree; written from outside, the caller binds it. The tree is built
+     * when it gets its value.
+     */
+    fun projectProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.projectModel
+
+    /**
+     * The selected node: the project model for the project root, a folder model otherwise. Writing it from
      * outside selects the node.
      */
     fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder

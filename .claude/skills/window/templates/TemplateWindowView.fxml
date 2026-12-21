@@ -5,5 +5,8 @@
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.TemplateWindowView"
             fx:id="pnlRoot">
-    <!-- window content goes here, fully defined in this file -->
+    <!--
+        window content goes here, fully defined in this file: menu and toolbar with text, icon, shortcut and enabled
+        state, and the components, declared without any attribute for their model, e.g. <ProjectTree fx:id="tree"/>
+    -->
 </BorderPane>

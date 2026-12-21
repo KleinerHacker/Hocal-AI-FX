@@ -17,6 +17,7 @@ class TemplateDialogView : FxmlView<TemplateDialogViewModel>, Initializable {
     private lateinit var viewModel: TemplateDialogViewModel
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        // Bind the controls of this FXML to viewModel.data and report the user's choice to viewModel.result.
+        // Bind the controls and the components of this FXML to viewModel.data (with bind, never through the FXML) and
+        // report the user's choice to viewModel.result.
     }
 }

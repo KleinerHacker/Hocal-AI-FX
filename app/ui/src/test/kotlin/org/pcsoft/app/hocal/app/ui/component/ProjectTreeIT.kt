@@ -60,7 +60,8 @@ class ProjectTreeIT {
     fun start(stage: Stage) {
         this.stage = stage
         project = standard()
-        component = ProjectTree(project)
+        component = ProjectTree()
+        component.projectProperty().set(project)
         holder = StackPane(component)
         stage.scene = Scene(holder, 400.0, 400.0)
         stage.show()

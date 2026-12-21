@@ -23,10 +23,8 @@ import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
-import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
-import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
@@ -34,8 +32,8 @@ import java.util.ResourceBundle
 /**
  * View model of the project status bar.
  *
- * Holds the model of the project and the selection of the caller, both handed over once by [bind]; it owns
- * no state of its own. The counts are bindings derived from the selection and from a revision counter; the counter
+ * Holds the model of the project, which the caller binds to [projectModel], and the selection, which the caller binds to
+ * [selectedFolder]; it owns no state of its own. The counts are bindings derived from the selection and from a revision counter; the counter
  * is raised by ONE listener at the project root, which reports a change anywhere in the tree. That listener exists
  * only between [onShow] and [onHide]; coming back on screen raises the counter once, so the counts are calculated
  * afresh.
@@ -48,21 +46,27 @@ class ProjectStatusBarViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
-    private lateinit var project: ProjectProperty
+    /**
+     * The model of the project whose media are counted; written from outside, the caller binds it. The view model
+     * registers at the model that it holds, while the component is on screen.
+     */
+    val projectModel: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "projectModel")
 
-    // Private and bound once to the selection of the caller: the view binds its labels while loading, before
-    // bind() runs, so the bindings below need something to depend on from the start. It is no state of its own.
-    private val selection: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selection")
+    /**
+     * The selected container (project root or folder) whose own media are counted; `null` counts 0. It is written
+     * from outside, the caller binds it to the owner of the selection, and it is no state of its own.
+     */
+    val selectedFolder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selectedFolder")
 
     private val revision: IntegerProperty = SimpleIntegerProperty(this, "revision", 0)
 
-    /** The number of all media of the project, sub folders at any depth included; 0 until the project is bound. */
+    /** The number of all media of the project, sub folders at any depth included; 0 until a project is bound. */
     val totalCount: IntegerBinding =
-        Bindings.createIntegerBinding({ if (::project.isInitialized) countAll(project) else 0 }, revision)
+        Bindings.createIntegerBinding({ projectModel.get()?.let { countAll(it) } ?: 0 }, projectModel, revision)
 
     /** The number of media lying directly in the selected container, sub folders excluded; 0 without a selection. */
     val folderCount: IntegerBinding =
-        Bindings.createIntegerBinding({ selection.get()?.mediaModels?.size ?: 0 }, selection, revision)
+        Bindings.createIntegerBinding({ selectedFolder.get()?.mediaModels?.size ?: 0 }, selectedFolder, revision)
 
     /** The text for all media, derived from [totalCount]. */
     val totalText: StringBinding by lazy { textOf("component.projectStatusBar.total", totalCount) }
@@ -71,25 +75,14 @@ class ProjectStatusBarViewModel : ViewModel {
     val folderText: StringBinding by lazy { textOf("component.projectStatusBar.folder", folderCount) }
 
     private var shown = false
-    private var registered = false
+    private var registeredAt: ProjectContainerModel? = null
     private var pending = false
 
     // Kept as a field: a method reference would be a new instance per call and could not be removed again.
     private val modelListener = InvalidationListener { touchLater() }
 
-    /**
-     * Hands over the model of the project, the root of the tree that stays the same for the whole run, and
-     * the selection.
-     *
-     * @param project the model of the project
-     * @param selectedFolder the selected container; `null` for none
-     * @throws IllegalStateException if a project was already bound
-     */
-    fun bind(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>) {
-        check(!::project.isInitialized) { "The project is already bound" }
-        this.project = project
-        selection.bind(selectedFolder)
-        touch()
+    init {
+        projectModel.addListener { _, _, _ -> follow() }
     }
 
     /** The component came on screen: registers at the project and calculates the counts afresh. */
@@ -109,18 +102,22 @@ class ProjectStatusBarViewModel : ViewModel {
         }
     }
 
+    /** Moves the registration to the current model, while shown, and calculates the counts afresh. */
+    private fun follow() {
+        unregister()
+        if (shown) register()
+        touch()
+    }
+
     private fun register() {
-        if (!registered) {
-            project.addListener(modelListener)
-            registered = true
-        }
+        val model = projectModel.get() ?: return
+        model.addListener(modelListener)
+        registeredAt = model
     }
 
     private fun unregister() {
-        if (registered) {
-            project.removeListener(modelListener)
-            registered = false
-        }
+        registeredAt?.removeListener(modelListener)
+        registeredAt = null
     }
 
     private fun touch() {

@@ -36,6 +36,15 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
 * FORBIDDEN: repeating `if (Platform.isFxApplicationThread()) ... else Platform.runLater(...)`
 * The rules of `fx-component-lifecycle` for registrations stay as they are; `runOnFxThread` is only the way to the thread
 
+## Icon In FXML - `HocalIcon`
+
+* An icon in an FXML file (the `graphic` of a menu entry or a button) MUST be `<HocalIcon name="open"/>`, with
+  `<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>`
+  * It is an `ImageView` that loads `<name>@32.png` through `HocalIcons` and shows it at 16 px
+  * FORBIDDEN: a file name or a path of an icon in an FXML file
+  * An icon that code sets has to go through `HocalIcons` as well
+* The package `org.pcsoft.app.hocal.app.ui` is opened to `javafx.fxml` for it
+
 ## New helper
 
 * A pattern that appears a second time in `app/ui` becomes a helper in this package, with its own test, and is

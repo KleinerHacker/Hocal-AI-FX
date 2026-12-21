@@ -11,9 +11,9 @@ import java.util.ResourceBundle
 /**
  * View living in the control itself (`fx:root`).
  *
- * Rebuilds the shown content whenever the bound data changes, and reports the user's choice back to
- * the view model. The binding to outside data is released and rebuilt whenever the bound object is
- * exchanged - never copy it into a field of the view or the view model.
+ * Rebuilds the shown content when the bound data gets its value or changes, and reports the user's choice back to
+ * the view model. The data is bound from outside by the view of the caller - never copy it into a field of the view or
+ * the view model.
  */
 class TemplateComponentView : FxmlView<TemplateComponentViewModel>, Initializable {
     @FXML

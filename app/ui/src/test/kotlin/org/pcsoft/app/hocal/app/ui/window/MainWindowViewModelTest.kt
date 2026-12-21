@@ -14,13 +14,8 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
-import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyCodeCombination
-import javafx.scene.input.KeyCombination
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -47,7 +42,8 @@ class MainWindowViewModelTest {
         get() = tuple.viewModel
 
     /**
-     * Loads the view with a bundle of its own, so the test does not depend on the shipped texts.
+     * Loads the view with a bundle of its own, so the test does not depend on the shipped texts; the FXML needs
+     * every key of its menu and toolbar.
      *
      * @param stage the stage the test framework provides; unused
      */
@@ -71,9 +67,6 @@ class MainWindowViewModelTest {
         tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
     }
 
-    private fun all(): List<MainWindowAction> =
-        with(model) { listOf(newAction, openAction, saveAction, saveAsAction, exitAction, exportAction, importAction) }
-
     /**
      * Use case: the view model provides the window title from the bundle the view was loaded with, not a fixed text.
      */
@@ -89,51 +82,6 @@ class MainWindowViewModelTest {
     fun shippedBundleGivesProductName() {
         val bundle = ResourceBundle.getBundle("messages/bundle", Locale.ROOT)
         assertEquals("Hocal AI", bundle.getString("window.main.title"))
-    }
-
-    /**
-     * Use case: every action takes its text from the bundle the view was loaded with, and its icon is named after it.
-     */
-    @Test
-    fun actionsCarryTextAndIcon() {
-        assertEquals(
-            listOf("Sample New", "Sample Open", "Sample Save", "Sample Save As", "Sample Exit", "Sample Export", "Sample Import"),
-            all().map { it.text.get() },
-        )
-        assertEquals(listOf("new", "open", "save", "save-as", "exit", "export", "import"), all().map { it.icon })
-    }
-
-    /**
-     * Use case: Open, Save, Save As, Export and Import have the shortcuts Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+E and
-     * Ctrl+I, Exit has Alt+F4 and New has none.
-     */
-    @Test
-    fun actionsCarryTheirShortcuts() {
-        assertNull(model.newAction.accelerator)
-        assertEquals(KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN), model.openAction.accelerator)
-        assertEquals(KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN), model.saveAction.accelerator)
-        assertEquals(
-            KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN),
-            model.saveAsAction.accelerator,
-        )
-        assertEquals(KeyCodeCombination(KeyCode.F4, KeyCombination.ALT_DOWN), model.exitAction.accelerator)
-        assertEquals(KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN), model.exportAction.accelerator)
-        assertEquals(KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN), model.importAction.accelerator)
-    }
-
-    /**
-     * Use case: only New and Exit can be used; the other actions are disabled and do nothing when they are run.
-     */
-    @Test
-    fun onlyNewAndExitAreEnabled() {
-        assertTrue(model.newAction.enabled.get())
-        assertTrue(model.exitAction.enabled.get())
-        assertFalse(model.newAction.disabled.get())
-        listOf(model.openAction, model.saveAction, model.saveAsAction, model.exportAction, model.importAction).forEach {
-            assertFalse(it.enabled.get())
-            assertTrue(it.disabled.get())
-            assertFalse(it.run())
-        }
     }
 
     /**
@@ -158,10 +106,8 @@ class MainWindowViewModelTest {
         assertEquals(1, project.folderModels.size)
         assertEquals(3, project.mediaModels.size)
 
-        var ran = false
-        fx { ran = model.newAction.run() }
+        fx { model.newProject() }
 
-        assertTrue(ran)
         assertSame(project, model.project)
         assertTrue(project.folderModels.isEmpty())
         assertTrue(project.mediaModels.isEmpty())
@@ -173,10 +119,10 @@ class MainWindowViewModelTest {
      */
     @Test
     fun exitCallsTheHandlerOfTheWindow() {
-        assertTrue(model.exitAction.run())
+        model.exit()
         var calls = 0
         model.onExit = { calls++ }
-        assertTrue(model.exitAction.run())
+        model.exit()
         assertEquals(1, calls)
     }
 }

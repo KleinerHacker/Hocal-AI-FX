@@ -17,10 +17,7 @@ import de.saxsys.mvvmfx.ViewTuple
 import javafx.collections.ListChangeListener
 import javafx.scene.layout.BorderPane
 import javafx.stage.Stage
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.folder
@@ -33,7 +30,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
-import java.util.ListResourceBundle
+import java.util.*
 
 /**
  * Tests of [ProjectTreeViewModel], loaded through MVVM FX together with its view, because the bundle is injected
@@ -84,7 +81,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun labelFollowsRenameWithoutSync() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         val rootNode = viewModel.rootItem.get()!!.value
         val folderNode = viewModel.rootItem.get()!!.children[0].value
         fx { project.folderModels[0].name = "Renamed" }
@@ -104,7 +101,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun boundProjectBuildsTreeAndSelectsRoot() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         assertSame(project, viewModel.rootItem.get()!!.value.model)
         assertSame(project, viewModel.selectedFolder.get())
         assertSame(viewModel.rootItem.get(), viewModel.selectedItem.get())
@@ -118,7 +115,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun hiddenViewModelDoesNotProcessChanges() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         fx { viewModel.onShow() }
         fx { viewModel.onHide() }
         fx { project.folders = project.folders + folder(4, "Added") }
@@ -137,7 +134,7 @@ class ProjectTreeViewModelTest {
     fun foreignSelectionFallsBackToRoot() {
         val project = standard()
         val foreign = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         fx { viewModel.selectedFolder.set(foreign.folderModels[0]) }
         assertSame(project, viewModel.selectedFolder.get())
         assertSame(viewModel.rootItem.get(), viewModel.selectedItem.get())
@@ -149,7 +146,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun selectedItemFollowsSelectedFolder() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         val branchB = project.folderModels[1]
         fx { viewModel.selectedFolder.set(branchB) }
         assertSame(branchB, viewModel.selectedItem.get()!!.value.model)
@@ -163,7 +160,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun userSelectionIsWrittenToSelectedFolder() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         val item = viewModel.rootItem.get()!!.children[0]
         fx { viewModel.userSelected(item) }
         assertSame(project.folderModels[0], viewModel.selectedFolder.get())
@@ -178,7 +175,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun userSelectionDuringSyncIsIgnored() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         fx { viewModel.onShow() }
         fx { viewModel.selectedFolder.set(project.folderModels[0]) }
         val previous = viewModel.selectedFolder.get()
@@ -201,7 +198,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun exchangedProjectKeepsRootItem() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         fx { viewModel.onShow() }
         val root = viewModel.rootItem.get()
         fx { viewModel.selectedFolder.set(project.folderModels[1]) }
@@ -213,12 +210,17 @@ class ProjectTreeViewModelTest {
     }
 
     /**
-     * Use case: the project is bound a second time; the view model refuses it.
+     * Use case: before the caller has bound a project there is no tree and no selection; writing the model builds the
+     * tree and selects the project root.
      */
     @Test
-    fun secondBindFails() {
-        fx { viewModel.bind(standard()) }
-        assertThrows(IllegalStateException::class.java) { viewModel.bind(standard()) }
+    fun treeIsBuiltWhenTheProjectArrives() {
+        assertEquals(null, viewModel.rootItem.get())
+        assertEquals(null, viewModel.selectedFolder.get())
+        val model = standard()
+        fx { viewModel.projectModel.set(model) }
+        assertSame(model, viewModel.rootItem.get()!!.value.model)
+        assertSame(model, viewModel.selectedFolder.get())
     }
 
     /**
@@ -237,7 +239,7 @@ class ProjectTreeViewModelTest {
     @Test
     fun unchangedFoldersKeepTheirItems() {
         val project = standard()
-        fx { viewModel.bind(project) }
+        fx { viewModel.projectModel.set(project) }
         fx { viewModel.onShow() }
         val before = viewModel.rootItem.get()!!.children[1]
         val node = before.value

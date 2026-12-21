@@ -43,7 +43,8 @@ class ProjectTreeDemoApplication : Application() {
     private var counter = 0
 
     override fun start(stage: Stage) {
-        val tree = ProjectTree(project)
+        val tree = ProjectTree()
+        tree.projectProperty().set(project)
         tree.setPrefWidth(300.0)
 
         val selection = Label()

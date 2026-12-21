@@ -24,7 +24,9 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
     Java FX translates them itself; a button MUST NOT be translated through the message bundle again
 * Only a dialog that shows more than the plain `Alert` offers - a details pane for instance - gets
   content of its own
-  * The FXML then holds the complete dialog content
+  * The FXML then holds the complete dialog content, the components included
+  * A component is declared in the FXML without any attribute for its model and bound by the VIEW in `initialize`
+    with `bind`, exactly as in a window; see "Model Binding" of the `component` skill
   * The content is placed into the `dialogPane`, whose own header MUST be dropped
 * You MUST ask the user which properties apply to the dialog - ALL of them are relevant:
   * Dialog title
@@ -37,6 +39,7 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
 
 * The rules of `ui-styling` apply; `TemplateDialogViewModel.okDisabled` (`result.isNull`) is the template
 * Only the input handed in from outside and the result the user chooses are properties
+  * A model that never changes is a binding without dependencies, not a property that holds it, see the `window` skill
 
 ## Manual check
 

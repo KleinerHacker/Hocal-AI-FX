@@ -83,7 +83,9 @@ class ProjectStatusBarIT {
         this.stage = stage
         sample = sampleProject()
         selection = SimpleObjectProperty(sample)
-        bar = ProjectStatusBar(sample, selection)
+        bar = ProjectStatusBar()
+        bar.projectProperty().set(sample)
+        bar.selectedFolderProperty().bind(selection)
         bar.setPrefSize(400.0, 30.0)
         bar.setMinSize(400.0, 30.0)
         bar.setMaxSize(400.0, 30.0)
@@ -280,7 +282,9 @@ class ProjectStatusBarIT {
         lateinit var other: ProjectStatusBar
         lateinit var otherStage: Stage
         fx {
-            other = ProjectStatusBar(model, selected)
+            other = ProjectStatusBar()
+            other.projectProperty().set(model)
+            other.selectedFolderProperty().bind(selected)
             otherStage = Stage()
             otherStage.scene = Scene(Group(other), 400.0, 60.0)
         }

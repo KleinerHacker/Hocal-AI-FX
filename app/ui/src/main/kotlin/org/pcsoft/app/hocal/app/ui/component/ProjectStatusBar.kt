@@ -14,10 +14,9 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
-import javafx.beans.value.ObservableValue
+import javafx.beans.property.ObjectProperty
 import org.controlsfx.control.StatusBar
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
-import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.util.ResourceBundle
 
 /**
@@ -25,19 +24,16 @@ import java.util.ResourceBundle
  * of all media of the project in its left items and the number of media directly in the selected container in its
  * right items. Its own text and progress stay unused.
  *
- * The caller passes both observables once, as constructor arguments: the model of the project, which lives
- * as long as the application (only the project inside it is exchanged, which the model reports itself),
- * and the selection, for instance `ProjectTree.selectedFolderProperty()`. The component owns no state of its own,
- * calculates both numbers itself and follows every change of the model while it is on screen. Its content lives in
- * `ProjectStatusBarView.fxml`; the integration happens via the component as a node.
- *
- * @param project the model of the project whose media are counted; it is never copied
- * @param selectedFolder the selected container (project root or folder) whose own media are counted; `null` counts 0
+ * The caller binds the model of the project to [projectProperty] and the selection to [selectedFolderProperty], for
+ * instance the selection of the tree. The component owns no state of its own, calculates both numbers itself and
+ * follows every change of the model while it is on screen. Its content lives in `ProjectStatusBarView.fxml`; the
+ * integration happens via the component as a node.
  */
-class ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>) : StatusBar() {
+class ProjectStatusBar : StatusBar() {
     // Kept as a field for the life of the bar: the showing binding lives in the view and its observers hold it only
     // weakly, so a view nobody references would be collected and the registration at the project would be lost.
     private val tuple: ViewTuple<ProjectStatusBarView, ProjectStatusBarViewModel>
+    private val viewModel: ProjectStatusBarViewModel
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
@@ -46,6 +42,18 @@ class ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue
             .resourceBundle(bundle)
             .root(this)
             .load()
-        tuple.viewModel.bind(project, selectedFolder)
+        viewModel = tuple.viewModel
     }
+
+    /**
+     * The model of the project whose media are counted; written from outside, the caller binds it. It is never
+     * copied.
+     */
+    fun projectProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.projectModel
+
+    /**
+     * The selected container (project root or folder) whose own media are counted; written from outside, `null`
+     * counts 0. The caller binds it to the owner of the selection.
+     */
+    fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
 }

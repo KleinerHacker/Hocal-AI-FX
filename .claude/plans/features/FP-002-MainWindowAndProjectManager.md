@@ -134,7 +134,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 ### Data flow
 
 * `ProjectManager.projectProperty` (`ProjectProperty`, root) -> `MainWindowViewModel`
-    * -> `ProjectTree` (the project as tree root, passed once to its constructor) -> selection (out) -> `MainWindowViewModel.selectedFolder`
+    * -> `ProjectTree` (the project as tree root, bound to its `projectProperty()` by the view) -> selection (out) -> `MainWindowViewModel.selectedFolder`
     * -> `Gallery` (selected container in, the project root included) -> one `MediaPreview` per medium (medium in)
     * -> `ProjectStatusBar` (the project and the selection of the tree in), it counts itself
 * "New": menu or toolbar action -> view model -> `ProjectManager.reset()` -> a new empty `Project` is set into the
@@ -263,7 +263,7 @@ IP-01.
 **Result**
 
 * Built as planned: `ProjectTree` (a `BorderPane` with `fx:root`), `ProjectTreeView`, `ProjectTreeViewModel` and
-  `ProjectTreeView.fxml`; the component takes the `ProjectProperty` once as constructor argument and offers `selectedFolderProperty()`
+  `ProjectTreeView.fxml`; the component offers `projectProperty()` and `selectedFolderProperty()`, both bound by the caller (first built with the project as constructor argument; changed in IP-06, see there)
 * The tree items carry `ProjectContainerModel`, so the project root and a folder are one case; only the label
   differs (project name or the text `component.projectTree.root`, German "Projekt")
 * Items and models are matched by identity (`IdentityHashMap`); the tree is synchronised, never rebuilt, so the
@@ -412,7 +412,7 @@ Show the two counts as a component at the bottom of the window.
 **Scope**
 
 * In: `ProjectStatusBar`, `ProjectStatusBarView`, `ProjectStatusBarViewModel` with FXML (`fx:root`); the project
-  property and the selection passed to the constructor, the counts calculated by the component; texts with
+  property and the selection bound from outside, the counts calculated by the component; texts with
   placeholders in the bundles
 * In: tests that a changed count changes the label
 * Out: placing it in the main window
@@ -441,14 +441,14 @@ IP-01.
   `ProjectStatusBarView`, `ProjectStatusBarViewModel` and `ProjectStatusBarView.fxml`; the total is in its left items,
   the folder count in its right items, its own text stays empty
 * Differs from the plan on request of the user: the bar is NOT given two numbers. It takes
-  `ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>)` and counts
-  itself; the counting does not live in the main window view model, which only passes the project property and the
-  selection of the tree
+  `ProjectStatusBar()` and counts itself; the counting does not live in the main window view model, which only
+  passes the project model and the selection of the tree (bound by the view, see IP-06)
 * Total = media of the project root plus all folders at any depth; folder count = media directly in the selected
   container (sub folders excluded). Both counts and both texts are bindings; one listener at the project property,
   registered only between `onShow` and `onHide`, raises a revision counter in a deferred step of the FX thread
-* The project property is passed once and never wrapped into a property; the selection is an `ObservableValue` of the
-  caller. The view model keeps one private holder, bound once, because the view binds its labels before `bind` runs
+* The model of the project is `projectProperty()` and the selection `selectedFolderProperty()`, both typed
+  `ProjectContainerModel?` and bound by the caller (a first version took them as constructor arguments; changed
+  because an FXML file cannot pass them and every binding belongs to the view)
 * A defect found on the way: a component that drops the `ViewTuple` after loading loses the `showing` binding of its
   view to garbage collection (observers hold it weakly), so the registration at the model never happens and the counts
   stay stale. `ProjectStatusBar`, `Gallery`, `MediaPreview` and `ProjectTree` keep the tuple in a field now; the skills
@@ -498,9 +498,8 @@ IP-02, IP-04, IP-05.
 * Shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Alt+F4, Ctrl+E, Ctrl+I; New has none (decided by the user)
 * Icons are stored at 32 px and scaled down; dark variants only where the contrast needs them
 * The provisional project is an interim step so that IP-06 is testable before IP-07 exists
-* The tree receives the `ProjectProperty` once as constructor argument, so the main window creates it in code and
-  not through `<ProjectTree/>` in FXML; tree and status bar take that one object once and stay valid when its
-  `Project` is exchanged
+* The tree and the status bar take the one `ProjectProperty` through their `projectProperty()`, bound by the view of
+  the main window; both stay valid when its `Project` is exchanged
 
 **Result**
 
@@ -509,14 +508,16 @@ IP-02, IP-04, IP-05.
   `exit`, `export`, `import` (32 px, no dark variants, drawn by the `icon-creator`), the layout with a `SplitPane`
   (tree left, gallery right) and the status bar at the bottom; texts `window.main.menu.*` and `window.main.action.*`
   in English and German (written by the `translator`)
-* Menu and toolbar share one definition per action: `MainWindowAction` (text binding, icon name, shortcut, enabled
-  state, handler) lives once in the view model; the view presents it in a `MenuItem` and in a `Button` with the icon
-  at 16 px and the text as tooltip. A disabled action does nothing when it is run, however it was triggered
+* Menu and toolbar are defined completely in `MainWindowView.fxml` (text through `%key`, shortcut as
+  `KeyCodeCombination`, `disable="true"` for the entries without a function, `onAction` for New and Exit, the icon as
+  `<HocalIcon name="..."/>`); the new helper `HocalIcon` (`ui-tooling`) loads the icon through `HocalIcons`, so no file
+  name stands in the FXML. A first version with an own action
+  class was removed on request of the user; the skill `window` has the rule "Menu And Toolbar"
 * Differs from the plan: the counts are NOT derived in the view model; the status bar counts itself (IP-05). The view
   model holds only the provisional `ProjectProperty` (an empty `Project`) and the selection
-  (`selectedFolder`). The tree is bound to it bidirectionally, the gallery reads it, the status bar gets it as
-  observable. The tree, the gallery and the status bar are created in code by the view (the tree and the status bar
-  take their model as constructor argument), the FXML holds menu, toolbar and an empty `SplitPane`
+  (`selectedFolder`). The view binds it in `initialize`: the tree bidirectionally, the gallery and the status bar read
+  it. Tree, gallery and status bar are declared in the FXML without attributes; the view binds
+  `projectProperty()` of tree and status bar to `MainWindowViewModel.projectModel` in `initialize`
 * "New" already works on the provisional model: it sets an empty `Project` into the one `ProjectProperty`, which
   empties tree, gallery and counts and selects the project root; IP-07 moves this call to the `ProjectManager`.
   "Exit" calls a handler the window registers (`close()`) and ends the application with its last window; the

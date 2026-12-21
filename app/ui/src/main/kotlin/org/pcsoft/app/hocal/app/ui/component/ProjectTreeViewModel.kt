@@ -25,14 +25,13 @@ import javafx.scene.control.TreeItem
 import org.pcsoft.app.hocal.app.ui.ReentryGuard
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
-import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.util.HashMap
 import java.util.ResourceBundle
 
 /**
  * View model of the project tree.
  *
- * Holds the model of the project, handed over once by [bind], the selected node, and the tree items that
+ * Holds the model of the project, which the caller binds to [projectModel], the selected node, and the tree items that
  * only present the folders of the model. The project model is never exchanged; only the project inside it
  * is. Items are matched with the models by object identity, never by value. While the component is on screen the
  * view model listens to the project model and keeps the items in step.
@@ -75,8 +74,15 @@ class ProjectTreeViewModel : ViewModel {
      */
     val revision: ReadOnlyIntegerProperty = revisionWrapper.readOnlyProperty
 
+    /**
+     * The model of the project, the root of the tree; written from outside, the caller binds it. It is taken once,
+     * when it gets its value: the tree is built and the project root is selected. The model itself is never
+     * exchanged, only the project inside it.
+     */
+    val projectModel: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "projectModel")
+
     private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
-    private lateinit var project: ProjectProperty
+    private lateinit var project: ProjectContainerModel
     private lateinit var root: TreeItem<ProjectTreeNode>
     private var registered = false
     private var shown = false
@@ -87,24 +93,22 @@ class ProjectTreeViewModel : ViewModel {
 
     init {
         selectedFolder.addListener { _, _, _ -> syncGuard.tryRun { publish() } }
+        projectModel.addListener { _, _, model -> if (model != null) attach(model) }
     }
 
     /**
-     * Hands over the model of the project, builds the tree and selects the project root. The property
-     * model stays the same for the whole run, so this is called exactly once; a second call fails.
-     *
-     * @param project the model of the project; it is the root of the tree
-     * @throws IllegalStateException if a project was already bound
+     * Takes the model of the project, builds the tree and selects the project root. Registers at the model at once
+     * if the component is already on screen.
      */
-    fun bind(project: ProjectProperty) {
-        check(!::project.isInitialized) { "The project is already bound" }
-        this.project = project
-        root = newItem(project).also { it.isExpanded = true }
+    private fun attach(model: ProjectContainerModel) {
+        project = model
+        root = newItem(model).also { it.isExpanded = true }
         rebuild()
         // The root is handed to the tree view after its children are complete, so the view receives the finished
         // tree at once. Then the project root becomes the selection, which publishes it.
         rootItemWrapper.set(root)
-        selectedFolder.set(project)
+        selectedFolder.set(model)
+        if (shown) register()
     }
 
     /**
