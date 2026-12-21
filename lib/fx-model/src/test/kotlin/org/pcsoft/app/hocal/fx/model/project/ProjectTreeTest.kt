@@ -12,9 +12,9 @@
 
 package org.pcsoft.app.hocal.fx.model.project
 
+import javafx.beans.Observable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.fx.model.ChangeRecorder
 import org.pcsoft.app.hocal.fx.model.Counter
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
@@ -27,8 +27,9 @@ class ProjectTreeTest {
     private val pojo = project()
     private val model = ProjectProperty(pojo)
 
-    private fun watch(vararg chain: ObservableValue<*>) = ChangeRecorder().also { recorder ->
-        chain.forEachIndexed { index, model -> recorder.watch("level $index", model) }
+    /** Watches every model of [chain] through the plain object it wraps; the last one is the root. */
+    private fun watch(vararg chain: Pair<Observable, () -> Any?>) = ChangeRecorder().also { recorder ->
+        chain.forEachIndexed { index, (model, describe) -> recorder.watch("level $index", model, describe) }
     }
 
     /**
@@ -36,8 +37,8 @@ class ProjectTreeTest {
      */
     @Test
     fun `info fields report to the root`() {
-        val info = model.infoProperty
-        val chain = watch(info, model)
+        val info = model.info!!
+        val chain = watch(info to { pojo.info }, model to { pojo })
         chain.assertField(info.nameProperty, { pojo.info.name }, "First", "Second")
         chain.assertField(info.createdProperty, { pojo.info.created }, LATER, LATEST)
         chain.assertField(info.modifiedProperty, { pojo.info.modified }, LATER, LATEST)
@@ -51,7 +52,7 @@ class ProjectTreeTest {
         val parent = model.folderModels[0]
         val child = parent.folderModels[0]
         val target = pojo.folders[0].folders[0]
-        val chain = watch(child, parent, model)
+        val chain = watch(child to { target }, parent to { pojo.folders[0] }, model to { pojo })
         chain.assertField(child.idProperty, { target.id }, uuid(200), uuid(201))
         chain.assertField(child.nameProperty, { target.name }, "First", "Second")
     }
@@ -65,7 +66,12 @@ class ProjectTreeTest {
         val child = parent.folderModels[0]
         val media = child.mediaModels[0]
         val target = pojo.folders[0].folders[0].media[0]
-        val chain = watch(media, child, parent, model)
+        val chain = watch(
+            media to { target },
+            child to { pojo.folders[0].folders[0] },
+            parent to { pojo.folders[0] },
+            model to { pojo },
+        )
         chain.assertField(media.idProperty, { target.id }, uuid(200), uuid(201))
         chain.assertField(media.nameProperty, { target.name }, "First", "Second")
     }
@@ -79,7 +85,12 @@ class ProjectTreeTest {
         val media = folder.mediaModels[0]
         val entry = media.historyModels[0]
         val target = pojo.folders[0].media[0].history[0]
-        val chain = watch(entry, media, folder, model)
+        val chain = watch(
+            entry to { target },
+            media to { pojo.folders[0].media[0] },
+            folder to { pojo.folders[0] },
+            model to { pojo },
+        )
         chain.assertField(entry.idProperty, { target.id }, uuid(200), uuid(201))
         chain.assertField(entry.extensionProperty, { target.extension }, "jpg", "webp")
         chain.assertField(entry.createdProperty, { target.created }, LATER, LATEST)

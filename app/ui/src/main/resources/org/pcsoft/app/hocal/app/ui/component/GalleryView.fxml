@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.StackPane?>
+
+<fx:root type="javafx.scene.layout.BorderPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.GalleryView"
+         fx:id="pnlRoot">
+    <center>
+        <StackPane>
+            <ScrollPane fx:id="scrMedia" fitToWidth="true" hbarPolicy="NEVER"
+                        styleClass="edge-to-edge">
+                <FlowPane fx:id="flwMedia" hgap="8.0" vgap="8.0">
+                    <padding>
+                        <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
+                    </padding>
+                </FlowPane>
+            </ScrollPane>
+            <Label fx:id="lblEmpty" text="%component.gallery.empty"/>
+        </StackPane>
+    </center>
+</fx:root>

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.ToolBar?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.input.KeyCodeCombination?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+<?import org.pcsoft.app.hocal.app.ui.component.Gallery?>
+<?import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.ProjectTree?>
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
+            fx:id="pnlRoot">
+    <!--
+        Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
+        enabled state. The components get their model and the selection by bindings, which the view sets up in
+        `initialize`.
+        The entries without a handler are disabled until the features that give them a function exist.
+    -->
+    <top>
+        <VBox>
+            <MenuBar fx:id="mnuMain">
+                <Menu fx:id="mnuFile" text="%window.main.menu.file">
+                    <MenuItem fx:id="mniNew" text="%window.main.action.new" onAction="#onNew">
+                        <graphic>
+                            <HocalIcon name="new"/>
+                        </graphic>
+                    </MenuItem>
+                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" disable="true">
+                        <graphic>
+                            <HocalIcon name="open"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="O" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="mniSave" text="%window.main.action.save" disable="true">
+                        <graphic>
+                            <HocalIcon name="save"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="S" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" disable="true">
+                        <graphic>
+                            <HocalIcon name="save-as"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="S" control="DOWN" shift="DOWN" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="mniExit" text="%window.main.action.exit" onAction="#onExit">
+                        <graphic>
+                            <HocalIcon name="exit"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="F4" control="UP" shift="UP" alt="DOWN" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                </Menu>
+                <Menu fx:id="mnuContent" text="%window.main.menu.content">
+                    <MenuItem fx:id="mniExport" text="%window.main.action.export" disable="true">
+                        <graphic>
+                            <HocalIcon name="export"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="E" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                    <MenuItem fx:id="mniImport" text="%window.main.action.import" disable="true">
+                        <graphic>
+                            <HocalIcon name="import"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="I" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                </Menu>
+            </MenuBar>
+            <ToolBar fx:id="tlbMain">
+                <Button fx:id="btnOpen" disable="true">
+                    <graphic>
+                        <HocalIcon name="open"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%window.main.action.open"/>
+                    </tooltip>
+                </Button>
+                <Button fx:id="btnSave" disable="true">
+                    <graphic>
+                        <HocalIcon name="save"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%window.main.action.save"/>
+                    </tooltip>
+                </Button>
+                <Separator/>
+                <Button fx:id="btnExport" disable="true">
+                    <graphic>
+                        <HocalIcon name="export"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%window.main.action.export"/>
+                    </tooltip>
+                </Button>
+                <Button fx:id="btnImport" disable="true">
+                    <graphic>
+                        <HocalIcon name="import"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%window.main.action.import"/>
+                    </tooltip>
+                </Button>
+            </ToolBar>
+        </VBox>
+    </top>
+    <center>
+        <SplitPane fx:id="splMain" dividerPositions="0.25">
+            <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false"/>
+            <Gallery fx:id="gallery"/>
+        </SplitPane>
+    </center>
+    <bottom>
+        <ProjectStatusBar fx:id="statusBar"/>
+    </bottom>
+</BorderPane>

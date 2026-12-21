@@ -31,6 +31,18 @@ internal class ChangeRecorder {
         binding.get()
     }
 
+    /**
+     * Puts [model], which is no observable value, under observation as [name]; [describe] gives the plain object
+     * whose text form the view would show.
+     */
+    fun watch(name: String, model: Observable, describe: () -> Any?) {
+        val binding = Bindings.createStringBinding({ describe()?.toString() ?: "null" }, model)
+        binding.addListener { _, _, _ -> counts[name] = counts.getValue(name) + 1 }
+        counts[name] = 0
+        bindings += binding
+        binding.get()
+    }
+
     /** Sets every counter back to zero. */
     fun reset() = counts.keys.forEach { counts[it] = 0 }
 

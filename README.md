@@ -20,27 +20,31 @@ runs without building a ComfyUI graph.
 
 ## State of implementation
 
-The application itself contains no code yet. The libraries already hold the data model of a project
-and the project file; neither is reachable from a user interface.
+The application opens the main window with a menu, a toolbar, the folder tree, the gallery of the media of the
+selected folder and a status bar, all showing an empty project; only "New" and "Exit" work. The libraries already
+hold the data model of a project and the project file; neither is reachable from the user interface yet.
 
-| Feature                                                        | State                    |
-|----------------------------------------------------------------|--------------------------|
-| Project file (`*.hai`) with folders, media and their history   | Implemented (library)    |
-| Optional AES-256 encryption of the project file                | Implemented (library)    |
-| Temporary media files encrypted with a one time password       | Implemented (library)    |
-| Observable Java FX property models of a project                | Implemented (library)    |
-| Opening and saving projects in the application                 | Planned                  |
-| Connection to a local ComfyUI process                          | Planned                  |
-| Flows read from ComfyUI                                        | Planned                  |
-| Running a flow with its inputs and showing the result          | Planned                  |
-| Model download and installation                                | Planned                  |
+| Feature                                                      | State                      |
+|--------------------------------------------------------------|----------------------------|
+| Project file (`*.hai`) with folders, media and their history | Implemented (library)      |
+| Optional AES-256 encryption of the project file              | Implemented (library)      |
+| Temporary media files encrypted with a one time password     | Implemented (library)      |
+| Observable Java FX models of a project                       | Implemented (library)      |
+| Main window with application icon, English and German texts  | Implemented                |
+| Menu, toolbar, project tree, gallery and status bar          | Implemented (no content)   |
+| Main window remembers position, size, state and divider      | Implemented                |
+| Opening and saving projects in the application               | Planned                    |
+| Connection to a local ComfyUI process                        | Planned                    |
+| Flows read from ComfyUI                                      | Planned                    |
+| Running a flow with its inputs and showing the result        | Planned                    |
+| Model download and installation                              | Planned                    |
 
 ## Project structure
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
-* `lib/fx-model` (`hocal-fx-model`) - the Java FX property models mirroring the data model
+* `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
 
 ## Prerequisites
@@ -66,11 +70,29 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 
 ## Run
 
-The application has no code to start yet. Once it has, it is started with:
-
 ```shell
 ./gradlew run
 ```
+
+This starts the application and opens the main window titled "Hocal AI" with its menu, toolbar, tree, gallery and
+status bar. "File > New" starts an empty project and "File > Exit" closes the application; the other entries are
+disabled until their features exist. The texts follow the language of the system; English and German exist.
+
+### Component demos
+
+Every user interface component has a small demo that shows it on its own, with buttons that change its
+model. The demos live in the source set `app/ui/src/demo`. Start one by naming the component:
+
+```shell
+./gradlew :app:hocal-ui:runDemoProjectTree
+./gradlew :app:hocal-ui:runDemoMediaPreview
+./gradlew :app:hocal-ui:runDemoGalleryItem
+./gradlew :app:hocal-ui:runDemoGallery
+./gradlew :app:hocal-ui:runDemoProjectStatusBar
+```
+
+Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a
+double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same by name.
 
 ## Consume the artifacts
 

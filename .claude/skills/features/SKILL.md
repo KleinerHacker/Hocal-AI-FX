@@ -1,0 +1,18 @@
+---
+name: features
+description: Index of the completed Feature Plans - what was built, decisions, known limits. Load before work on the modules, packages or formats of a completed feature, for example the project file (`*.hai`), its encryption or the project models.
+---
+
+# Completed Features
+
+* Each Feature Plan describes what was actually built; it is changed only to correct that description
+* A Feature Plan gets here through "Feature Completion" in `.claude/commands/feature-plan.md`; plans still in
+  progress stay in `.claude/plans/features/`
+
+## Index
+
+* FP-001 Project File Management - `.claude/skills/features/FP-001-ProjectFileManagement.md`
+  * `*.hai` file format, encryption (`lib/crypto`), project POJOs (`lib/model`), FX models (`lib/fx-model`)
+* FP-002 Main Window And Project Manager - `.claude/skills/features/FP-002-MainWindowAndProjectManager.md`
+  * main window, menu and toolbar, project tree, gallery, media preview, status bar (`app/ui`), `ProjectManager`
+    (`lib/fx-model`), window title

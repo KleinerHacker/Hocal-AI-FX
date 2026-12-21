@@ -28,13 +28,17 @@ class ModuleEncapsulationTest {
             .first { it.name() == "org.pcsoft.app.hocal.fx.model" }
 
     /**
-     * Use case: exactly the two packages of the property models are exported, each to everybody, so the
-     * internal package stays in the module.
+     * Use case: exactly the package of the project manager and the two packages of the models are exported, each
+     * to everybody, so the internal package stays in the module.
      */
     @Test
-    fun `only the property model packages are exported`() {
+    fun `only the manager and model packages are exported`() {
         assertEquals(
-            setOf("org.pcsoft.app.hocal.fx.model.project", "org.pcsoft.app.hocal.fx.model.project.history"),
+            setOf(
+                "org.pcsoft.app.hocal.fx.model",
+                "org.pcsoft.app.hocal.fx.model.project",
+                "org.pcsoft.app.hocal.fx.model.project.history",
+            ),
             descriptor.exports().map { it.source() }.toSet(),
         )
         assertTrue(descriptor.exports().all { it.targets().isEmpty() })

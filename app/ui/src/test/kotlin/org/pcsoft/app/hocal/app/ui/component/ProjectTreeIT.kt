@@ -1,0 +1,362 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component
+
+import javafx.scene.control.TreeCell
+import javafx.scene.control.TreeItem
+import javafx.scene.control.TreeView
+import javafx.scene.image.ImageView
+import javafx.scene.layout.StackPane
+import javafx.scene.Scene
+import javafx.stage.Stage
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.folder
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.id
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.info
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.standard
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.pcsoft.app.hocal.model.project.Project
+import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+import java.util.ResourceBundle
+
+/**
+ * Integration test of the project tree: the component is shown in a real stage on the headless toolkit and the
+ * checks are made on the real `TreeView`, its items and its cells.
+ */
+@ExtendWith(ApplicationExtension::class)
+class ProjectTreeIT {
+
+    private lateinit var stage: Stage
+    private lateinit var holder: StackPane
+    private lateinit var component: ProjectTree
+    private lateinit var project: ProjectProperty
+
+    /**
+     * Shows the component with the standard project bound to it.
+     *
+     * @param stage the stage the test framework provides
+     */
+    @Start
+    fun start(stage: Stage) {
+        this.stage = stage
+        project = standard()
+        component = ProjectTree()
+        component.projectProperty().set(project)
+        holder = StackPane(component)
+        stage.scene = Scene(holder, 400.0, 400.0)
+        stage.show()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun tree(): TreeView<ProjectTreeNode> =
+        component.lookup("#treProject") as TreeView<ProjectTreeNode>
+
+    private fun find(model: ProjectContainerModel, from: TreeItem<ProjectTreeNode>? = tree().root): TreeItem<ProjectTreeNode>? {
+        if (from == null) return null
+        if (from.value.model === model) return from
+        return from.children.firstNotNullOfOrNull { find(model, it) }
+    }
+
+    private fun cellOf(item: TreeItem<ProjectTreeNode>): TreeCell<*>? =
+        tree().lookupAll(".tree-cell").filterIsInstance<TreeCell<*>>().firstOrNull { it.treeItem === item }
+
+    private fun iconOf(item: TreeItem<ProjectTreeNode>): Any? =
+        (cellOf(item)?.graphic as? ImageView)?.userData
+
+    private fun addFolder(number: Long) {
+        fx { project.folders = project.folders + folder(number, "Added $number") }
+    }
+
+    private fun rootChildren(): Int = tree().root.children.size
+
+    /**
+     * Use case: the tree shows the project as its root with the project name, and below it the two folders.
+     */
+    @Test
+    fun rootShowsProjectNameAndFolders() {
+        assertSame(project, tree().root.value.model)
+        assertEquals("Sample Project", cellOf(tree().root)!!.text)
+        assertEquals(listOf("Branch A", "Branch B"), tree().root.children.map { (it.value.model as ProjectFolderModel).name })
+    }
+
+    /**
+     * Use case: media files of the project are not shown; only folders are nodes of the tree.
+     */
+    @Test
+    fun mediaAreNotShown() {
+        fx {
+            project.get()!!.media.add(ProjectMedia(id(50), "Picture"))
+            project.refresh()
+        }
+        assertEquals(2, rootChildren())
+        assertTrue(tree().root.children.all { it.children.size == 1 })
+    }
+
+    /**
+     * Use case: the name of a folder is written through the model; the node shows the new name.
+     */
+    @Test
+    fun renamedFolderShowsNewName() {
+        fx { project.folderModels[0].name = "Renamed" }
+        assertEquals("Renamed", cellOf(find(project.folderModels[0])!!)!!.text)
+    }
+
+    /**
+     * Use case: the name of the project is written through its info model; the cell of the root shows
+     * the new name.
+     */
+    @Test
+    fun renamedProjectShowsNewName() {
+        fx { project.info!!.name = "Edited Project" }
+        assertEquals("Edited Project", cellOf(tree().root)!!.text)
+    }
+
+    /**
+     * Use case: the info of the project is exchanged for another object; the cell of the root shows the name of
+     * the new info.
+     */
+    @Test
+    fun exchangedProjectInfoShowsNewName() {
+        fx {
+            project.get()!!.info = info("Exchanged Project")
+            project.refresh()
+        }
+        assertEquals("Exchanged Project", cellOf(tree().root)!!.text)
+    }
+
+    /**
+     * Use case: a folder is added to the project and a subfolder to a folder through the model; both
+     * appear in the tree.
+     */
+    @Test
+    fun addedFoldersAppear() {
+        addFolder(10)
+        val branchA = project.folderModels[0]
+        fx { branchA.folders = branchA.folders + folder(11, "Child") }
+        assertEquals(3, rootChildren())
+        assertEquals(2, find(branchA)!!.children.size)
+    }
+
+    /**
+     * Use case: a folder is removed through the model; its node disappears and the others stay.
+     */
+    @Test
+    fun removedFolderDisappears() {
+        val remaining = project.folderModels[1]
+        fx { project.folders = project.folders.drop(1) }
+        assertEquals(1, rootChildren())
+        assertSame(remaining, tree().root.children[0].value.model)
+    }
+
+    /**
+     * Use case: a folder is exchanged for another object; the node follows the new folder.
+     */
+    @Test
+    fun exchangedFolderIsFollowed() {
+        fx { project.folders = listOf(folder(20, "Replacement")) + project.folders.drop(1) }
+        assertEquals(2, rootChildren())
+        assertEquals("Replacement", cellOf(tree().root.children[0])!!.text)
+        assertSame(project.folderModels[0], tree().root.children[0].value.model)
+    }
+
+    /**
+     * Use case: a name is written on the plain object past the model and the model is refreshed; the
+     * tree shows it.
+     */
+    @Test
+    fun writeBeyondModelThenRefreshReachesTree() {
+        fx {
+            project.get()!!.folders[0].name = "Direct"
+            project.get()!!.folders.add(folder(30, "Direct Added"))
+            project.refresh()
+        }
+        assertEquals(3, rootChildren())
+        assertEquals("Direct", cellOf(tree().root.children[0])!!.text)
+    }
+
+    /**
+     * Use case: the user selects a folder; the selected folder property holds that very model.
+     */
+    @Test
+    fun selectingFolderWritesSelection() {
+        val branchB = project.folderModels[1]
+        fx { tree().selectionModel.select(find(branchB)) }
+        assertSame(branchB, component.selectedFolderProperty().get())
+    }
+
+    /**
+     * Use case: the user selects the root; the selection is the project model, not a folder.
+     */
+    @Test
+    fun selectingRootWritesProject() {
+        fx { tree().selectionModel.select(find(project.folderModels[0])) }
+        fx { tree().selectionModel.select(tree().root) }
+        assertSame(project, component.selectedFolderProperty().get())
+    }
+
+    /**
+     * Use case: the selection is written from outside; the tree selects that node, also the project root.
+     */
+    @Test
+    fun outsideSelectionSelectsNode() {
+        val branchB = project.folderModels[1]
+        fx { component.selectedFolderProperty().set(branchB) }
+        assertSame(branchB, tree().selectionModel.selectedItem.value.model)
+        fx { component.selectedFolderProperty().set(project) }
+        assertSame(project, tree().selectionModel.selectedItem.value.model)
+    }
+
+    /**
+     * Use case: the selection is written from outside for a folder inside a collapsed branch; the selection of the
+     * tree opens the branch on its own, so the selected node is on a visible row.
+     */
+    @Test
+    fun outsideSelectionOpensCollapsedParents() {
+        val branchB = project.folderModels[1]
+        val sameB = branchB.folderModels[0]
+        assertEquals(false, find(branchB)!!.isExpanded)
+
+        fx { component.selectedFolderProperty().set(sameB) }
+
+        assertTrue(find(branchB)!!.isExpanded)
+        assertSame(sameB, tree().selectionModel.selectedItem.value.model)
+        assertTrue(tree().getRow(find(sameB)) >= 0)
+    }
+
+    /**
+     * Use case: two folders equal by value live in different branches; the selection and the expanded state stay
+     * on the right one when folders are added and removed elsewhere.
+     */
+    @Test
+    fun selectionAndExpandedStateSurviveOtherChangesByIdentity() {
+        val branchA = project.folderModels[0]
+        val branchB = project.folderModels[1]
+        val sameB = branchB.folderModels[0]
+        fx { find(branchB)!!.isExpanded = true }
+        fx { component.selectedFolderProperty().set(sameB) }
+        addFolder(40)
+        fx { branchA.folders = emptyList() }
+        assertSame(sameB, component.selectedFolderProperty().get())
+        assertSame(sameB, tree().selectionModel.selectedItem.value.model)
+        assertTrue(find(branchB)!!.isExpanded)
+        assertEquals(false, find(branchA)!!.isExpanded)
+    }
+
+    /**
+     * Use case: the selected folder is removed from the model; the selection falls back to the project root.
+     */
+    @Test
+    fun removingSelectedFolderSelectsRoot() {
+        val branchB = project.folderModels[1]
+        fx { component.selectedFolderProperty().set(branchB) }
+        fx { project.folders = project.folders.take(1) }
+        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(tree().root, tree().selectionModel.selectedItem)
+    }
+
+    /**
+     * Use case: a project without a name shows the text of the message bundle as its root label.
+     */
+    @Test
+    fun rootShowsBundleTextWithoutProjectName() {
+        fx {
+            project.get()!!.info = info(" ")
+            project.refresh()
+        }
+        val expected = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
+        assertEquals(expected, cellOf(tree().root)!!.text)
+    }
+
+    /**
+     * Use case: the project inside the model is exchanged (the case of a reset); the tree follows, the
+     * root stays the very same item and a selected folder falls back to the project root.
+     */
+    @Test
+    fun exchangedProjectContentIsFollowed() {
+        val root = tree().root
+        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
+        fx { project.set(Project(info("Other Project"), mutableListOf(folder(60, "Only")))) }
+        assertSame(root, tree().root)
+        assertSame(project, tree().root.value.model)
+        assertEquals("Other Project", cellOf(tree().root)!!.text)
+        assertEquals(1, rootChildren())
+        assertSame(project.folderModels[0], tree().root.children[0].value.model)
+        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(root, tree().selectionModel.selectedItem)
+    }
+
+    private fun assertOffScreenIsIgnored(leave: () -> Unit, back: () -> Unit) {
+        fx(leave)
+        addFolder(70)
+        assertEquals(2, rootChildren())
+        fx(back)
+        assertEquals(3, rootChildren())
+        addFolder(71)
+        assertEquals(4, rootChildren())
+    }
+
+    /**
+     * Use case: the component is set invisible; changes are not processed, and showing it again restores the
+     * registration.
+     */
+    @Test
+    fun invisibleComponentIgnoresChanges() {
+        assertOffScreenIsIgnored({ component.isVisible = false }, { component.isVisible = true })
+    }
+
+    /**
+     * Use case: the component is removed from the scene; changes are not processed, and adding it again restores
+     * the registration.
+     */
+    @Test
+    fun removedComponentIgnoresChanges() {
+        assertOffScreenIsIgnored({ holder.children.remove(component) }, { holder.children.add(component) })
+    }
+
+    /**
+     * Use case: the window is hidden; changes are not processed, and showing it again restores the registration.
+     */
+    @Test
+    fun hiddenWindowIgnoresChanges() {
+        assertOffScreenIsIgnored({ stage.hide() }, { stage.show() })
+    }
+
+    /**
+     * Use case: the icon of a node follows its expanded state; the root is open at the start, a folder closed, and
+     * both change when the user expands or collapses.
+     */
+    @Test
+    fun iconFollowsExpandedState() {
+        val root = tree().root
+        val branchA = find(project.folderModels[0])!!
+        assertEquals("folder-open", iconOf(root))
+        assertEquals("folder", iconOf(branchA))
+        fx { branchA.isExpanded = true }
+        assertEquals("folder-open", iconOf(branchA))
+        fx { branchA.isExpanded = false }
+        assertEquals("folder", iconOf(branchA))
+        fx { root.isExpanded = false }
+        assertNotNull(cellOf(root))
+        assertEquals("folder", iconOf(root))
+    }
+}

@@ -12,10 +12,10 @@ sealed interface TemplateContainer {
 }
 
 /**
- * The root object. Fields are `var` with a default, so the property model can bind them by name.
+ * The root object. Fields are `var` with a default, so the FX model can bind them by name.
  *
- * @property header A nested object with a property model of its own.
- * @property parts Entries with property models of their own.
+ * @property header A nested object with an FX model of its own.
+ * @property parts Entries with FX models of their own.
  */
 @JsonPropertyOrder("header", "parts")
 data class Template @JsonCreator constructor(
@@ -24,13 +24,13 @@ data class Template @JsonCreator constructor(
 ) : TemplateContainer
 
 /**
- * A part with one field of every kind a property model can register.
+ * A part with one field of every kind an FX model can register.
  *
- * @property id A value without a property model of its own.
+ * @property id A value without an FX model of its own.
  * @property name A text.
  * @property count A whole number.
  * @property active A truth value.
- * @property tags A list whose entries have no property model.
+ * @property tags A list whose entries have no FX model.
  * @property parts Nested parts; the type contains itself.
  */
 @JsonPropertyOrder("id", "name", "count", "active", "tags", "parts")

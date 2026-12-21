@@ -26,12 +26,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Plain object with the field types no property model uses yet.
+ * Plain object with the field types no model uses yet.
  */
 class SampleBean(var count: Int = 7, var active: Boolean = true, var tags: MutableList<String> = mutableListOf("a"))
 
 /**
- * Tests of [BeanFields] for the registrations no property model uses.
+ * Tests of [BeanFields] for the registrations no model uses.
  */
 class BeanFieldsTest {
 

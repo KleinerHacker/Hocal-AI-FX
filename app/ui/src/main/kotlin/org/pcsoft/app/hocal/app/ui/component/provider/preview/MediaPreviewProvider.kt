@@ -1,0 +1,52 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component.provider.preview
+
+import javafx.scene.Node
+import java.util.ResourceBundle
+
+/**
+ * Builds the preview of one kind of media file, chosen by the extension of the current version.
+ *
+ * The providers of a [org.pcsoft.app.hocal.app.ui.component.MediaPreview] are asked in order and the first one that [handles] the extension wins; the
+ * last one has to answer for everything. A provider never reads the content of a media file.
+ */
+interface MediaPreviewProvider {
+
+    /**
+     * Tells whether this provider shows media files with the given extension.
+     *
+     * @param extension the extension of the current version, without the leading dot; empty if there is none
+     * @return `true` if this provider builds the preview of such a file
+     */
+    fun handles(extension: String): Boolean
+
+    /**
+     * Builds the node that is the preview.
+     *
+     * @param resources the texts of the application
+     * @return a new node
+     */
+    fun createNode(resources: ResourceBundle): Node
+
+    companion object {
+        /**
+         * The providers of the application in the order they are asked: images first, the fallback for
+         * everything else last.
+         *
+         * @return a new list
+         */
+        fun standard(): List<MediaPreviewProvider> =
+            listOf(ImageMediaPreviewProvider(), UnsupportedMediaPreviewProvider())
+    }
+}

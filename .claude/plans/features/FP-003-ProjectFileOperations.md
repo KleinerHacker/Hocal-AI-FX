@@ -23,7 +23,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * FP-001 (Project File Management) is NOT_STARTED. It defines the `.hai` file (header + ZIP), the data classes,
   the manifest reader and writer, `lib/crypto` and the storage of `lib/model` (`storage`, `storage.internal`, a ZIP reader and
   writer, a media store with a directory and a memory implementation, exported qualified to `hocal-fx-model`
-  only), and the FX property models of `lib/fx-model`. None of it exists in code yet; this feature builds on its
+  only), and the FX FX models of `lib/fx-model`. None of it exists in code yet; this feature builds on its
   result. In particular, FP-001 now fixes that the media store's directory implementation never writes
   decrypted media content to disk in the clear: every temporary file it writes is protected by a record cipher
   of `lib/crypto` under a random, in-memory-only session key, unrelated to the project's own password. FP-001

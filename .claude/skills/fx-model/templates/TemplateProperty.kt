@@ -2,6 +2,8 @@ package org.pcsoft.app.hocal.fx.model.template
 
 import javafx.beans.InvalidationListener
 import javafx.beans.property.ListProperty
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.ObservableList
@@ -11,27 +13,28 @@ import org.pcsoft.app.hocal.model.template.Template
 import org.pcsoft.app.hocal.model.template.TemplatePart
 
 /**
- * The property model of a [Template], the root of a model tree.
+ * The holder of a [Template], the root of a model tree and the one object that is exchanged.
  *
  * @param template the object wrapped from the start.
  */
-class TemplateProperty(template: Template) : SimpleObjectProperty<Template?>(template), TemplateContainerProperty {
+class TemplateProperty(template: Template) : SimpleObjectProperty<Template?>(template), TemplateContainerModel {
 
     private val fields = BeanFields<Template> { fireValueChangedEvent() }
 
-    /** Model of [Template.header]. */
-    val headerProperty: TemplatePartProperty = TemplatePartProperty()
+    private val headerWrapper = ReadOnlyObjectWrapper<TemplatePartModel?>()
+
+    /** Model of [Template.header]; a new model after the header object was exchanged, `null` without an object. */
+    val headerProperty: ReadOnlyObjectProperty<TemplatePartModel?> = headerWrapper.readOnlyProperty
 
     override val partsProperty: ListProperty<TemplatePart> = SimpleListProperty()
 
-    private val partList = ModelList(partsProperty, ::TemplatePartProperty)
+    private val partList = ModelList(partsProperty, ::TemplatePartModel)
 
-    override val partModels: ObservableList<TemplatePartProperty> = partList.models
+    override val partModels: ObservableList<TemplatePartModel> = partList.models
 
     /** Value of [headerProperty]. */
-    var header: TemplatePart?
+    val header: TemplatePartModel?
         get() = headerProperty.get()
-        set(value) = headerProperty.set(value)
 
     override var parts: List<TemplatePart>
         get() = partsProperty.get()
@@ -42,7 +45,7 @@ class TemplateProperty(template: Template) : SimpleObjectProperty<Template?>(tem
 
     init {
         // Registration in field declaration order.
-        fields.model(headerProperty, "header", headerProperty::refresh)
+        fields.model(headerWrapper, "header", ::TemplatePartModel)
         fields.modelList(partList, "parts")
         // An invalidation listener: a change listener would miss the exchange against an equal object.
         addListener(InvalidationListener { fields.rebind(get()) })

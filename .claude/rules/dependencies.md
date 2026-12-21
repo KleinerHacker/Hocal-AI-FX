@@ -1,11 +1,8 @@
 ---
-Name: Dependencies
+name: dependencies
 ---
 
 # Dependencies
 
-* If it is required to add a new dependency, you MUST ask the user first
-
-## Licencing of dependencies
-
-* If a Gradle task detects a missing licence in the allowed part, you MUST ask the user to add 
+* Before a new dependency is added, you MUST ask the user first
+* If a Gradle task reports a missing licence in the allowed part, you MUST ask the user to add it

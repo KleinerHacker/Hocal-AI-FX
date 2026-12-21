@@ -15,19 +15,19 @@ package org.pcsoft.app.hocal.fx.model.internal
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ListProperty
-import javafx.beans.property.ObjectProperty
 import javafx.beans.property.Property
+import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.StringProperty
 import javafx.beans.property.adapter.JavaBeanBooleanPropertyBuilder
 import javafx.beans.property.adapter.JavaBeanIntegerPropertyBuilder
 import javafx.beans.property.adapter.JavaBeanObjectPropertyBuilder
 import javafx.beans.property.adapter.JavaBeanStringPropertyBuilder
-import org.pcsoft.app.hocal.fx.model.project.ProjectPartProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectPartModel
 
 /**
- * The field properties of one property model and their connection to the object behind it.
+ * The field properties of one model and their connection to the object behind it.
  *
- * A property model declares its field properties itself and registers every one of them here once, in the
+ * A model declares its field properties itself and registers every one of them here once, in the
  * order the fields are declared. A field is resolved by its name through the builders of
  * `javafx.beans.property.adapter`; a wrong name only fails when an object is bound. Every write through a
  * field property reaches the plain object and is reported to the owning model. Reading the plain object
@@ -63,28 +63,28 @@ internal class BeanFields<B : Any>(private val fireEvent: () -> Unit) {
         }
     }
 
-    /** Ties [property] to the object field [name], whose type has no property model of its own. */
+    /** Ties [property] to the object field [name], whose type has no model of its own. */
     fun <T> reference(property: Property<T>, name: String) {
         fields += ValueField(this, property, null) { objectAdapter(it, name) }
     }
 
-    /** Ties [property] to the list field [name], whose entries have no property model of their own. */
+    /** Ties [property] to the list field [name], whose entries have no model of their own. */
     fun <T> list(property: ListProperty<T>, name: String) {
         fields += ListField(this, property, null) { objectAdapter(it, name) }
     }
 
     /** Ties the list property of [models] to the list field [name] and keeps the entry models up to date. */
-    fun <T : Any, M : ProjectPartProperty<T>> modelList(models: ModelList<T, M>, name: String) {
+    fun <T : Any, M : ProjectPartModel<T>> modelList(models: ModelList<T, M>, name: String) {
         models.onEntryChange = ::report
         fields += ListField(this, models.property, models) { objectAdapter(it, name) }
     }
 
     /**
-     * Ties [property], the property model of a nested object, to the field [name]. [refreshNested] has to
-     * be the `refresh` of that model.
+     * Ties [holder], which keeps the model of a nested object, to the field [name]. [factory] creates the model
+     * of an object; the field is read only.
      */
-    fun <T : Any> model(property: ObjectProperty<T?>, name: String, refreshNested: () -> Unit) {
-        fields += ModelField(this, property, refreshNested) { objectAdapter(it, name) }
+    fun <T : Any, M : ProjectPartModel<T>> model(holder: ReadOnlyObjectWrapper<M?>, name: String, factory: (T) -> M) {
+        fields += ModelField(this, holder, factory) { objectAdapter(it, name) }
     }
 
     /** Binds all fields to [target] and reads them; does nothing if [target] is the bound object already. */

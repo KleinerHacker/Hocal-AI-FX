@@ -11,6 +11,12 @@ description: Where the human-readable version number appears across the hocal-ai
   bump.**
 * Release preparation only updates the **human-readable** version references below, plus the
   changelog. It never creates the git tag and never touches `.github/workflows`.
+* It runs outside of any plan; the agent `release-version-updater` does the work for the target version.
+
+## Determining the old version
+
+The old version is the heading of the most recent released section in `CHANGELOG.md`
+(`## [<old version>]`, the first `## [...]` heading after `## [Unreleased]`).
 
 ## Locations to update
 
@@ -24,15 +30,7 @@ description: Where the human-readable version number appears across the hocal-ai
     * `CHANGELOG.md` entries for a past, already-released version (those are history and stay as
       they were).
 
-## Determining the old version
-
-The old version is the heading of the most recent released section in `CHANGELOG.md`
-(`## [<old version>]`, the first `## [...]` heading after `## [Unreleased]`).
-
 ## Verification
 
 * After editing, re-run a repository-wide search for the old version string outside the excluded
   locations above and confirm nothing releasable was missed.
-* Follow the project's standing rules (`.claude/CLAUDE.md` and `.claude/rules/*.md`) for everything
-  else - plan mode, one edit per file, git usage, German console output - this skill only defines
-  *where* the version lives, not how the surrounding workflow runs.

@@ -18,10 +18,13 @@ module org.pcsoft.app.hocal.fx.model {
     requires kotlin.stdlib;
     // The property types are part of the public signatures.
     requires transitive javafx.base;
+    // Only javafx.application.Platform is used, to recognize the FX thread; nothing else of the toolkit.
+    requires javafx.graphics;
     // The builders of javafx.beans.property.adapter are based on java.beans.
     requires java.desktop;
     requires transitive org.pcsoft.app.hocal.model;
 
+    exports org.pcsoft.app.hocal.fx.model;
     exports org.pcsoft.app.hocal.fx.model.project;
     exports org.pcsoft.app.hocal.fx.model.project.history;
 }

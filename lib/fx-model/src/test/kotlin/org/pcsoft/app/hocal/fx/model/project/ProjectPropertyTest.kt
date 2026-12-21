@@ -17,6 +17,7 @@ import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -41,11 +42,11 @@ class ProjectPropertyTest {
      */
     @Test
     fun `fields are read from the project`() {
-        assertSame(pojo.info, model.info)
+        assertSame(pojo.info, model.info!!.pojo)
         assertEquals(pojo.folders, model.folders)
         assertEquals(pojo.media, model.media)
-        assertSame(pojo.folders[0], model.folderModels[0].get())
-        assertSame(pojo.media[0], model.mediaModels[0].get())
+        assertSame(pojo.folders[0], model.folderModels[0].pojo)
+        assertSame(pojo.media[0], model.mediaModels[0].pojo)
     }
 
     /**
@@ -66,30 +67,27 @@ class ProjectPropertyTest {
         model.set(pojo)
         assertSame(folders, model.folders)
         assertEquals(1, model.folderModels.size)
+        assertSame(pojo.info, model.info!!.pojo)
     }
 
     /**
-     * Use case: a new info object written through the property or a binding reaches the project.
+     * Use case: a field of the info model reaches the project and reports on the root.
      */
     @Test
-    fun `info is written through the property and a binding`() {
+    fun `info fields are written through the info model`() {
         val root = Counter(model)
-        val first = ProjectInfo("First", LATER, LATER)
-        model.info = first
-        assertSame(first, pojo.info)
-        assertEquals("First", model.infoProperty.name)
+        val info = model.info!!
+        info.name = "First"
+        assertEquals("First", pojo.info.name)
         assertEquals(1, root.count)
 
-        val source = SimpleObjectProperty<ProjectInfo?>(ProjectInfo("Second", LATER, LATER))
-        model.infoProperty.bind(source)
-        assertSame(source.get(), pojo.info)
-        source.set(ProjectInfo("Third", LATER, LATER))
-        assertSame(source.get(), pojo.info)
+        val source = SimpleObjectProperty("Second")
+        info.nameProperty.bind(source)
+        assertEquals("Second", pojo.info.name)
+        source.set("Third")
+        assertEquals("Third", pojo.info.name)
         assertEquals(3, root.count)
-
-        model.infoProperty.unbind()
-        model.info = null
-        assertSame(source.get(), pojo.info)
+        info.nameProperty.unbind()
     }
 
     /**
@@ -104,7 +102,7 @@ class ProjectPropertyTest {
         model.foldersProperty.add(added)
         assertSame(own, pojo.folders)
         assertSame(added, pojo.folders[1])
-        assertSame(added, model.folderModels[1].get())
+        assertSame(added, model.folderModels[1].pojo)
         assertEquals(1, root.count)
 
         val kept = model.folderModels[0]
@@ -112,7 +110,7 @@ class ProjectPropertyTest {
         model.foldersProperty[1] = replacement
         assertSame(replacement, pojo.folders[1])
         assertSame(kept, model.folderModels[0])
-        assertSame(replacement, model.folderModels[1].get())
+        assertSame(replacement, model.folderModels[1].pojo)
         assertEquals(2, root.count)
 
         val dropped = model.folderModels[1]
@@ -126,7 +124,7 @@ class ProjectPropertyTest {
         val media = media(60)
         model.mediaProperty.add(media)
         assertSame(media, pojo.media[1])
-        assertSame(media, model.mediaModels[1].get())
+        assertSame(media, model.mediaModels[1].pojo)
         model.mediaProperty.removeAt(0)
         assertEquals(listOf(media), pojo.media)
         assertEquals(5, root.count)
@@ -152,7 +150,7 @@ class ProjectPropertyTest {
         assertEquals(source.get(), pojo.media)
         source.set(FXCollections.observableArrayList(media(62)))
         assertEquals(source.get(), pojo.media)
-        assertSame(source.get()[0], model.mediaModels.single().get())
+        assertSame(source.get()[0], model.mediaModels.single().pojo)
 
         val next = project()
         model.set(next)
@@ -167,6 +165,7 @@ class ProjectPropertyTest {
     @Test
     fun `refresh reads the project again`() {
         val first = model.folderModels[0]
+        val info = model.info
         val root = Counter(model)
         val folders = Counter(model.foldersProperty)
         model.refresh()
@@ -180,7 +179,8 @@ class ProjectPropertyTest {
         pojo.folders.add(ProjectFolder(uuid(54), "Places"))
         pojo.media = mutableListOf()
         model.refresh()
-        assertEquals("Renamed", model.infoProperty.name)
+        assertSame(info, model.info)
+        assertEquals("Renamed", model.info!!.name)
         assertSame(first, model.folderModels[0])
         assertEquals("Changed", first.name)
         assertEquals(2, added)
@@ -188,11 +188,36 @@ class ProjectPropertyTest {
         assertTrue(model.media.isEmpty())
         assertTrue(model.mediaModels.isEmpty())
         assertEquals(2, root.count)
+    }
+
+    /**
+     * Use case: an info object exchanged on the project gets a new model on refresh, the same one keeps its
+     * model.
+     */
+    @Test
+    fun `an exchanged info object gets a new model`() {
+        val former = model.info!!
+        val root = Counter(model)
+        var changes = 0
+        model.infoProperty.addListener { _, _, _ -> changes++ }
+
+        model.refresh()
+        assertSame(former, model.info)
+        assertEquals(0, changes)
 
         pojo.info = ProjectInfo("Other", LATER, LATER)
         model.refresh()
-        assertSame(pojo.info, model.info)
+        assertNotSame(former, model.info)
+        assertSame(pojo.info, model.info!!.pojo)
+        assertEquals("Other", model.info!!.name)
+        assertEquals(1, changes)
+        assertEquals(2, root.count)
+
+        former.name = "Dropped"
+        assertEquals(2, root.count)
+        model.info!!.name = "Next"
         assertEquals(3, root.count)
+        assertEquals("Next", pojo.info.name)
     }
 
     /**
@@ -215,6 +240,7 @@ class ProjectPropertyTest {
     @Test
     fun `exchange of the project updates all fields`() {
         val next = Project(ProjectInfo("Next", LATER, LATER), mutableListOf(), mutableListOf(media(80)))
+        val former = model.info
         val root = Counter(model)
         val folders = Counter(model.foldersProperty)
         val media = Counter(model.mediaProperty)
@@ -222,9 +248,10 @@ class ProjectPropertyTest {
         assertEquals(1, root.count)
         assertEquals(1, folders.count)
         assertEquals(1, media.count)
-        assertSame(next.info, model.info)
+        assertNotSame(former, model.info)
+        assertSame(next.info, model.info!!.pojo)
         assertTrue(model.folders.isEmpty())
-        assertSame(next.media[0], model.mediaModels.single().get())
+        assertSame(next.media[0], model.mediaModels.single().pojo)
 
         model.foldersProperty.add(folder(81))
         assertEquals(1, next.folders.size)
@@ -233,23 +260,20 @@ class ProjectPropertyTest {
 
     /**
      * Use case: exchanging against an equal project keeps the field properties quiet, but writes reach the
-     * new project.
+     * new project; the models belong to the new objects.
      */
     @Test
     fun `exchange with an equal project keeps the fields quiet`() {
         val next = project()
         val folders = Counter(model.foldersProperty)
         val media = Counter(model.mediaProperty)
-        var infoChanges = 0
-        model.infoProperty.addListener { _, _, _ -> infoChanges++ }
 
         model.set(next)
 
         assertEquals(0, folders.count)
         assertEquals(0, media.count)
-        assertEquals(0, infoChanges)
-        assertSame(next.info, model.info)
-        assertSame(next.folders[0], model.folderModels[0].get())
+        assertSame(next.info, model.info!!.pojo)
+        assertSame(next.folders[0], model.folderModels[0].pojo)
         model.foldersProperty.add(folder(82))
         assertEquals(2, next.folders.size)
         assertEquals(1, pojo.folders.size)
@@ -264,44 +288,10 @@ class ProjectPropertyTest {
         val source = SimpleObjectProperty<Project?>(pojo)
         val bound = ProjectProperty(project())
         bound.bind(source)
-        assertSame(pojo.info, bound.info)
+        assertSame(pojo.info, bound.info!!.pojo)
         val next = project()
         source.set(next)
-        assertSame(next.info, bound.info)
-    }
-
-    /**
-     * Use case: an entry model getting another object replaces that entry in the list of the project.
-     */
-    @Test
-    fun `setting an entry model replaces the entry`() {
-        val entry = model.folderModels[0]
-        val root = Counter(model)
-        val other = folder(90)
-        entry.set(other)
-        assertSame(other, pojo.folders[0])
-        assertSame(entry, model.folderModels[0])
-        assertEquals(1, root.count)
-
-        entry.set(null)
-        assertSame(other, pojo.folders[0])
-        model.refresh()
-        assertSame(other, entry.get())
-    }
-
-    /**
-     * Use case: an entry model getting an object which is listed already leaves that object's own model
-     * in place.
-     */
-    @Test
-    fun `setting an entry model to a listed object keeps its model`() {
-        val second = folder(91)
-        model.foldersProperty.add(second)
-        val secondModel = model.folderModels[1]
-        model.folderModels[0].set(second)
-        assertSame(second, pojo.folders[0])
-        assertSame(secondModel, model.folderModels[0])
-        assertSame(secondModel, model.folderModels[1])
+        assertSame(next.info, bound.info!!.pojo)
     }
 
     /**

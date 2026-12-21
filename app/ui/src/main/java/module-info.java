@@ -10,6 +10,29 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
+/**
+ * The Java FX user interface of Hocal AI.
+ */
 module org.pcsoft.app.hocal.ui {
+    requires kotlin.stdlib;
+    requires javafx.controls;
+    requires javafx.fxml;
+    // MVVM FX names itself in the manifest of its JAR; jlink merges it with typetools into one module.
+    requires de.saxsys.mvvmfx;
+    requires org.controlsfx.controls;
+    requires org.slf4j;
+    // ImageIO reads the image types of the media previews.
+    requires java.desktop;
     requires org.pcsoft.app.hocal.fx.model;
+
+    // The Java FX launcher creates the application class by reflection.
+    opens org.pcsoft.app.hocal.app to javafx.graphics;
+
+    // The FXML loader creates the icon node of the helper package.
+    opens org.pcsoft.app.hocal.app.ui to javafx.fxml;
+
+    // The FXML loader reaches the @FXML fields of the views, MVVM FX the @InjectViewModel fields.
+    // Every package that holds a view or a view model is opened to both.
+    opens org.pcsoft.app.hocal.app.ui.window to javafx.fxml, de.saxsys.mvvmfx;
+    opens org.pcsoft.app.hocal.app.ui.component to javafx.fxml, de.saxsys.mvvmfx;
 }

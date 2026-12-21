@@ -93,8 +93,69 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     filter { includeTestsMatching("*IT") }
 }
 
+// The demos of the components live in a source set of their own, neither "main" nor "test": they see
+// the production code and its runtime classpath, but nothing depends on them and they never ship.
+val demoSourceSet = sourceSets.create("demo") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations.named("demoImplementation") { extendsFrom(configurations.implementation.get()) }
+configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly.get()) }
+
+// A demo opens a window, so it is started by hand only. It runs on the class path like the tests, so the module
+// descriptor does not apply to it.
+val demoPackage = "org.pcsoft.app.hocal.app.ui.component"
+
+// One task per demo, found from the files `<Component>Demo.kt` of the source set: the Gradle tool window of the IDE
+// lists every demo in the group "demo" (for example runDemoProjectTree) and starts it with a double click.
+file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
+    .listFiles { file -> file.name.endsWith("Demo.kt") }
+    .orEmpty()
+    .map { it.name.removeSuffix("Demo.kt") }
+    .sorted()
+    .forEach { demo ->
+        tasks.register<JavaExec>("runDemo$demo") {
+            group = "demo"
+            description = "Starts the demo of the component $demo"
+            classpath = demoSourceSet.runtimeClasspath
+            mainClass.set("$demoPackage.${demo}DemoKt")
+            jvmArgs("--enable-native-access=ALL-UNNAMED")
+        }
+    }
+
+// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
+tasks.register<JavaExec>("runDemo") {
+    group = "demo"
+    description = "Starts the demo of a component: -Pdemo=<Component>, for example -Pdemo=ProjectTree"
+    classpath = demoSourceSet.runtimeClasspath
+    mainClass.set(
+        providers.gradleProperty("demo")
+            .map { "$demoPackage.${it}DemoKt" }
+            .orElse(provider { throw GradleException("Name the demo: -Pdemo=<Component>, or start runDemo<Component> instead") }),
+    )
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// Demos are no production code: they are neither measured for coverage nor part of the API documentation.
+extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
+    currentProject {
+        sources {
+            excludedSourceSets.add("demo")
+        }
+    }
+}
+
+extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
+    dokkaSourceSets.configureEach {
+        if (name == "demo") suppress.set(true)
+    }
+}
+
 tasks.named("check") {
     dependsOn(integrationTest)
+    // The demos must keep compiling, although nothing runs them.
+    dependsOn("compileDemoKotlin")
 }
 
 jlink {
@@ -106,7 +167,14 @@ jlink {
     addExtraDependencies("javafx", "kotlin")
 
     imageZip.set(layout.buildDirectory.file("/distributions/hocal-ui-image-${javafx.platform.classifier}.zip"))
-    options.set(listOf("--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages"))
+    // Log4j 2 is found only through the service loader of SLF4J, so nothing requires its modules and jlink would
+    // leave them out: the image would log into the void. They are named here to keep them in the image.
+    options.set(
+        listOf(
+            "--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages",
+            "--add-modules", "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl",
+        )
+    )
     launcher {
         name = "hocal-ui"
     }

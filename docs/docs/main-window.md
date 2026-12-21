@@ -1,0 +1,71 @@
+# Main Window
+
+The main window shows your project and is the starting point for everything you do in Hocal AI.
+
+```text
++--------------------------------------------------------------+
+| File  Content                                                |
+| [Open] [Save] | [Export] [Import]                            |
++--------------------+-----------------------------------------+
+| Project tree       | Gallery                                 |
+|  (folders)         |  tiles of the selected folder           |
++--------------------+-----------------------------------------+
+| All media: N                                  In folder: M   |
++--------------------------------------------------------------+
+```
+
+## Project tree
+
+The tree on the left shows the folders of the project. The top node stands for the project itself; its media are the
+ones that lie directly in the project, outside of every folder. Choose a node to select it.
+
+## Gallery
+
+The gallery in the middle shows the media of the selected node as tiles, each with a preview and its name. Media that
+lie in sub folders are not shown. A node without media shows a short hint instead. For now the preview is an icon
+only: one icon for images and one saying that the content cannot be displayed for every other medium.
+
+## Status bar
+
+The status bar at the bottom shows two numbers: on the left all media of the project, on the right the media in the
+selected node, sub folders not counted.
+
+## Position and size are remembered
+
+The main window opens the way you closed it: at the same position, in the same size, maximized or not, and with the
+divider between the project tree and the gallery where you left it. A maximized window comes back to its former size
+when you restore it. A window minimized when you close it is remembered as a normal window. If the remembered position
+is no longer on a screen, for example because a monitor was removed, the window opens centered.
+
+The values are written when the window is closed, into the file `status.properties` in the folder `.hocal-ai` of your
+home directory. The application keeps further data in the same folder later on.
+
+| Key                                       | Meaning                                               | Default    |
+|-------------------------------------------|-------------------------------------------------------|------------|
+| `window.main.bounds.x`, `.y`              | Position of the window; without them it is centered   | none       |
+| `window.main.bounds.width`, `.height`     | Size of the window in the normal state                | 1280 x 800 |
+| `window.main.state.maximized`             | `true` if the window is maximized                     | `false`    |
+| `window.main.split.tree-gallery.position` | Divider between tree and gallery, from `0.0` to `1.0` | `0.25`     |
+
+If the file is missing or cannot be read, the defaults are used and the file is written anew. You can delete it at any
+time to get the original window back.
+
+## Menus and toolbar
+
+The toolbar below the menu bar repeats the most used entries. Hold the mouse over a button to see its name.
+
+| Menu    | Entry         | Shortcut         | Toolbar | State                     |
+|---------|---------------|------------------|---------|---------------------------|
+| File    | New           | -                | -       | Available                 |
+| File    | Open          | Ctrl+O           | Yes     | Not available yet         |
+| File    | Save          | Ctrl+S           | Yes     | Not available yet         |
+| File    | Save As       | Ctrl+Shift+S     | -       | Not available yet         |
+| File    | Exit          | Alt+F4           | -       | Available                 |
+| Content | Export...     | Ctrl+E           | Yes     | Not available yet         |
+| Content | Import...     | Ctrl+I           | Yes     | Not available yet         |
+
+* **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
+  itself is selected. It does not ask before it discards the current project, because nothing can be changed yet.
+* **Exit** closes the application without a question.
+* Entries marked "Not available yet" are shown with their icon and shortcut but are disabled until the later
+  features that give them a function.

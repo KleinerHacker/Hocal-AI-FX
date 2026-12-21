@@ -14,8 +14,9 @@ package org.pcsoft.app.hocal.fx.model.internal
 
 import javafx.beans.InvalidationListener
 import javafx.beans.property.ListProperty
-import javafx.beans.property.ObjectProperty
 import javafx.beans.property.Property
+import javafx.beans.property.ReadOnlyObjectWrapper
+import org.pcsoft.app.hocal.fx.model.project.ProjectPartModel
 
 /**
  * One registered field of [BeanFields].
@@ -121,25 +122,21 @@ internal fun sameEntries(first: List<*>, second: List<*>): Boolean =
     first.size == second.size && first.indices.all { first[it] === second[it] }
 
 /**
- * A field whose value has a property model of its own.
+ * A field whose value has a model of its own. The field is read only: [holder] belongs to the owning model and
+ * keeps the model of the nested object. Reading the field keeps that model while the plain object is the same
+ * instance and refreshes it; another instance gets a new model.
  */
-internal class ModelField<T : Any>(
+internal class ModelField<T : Any, M : ProjectPartModel<T>>(
     private val owner: BeanFields<*>,
-    private val model: ObjectProperty<T?>,
-    private val refresh: () -> Unit,
+    private val holder: ReadOnlyObjectWrapper<M?>,
+    private val factory: (T) -> M,
     private val adapterFactory: (Any) -> Property<T>,
 ) : BeanField {
 
     private var adapter: Property<T>? = null
 
-    init {
-        model.addListener {
-            val value = model.get()
-            val target = adapter
-            if (target != null && value != null && target.value !== value) target.value = value
-            owner.report()
-        }
-    }
+    // The same instance for the life of the field, so that it can be removed again.
+    private val nestedListener = InvalidationListener { owner.report() }
 
     override fun attach(bean: Any?) {
         adapter = bean?.let(adapterFactory)
@@ -147,6 +144,12 @@ internal class ModelField<T : Any>(
 
     override fun read() {
         val value = adapter?.value
-        if (model.get() !== value) model.set(value) else refresh()
+        val current = holder.get()
+        if (current != null && current.pojo === value) {
+            current.refresh()
+            return
+        }
+        current?.removeListener(nestedListener)
+        holder.set(value?.let(factory)?.also { it.addListener(nestedListener) })
     }
 }

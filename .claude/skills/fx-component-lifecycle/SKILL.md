@@ -49,13 +49,16 @@ override fun initialize(location: URL?, resources: ResourceBundle?) {
 * The binding MUST NOT be stored in a local variable
   * `Bindings.select*` attaches itself with weak listeners; a binding nobody references is collected
     and never fires again, leaving the global registration in place forever
+* The component class MUST keep the `ViewTuple` (the view) of its FXML in a field
+  * The `showing` binding lives in the view and observers hold it only weakly; a view nobody references is
+    collected, `onShow` never runs and the registration is lost without any error
 * The chain that leaks is `global registry -> view model -> view`
   * It MUST exist only between `onShow` and `onHide`
 
 ## Threading
 
 * A global registry MAY notify on any thread, while the bound property belongs to the FX thread
-  * The view model MUST dispatch with `Platform.runLater` unless it already is on the FX thread
+  * The view model MUST dispatch with `runOnFxThread { ... }` of the `ui-tooling` skill
 
 ## Testing
 

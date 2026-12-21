@@ -1,0 +1,330 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component
+
+import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleObjectProperty
+import javafx.scene.Group
+import javafx.scene.Scene
+import javafx.scene.control.Label
+import javafx.stage.Stage
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
+import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.sampleProject
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+import java.util.Locale
+
+/**
+ * Integration test of the project status bar: shown in a real stage on the headless toolkit, checked on the real
+ * labels, in both directions between the model and the labels. The selection is a property owned by the test and
+ * passed to the bar, as the caller does it.
+ *
+ * The component loads its bundle in the default language, so the default locale is fixed to English for the whole
+ * class and restored afterwards; the result must not depend on the language of the machine.
+ */
+@ExtendWith(ApplicationExtension::class)
+class ProjectStatusBarIT {
+
+    companion object {
+        private var previousLocale: Locale = Locale.getDefault()
+
+        /** Fixes the default locale to English before the first stage is built. */
+        @JvmStatic
+        @BeforeAll
+        fun useEnglish() {
+            previousLocale = Locale.getDefault()
+            Locale.setDefault(Locale.ENGLISH)
+        }
+
+        /** Restores the default locale of the machine. */
+        @JvmStatic
+        @AfterAll
+        fun restoreLocale() {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+    private lateinit var bar: ProjectStatusBar
+    private lateinit var group: Group
+    private lateinit var stage: Stage
+    private lateinit var sample: ProjectProperty
+    private lateinit var selection: ObjectProperty<ProjectContainerModel?>
+
+    /**
+     * Shows a bar of a fixed width inside a group, so the reused stage cannot change its size, bound to a sample
+     * project (2 media in the root, 3 in Alpha, 4 in its sub folder Beta, none in Gamma) and a selection that
+     * starts at its root.
+     *
+     * @param stage the stage the test framework provides
+     */
+    @Start
+    fun start(stage: Stage) {
+        this.stage = stage
+        sample = sampleProject()
+        selection = SimpleObjectProperty(sample)
+        bar = ProjectStatusBar()
+        bar.projectProperty().set(sample)
+        bar.selectedFolderProperty().bind(selection)
+        bar.setPrefSize(400.0, 30.0)
+        bar.setMinSize(400.0, 30.0)
+        bar.setMaxSize(400.0, 30.0)
+        group = Group(bar)
+        stage.scene = Scene(group, 800.0, 100.0)
+        stage.show()
+    }
+
+    private fun label(id: String): Label = bar.lookup("#$id") as Label
+
+    private fun total(): String = label("lblTotal").text
+
+    private fun inFolder(): String = label("lblFolder").text
+
+    private fun resize(width: Double) {
+        fx {
+            bar.setPrefSize(width, 30.0)
+            bar.setMinSize(width, 30.0)
+            bar.setMaxSize(width, 30.0)
+            bar.applyCss()
+            bar.layout()
+        }
+    }
+
+    /**
+     * Use case: the labels show all media of the project and the media lying directly in the project root.
+     */
+    @Test
+    fun initialTexts() {
+        assertEquals("All media: 9", total())
+        assertEquals("In folder: 2", inFolder())
+    }
+
+    /**
+     * Use case: adding and removing media in the root, in a folder and in a nested folder changes the labels at once.
+     */
+    @Test
+    fun mediaAddedAndRemovedAtSeveralDepths() {
+        val alpha = sample.folderModels[0]
+        val beta = alpha.folderModels[0]
+        fx { sample.media = sample.media + media(500, 1) }
+        assertEquals("All media: 10", total())
+        assertEquals("In folder: 3", inFolder())
+        fx { beta.media = beta.media + media(510, 2) }
+        assertEquals("All media: 12", total())
+        assertEquals("In folder: 3", inFolder())
+        fx { selection.set(alpha) }
+        assertEquals("In folder: 3", inFolder())
+        fx { alpha.media = alpha.media.drop(1) }
+        assertEquals("All media: 11", total())
+        assertEquals("In folder: 2", inFolder())
+        fx { selection.set(beta) }
+        assertEquals("In folder: 6", inFolder())
+        fx { beta.media = emptyList() }
+        assertEquals("All media: 5", total())
+        assertEquals("In folder: 0", inFolder())
+    }
+
+    /**
+     * Use case: several writes in one step end in the right label, no intermediate state stays.
+     */
+    @Test
+    fun severalWritesInOneStep() {
+        fx {
+            sample.media = sample.media + media(500, 1)
+            sample.media = sample.media + media(510, 1)
+            sample.media = sample.media + media(520, 1)
+        }
+        assertEquals("All media: 12", total())
+        assertEquals("In folder: 5", inFolder())
+    }
+
+    /**
+     * Use case: adding and removing folders with media at several depths changes the total, not the count of the
+     * container; a folder removed with its sub folders takes its media along.
+     */
+    @Test
+    fun foldersAddedAndRemoved() {
+        val alpha = sample.folderModels[0]
+        fx { sample.folders = sample.folders + folder(300, "Delta", media(520, 5)) }
+        assertEquals("All media: 14", total())
+        assertEquals("In folder: 2", inFolder())
+        fx { alpha.folderModels[0].let { it.folders = it.folders + folder(301, "Deep", media(530, 2)) } }
+        assertEquals("All media: 16", total())
+        fx { alpha.folders = emptyList() }
+        assertEquals("All media: 10", total())
+        fx { sample.folders = emptyList() }
+        assertEquals("All media: 2", total())
+    }
+
+    /**
+     * Use case: a medium replaced by another one keeps the count; a write on the plain object past the property
+     * model followed by refresh() reaches the labels.
+     */
+    @Test
+    fun replaceAndWritePastModel() {
+        fx { sample.media = media(540, 2) }
+        assertEquals("All media: 9", total())
+        fx {
+            sample.get()!!.media.addAll(media(550, 3))
+            sample.refresh()
+        }
+        assertEquals("All media: 12", total())
+        assertEquals("In folder: 5", inFolder())
+    }
+
+    /**
+     * Use case: the Project inside the model is exchanged; the labels show the new one for the selected
+     * project root, and a change of the new one is followed.
+     */
+    @Test
+    fun innerProjectExchanged() {
+        val other = project(media(560, 1), listOf(folder(310, "Other", media(570, 2))))
+        fx { sample.set(other.get()) }
+        assertEquals("All media: 3", total())
+        assertEquals("In folder: 1", inFolder())
+        fx { sample.media = sample.media + media(590, 1) }
+        assertEquals("All media: 4", total())
+        assertEquals("In folder: 2", inFolder())
+    }
+
+    /**
+     * Use case: the selection is exchanged between the project root, a folder, a nested folder, an empty folder and
+     * null; each shows its own direct media only.
+     */
+    @Test
+    fun selectionExchanged() {
+        val alpha = sample.folderModels[0]
+        fx { selection.set(alpha) }
+        assertEquals("In folder: 3", inFolder())
+        fx { selection.set(alpha.folderModels[0]) }
+        assertEquals("In folder: 4", inFolder())
+        fx { selection.set(sample.folderModels[1]) }
+        assertEquals("In folder: 0", inFolder())
+        fx { selection.set(sample) }
+        assertEquals("In folder: 2", inFolder())
+        fx { selection.set(null) }
+        assertEquals("In folder: 0", inFolder())
+        assertEquals("All media: 9", total())
+    }
+
+    /**
+     * Leaves the screen with [leave], changes the model, expects the label to keep its old text, comes back with
+     * [back], expects the new text and notices a further change. The count is read while shown first, because a
+     * binding that was never read calculates the new value on its first read anyway.
+     */
+    private fun assertReleasedAndRestored(leave: () -> Unit, back: () -> Unit) {
+        assertEquals("All media: 9", total())
+        fx { leave() }
+        fx { sample.media = sample.media + media(600, 1) }
+        assertEquals("All media: 9", total())
+        fx { back() }
+        assertEquals("All media: 10", total())
+        fx { sample.media = sample.media + media(610, 1) }
+        assertEquals("All media: 11", total())
+    }
+
+    /**
+     * Use case: the component set invisible releases the model; a change meanwhile shows when it is visible again
+     * and further changes are noticed.
+     */
+    @Test
+    fun invisibleReleasesAndRestores() {
+        assertReleasedAndRestored({ bar.isVisible = false }, { bar.isVisible = true })
+    }
+
+    /**
+     * Use case: the component removed from the scene releases the model; a change meanwhile shows when it is back
+     * and further changes are noticed.
+     */
+    @Test
+    fun removedFromSceneReleasesAndRestores() {
+        assertReleasedAndRestored({ group.children.remove(bar) }, { group.children.add(bar) })
+    }
+
+    /**
+     * Use case: the window hidden releases the model; a change meanwhile shows when the window is shown again and
+     * further changes are noticed.
+     */
+    @Test
+    fun windowHiddenReleasesAndRestores() {
+        assertReleasedAndRestored({ stage.hide() }, { stage.show() })
+    }
+
+    /**
+     * Use case: a bar that is built and then left alone while the garbage collector runs, before its window is
+     * shown, still registers at the model when it comes on screen. The component must keep its view, because the
+     * showing binding inside it is observed only weakly; without that the first changes are never counted.
+     */
+    @Test
+    fun registrationSurvivesGarbageCollection() {
+        val model = sampleProject()
+        val selected: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(model)
+        lateinit var other: ProjectStatusBar
+        lateinit var otherStage: Stage
+        fx {
+            other = ProjectStatusBar()
+            other.projectProperty().set(model)
+            other.selectedFolderProperty().bind(selected)
+            otherStage = Stage()
+            otherStage.scene = Scene(Group(other), 400.0, 60.0)
+        }
+        repeat(5) {
+            System.gc()
+            fx { }
+            Thread.sleep(50)
+        }
+        fx { otherStage.show() }
+        try {
+            fx { model.media = model.media + media(800, 1) }
+            assertEquals("All media: 10", (other.lookup("#lblTotal") as Label).text)
+            assertEquals("In folder: 3", (other.lookup("#lblFolder") as Label).text)
+            fx { model.folderModels[0].let { it.media = it.media + media(810, 1) } }
+            assertEquals("All media: 11", (other.lookup("#lblTotal") as Label).text)
+        } finally {
+            fx { otherStage.hide() }
+        }
+    }
+
+    /**
+     * Use case: the left label stays at its side and the right label at the other when the bar becomes wider and
+     * narrower. Measured against the first layout, so the insets of the status bar need not be known: the left
+     * label does not move, the right label moves exactly with the right edge, and both stay inside the bar without
+     * touching each other.
+     */
+    @Test
+    fun labelsStayAtTheirSide() {
+        resize(400.0)
+        val leftStart = label("lblTotal").let { it.localToScene(it.boundsInLocal) }.minX
+        val rightGap = 400.0 - label("lblFolder").let { it.localToScene(it.boundsInLocal) }.maxX
+        assertTrue(leftStart in 0.0..40.0, "left label near the left edge: $leftStart")
+        assertTrue(rightGap in 0.0..40.0, "right label near the right edge: $rightGap")
+        for (width in listOf(600.0, 300.0, 500.0)) {
+            resize(width)
+            val left = label("lblTotal").let { it.localToScene(it.boundsInLocal) }
+            val right = label("lblFolder").let { it.localToScene(it.boundsInLocal) }
+            assertEquals(leftStart, left.minX, 0.5)
+            assertEquals(width - rightGap, right.maxX, 0.5)
+            assertTrue(left.maxX < right.minX, "labels do not touch at width $width")
+        }
+    }
+}

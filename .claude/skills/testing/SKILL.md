@@ -24,19 +24,20 @@ description: Rules for writing tests - JUnit, TestFX for headless Java FX UI tes
     * The clock is fixed with `AppClock.clock = Clock.fixed(...)`; the previous clock MUST be restored
       afterwards (`@AfterEach`)
     * `AppClock` is `internal` to `lib/model`, tests of other modules pass fixed timestamps
-* A UI component bound to an FX property model MUST prove the binding in BOTH directions
+* A UI component bound to an FX model MUST prove the binding in BOTH directions
     * The proof MUST be made on the real controls the user works with - the `TextField`, the
       `TextArea`, the button - NOT on the properties of the view model alone
     * Direction "UI -> model": what is written into EVERY control MUST stand in the POJO of
       `lib/model` afterwards, read from the POJO itself, not from a property
-    * Direction "model -> UI": a value written through the FX property model MUST stand in the
+    * Direction "model -> UI": a value written through the FX model MUST stand in the
       control afterwards
-    * A value written on the POJO past the property model, followed by `refresh()`, MUST reach the
+    * A value written on the POJO past the model, followed by `refresh()`, MUST reach the
       control as well
     * Adding, removing and exchanging entries of a list MUST be proven in both directions, including
       that the remaining controls still write to their own entry
-    * Exchanging the bound model object MUST be proven: the controls show the new object and write
-      into it only, the object left behind stays untouched
+    * Exchanging the bound model MUST be proven where a component can get another one (the holder takes another
+      object, a selection moves): the controls show the new model and write into it only, the one left behind
+      stays untouched
 * Tests are to be split into three categories
     * **Developer tests** - Simple unit tests covering individual pieces of functionality
       * All Test Classes without suffix of "IT" or "RT"

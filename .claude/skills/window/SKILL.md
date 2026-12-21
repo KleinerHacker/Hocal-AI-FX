@@ -1,34 +1,73 @@
 ---
-Name: window
-Description: Basic architecture for a Java FX window component; required to create or edit Java FX windows.
+name: window
+description: Basic architecture for a Java FX window component; required to create or edit Java FX windows.
 ---
 
 # Java FX Windows
 
 ## Template
 
-* A simplified template of the pattern is bundled with this skill under `templates/`
-  * `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`,
-    `TemplateWindowView.fxml`
-  * Their design and architecture MUST be adopted (Component, View, ViewModel)
+* Adopt the design and architecture (Component, View, ViewModel) of the templates under `templates/`:
+  `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`, `TemplateWindowView.fxml`
+* The first real window is the template as built: `MainWindow`, `MainWindowView`, `MainWindowViewModel` and
+  `MainWindowView.fxml` in `app/ui` (`ui.window`)
+  * The window loads its view with `FluentViewLoader` and the resource bundle `messages/bundle`
+  * Every text of the window comes from that bundle; the title through the view model, which receives the bundle by
+    `@InjectResourceBundle` and which the window only binds to, the texts of the controls through `%key` in the FXML
+  * The window sets size, minimum size, icons and position itself; the icons come from `HocalIcons`
+  * MVVM FX creates views and view models through their constructor without parameters; there is no injector and
+    no registry, because the one shared object, the `ProjectManager`, is a singleton the view models use directly
+* The package of every new window MUST be opened in `module-info.java` to `javafx.fxml` and `de.saxsys.mvvmfx`
+* A test of the window is an integration test (`...IT`) with `ApplicationExtension` that reads the properties
+  from the real stage, see `MainWindowIT`
 
 ## Structure
 
-* The FXML always contains the window content
-  * The content is fully defined there
-* The window is assembled through the Stage class
-  * Integration always happens via the `scene`
-* You MUST ask the user which properties apply to the window:
+* The FXML always contains the complete window content, the components included
+  * A component is declared as `<ProjectTree fx:id="tree"/>`, without any attribute for its model; see "Model Binding"
+    of the `component` skill
+  * The VIEW binds every component in `initialize`: `tree.projectProperty().bind(project)`,
+    `gallery.folderProperty().bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty().bindBidirectional(...)`;
+    FORBIDDEN: a model handed over by the FXML (`$controller...`) or by a constructor argument
+* The window is assembled through the Stage class; integration always happens via the `scene`
+* You MUST ask the user which properties apply to the window - ALL of them are relevant:
   * Window title
   * Modal?
   * Window size
   * Window position (relative to a parent?)
   * Fix the window size?
   * Is an icon required, and if so, which one or should a new one be generated?
-* ALL properties are relevant
+
+## Menu And Toolbar
+
+* Menu and toolbar are defined completely in the FXML of the window, as `MenuBar`, `Menu`, `MenuItem` and `ToolBar`
+  with `Button` entries
+  * Text: `text="%key"` of the bundle; a toolbar button without text carries its text as `Tooltip` (`%key`)
+  * Shortcut: the `accelerator` element with a `KeyCodeCombination`; every modifier is named
+    (`control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"`), because the constructor requires them all
+  * Enabled state: a fixed one is `disable="true"` in the FXML; one that follows the state of the window is bound
+    to a binding of the view model in the view
+  * Action: `onAction="#onName"` on the entry, a method of the view that calls ONE method of the view model; the
+    menu entry and the toolbar button of the same action name the same method
+  * An entry without a function yet has no handler and is `disable="true"`
+* FORBIDDEN: an own class or a list that defines an action in code (text, icon, shortcut, handler) and is
+  presented by menu and toolbar; the FXML is the one definition
+  * Icon: `<graphic><HocalIcon name="open"/></graphic>`; the helper `HocalIcon` (`ui-tooling`) resolves the name
+    through `HocalIcons`, so no file name stands in the FXML
+* `MainWindowView.fxml` is the built example
+
+## Properties And Bindings
+
+* The rules of `ui-styling` apply; `TemplateWindowViewModel.title` shows it, `MainWindowViewModel.title` is the
+  built example
+  * The window binds to it (`titleProperty().bind(viewModel.title)`); it does not copy the value
+  * A binding on the injected bundle is built lazily, because the bundle arrives after the constructor
+* A model that never changes (the project) is bound by the VIEW itself, as a BINDING without dependencies
+  (`Bindings.createObjectBinding({ ProjectManager.projectProperty })` in `MainWindowView.initialize`); the state the
+  user chooses (the selection) is a property of the view model (`MainWindowViewModel.selectedFolder`), whose start
+  value the view sets in `initialize`; a property that holds a `ProjectProperty` is FORBIDDEN
 
 ## Location
 
-* Window classes MUST be placed under the root package in `ui.window`
-  * Every required class MUST be placed in its own file
+* Window classes MUST be placed under the root package in `ui.window`, one class per file
 * Window FXML MUST be placed in the same directory within the resource directory
