@@ -2,9 +2,9 @@
 
 ## Aufgabe 1: Vorbereitung
 
-* [ ] Skills `ui-styling`, `ui-tooling`, `component`, `window`, `testing` und `project-docs` laden
+* [ ] Skills `ui-styling`, `ui-tooling`, `component`, `dialog`, `window`, `translation`, `testing` und `project-docs` laden
 * [ ] Status von IP-09 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-08 und FP-003 mit echtem Bild und Galerie-Auswahl abgeschlossen sind
+* [ ] Prüfen, dass IP-08 und FP-003 mit echtem Bild, Galerie-Auswahl, Dialogen und Abfrage nach ungespeicherten Änderungen abgeschlossen sind
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
@@ -15,7 +15,9 @@
 * [ ] Festlegen: das Hauptfenster öffnet das Editor-Fenster und führt die offenen Fenster je Medium in einer Registrierung
 * [ ] Festlegen: ein bereits offenes Medium öffnet kein zweites Fenster; sein Fenster wird wiederhergestellt, nach vorn geholt und fokussiert
 * [ ] Festlegen: ein Eintrag verlässt die Registrierung, wenn sein Fenster schließt
-* [ ] Vor Beginn klären: Verhalten offener Editor-Fenster, wenn „Neu“ oder „Öffnen“ das Projekt ersetzt
+* [ ] Festlegen: „Neu“ und „Öffnen“ warnen zuerst, solange Editor-Fenster offen sind; der Nutzer wählt Fortfahren oder Abbrechen
+* [ ] Festlegen: die Warnung kommt vor der Abfrage nach ungespeicherten Änderungen; Abbrechen in einer von beiden stoppt die Aktion
+* [ ] Festlegen: nach Fortfahren schließen sich alle Editor-Fenster, sobald das Projekt ersetzt ist; ein fehlgeschlagenes „Öffnen“ lässt sie offen
 
 ## Aufgabe 3: Ereignis
 
@@ -34,7 +36,14 @@
 * [ ] Zweiter Doppelklick auf ein offenes Medium stellt dessen Fenster wieder her, holt es nach vorn und fokussiert es
 * [ ] Kein zweites Fenster für dasselbe Medium erzeugen
 
-## Aufgabe 6: Tests
+## Aufgabe 6: Warnung und Schließen
+
+* [ ] Agent `dialog-explore` und `dialog-creator` starten; Warndialog mit Fortfahren und Abbrechen nach Skill `dialog` anlegen
+* [ ] Texte in die Bundles aufnehmen; Übersetzungen über den Agenten `translator` erzeugen
+* [ ] „Neu“ und „Öffnen“ zeigen die Warnung nur, solange Editor-Fenster offen sind, vor der Abfrage nach ungespeicherten Änderungen
+* [ ] Registrierung schließt nach Fortfahren alle Editor-Fenster, sobald das Projekt ersetzt ist; Schließen schreibt den Fensterstatus wie sonst
+
+## Aufgabe 7: Tests
 
 * [ ] Doppelklick auf ein Bild öffnet das Editor-Fenster mit dessen Namen im Titel
 * [ ] Doppelklick auf ein anderes Medium öffnet nichts
@@ -42,10 +51,12 @@
 * [ ] Dasselbe Medium zweimal geöffnet ergibt ein Fenster, das nach vorn kommt
 * [ ] Minimiertes Fenster wird beim zweiten Doppelklick wiederhergestellt
 * [ ] Nach dem Schließen lässt sich das Medium wieder öffnen
+* [ ] Warnung erscheint nur, solange Editor-Fenster offen sind
+* [ ] Fortfahren schließt alle Editor-Fenster; Abbrechen, Abbrechen der Abfrage und ein fehlgeschlagenes „Öffnen“ lassen sie offen
 * [ ] Einfacher Klick ändert die Auswahl, öffnet aber kein Fenster
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
-## Aufgabe 7: Dokumentation, Build und Abschluss
+## Aufgabe 8: Dokumentation, Build und Abschluss
 
 * [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc prüfen; CHANGELOG-Eintrag ergänzen
 * [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen

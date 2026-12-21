@@ -64,6 +64,11 @@ area; it does not build the finished editor:
       open windows itself
     * a medium that is already open in an editor window is NOT opened a second time; the double click brings the
       existing window of that medium to the front instead (restored first if it is minimized, focused)
+    * "New" and "Open" first warn the user while editor windows are open: a dialog says that editor windows are
+      still open and lets the user choose to go on or to cancel; only if the user goes on, the windows are closed once
+      the project is really replaced; cancel changes nothing
+    * the warning comes before the unsaved-changes question of FP-003; a cancel in either of the two stops the action;
+      a failed "Open" leaves the windows open; closing writes the window state like any other close
     * the window title shows the medium name (`<medium name> - Hocal AI`)
 * Zoom
     * `Ctrl` + wheel up zooms in, down zooms out, in fixed steps; limits 200 % (in) and 50 % (out); outside `Ctrl`
@@ -468,8 +473,13 @@ A double click on an image tile opens the editor window.
 * In: a registry of the open editor windows by medium, held by the main window side; a second double click on an
   open medium restores (if minimized) and brings its window to the front and focuses it, and creates no window; the
   entry leaves the registry when its window closes
+* In: a warning dialog (skill `dialog`) for "New" and "Open" while editor windows are open, with the choice to go on
+  or cancel; texts in the bundles, translations by the `translator` agent
+* In: after the warning is confirmed and the unsaved-changes question of FP-003 is answered with save or discard, and
+  once the project is replaced, every registered editor window is closed; cancel and a failed "Open" keep them
 * In: `IT` tests: image opens, other types do not, two different media open two windows, the same medium opens only
-  one window and brings it to the front, a medium can be opened again after its window was closed
+  one window and brings it to the front, a medium can be opened again after its window was closed, the warning appears
+  only while editor windows are open, going on closes all of them, cancel keeps them, a failed "Open" keeps them
 * Out: anything inside the editor window
 
 **Affected Areas**
@@ -478,7 +488,7 @@ A double click on an image tile opens the editor window.
 
 **Dependencies**
 
-IP-08, FP-003 (real image, gallery selection).
+IP-08, FP-003 (real image, gallery selection, dialogs, unsaved-changes question).
 
 **Expected Result**
 
@@ -584,11 +594,12 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * The history list uses the stored thumbnails of FP-005, no scaling in this feature
 * Apply of a filter and the crop set the unsaved-changes flag
 * A medium that is already open in an editor window is never opened a second time; its window comes to the front
+* "New" and "Open" close every open editor window, after a warning in which the user chooses to go on or to cancel
 
 ### Open Questions
 
-* What happens to open editor windows when "New" or "Open" replaces the project, or a medium is removed? Not decided;
-  FP-003 gives no such operation yet beyond replacing the project. To be settled before IP-09 starts
+* Removing a single medium from the project while its editor is open: FP-003 has no such operation; to be decided
+  when a feature adds it
 * Crop on release: the user described "the area stays" - read here as the image being cut at once; there is no undo
   before a later feature
 
@@ -616,6 +627,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * [ ] A double click on an image tile opens a separate non-modal editor window that shows in the task bar; other media
   types do nothing
 * [ ] A medium that is already open is not opened again; its window comes to the front
+* [ ] "New" and "Open" warn while editor windows are open and, if the user goes on, close all of them
 * [ ] The image is shown in a `ScrollPane`; `Ctrl` + wheel zooms between 50 % and 200 %; a smaller image stays centred
 * [ ] Left, right and bottom show vertical icon tab bars; one tab per bar is always selected
 * [ ] Each side is resizable by a splitter; between the top and the bottom area of the right column is a splitter
