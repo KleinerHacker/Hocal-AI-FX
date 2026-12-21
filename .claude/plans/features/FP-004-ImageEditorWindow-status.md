@@ -6,14 +6,17 @@ Status: NOT_STARTED
 
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
-| IP-01 | Window Status Generalization | NOT_STARTED |
-| IP-02 | Editor Window And Opening | NOT_STARTED |
-| IP-03 | Zoomable Image View | NOT_STARTED |
-| IP-04 | Side Tab Bars And Splitters | NOT_STARTED |
-| IP-05 | Tool Framework And Crop Tool | NOT_STARTED |
-| IP-06 | Edit History Entries | NOT_STARTED |
-| IP-07 | Filter Framework And Negative Filter | NOT_STARTED |
-| IP-08 | History Panel | NOT_STARTED |
+| IP-01 | Side Tab Bar Component | NOT_STARTED |
+| IP-02 | Edit History Entries | NOT_STARTED |
+| IP-03 | Tool Panel Component | NOT_STARTED |
+| IP-04 | Filter Panel Component | NOT_STARTED |
+| IP-05 | AI Panel Component | NOT_STARTED |
+| IP-06 | History Panel Component | NOT_STARTED |
+| IP-07 | Image View Component | NOT_STARTED |
+| IP-08 | Editor Window Assembly | NOT_STARTED |
+| IP-09 | Gallery Double Click And Opening | NOT_STARTED |
+| IP-10 | Window Status Extension | NOT_STARTED |
+| IP-11 | Project Commands For Tools And Filters | NOT_STARTED |
 
 ## Overall Progress
 

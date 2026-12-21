@@ -79,7 +79,7 @@ area; it does not build the finished editor:
     * filter: selecting it shows its settings (none for "Negative") and an "Apply" button below it; apply computes the
       filtered image from the current image and stores it as a new history entry
 * History
-    * list entries newest first or oldest first (decided in IP-08), each with a thumbnail and a name; a selection is
+    * list entries newest first or oldest first (decided in IP-06), each with a thumbnail and a name; a selection is
       visible; nothing else
     * the name comes from the data kind of the entry (`original` -> "Original", a filter entry -> the filter name)
 * Window state
@@ -131,7 +131,7 @@ area; it does not build the finished editor:
     * `ui.component` - `ZoomImageView` (scroll pane, centring, zoom), `SideTabBar` (vertical icon tabs, one always
       selected), `ImageToolPanel`, `ImageFilterPanel`, `ImageHistoryPanel`; `Gallery` gains the activation event
     * `ui.component.provider.editor` (or similar) - the registration of tools and filters: `ImageToolGroup`,
-      `ImageTool`, `ImageFilterGroup`, `ImageFilter` (names to be fixed in IP-05 and IP-07), `CropTool`,
+      `ImageTool`, `ImageFilterGroup`, `ImageFilter` (names to be fixed in IP-03 and IP-04), `CropTool`,
       `NegativeFilter`
     * resources: bundles (English, German), icons (tool, filter, AI, history, crop, negative), FXML
 * `.claude/commands` - `image-tool.md`, `image-filter.md` (project commands, files in English, console in German)
@@ -154,35 +154,38 @@ area; it does not build the finished editor:
 
 ## 6. Implementation Plan Overview
 
-| ID    | Implementation Plan                  | Objective                                                                      | Dependencies   |
-|-------|--------------------------------------|--------------------------------------------------------------------------------|----------------|
-| IP-01 | Window Status Generalization         | Status store for several window types, status of the image editor window       | FP-002         |
-| IP-02 | Editor Window And Opening            | Gallery activation, empty non-modal editor window with title and saved bounds  | IP-01, FP-003  |
-| IP-03 | Zoomable Image View                  | Image in the centre, Ctrl + wheel zoom 50-200 %, centring                      | IP-02          |
-| IP-04 | Side Tab Bars And Splitters          | Vertical icon tab bars left, right, bottom, splitters, empty AI tab, saved state | IP-02        |
-| IP-05 | Tool Framework And Crop Tool         | Accordion of tool groups, toggle tool, crop demo, command `image-tool`         | IP-03, IP-04   |
-| IP-06 | Edit History Entries                 | `filter` data kind, `addHistoryEntry`, schema, FX model                        | FP-003         |
-| IP-07 | Filter Framework And Negative Filter | Accordion of filter groups, settings and apply, negative demo, command `image-filter` | IP-03, IP-04, IP-06 |
-| IP-08 | History Panel                        | List with thumbnail and name for the history entries                           | IP-04, IP-06   |
+| ID    | Implementation Plan                  | Objective                                                                              | Dependencies              |
+|-------|--------------------------------------|----------------------------------------------------------------------------------------|---------------------------|
+| IP-01 | Side Tab Bar Component               | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
+| IP-02 | Edit History Entries                 | `filter` data kind, `addHistoryEntry`, schema, FX model                                | FP-003                    |
+| IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool (demo)                           | FP-002                    |
+| IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
+| IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
+| IP-06 | History Panel Component              | List with thumbnail and name, the view of the History tab                              | IP-02                     |
+| IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
+| IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
+| IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
+| IP-10 | Window Status Extension              | Status of the editor window (once per window type), saving and restoring               | IP-08                     |
+| IP-11 | Project Commands For Tools And Filters | Commands `image-tool` and `image-filter`                                             | IP-03, IP-04              |
 
 ## 7. Implementation Plans
 
-### IP-01: Window Status Generalization
+### IP-01: Side Tab Bar Component
 
 **Objective**
 
-Let the status file hold the state of more than one window type, without changing the main window behaviour.
+A vertical tab bar with icon tabs, usable on the left, the right and the bottom side.
 
 **Scope**
 
-* In: `StatusStore` loads and saves a status per window type; `ImageEditorWindowStatus` with its keys and defaults
-  (bounds, maximized, divider positions of the three splitters, selected tab per bar, zoom, expanded group)
-* In: tests for reading, writing, broken values, keys of other windows staying untouched
-* Out: the window itself, any UI
+* In: component `SideTabBar` bound from outside (tabs, selected tab); icon only, tooltip with the text; exactly one
+  tab selected at any time; look similar to the tool windows of IntelliJ
+* In: first icons (tool, filter, AI, history) through the `icon-creator`; demo; tests
+* Out: the content of the tabs, splitters, saving the selection
 
 **Affected Areas**
 
-* `app/ui`: `data`, tests
+* `app/ui`: `ui.component`, resources (icons, bundles), demo, tests
 
 **Dependencies**
 
@@ -190,166 +193,30 @@ FP-002 (completed).
 
 **Expected Result**
 
-* The main window state is saved exactly as before; the editor status can be read and written beside it
+* A bar with several tabs switches its selection; deselecting is impossible
 
 **Technical Considerations**
 
-* `StatusStore` today knows only `MainWindowStatus`; keep its tolerance (never throws, defaults on error)
-* the existing main window API and tests must keep working or be migrated in the same plan
+* The icon buttons share one `ToggleGroup` that forbids deselecting
+* The side (left, right, bottom) only changes the arrangement, not the behaviour
 
-### IP-02: Editor Window And Opening
-
-**Objective**
-
-Open an empty, correctly behaving image editor window by a double click on an image tile.
-
-**Scope**
-
-* In: activation event of `Gallery` and `GalleryItem` (double click, image media only); the window opener in the
-  main window; `ImageEditorWindow` following the `window` skill: no owner, not modal, task bar entry, icons, title
-  `<medium name> - Hocal AI`, minimum size, bounds from the status of IP-01, written on close
-* In: `module-info.java` opens the new packages
-* In: `IT` tests: double click opens, other media do not, two windows may exist, bounds are restored
-* Out: image display, tab bars, tools
-
-**Affected Areas**
-
-* `app/ui`: `ui.component` (gallery), `ui.window`, `module-info.java`, bundles, tests
-
-**Dependencies**
-
-IP-01, FP-003 (real image media, selection in the gallery).
-
-**Expected Result**
-
-* A double click on an image tile shows a separate window in the task bar; it remembers its size and position
-
-**Technical Considerations**
-
-* The window properties (title, modal, size, position, fixed size, icon) are asked from the user as the `window`
-  skill demands; the values of section 3 are the starting answer
-* An owner would hide the window from the task bar on some systems; the stage therefore has none
-* The gallery only reports; opening a window is the job of the window above it
-
-### IP-03: Zoomable Image View
+### IP-02: Edit History Entries
 
 **Objective**
 
-Show the current image large in the centre with zoom and centring.
+The result of an edit can be stored as a new history entry of a medium.
 
 **Scope**
 
-* In: component `ZoomImageView` (`ScrollPane` with a content node); `Ctrl` + wheel zoom in steps within 0.5..2.0;
-  centring while the image is smaller than the viewport; zoom is an observable property
-* In: the view model of the window reads the content of the current history entry and gives the `Image`
-* In: tests of the zoom limits, the steps, centring and plain wheel scrolling; a demo in the `demo` source set
-* Out: tools, overlays, history
-
-**Affected Areas**
-
-* `app/ui`: `ui.component`, `ui.window`, demo, tests
-
-**Dependencies**
-
-IP-02.
-
-**Expected Result**
-
-* The image is shown at 100 %; zoom works inside the limits; a small image stays in the centre at every size
-
-**Technical Considerations**
-
-* Scale the node, not the image data, so edits stay in image pixels
-* The usual centring in a `ScrollPane`: the content node minimum size is bound to the viewport size
-* Keep the cursor position stable while zooming if it is cheap, otherwise keep the viewport centre
-* An image that cannot be decoded shows the existing "content cannot be displayed" icon
-
-### IP-04: Side Tab Bars And Splitters
-
-**Objective**
-
-Build the three vertical tab bars with their splitters and the saved layout; the AI tab stays empty.
-
-**Scope**
-
-* In: component `SideTabBar` (icon only, tooltip, vertical, left or right edge, exactly one tab always selected);
-  layout with a `SplitPane` left | centre | right and a vertical `SplitPane` top | bottom in the right column
-* In: placeholder content for "Tools", "Filters", "History"; "AI" without any content
-* In: divider positions and selected tabs are saved through IP-01
-* In: first icons for tool, filter, AI, history (icon-creator)
-* Out: the content of the tabs
-
-**Affected Areas**
-
-* `app/ui`: `ui.component`, `ui.window`, resources (FXML, bundles, icons), tests
-
-**Dependencies**
-
-IP-02.
-
-**Expected Result**
-
-* The window shows left tab "Tools", right top tabs "Filters" and "AI", right bottom tab "History"; dividers move
-  and are remembered; there is never a bar without a selected tab
-
-**Technical Considerations**
-
-* Rule `ui-styling` applies to the sizes and the bindings; a tab bar is a component bound from outside
-* A tab bar is a selection model of its own (the icon buttons in one `ToggleGroup` that forbids deselecting)
-* Collapsing a side by moving a divider to the edge is not a requirement of this feature
-
-### IP-05: Tool Framework And Crop Tool
-
-**Objective**
-
-Give the tool tab its accordion, a tool abstraction and the demonstrative crop tool, plus the command that adds
-further tools.
-
-**Scope**
-
-* In: tool group, tool (id, text key, icon, group, activation, mouse handling in image coordinates); one registration
-  place; `ImageToolPanel` with `Accordion` and `ToggleButton` tools; the crop tool in group "General"
-* In: overlay on the image: area outside the rectangle darkened while the rectangle exists
-* In: `.claude/commands/image-tool.md`: says what a tool is, where it is placed, how its group and registration are
-  declared, which skills apply, which tests it needs
-* Out: cutting the image, handles for resizing the rectangle, undo
-
-**Affected Areas**
-
-* `app/ui`: tool package, `ui.component`, resources, tests; `.claude/commands`
-
-**Dependencies**
-
-IP-03, IP-04.
-
-**Expected Result**
-
-* The crop toggle activates the tool; dragging on the image draws the rectangle with a darkened outside; after
-  release the rectangle stays; zooming keeps it on the same image area
-
-**Technical Considerations**
-
-* Exactly one tool is active; a second toggle deactivates the first
-* The command is written after the first tool exists, from what was really built, and is in English
-* The group is part of the tool declaration; a tool without a group is not possible
-
-### IP-06: Edit History Entries
-
-**Objective**
-
-Make it possible to store the result of an edit as a new history entry of a medium.
-
-**Scope**
-
-* In: `FilterEntryData` (filter id, settings as a map), static mapping, `manifest.schema.json`, examples and tests
+* In: `FilterEntryData` (filter id, settings as a string map), static mapping, `manifest.schema.json`, examples
 * In: `ProjectManager.addHistoryEntry(medium, content, data)`; write path of the media store; marks the project as
-  modified; the FX model of the history follows
-* In: tests of a round trip through a saved and re-opened file
+  modified; FX model of the history follows
+* In: tests, including a round trip through a saved and re-opened file
 * Out: any UI, undo, deleting an entry
 
 **Affected Areas**
 
-* `lib/model`, `lib/fx-model`, tests, `manifest.schema.json`, README of the format
+* `lib/model`, `lib/fx-model`, tests, `manifest.schema.json`, format documentation
 
 **Dependencies**
 
@@ -357,92 +224,316 @@ FP-003 (media store write path, modified flag).
 
 **Expected Result**
 
-* A project with edited entries is written and read back with all entries and their data kinds
+* A project with edited entries is written and read back with all entries and data kinds
 
 **Technical Considerations**
 
-* Skill `fx-model` and `features` (FP-001) apply; a new data kind follows the pattern of `original`
-* The schema stays the normative description of the format; the file version is checked against the rule of FP-001
+* Skills `fx-model` and `features` apply; a new data kind follows the pattern of `original`
+* The file format is extended; older programs cannot read such files (see section 9)
 
-### IP-07: Filter Framework And Negative Filter
+### IP-03: Tool Panel Component
 
 **Objective**
 
-Give the filter tab its accordion, the filter abstraction with settings, the demonstrative negative filter and the
-command that adds further filters.
+The component that shows the tools in an accordion of groups, with the crop tool as demonstration.
 
 **Scope**
 
-* In: filter group, filter (id, text key, icon, group, optional settings node and settings map, apply to an image);
-  one registration place; `ImageFilterPanel` with accordion, selection, settings below the selection, "Apply" button
-* In: `NegativeFilter` in group "General" without settings; apply stores the result through IP-06
-* In: `.claude/commands/image-filter.md`, written like the command of IP-05
-* Out: preview of a filter, several settings kinds beyond what the demo needs, running in the background
+* In: tool group and tool abstraction (id, text key, icon, group, activation, mouse handling in image
+  coordinates, optional overlay); one registration place; `ImageToolPanel` with `Accordion` and `ToggleButton` tools;
+  exactly one active tool
+* In: crop tool in group "General": drag creates a rectangle, the outside is darkened, the rectangle stays after
+  release (the overlay node is produced by the tool, hosted by IP-07)
+* In: demo, tests, icon for crop (icon-creator), bundles
+* Out: cutting the image, resize handles, undo, commands (IP-11)
 
 **Affected Areas**
 
-* `app/ui`: filter package, `ui.component`, resources, tests; `.claude/commands`
+* `app/ui`: tool package, `ui.component`, resources, demo, tests
 
 **Dependencies**
 
-IP-03, IP-04, IP-06.
+FP-002 (completed).
 
 **Expected Result**
 
-* Choosing "Negative" shows an Apply button; apply shows the negative image and adds a history entry of kind
-  `filter`
+* The panel shows group "General" with the crop toggle; the active tool is reported outward
 
 **Technical Considerations**
 
-* Filter settings are saved in the history data as strings, so a later feature can repeat or change a step
-* Alpha is kept unchanged by the negative filter
+* A tool always belongs to a group; the group is part of its declaration
+* The tool reports mouse input in image coordinates, so it stays right while zooming
 
-### IP-08: History Panel
+### IP-04: Filter Panel Component
 
 **Objective**
 
-Show the history of the medium as a list with thumbnail and name.
+The component that shows the filters in an accordion of groups with settings and an Apply button, with the negative
+filter as demonstration.
 
 **Scope**
 
-* In: component `ImageHistoryPanel`, a `ListView` with a cell of thumbnail and name; selectable; the name from the
-  data kind of the entry (`original`, `filter`)
-* In: thumbnails decoded in a small size from the content of each entry
-* Out: restoring an entry, deleting, renaming, further values of the entries
+* In: filter group and filter abstraction (id, text key, icon, group, optional settings node and settings map, apply
+  to an image); one registration place; `ImageFilterPanel` with accordion, selection, settings below the selected
+  filter and an Apply button
+* In: `NegativeFilter` in group "General", no settings, alpha kept; Apply reports the result and its
+  `FilterEntryData` outward
+* In: demo, tests, icons, bundles
+* Out: filter preview, storing the result (IP-08), commands (IP-11)
 
 **Affected Areas**
 
-* `app/ui`: `ui.component`, resources, tests
+* `app/ui`: filter package, `ui.component`, resources, demo, tests
 
 **Dependencies**
 
-IP-04, IP-06.
+IP-02.
 
 **Expected Result**
 
-* The panel shows all entries of the medium; a new entry from a filter appears without reopening the window
+* Choosing "Negative" shows the Apply button; Apply reports the negative image
 
 **Technical Considerations**
 
-* Thumbnails are loaded lazily and cached per entry id while the window is open; see section 9 for `lib/thumbnail`
+* Filter settings are kept as strings, so they fit the history data
+* The first version may run on the FX thread (section 9)
+
+### IP-05: AI Panel Component
+
+**Objective**
+
+The component for the AI tab, empty for now.
+
+**Scope**
+
+* In: `ImageAiPanel` as component of its own, no content, KDoc that names its later purpose, demo, test that it can be
+  shown
+* Out: any AI function
+
+**Affected Areas**
+
+* `app/ui`: `ui.component`, demo, tests
+
+**Dependencies**
+
+FP-002 (completed).
+
+**Expected Result**
+
+* An empty panel that a later feature fills without touching the window
+
+**Technical Considerations**
+
+* Very small plan; the component follows the `component` skill like every other
+
+### IP-06: History Panel Component
+
+**Objective**
+
+The list of the history entries with the view of the History tab.
+
+**Scope**
+
+* In: `ImageHistoryPanel` with a `ListView`, a cell of thumbnail and name, a selectable list; name from the data kind
+  (`original`, `filter` with the filter name); thumbnails decoded small from the entry content, loaded lazily and
+  cached per entry id
+* In: demo, tests, bundles
+* Out: restoring, deleting, renaming, further entry values
+
+**Affected Areas**
+
+* `app/ui`: `ui.component`, resources, demo, tests
+
+**Dependencies**
+
+IP-02.
+
+**Expected Result**
+
+* All entries of a medium are listed; a new entry appears without reopening
+
+**Technical Considerations**
+
+* See section 9 for `lib/thumbnail`
+* The panel is bound to the history list of the medium from outside
+
+### IP-07: Image View Component
+
+**Objective**
+
+The component that renders the image with zoom and offers a place for logical elements.
+
+**Scope**
+
+* In: `ZoomImageView`: `ScrollPane`, image in the centre, `Ctrl` + wheel zoom in steps within 0.5..2.0, plain wheel
+  scrolls, centring while the image is smaller than the viewport, zoom as observable property
+* In: an overlay slot above the image (in image coordinates) and a hook that forwards mouse events in image
+  coordinates to a given handler, so a tool can be integrated from outside
+* In: failure to decode shows the existing "content cannot be displayed" icon; demo, tests
+* Out: tools themselves, history, window
+
+**Affected Areas**
+
+* `app/ui`: `ui.component`, demo, tests
+
+**Dependencies**
+
+FP-002 (completed).
+
+**Expected Result**
+
+* The image is shown at 100 %; zoom works inside the limits; a small image stays centred
+
+**Technical Considerations**
+
+* Scale the node, not the image data
+* Centring: the content node minimum size is bound to the viewport size
+* Overlay and mouse hook are an interface, the view knows no tool
+
+### IP-08: Editor Window Assembly
+
+**Objective**
+
+Create the window and join all components.
+
+**Scope**
+
+* In: `ImageEditorWindow` following the `window` skill: no owner, not modal, task bar entry, icons, title
+  `<medium name> - Hocal AI`, minimum size; its properties are asked from the user as the skill demands
+* In: layout: `SplitPane` left | image | right, vertical `SplitPane` top | bottom in the right column; tab bars from
+  IP-01 with tool panel (left), filter and AI panel (right top), history panel (right bottom)
+* In: connections: current image from the content of the newest entry; active tool to the image view; Apply of the
+  filter to `ProjectManager.addHistoryEntry` and the shown image; history list to the entries of the medium
+* In: `module-info.java`, `IT` tests of the flows (crop drag, filter apply, history entry appears, tabs, zoom)
+* Out: opening from the gallery (IP-09), saving the state (IP-10)
+
+**Affected Areas**
+
+* `app/ui`: `ui.window`, resources, `module-info.java`, tests
+
+**Dependencies**
+
+IP-01 to IP-07.
+
+**Expected Result**
+
+* The window can be created for a medium and works completely, with default sizes and positions
+
+**Technical Considerations**
+
+* The components stay unaware of each other; only the view and the view model of the window connect them
+* An owner would hide the window from the task bar on some systems
+
+### IP-09: Gallery Double Click And Opening
+
+**Objective**
+
+A double click on an image tile opens the editor window.
+
+**Scope**
+
+* In: activation event of `Gallery` and `GalleryItem` for media of an image type; the main window reacts and opens
+  the editor window for that medium
+* In: `IT` tests: image opens, other types do not, several windows may exist
+* Out: anything inside the editor window
+
+**Affected Areas**
+
+* `app/ui`: `ui.component`, `ui.window`, tests, README, MkDocs, CHANGELOG
+
+**Dependencies**
+
+IP-08, FP-003 (real image, gallery selection).
+
+**Expected Result**
+
+* A double click opens a separate window in the task bar
+
+**Technical Considerations**
+
+* The gallery only reports; opening a window is the job of the window above it
+* The decision "image" is the same as the one of the media preview provider
+
+### IP-10: Window Status Extension
+
+**Objective**
+
+Save and restore the state of the editor window once per window type.
+
+**Scope**
+
+* In: `StatusStore` handles several window types; `ImageEditorWindowStatus` with keys `window.image-editor.*`: bounds,
+  maximized, divider positions of the three splitters, selected tab per bar, zoom, expanded accordion groups
+* In: written on close, read on open; the last closed window wins; tolerant reading as `MainWindowStatus`
+* In: tests of reading, writing, broken values, keys of other windows untouched, last-writer-wins with two windows
+* Out: per-window or per-medium state
+
+**Affected Areas**
+
+* `app/ui`: `data`, `ui.window`, tests
+
+**Dependencies**
+
+IP-08.
+
+**Expected Result**
+
+* The next editor window opens as the last one was closed; the main window state is unchanged
+
+**Technical Considerations**
+
+* The main window API and tests keep working or are migrated in the same plan
+
+### IP-11: Project Commands For Tools And Filters
+
+**Objective**
+
+Commands that tell how a further tool and a further filter are added.
+
+**Scope**
+
+* In: `.claude/commands/image-tool.md` and `.claude/commands/image-filter.md`: what it is, where it is placed, how
+  the group and registration are declared, icon and bundle rules, skills to load, tests needed
+* In: the two commands name the crop tool and the negative filter as examples; rules and skills that must name them
+  are adjusted
+* Out: new tools or filters
+
+**Affected Areas**
+
+* `.claude/commands`, `.claude/rules` or `.claude/skills` where they refer to commands
+
+**Dependencies**
+
+IP-03, IP-04.
+
+**Expected Result**
+
+* A new tool or filter can be added by calling one command
+
+**Technical Considerations**
+
+* Written from what was really built, in English; the console output of the commands is German
 
 ## 8. Dependency Graph
 
 ```
 FP-002 (completed)
-└── IP-01 Window Status Generalization
-    └── IP-02 Editor Window And Opening              (also needs FP-003)
-        ├── IP-03 Zoomable Image View
-        └── IP-04 Side Tab Bars And Splitters
-FP-003
-└── IP-06 Edit History Entries                       (parallel to IP-01..IP-04)
-
-IP-03 + IP-04  ──> IP-05 Tool Framework And Crop Tool
-IP-03 + IP-04 + IP-06 ──> IP-07 Filter Framework And Negative Filter
-IP-04 + IP-06  ──> IP-08 History Panel
+├── IP-01 Side Tab Bar Component   ─┐
+├── IP-03 Tool Panel Component     ─┼──> IP-11 Project Commands (needs IP-03 + IP-04)
+├── IP-05 AI Panel Component       ─┤
+└── IP-07 Image View Component     ─┤
+FP-003                              │
+└── IP-02 Edit History Entries     ─┤
+    ├── IP-04 Filter Panel Component ─┤
+    └── IP-06 History Panel Component ┤
+                                      ▼
+IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
+IP-08 ──> IP-10 Window Status Extension
+IP-08 + FP-003 ──> IP-09 Gallery Double Click And Opening
 ```
 
-IP-03 and IP-04 run in parallel; IP-05, IP-07 and IP-08 run in parallel after their prerequisites.
+IP-01, IP-02, IP-03, IP-05 and IP-07 start in parallel; IP-04 and IP-06 follow IP-02; IP-09, IP-10 run in parallel
+after IP-08; IP-11 can start once IP-03 and IP-04 are done.
 
 ## 9. Risks and Open Questions
 
