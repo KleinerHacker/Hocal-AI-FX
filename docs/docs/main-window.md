@@ -22,8 +22,9 @@ ones that lie directly in the project, outside of every folder. Choose a node to
 ## Gallery
 
 The gallery in the middle shows the media of the selected node as tiles, each with a preview and its name. Media that
-lie in sub folders are not shown. A node without media shows a short hint instead. For now the preview is an icon
-only: one icon for images and one saying that the content cannot be displayed for every other medium.
+lie in sub folders are not shown. A node without media shows a short hint instead. An image medium of an opened
+project shows its real picture, scaled to the tile with its proportions kept. A medium of another type, and an image
+whose content cannot be read, shows an icon saying that the content cannot be displayed.
 
 ## Status bar
 

@@ -21,13 +21,15 @@ import javafx.beans.property.SimpleObjectProperty
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 
 /**
  * View model of the media preview.
  *
  * Holds the medium written from outside and chooses the provider of its preview: the first provider that handles
  * the extension of the last history entry; a medium without history has the extension "", and no medium has no
- * provider. The view model holds no node, the view builds it from the provider. While the component is on screen
+ * provider. The view model holds no node, the view builds it from the provider and the current version, see
+ * [selection]. While the component is on screen
  * the view model listens to the medium and chooses again on every change; it moves the registration when the
  * medium is exchanged.
  */
@@ -40,6 +42,27 @@ class MediaPreviewViewModel : ViewModel {
 
     /** The provider chosen for the current medium, `null` if there is no medium; read-only. */
     val provider: ReadOnlyObjectProperty<MediaPreviewProvider?> = providerWrapper.readOnlyProperty
+
+    private val entryWrapper = ReadOnlyObjectWrapper<HistoryEntryModel?>(this, "entry")
+
+    /** The current version of the medium, its last history entry; `null` if there is no medium or it has no history. */
+    val entry: ReadOnlyObjectProperty<HistoryEntryModel?> = entryWrapper.readOnlyProperty
+
+    private val selectionWrapper = ReadOnlyObjectWrapper<Selection?>(this, "selection")
+
+    /**
+     * What the view builds the node from; it changes exactly when the provider or the current version changes, and
+     * stays the same object while a change of the medium keeps both. `null` if there is no medium; read-only.
+     */
+    val selection: ReadOnlyObjectProperty<Selection?> = selectionWrapper.readOnlyProperty
+
+    /**
+     * The provider chosen for the medium together with its current version.
+     *
+     * @property provider the provider that builds the preview
+     * @property entry the current version, `null` if the medium has no history
+     */
+    class Selection(val provider: MediaPreviewProvider, val entry: HistoryEntryModel?)
 
     private lateinit var providers: List<MediaPreviewProvider>
     private var shown = false
@@ -97,11 +120,11 @@ class MediaPreviewViewModel : ViewModel {
 
     private fun update() {
         val medium = media.get()
-        providerWrapper.set(
-            medium?.let { m ->
-                val extension = m.historyModels.lastOrNull()?.extension ?: ""
-                providers.first { it.handles(extension) }
-            },
-        )
+        val entry = medium?.historyModels?.lastOrNull()
+        val provider = medium?.let { providers.first { p -> p.handles(entry?.extension ?: "") } }
+        if (provider === providerWrapper.get() && entry === entryWrapper.get()) return
+        providerWrapper.set(provider)
+        entryWrapper.set(entry)
+        selectionWrapper.set(provider?.let { Selection(it, entry) })
     }
 }

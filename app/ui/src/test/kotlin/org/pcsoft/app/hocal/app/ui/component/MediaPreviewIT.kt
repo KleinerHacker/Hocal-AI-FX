@@ -113,12 +113,13 @@ class MediaPreviewIT {
     }
 
     /**
-     * Use case: a change of the extension that keeps the provider keeps the very same node.
+     * Use case: a change of the medium that keeps the provider and the current version, such as a rename, keeps the
+     * very same node.
      */
     @Test
-    fun sameProviderKeepsNode() {
+    fun sameProviderAndVersionKeepNode() {
         val node = component.center
-        fx { media[0].history = media[0].history + entry(900, "jpg") }
+        fx { media[0].nameProperty.set("Renamed") }
         assertSame(node, component.center)
     }
 

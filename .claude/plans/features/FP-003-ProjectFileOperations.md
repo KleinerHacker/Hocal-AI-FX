@@ -233,7 +233,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-02 | Password And Encryption Handling (COMPLETED) | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
 | IP-03 | Open Save And Save As Wiring (COMPLETED)   | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation (COMPLETED) | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
-| IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
+| IP-05 | Real Image In Gallery And Preview (COMPLETED) | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
 | IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
@@ -503,7 +503,7 @@ IP-03.
 * Nothing marks the project modified yet, so the question cannot appear in the running application before the import of
   IP-06; the tests mark it with `markModified()`
 
-### IP-05: Real Image In Gallery And Preview
+### IP-05: Real Image In Gallery And Preview (COMPLETED)
 
 **Objective**
 
@@ -539,6 +539,23 @@ IP-01.
   thumbnail feature exists (`lib/thumbnail`, architecture rule)
 * The provider keeps asking `ProjectManager.resolveContent`, never touching `storage.internal` itself and never
   seeing where or how the media store protects its temporary files, keeping the qualified export of FP-001 intact
+
+**Built differently from the plan**
+
+* `MediaPreviewProvider` got a second `createNode(resources, entry)` with a default that ignores the version, so only
+  `ImageMediaPreviewProvider` reads content; `MediaPreviewViewModel` exposes the current version (`entry`) and a
+  `selection` (provider and version) that changes exactly when one of them changes, and the view rebuilds the node
+  from it; so a new current version shows its own picture, while a rename keeps the node
+* The picture is decoded with `ImageIO`, converted to a `WritableImage` pixel by pixel (no `javafx.swing`), and shown
+  in a pane that fits it to the space of the preview with its proportions kept (`userData` `image-content`)
+* Content that cannot be decoded shows the fallback icon with its tooltip; a version without any stored content (an
+  in-memory project without a media store entry) keeps the image icon as a placeholder, so the existing tests of the
+  provider choice stay valid
+* The tests load the fixture `app/ui/src/test/resources/fixtures/images.hai` (a "Picture" with a real 4 x 2 PNG and a
+  "Broken" with bytes that are no image) through the `ProjectManager`, because `app/ui` cannot write content into a
+  media store itself; the test "imported image" is not written, because the import only comes with IP-06, which writes
+  into the same store the loaded one uses
+* No demo shows real pictures: the demos of the source set `demo` cannot create content in a media store
 
 ### IP-06: Image Import
 
@@ -742,7 +759,7 @@ FP-002 (ProjectManager, main window) ┘
     │           └── IP-06 (also uses IP-01's import write path)
     │               └── IP-08 (also needs IP-03, IP-04)
     │                   └── IP-09 (also needs IP-03)
-    ├── IP-05
+    ├── IP-05 (COMPLETED)
     └── IP-07
 ```
 

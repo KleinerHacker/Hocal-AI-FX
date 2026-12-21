@@ -25,8 +25,8 @@ import java.util.ResourceBundle
 /**
  * View living in the component itself (`fx:root`).
  *
- * Builds the preview node from the provider chosen by the view model, and replaces it only when the provider is
- * another object. The registration at the medium follows the screen state of the component.
+ * Builds the preview node from the provider chosen by the view model and the current version, and replaces it
+ * only when one of them is another object. The registration at the medium follows the screen state of the component.
  */
 class MediaPreviewView : FxmlView<MediaPreviewViewModel>, Initializable {
     @FXML
@@ -40,7 +40,9 @@ class MediaPreviewView : FxmlView<MediaPreviewViewModel>, Initializable {
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle) {
-        viewModel.provider.addListener { _, _, provider -> pnlRoot.center = provider?.createNode(resources) }
+        viewModel.selection.addListener { _, _, selection ->
+            pnlRoot.center = selection?.provider?.createNode(resources, selection.entry)
+        }
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }

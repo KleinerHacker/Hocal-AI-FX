@@ -13,13 +13,15 @@
 package org.pcsoft.app.hocal.app.ui.component.provider.preview
 
 import javafx.scene.Node
+import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
 
 /**
  * Builds the preview of one kind of media file, chosen by the extension of the current version.
  *
  * The providers of a [org.pcsoft.app.hocal.app.ui.component.MediaPreview] are asked in order and the first one that [handles] the extension wins; the
- * last one has to answer for everything. A provider never reads the content of a media file.
+ * last one has to answer for everything. A provider that shows the content of a media file reads it through
+ * the `ProjectManager` only, see [createNode] with the version.
  */
 interface MediaPreviewProvider {
 
@@ -38,6 +40,17 @@ interface MediaPreviewProvider {
      * @return a new node
      */
     fun createNode(resources: ResourceBundle): Node
+
+    /**
+     * Builds the node that is the preview of the version [entry], the current version of the medium. A provider that
+     * shows the content reads it itself; every other provider ignores the version, which is what this default does.
+     * It runs on the FX thread.
+     *
+     * @param resources the texts of the application
+     * @param entry the current version of the medium, `null` if the medium has none
+     * @return a new node
+     */
+    fun createNode(resources: ResourceBundle, entry: HistoryEntryModel?): Node = createNode(resources)
 
     companion object {
         /**

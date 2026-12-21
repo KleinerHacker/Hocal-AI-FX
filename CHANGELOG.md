@@ -10,6 +10,8 @@
   "Save As" asks whether the file is protected by a password and which one, and "Save" writes into the file of the
   project again, encrypted with the same password if it was; a file that cannot be opened or saved is reported in an
   error message and the shown project stays as it is; a project without a name is saved as "Untitled"
+* The gallery tiles and the media preview show the real picture of an image medium of an opened project, scaled to the
+  space with its proportions kept; content that cannot be read as an image shows the "content cannot be displayed" icon
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
   `.hocal-ai/status.properties` in the home directory of the user
