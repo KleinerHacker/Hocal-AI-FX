@@ -14,6 +14,8 @@ package org.pcsoft.app.hocal.fx.model.project
 
 import javafx.beans.InvalidationListener
 import javafx.beans.property.ListProperty
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.ObservableList
@@ -21,38 +23,39 @@ import org.pcsoft.app.hocal.fx.model.internal.BeanFields
 import org.pcsoft.app.hocal.fx.model.internal.ModelList
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
-import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 
 /**
- * The property model of a [Project], the root of the model tree. A change of any field anywhere in the
- * tree reports on it to every [InvalidationListener].
+ * The holder of a [Project], the root of the model tree and the one object that is exchanged: "New" and a later
+ * loading set another project into it. A change of any field anywhere in the tree reports on it to every
+ * [InvalidationListener].
  *
  * @param project the project wrapped from the start.
  */
-class ProjectProperty(project: Project) : SimpleObjectProperty<Project?>(project), ProjectContainerProperty {
+class ProjectProperty(project: Project) : SimpleObjectProperty<Project?>(project), ProjectContainerModel {
 
     private val fields = BeanFields<Project> { fireValueChangedEvent() }
 
-    /** Model of [Project.info]. */
-    val infoProperty: ProjectInfoProperty = ProjectInfoProperty()
+    private val infoWrapper = ReadOnlyObjectWrapper<ProjectInfoModel?>()
+
+    /** Model of [Project.info]; a new model after the info object was exchanged, `null` without a project. */
+    val infoProperty: ReadOnlyObjectProperty<ProjectInfoModel?> = infoWrapper.readOnlyProperty
 
     override val foldersProperty: ListProperty<ProjectFolder> = SimpleListProperty()
 
-    private val folderList = ModelList(foldersProperty, ::ProjectFolderProperty)
+    private val folderList = ModelList(foldersProperty, ::ProjectFolderModel)
 
-    override val folderModels: ObservableList<ProjectFolderProperty> = folderList.models
+    override val folderModels: ObservableList<ProjectFolderModel> = folderList.models
 
     override val mediaProperty: ListProperty<ProjectMedia> = SimpleListProperty()
 
-    private val mediaList = ModelList(mediaProperty, ::ProjectMediaProperty)
+    private val mediaList = ModelList(mediaProperty, ::ProjectMediaModel)
 
-    override val mediaModels: ObservableList<ProjectMediaProperty> = mediaList.models
+    override val mediaModels: ObservableList<ProjectMediaModel> = mediaList.models
 
     /** Value of [infoProperty]. */
-    var info: ProjectInfo?
+    val info: ProjectInfoModel?
         get() = infoProperty.get()
-        set(value) = infoProperty.set(value)
 
     override var folders: List<ProjectFolder>
         get() = foldersProperty.get()
@@ -67,10 +70,10 @@ class ProjectProperty(project: Project) : SimpleObjectProperty<Project?>(project
         }
 
     init {
-        // An invalidation listener: a change listener would miss the exchange against an equal object.
-        fields.model(infoProperty, "info", infoProperty::refresh)
+        fields.model(infoWrapper, "info", ::ProjectInfoModel)
         fields.modelList(folderList, "folders")
         fields.modelList(mediaList, "media")
+        // An invalidation listener: a change listener would miss the exchange against an equal object.
         addListener { fields.rebind(get()) }
         fields.rebind(get())
     }

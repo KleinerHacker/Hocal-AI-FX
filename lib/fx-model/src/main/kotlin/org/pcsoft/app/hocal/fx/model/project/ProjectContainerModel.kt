@@ -19,11 +19,11 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 
 /**
- * The property model of everything holding folders and media files, the mirror of
+ * The model of everything holding folders and media files, the mirror of
  * [org.pcsoft.app.hocal.model.project.ProjectContainer]: the [ProjectProperty] and every
- * [ProjectFolderProperty]. A change anywhere below reports on it.
+ * [ProjectFolderModel]. A change anywhere below reports on it.
  */
-sealed interface ProjectContainerProperty : Observable {
+sealed interface ProjectContainerModel : Observable {
 
     /** Folders directly in this container; a view onto the list of the wrapped object, never `null`. */
     val foldersProperty: ListProperty<ProjectFolder>
@@ -31,8 +31,8 @@ sealed interface ProjectContainerProperty : Observable {
     /** Value of [foldersProperty]; assigning writes the entries into the list of the wrapped object. */
     var folders: List<ProjectFolder>
 
-    /** Read-only models of [folders], in the same order. */
-    val folderModels: ObservableList<ProjectFolderProperty>
+    /** Read-only models of the folders, in the same order. */
+    val folderModels: ObservableList<ProjectFolderModel>
 
     /** Media files directly in this container; a view onto the list of the wrapped object, never `null`. */
     val mediaProperty: ListProperty<ProjectMedia>
@@ -40,6 +40,6 @@ sealed interface ProjectContainerProperty : Observable {
     /** Value of [mediaProperty]; assigning writes the entries into the list of the wrapped object. */
     var media: List<ProjectMedia>
 
-    /** Read-only models of [media], in the same order. */
-    val mediaModels: ObservableList<ProjectMediaProperty>
+    /** Read-only models of the media files, in the same order. */
+    val mediaModels: ObservableList<ProjectMediaModel>
 }

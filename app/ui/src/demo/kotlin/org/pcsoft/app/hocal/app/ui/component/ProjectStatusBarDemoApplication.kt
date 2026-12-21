@@ -24,8 +24,8 @@ import javafx.scene.control.Separator
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
-import org.pcsoft.app.hocal.fx.model.project.ProjectFolderProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -37,9 +37,9 @@ import java.util.UUID
 
 /**
  * Demo of [ProjectStatusBar]: the bar at the bottom of a resizable window and buttons on the right that write the
- * selection and change the model in every way the bar has to follow. The property model of the project and the
+ * selection and change the model in every way the bar has to follow. The model of the project and the
  * selection, owned by the demo like the project tree owns it in the real window, are passed to the bar once; only
- * the project inside the property model is exchanged.
+ * the project inside the model is exchanged.
  *
  * Folders are looked up by name when they are selected, so the buttons also work after folders were removed; the
  * button "Exchange the Project inside the model" brings the sample folders back.
@@ -51,7 +51,7 @@ class ProjectStatusBarDemoApplication : Application() {
     private var counter = 0L
 
     private val project = ProjectProperty(createProject())
-    private val selection: ObjectProperty<ProjectContainerProperty?> = SimpleObjectProperty(project)
+    private val selection: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(project)
     private val bar = ProjectStatusBar(project, selection)
     private val current = Label()
     private val visible = CheckBox("Bar visible (off: the bar releases the model)")
@@ -101,9 +101,9 @@ class ProjectStatusBarDemoApplication : Application() {
         stage.show()
     }
 
-    private fun container(): ProjectContainerProperty? = selection.get()
+    private fun container(): ProjectContainerModel? = selection.get()
 
-    private fun select(container: ProjectContainerProperty?, text: String) {
+    private fun select(container: ProjectContainerModel?, text: String) {
         selection.set(container)
         current.text = "Selected: $text"
     }
@@ -113,7 +113,7 @@ class ProjectStatusBarDemoApplication : Application() {
         if (folder == null) current.text = "No folder named '$name' (exchange the Project to get it back)" else select(folder, name)
     }
 
-    private fun find(container: ProjectContainerProperty, name: String): ProjectFolderProperty? =
+    private fun find(container: ProjectContainerModel, name: String): ProjectFolderModel? =
         container.folderModels.firstNotNullOfOrNull { if (it.name == name) it else find(it, name) }
 
     private fun button(text: String, action: () -> Unit): Button =

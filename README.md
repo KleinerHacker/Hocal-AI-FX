@@ -29,7 +29,7 @@ interface.
 | Project file (`*.hai`) with folders, media and their history | Implemented (library)      |
 | Optional AES-256 encryption of the project file              | Implemented (library)      |
 | Temporary media files encrypted with a one time password     | Implemented (library)      |
-| Observable Java FX property models of a project              | Implemented (library)      |
+| Observable Java FX models of a project                       | Implemented (library)      |
 | Main window with application icon, English and German texts  | Implemented (empty window) |
 | Opening and saving projects in the application               | Planned                    |
 | Connection to a local ComfyUI process                        | Planned                    |
@@ -42,7 +42,7 @@ interface.
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
-* `lib/fx-model` (`hocal-fx-model`) - the Java FX property models mirroring the data model
+* `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
 
 ## Prerequisites

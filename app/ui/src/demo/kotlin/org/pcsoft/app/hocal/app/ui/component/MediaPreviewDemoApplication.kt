@@ -26,7 +26,7 @@ import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
@@ -96,7 +96,7 @@ class MediaPreviewDemoApplication : Application() {
     }
 
     /** The providers are fixed at construction, so a preview with other providers replaces the old one. */
-    private fun show(next: MediaPreview, medium: ProjectMediaProperty?) {
+    private fun show(next: MediaPreview, medium: ProjectMediaModel?) {
         next.setPrefSize(160.0, 160.0)
         next.visibleProperty().bind(visible.selectedProperty())
         next.mediaProperty().addListener { _, _, _ -> showCurrent() }
@@ -110,7 +110,7 @@ class MediaPreviewDemoApplication : Application() {
         current.text = "Medium: " + (medium()?.let { "'${it.name}', ${it.history.size} version(s)" } ?: "none")
     }
 
-    private fun medium(): ProjectMediaProperty? = preview.mediaProperty().get()
+    private fun medium(): ProjectMediaModel? = preview.mediaProperty().get()
 
     private fun button(text: String, action: () -> Unit): Button =
         Button(text).also {
@@ -118,10 +118,10 @@ class MediaPreviewDemoApplication : Application() {
             it.setOnAction { action() }
         }
 
-    /** Writes at the plain object, which the property model cannot notice, and tells it with `refresh()`. */
+    /** Writes at the plain object, which the model cannot notice, and tells it with `refresh()`. */
     private fun changePastModel() {
         val model = medium() ?: return
-        model.get()?.history?.lastOrNull()?.extension = "gif"
+        project.pojoOf(model)?.history?.lastOrNull()?.extension = "gif"
         model.refresh()
     }
 

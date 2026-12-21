@@ -16,7 +16,7 @@ import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 
 /**
  * View model of the gallery item.
@@ -28,7 +28,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
 class GalleryItemViewModel : ViewModel {
 
     /** The medium shown; writable from outside, `null` for none. */
-    val media: ObjectProperty<ProjectMediaProperty?> = SimpleObjectProperty(this, "media")
+    val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
 
     /** The name of the current medium as stored; `null` if there is no medium or it has no name. */
     val name: ObservableValue<String> = media.flatMap<String> { it?.nameProperty }

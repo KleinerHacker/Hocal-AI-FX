@@ -25,7 +25,7 @@ import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.text.MessageFormat
 import java.util.Locale
@@ -34,7 +34,7 @@ import java.util.ResourceBundle
 /**
  * View model of the project status bar.
  *
- * Holds the property model of the project and the selection of the caller, both handed over once by [bind]; it owns
+ * Holds the model of the project and the selection of the caller, both handed over once by [bind]; it owns
  * no state of its own. The counts are bindings derived from the selection and from a revision counter; the counter
  * is raised by ONE listener at the project root, which reports a change anywhere in the tree. That listener exists
  * only between [onShow] and [onHide]; coming back on screen raises the counter once, so the counts are calculated
@@ -52,7 +52,7 @@ class ProjectStatusBarViewModel : ViewModel {
 
     // Private and bound once to the selection of the caller: the view binds its labels while loading, before
     // bind() runs, so the bindings below need something to depend on from the start. It is no state of its own.
-    private val selection: ObjectProperty<ProjectContainerProperty?> = SimpleObjectProperty(this, "selection")
+    private val selection: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selection")
 
     private val revision: IntegerProperty = SimpleIntegerProperty(this, "revision", 0)
 
@@ -78,14 +78,14 @@ class ProjectStatusBarViewModel : ViewModel {
     private val modelListener = InvalidationListener { touchLater() }
 
     /**
-     * Hands over the property model of the project, the root of the tree that stays the same for the whole run, and
+     * Hands over the model of the project, the root of the tree that stays the same for the whole run, and
      * the selection.
      *
-     * @param project the property model of the project
+     * @param project the model of the project
      * @param selectedFolder the selected container; `null` for none
      * @throws IllegalStateException if a project was already bound
      */
-    fun bind(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerProperty?>) {
+    fun bind(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>) {
         check(!::project.isInitialized) { "The project is already bound" }
         this.project = project
         selection.bind(selectedFolder)
@@ -136,7 +136,7 @@ class ProjectStatusBarViewModel : ViewModel {
         }
     }
 
-    private fun countAll(container: ProjectContainerProperty): Int =
+    private fun countAll(container: ProjectContainerModel): Int =
         container.mediaModels.size + container.folderModels.sumOf { countAll(it) }
 
     private fun textOf(key: String, count: IntegerBinding): StringBinding =

@@ -31,7 +31,8 @@ import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.project
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.util.ResourceBundle
@@ -46,7 +47,8 @@ class MediaPreviewIT {
     private lateinit var stage: Stage
     private lateinit var holder: StackPane
     private lateinit var component: MediaPreview
-    private lateinit var media: List<ProjectMediaProperty>
+    private lateinit var project: ProjectProperty
+    private lateinit var media: List<ProjectMediaModel>
 
     /**
      * Shows the component, bound to the first of three media: an image, a video and a medium without history.
@@ -56,7 +58,8 @@ class MediaPreviewIT {
     @Start
     fun start(stage: Stage) {
         this.stage = stage
-        media = project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Empty")).mediaModels
+        project = project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Empty"))
+        media = project.mediaModels
         component = MediaPreview()
         component.mediaProperty().set(media[0])
         holder = StackPane(component)
@@ -103,7 +106,7 @@ class MediaPreviewIT {
         assertEquals("media-unsupported", icon())
         fx { model.history = listOf(entry(902, "png")) }
         fx {
-            model.get()!!.history.last().extension = "mp4"
+            project.pojoOf(model)!!.history.last().extension = "mp4"
             model.refresh()
         }
         assertEquals("media-unsupported", icon())

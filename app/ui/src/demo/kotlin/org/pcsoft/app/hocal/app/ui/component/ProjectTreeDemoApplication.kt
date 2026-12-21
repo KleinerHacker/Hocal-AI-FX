@@ -22,8 +22,8 @@ import javafx.scene.control.Separator
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
-import org.pcsoft.app.hocal.fx.model.project.ProjectFolderProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -51,7 +51,7 @@ class ProjectTreeDemoApplication : Application() {
             selection.text = "Selected: " + when (val selected = tree.selectedFolderProperty().get()) {
                 null -> "nothing"
                 is ProjectProperty -> "the project root"
-                is ProjectFolderProperty -> "folder '${selected.name}'"
+                is ProjectFolderModel -> "folder '${selected.name}'"
             }
         }
         tree.selectedFolderProperty().addListener { _, _, _ -> showSelection() }
@@ -97,26 +97,30 @@ class ProjectTreeDemoApplication : Application() {
     }
 
     private fun removeSelected(tree: ProjectTree) {
-        val selected = tree.selectedFolderProperty().get() as? ProjectFolderProperty ?: return
+        val selected = tree.selectedFolderProperty().get() as? ProjectFolderModel ?: return
         val parent = parentOf(project, selected) ?: return
-        parent.folders = parent.folders.filter { it !== selected.get() }
+        val plain = project.pojoOf(selected)
+        parent.folders = parent.folders.filter { it !== plain }
     }
 
     private fun renameSelected(tree: ProjectTree) {
         when (val selected = tree.selectedFolderProperty().get()) {
             null -> Unit
-            is ProjectProperty -> selected.info = ProjectInfo("Renamed Project ${++counter}", stamp, stamp)
-            is ProjectFolderProperty -> selected.name = "Renamed ${++counter}"
+            is ProjectProperty -> {
+                selected.get()?.info = ProjectInfo("Renamed Project ${++counter}", stamp, stamp)
+                selected.refresh()
+            }
+            is ProjectFolderModel -> selected.name = "Renamed ${++counter}"
         }
     }
 
-    /** Writes at the plain object, which the property model cannot notice, and tells it with `refresh()`. */
+    /** Writes at the plain object, which the model cannot notice, and tells it with `refresh()`. */
     private fun addPastModel() {
         project.get()?.folders?.add(newFolder())
         project.refresh()
     }
 
-    private fun parentOf(container: ProjectContainerProperty, target: ProjectFolderProperty): ProjectContainerProperty? {
+    private fun parentOf(container: ProjectContainerModel, target: ProjectFolderModel): ProjectContainerModel? {
         for (child in container.folderModels) {
             if (child === target) return container
             parentOf(child, target)?.let { return it }

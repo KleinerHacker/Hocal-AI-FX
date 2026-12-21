@@ -21,11 +21,14 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 import java.util.*
 
 /**
- * The property model of a [ProjectFolder].
+ * The model of a [ProjectFolder]: the fixed wrapper of one folder.
+ *
+ * @param folder the wrapped folder.
  */
-class ProjectFolderProperty internal constructor() : ProjectPartProperty<ProjectFolder>(), ProjectContainerProperty {
+class ProjectFolderModel internal constructor(folder: ProjectFolder) :
+    ProjectPartModel<ProjectFolder>(folder), ProjectContainerModel {
 
-    private val fields = BeanFields<ProjectFolder> { fireValueChangedEvent() }
+    private val fields = BeanFields<ProjectFolder> { fireChanged() }
 
     /** Property of [ProjectFolder.id]. */
     val idProperty: ObjectProperty<UUID?> = SimpleObjectProperty()
@@ -35,15 +38,15 @@ class ProjectFolderProperty internal constructor() : ProjectPartProperty<Project
 
     override val foldersProperty: ListProperty<ProjectFolder> = SimpleListProperty()
 
-    private val folderList = ModelList(foldersProperty, ::ProjectFolderProperty)
+    private val folderList = ModelList(foldersProperty, ::ProjectFolderModel)
 
-    override val folderModels: ObservableList<ProjectFolderProperty> = folderList.models
+    override val folderModels: ObservableList<ProjectFolderModel> = folderList.models
 
     override val mediaProperty: ListProperty<ProjectMedia> = SimpleListProperty()
 
-    private val mediaList = ModelList(mediaProperty, ::ProjectMediaProperty)
+    private val mediaList = ModelList(mediaProperty, ::ProjectMediaModel)
 
-    override val mediaModels: ObservableList<ProjectMediaProperty> = mediaList.models
+    override val mediaModels: ObservableList<ProjectMediaModel> = mediaList.models
 
     /** Value of [idProperty]. */
     var id: UUID?
@@ -72,8 +75,7 @@ class ProjectFolderProperty internal constructor() : ProjectPartProperty<Project
         fields.string(nameProperty, "name")
         fields.modelList(folderList, "folders")
         fields.modelList(mediaList, "media")
-        addListener { fields.rebind(get()) }
-        fields.rebind(get())
+        fields.rebind(folder)
     }
 
     override fun refresh() = fields.refresh()

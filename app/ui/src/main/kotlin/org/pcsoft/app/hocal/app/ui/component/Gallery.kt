@@ -16,7 +16,7 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.BorderPane
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.util.ResourceBundle
 
 /**
@@ -43,5 +43,5 @@ class Gallery : BorderPane() {
     }
 
     /** The container whose media are shown; written from outside, `null` shows the hint. The component never copies its data. */
-    fun folderProperty(): ObjectProperty<ProjectContainerProperty?> = viewModel.folder
+    fun folderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.folder
 }

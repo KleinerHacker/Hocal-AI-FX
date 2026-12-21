@@ -47,7 +47,7 @@ internal object MediaPreviewTestData {
     fun medium(n: Long, name: String, vararg extensions: String): ProjectMedia =
         ProjectMedia(id(n), name, extensions.mapIndexed { i, e -> entry(n * 100 + i, e) }.toMutableList())
 
-    /** Creates the property model of a project holding the given media; its `mediaModels` hand out the models. */
+    /** Creates the model of a project holding the given media; its `mediaModels` hand out the models. */
     fun project(vararg media: ProjectMedia): ProjectProperty =
         ProjectProperty(Project(ProjectInfo("Sample Project", stamp, stamp), mutableListOf(), media.toMutableList()))
 

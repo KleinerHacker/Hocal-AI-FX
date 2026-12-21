@@ -28,7 +28,7 @@ import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.info
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.model
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.standard
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.testfx.framework.junit5.ApplicationExtension
@@ -89,9 +89,12 @@ class ProjectTreeViewModelTest {
         val folderNode = viewModel.rootItem.get()!!.children[0].value
         fx { project.folderModels[0].name = "Renamed" }
         assertEquals("Renamed", folderNode.label.get())
-        fx { project.infoProperty.name = "Edited" }
+        fx { project.info!!.name = "Edited" }
         assertEquals("Edited", rootNode.label.get())
-        fx { project.info = info("Exchanged") }
+        fx {
+            project.get()!!.info = info("Exchanged")
+            project.refresh()
+        }
         assertEquals("Exchanged", rootNode.label.get())
     }
 
@@ -179,7 +182,7 @@ class ProjectTreeViewModelTest {
         fx { viewModel.onShow() }
         fx { viewModel.selectedFolder.set(project.folderModels[0]) }
         val previous = viewModel.selectedFolder.get()
-        var seen: ProjectContainerProperty? = null
+        var seen: ProjectContainerModel? = null
         viewModel.rootItem.get()!!.children.addListener(ListChangeListener {
             if (viewModel.rootItem.get()!!.children.isNotEmpty()) {
                 viewModel.userSelected(viewModel.rootItem.get()!!.children[0])
@@ -192,7 +195,7 @@ class ProjectTreeViewModelTest {
     }
 
     /**
-     * Use case: the project inside the property model is exchanged; the root item stays the same, the children
+     * Use case: the project inside the model is exchanged; the root item stays the same, the children
      * follow, and a selected folder falls back to the project root.
      */
     @Test

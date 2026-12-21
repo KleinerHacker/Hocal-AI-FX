@@ -29,7 +29,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.sampleProject
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -65,7 +65,7 @@ class ProjectStatusBarViewModelTest {
         }
     }
 
-    private val selection: ObjectProperty<ProjectContainerProperty?> = SimpleObjectProperty()
+    private val selection: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty()
 
     /**
      * Prepares the toolkit; the view models are loaded by the tests, each bound to its own project.
@@ -159,7 +159,7 @@ class ProjectStatusBarViewModelTest {
         assertEquals(11, viewModel.totalCount.get())
         assertEquals(3, viewModel.folderCount.get())
         fx {
-            sample.folderModels[0].get()!!.media.addAll(media(600, 1))
+            sample.pojoOf(sample.folderModels[0])!!.media.addAll(media(600, 1))
             sample.refresh()
         }
         assertEquals(12, viewModel.totalCount.get())
@@ -173,7 +173,7 @@ class ProjectStatusBarViewModelTest {
     }
 
     /**
-     * Use case: the Project inside the property model is exchanged; the counts follow, with the project root as
+     * Use case: the Project inside the model is exchanged; the counts follow, with the project root as
      * selection.
      */
     @Test

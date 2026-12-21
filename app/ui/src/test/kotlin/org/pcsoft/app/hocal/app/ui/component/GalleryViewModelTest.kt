@@ -26,7 +26,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.util.ResourceBundle
@@ -56,7 +56,7 @@ class GalleryViewModelTest {
             .load()
     }
 
-    private fun assertTiles(container: ProjectContainerProperty) {
+    private fun assertTiles(container: ProjectContainerModel) {
         assertEquals(container.mediaModels.size, viewModel.items.size)
         container.mediaModels.forEachIndexed { i, model -> assertSame(model, viewModel.items[i]) }
     }
@@ -112,7 +112,7 @@ class GalleryViewModelTest {
     }
 
     /**
-     * Use case: adding, removing, replacing and reordering media through the property model is followed.
+     * Use case: adding, removing, replacing and reordering media through the model is followed.
      */
     @Test
     fun modelChangesAreFollowed() {
@@ -130,7 +130,7 @@ class GalleryViewModelTest {
     }
 
     /**
-     * Use case: a write on the plain object past the property model followed by `refresh()` is followed.
+     * Use case: a write on the plain object past the model followed by `refresh()` is followed.
      */
     @Test
     fun writeBesideModelIsFollowed() {

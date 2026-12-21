@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Build the first user interface of Hocal AI with MVVM FX and wire it to the Java FX property model of the project:
+Build the first user interface of Hocal AI with MVVM FX and wire it to the Java FX model of the project:
 
 * a main window titled `Hocal AI` (plus the project name once the project is saved)
 * a file menu, a content menu and a toolbar below the menu bar
@@ -24,9 +24,9 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
       `Project` is the root of the tree itself and carries `folders` and `media` directly, there is no root folder
     * the sealed interface `ProjectContainer` over `Project` and `ProjectFolder`, so "the folders and media below
       this point" is one type whether the point is the project root or a folder
-    * the property models `ProjectProperty` (root), `ProjectInfoProperty`, `ProjectFolderProperty`,
-      `ProjectMediaProperty`, `HistoryEntryProperty` in `lib/fx-model`, with the FX counterpart of
-      `ProjectContainer` over `ProjectProperty` and `ProjectFolderProperty`, and a change anywhere firing up to
+    * the FX models `ProjectProperty` (root), `ProjectInfoModel`, `ProjectFolderModel`,
+      `ProjectMediaModel`, `HistoryEntryModel` in `lib/fx-model`, with the FX counterpart of
+      `ProjectContainer` over `ProjectProperty` and `ProjectFolderModel`, and a change anywhere firing up to
       the root
     * the project file storage, which this feature does NOT use
 * The rules already prescribe the shape
@@ -77,7 +77,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
     * every other medium: the new icon "content cannot be displayed"
 * Status bar (own component, bottom): left the number of all media of the project, right the number of media in the
   selected folder
-* `ProjectManager`: holds the project as property model and offers `reset()` only; "New" calls it
+* `ProjectManager`: holds the project as FX model and offers `reset()` only; "New" calls it
 * "Exit" closes the application; every other action is disabled in this feature
 
 ### Technical Requirements
@@ -91,7 +91,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
   in the view model of the main window (decided by the user)
 * The selection is typed as the FX counterpart of `ProjectContainer`, so the project root and a folder are the same
   case to tree, gallery and status bar
-* Components never copy project data; they observe the property models
+* Components never copy project data; they observe the FX models
 * Every text goes through the message bundles; every translation is written by the `translator` agent
 * Every icon is drawn by the `icon-creator` agent and referenced through `HocalIcons`
 * Every component has a demo in the source set `demo` of `app/ui`, started by hand with `runDemo`
@@ -252,9 +252,9 @@ IP-01.
 **Technical Considerations**
 
 * The project root has neither an id nor a name; its label is an I18N text, or the project name when the model has one
-* The selection is typed as `ProjectContainerProperty`, the FX counterpart of `ProjectContainer`, so the project root
+* The selection is typed as `ProjectContainerModel`, the FX counterpart of `ProjectContainer`, so the project root
   and a folder are one case; nothing here handles the root separately beyond its label
-* Folder data classes are equal by value; selection and expanded state work on object identity of the property model,
+* Folder data classes are equal by value; selection and expanded state work on object identity of the FX model,
   as the `component` skill demands
 * The model is long-lived, so a listener on it is bound to `showingBinding()` (`fx-component-lifecycle`)
 * The bound `ProjectProperty` is passed once and never exchanged; exchanging the `Project` inside it rebuilds the tree
@@ -264,7 +264,7 @@ IP-01.
 
 * Built as planned: `ProjectTree` (a `BorderPane` with `fx:root`), `ProjectTreeView`, `ProjectTreeViewModel` and
   `ProjectTreeView.fxml`; the component takes the `ProjectProperty` once as constructor argument and offers `selectedFolderProperty()`
-* The tree items carry `ProjectContainerProperty`, so the project root and a folder are one case; only the label
+* The tree items carry `ProjectContainerModel`, so the project root and a folder are one case; only the label
   differs (project name or the text `component.projectTree.root`, German "Projekt")
 * Items and models are matched by identity (`IdentityHashMap`); the tree is synchronised, never rebuilt, so the
   expanded state of a folder survives changes elsewhere. A folder replaced by a value-equal copy is another model
@@ -276,7 +276,7 @@ IP-01.
   (`app/ui/src/demo/kotlin`, neither `main` nor `test`) holds `ProjectTreeDemo` and `ProjectTreeDemoApplication`;
   `gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree` starts it by hand, `check` compiles it, Kover and Dokka skip it.
   The skill `component` now demands a demo for every component; the plans of the further components name it
-* The skill `component` names `ProjectProperty` and `ProjectFolderProperty` instead of the old `VirtualFolder`
+* The skill `component` names `ProjectProperty` and `ProjectFolderModel` instead of the old `VirtualFolder`
 * Simplified after review: the component first bound the project through a property and supported the exchange of the
   bound object and `null`. The application never does either - the `ProjectManager` keeps one `ProjectProperty` for the
   whole run and exchanges only the `Project` inside it - so both were removed; the tree still follows that exchange.
@@ -322,7 +322,7 @@ IP-01.
 **Result**
 
 * Built as planned: `MediaPreview` (a `BorderPane` with `fx:root`), `MediaPreviewView`, `MediaPreviewViewModel` and
-  `MediaPreviewView.fxml`; the only public API is `mediaProperty()`, which takes a `ProjectMediaProperty` or `null`
+  `MediaPreviewView.fxml`; the only public API is `mediaProperty()`, which takes a `ProjectMediaModel` or `null`
   (a gallery tile rebinds the same preview to another medium)
 * The providers live in their own package `ui.component.provider.preview` (moved there by the user):
   `MediaPreviewProvider` (`handles(extension)`, `createNode(resources)`, `standard()`), `ImageMediaPreviewProvider`
@@ -382,7 +382,7 @@ IP-03.
   `MediaPreview` filling the tile (a `StackPane`), with the name of the medium laid over it at the bottom left,
   truncated with an ellipsis. Besides it
   `Gallery`, `GalleryView`, `GalleryViewModel` and `GalleryView.fxml`; the only API is `folderProperty()`, typed
-  `ProjectContainerProperty`, so the project root and a folder are one case
+  `ProjectContainerModel`, so the project root and a folder are one case
 * The tile control is NOT the ControlsFX `GridView`: it was built first and replaced on request of the user by a
   `FlowPane` inside a `ScrollPane` (fit to width, horizontal bar never, vertical bar as needed). The tiles wrap by
   themselves when the window is resized and all have the identical fixed size 132 x 142. The price is that nothing
@@ -432,7 +432,7 @@ IP-01.
 
 **Technical Considerations**
 
-* The component receives the project property model and the selection and counts itself
+* The component receives the project FX model and the selection and counts itself
 * The class is built on the ControlsFX `StatusBar` and named `ProjectStatusBar`
 
 **Result**
@@ -441,7 +441,7 @@ IP-01.
   `ProjectStatusBarView`, `ProjectStatusBarViewModel` and `ProjectStatusBarView.fxml`; the total is in its left items,
   the folder count in its right items, its own text stays empty
 * Differs from the plan on request of the user: the bar is NOT given two numbers. It takes
-  `ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerProperty?>)` and counts
+  `ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>)` and counts
   itself; the counting does not live in the main window view model, which only passes the project property and the
   selection of the tree
 * Total = media of the project root plus all folders at any depth; folder count = media directly in the selected
@@ -453,7 +453,7 @@ IP-01.
   view to garbage collection (observers hold it weakly), so the registration at the model never happens and the counts
   stay stale. `ProjectStatusBar`, `Gallery`, `MediaPreview` and `ProjectTree` keep the tuple in a field now; the skills
   `component` and `fx-component-lifecycle` and the component template carry the rule
-* The skill `component` carries a general rule against a property model wrapped in a property of the component
+* The skill `component` carries a general rule against an FX model wrapped in a property of the component
 * The resource bundle injected by MVVM FX reports no locale; the numbers are written in the default locale
 * Texts `component.projectStatusBar.total` ("All media: {0}", German "Alle Medien: {0}") and
   `component.projectStatusBar.folder` ("In folder: {0}", German "Im Ordner: {0}")
@@ -487,7 +487,7 @@ IP-02, IP-04, IP-05.
 
 * The window shows menu, toolbar, tree, gallery and status bar; New and Exit work, all other actions are disabled
 * Selecting a folder in the tree shows its media in the gallery and its count in the status bar
-* A change in the model (a folder or medium added through the property model) reaches tree, gallery and counts
+* A change in the model (a folder or medium added through the FX model) reaches tree, gallery and counts
 
 **Technical Considerations**
 
@@ -510,7 +510,7 @@ Create the `ProjectManager` and wire "New" through it.
 
 **Scope**
 
-* In: `ProjectManager` in `lib/fx-model` with the project property model, `reset()`, the thread check and the state
+* In: `ProjectManager` in `lib/fx-model` with the project FX model, `reset()`, the thread check and the state
   of the project file (empty until a later feature saves), with tests and the export in the module descriptor
 * In: the main window uses it: "New" calls `reset()`, the provisional project is removed, the title follows its state
 * Out: loading, saving, closing questions, a modified flag, recent files
@@ -598,7 +598,7 @@ FP-001 (complete)
   adjustments that only show in IP-01 when `jlink` runs
 * No template exists for window and component; IP-01 and IP-02 set the pattern for everything after them, so the
   skills are corrected right after
-* The property models of FP-001 propagate a change to the root; a count derived from a recursive tree on every change
+* The FX models of FP-001 propagate a change to the root; a count derived from a recursive tree on every change
   may be slow for large projects and is optimized only when measured
 * IP-06 uses a provisional project that IP-07 removes; the tests of IP-06 are adapted in IP-07
 * `ImageIO` readers differ by JDK; the preview decides by extension only, so a file with a wrong extension is not

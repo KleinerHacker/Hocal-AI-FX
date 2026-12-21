@@ -17,18 +17,20 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import org.pcsoft.app.hocal.fx.model.internal.BeanFields
-import org.pcsoft.app.hocal.fx.model.project.ProjectPartProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectPartModel
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import java.time.Instant
 import java.util.*
 
 /**
- * The property model of a [HistoryEntry].
+ * The model of a [HistoryEntry]: the fixed wrapper of one history entry.
+ *
+ * @param entry the wrapped history entry.
  */
-class HistoryEntryProperty internal constructor() : ProjectPartProperty<HistoryEntry>() {
+class HistoryEntryModel internal constructor(entry: HistoryEntry) : ProjectPartModel<HistoryEntry>(entry) {
 
-    private val fields = BeanFields<HistoryEntry> { fireValueChangedEvent() }
+    private val fields = BeanFields<HistoryEntry> { fireChanged() }
 
     /** Property of [HistoryEntry.id]. */
     val idProperty: ObjectProperty<UUID?> = SimpleObjectProperty()
@@ -67,8 +69,7 @@ class HistoryEntryProperty internal constructor() : ProjectPartProperty<HistoryE
         fields.string(extensionProperty, "extension")
         fields.reference(createdProperty, "created")
         fields.reference(dataProperty, "data")
-        addListener { fields.rebind(get()) }
-        fields.rebind(get())
+        fields.rebind(entry)
     }
 
     override fun refresh() = fields.refresh()

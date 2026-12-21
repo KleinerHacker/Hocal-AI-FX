@@ -11,7 +11,7 @@ import javafx.beans.property.SimpleObjectProperty
 class TemplateComponentViewModel : ViewModel {
     private val selectionWrapper = ReadOnlyObjectWrapper<Any?>(this, "selection")
 
-    /** Bound from outside to the property model the component shows. A new binding replaces the old one. */
+    /** Bound from outside to the model the component shows. A new binding replaces the old one. */
     val data: ObjectProperty<Any?> = SimpleObjectProperty(this, "data")
 
     /** What the user selected, read-only from outside; a state set by an action, so it stays a property. */

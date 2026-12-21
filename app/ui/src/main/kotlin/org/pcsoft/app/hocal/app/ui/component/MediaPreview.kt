@@ -17,7 +17,7 @@ import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
 
 /**
@@ -48,5 +48,5 @@ class MediaPreview(providers: List<MediaPreviewProvider> = MediaPreviewProvider.
     }
 
     /** The medium shown; written from outside, `null` shows nothing. The component never copies its data. */
-    fun mediaProperty(): ObjectProperty<ProjectMediaProperty?> = viewModel.media
+    fun mediaProperty(): ObjectProperty<ProjectMediaModel?> = viewModel.media
 }

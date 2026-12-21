@@ -30,8 +30,8 @@ import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.id
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.info
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.standard
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
-import org.pcsoft.app.hocal.fx.model.project.ProjectFolderProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectMedia
@@ -70,7 +70,7 @@ class ProjectTreeIT {
     private fun tree(): TreeView<ProjectTreeNode> =
         component.lookup("#treProject") as TreeView<ProjectTreeNode>
 
-    private fun find(model: ProjectContainerProperty, from: TreeItem<ProjectTreeNode>? = tree().root): TreeItem<ProjectTreeNode>? {
+    private fun find(model: ProjectContainerModel, from: TreeItem<ProjectTreeNode>? = tree().root): TreeItem<ProjectTreeNode>? {
         if (from == null) return null
         if (from.value.model === model) return from
         return from.children.firstNotNullOfOrNull { find(model, it) }
@@ -95,7 +95,7 @@ class ProjectTreeIT {
     fun rootShowsProjectNameAndFolders() {
         assertSame(project, tree().root.value.model)
         assertEquals("Sample Project", cellOf(tree().root)!!.text)
-        assertEquals(listOf("Branch A", "Branch B"), tree().root.children.map { (it.value.model as ProjectFolderProperty).name })
+        assertEquals(listOf("Branch A", "Branch B"), tree().root.children.map { (it.value.model as ProjectFolderModel).name })
     }
 
     /**
@@ -112,7 +112,7 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: the name of a folder is written through the property model; the node shows the new name.
+     * Use case: the name of a folder is written through the model; the node shows the new name.
      */
     @Test
     fun renamedFolderShowsNewName() {
@@ -121,12 +121,12 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: the name of the project is written through its info property model; the cell of the root shows
+     * Use case: the name of the project is written through its info model; the cell of the root shows
      * the new name.
      */
     @Test
     fun renamedProjectShowsNewName() {
-        fx { project.infoProperty.name = "Edited Project" }
+        fx { project.info!!.name = "Edited Project" }
         assertEquals("Edited Project", cellOf(tree().root)!!.text)
     }
 
@@ -136,12 +136,15 @@ class ProjectTreeIT {
      */
     @Test
     fun exchangedProjectInfoShowsNewName() {
-        fx { project.info = info("Exchanged Project") }
+        fx {
+            project.get()!!.info = info("Exchanged Project")
+            project.refresh()
+        }
         assertEquals("Exchanged Project", cellOf(tree().root)!!.text)
     }
 
     /**
-     * Use case: a folder is added to the project and a subfolder to a folder through the property model; both
+     * Use case: a folder is added to the project and a subfolder to a folder through the model; both
      * appear in the tree.
      */
     @Test
@@ -154,7 +157,7 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: a folder is removed through the property model; its node disappears and the others stay.
+     * Use case: a folder is removed through the model; its node disappears and the others stay.
      */
     @Test
     fun removedFolderDisappears() {
@@ -176,7 +179,7 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: a name is written on the plain object past the property model and the model is refreshed; the
+     * Use case: a name is written on the plain object past the model and the model is refreshed; the
      * tree shows it.
      */
     @Test
@@ -191,7 +194,7 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: the user selects a folder; the selected folder property holds that very property model.
+     * Use case: the user selects a folder; the selected folder property holds that very model.
      */
     @Test
     fun selectingFolderWritesSelection() {
@@ -275,13 +278,16 @@ class ProjectTreeIT {
      */
     @Test
     fun rootShowsBundleTextWithoutProjectName() {
-        fx { project.info = info(" ") }
+        fx {
+            project.get()!!.info = info(" ")
+            project.refresh()
+        }
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(expected, cellOf(tree().root)!!.text)
     }
 
     /**
-     * Use case: the project inside the property model is exchanged (the case of a reset); the tree follows, the
+     * Use case: the project inside the model is exchanged (the case of a reset); the tree follows, the
      * root stays the very same item and a selected folder falls back to the project root.
      */
     @Test

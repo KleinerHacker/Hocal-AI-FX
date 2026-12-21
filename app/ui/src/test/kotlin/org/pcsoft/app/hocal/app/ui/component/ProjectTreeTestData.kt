@@ -36,7 +36,7 @@ internal object ProjectTreeTestData {
         ProjectFolder(id(n), name, children.toMutableList())
 
     /**
-     * Creates the property model of a project named [name] with the given top level [folders]. Two folders named
+     * Creates the model of a project named [name] with the given top level [folders]. Two folders named
      * "Same" with equal id live in different branches, so they are equal by value.
      */
     fun model(name: String, vararg folders: ProjectFolder): ProjectProperty =

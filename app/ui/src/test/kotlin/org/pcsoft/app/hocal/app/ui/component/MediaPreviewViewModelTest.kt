@@ -124,7 +124,8 @@ class MediaPreviewViewModelTest {
      */
     @Test
     fun shownViewModelFollowsHistory() {
-        val model = project(medium(1, "Sample", "png")).mediaModels[0]
+        val project = project(medium(1, "Sample", "png"))
+        val model = project.mediaModels[0]
         fx {
             viewModel.media.set(model)
             viewModel.onShow()
@@ -140,7 +141,7 @@ class MediaPreviewViewModelTest {
         assertInstanceOf(UnsupportedMediaPreviewProvider::class.java, viewModel.provider.get())
         fx { model.history = listOf(entry(903, "png")) }
         fx {
-            model.get()!!.history.last().extension = "mp4"
+            project.pojoOf(model)!!.history.last().extension = "mp4"
             model.refresh()
         }
         assertInstanceOf(UnsupportedMediaPreviewProvider::class.java, viewModel.provider.get())

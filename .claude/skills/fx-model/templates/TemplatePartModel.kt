@@ -1,6 +1,5 @@
 package org.pcsoft.app.hocal.fx.model.template
 
-import javafx.beans.InvalidationListener
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ListProperty
@@ -14,15 +13,19 @@ import javafx.beans.property.StringProperty
 import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.fx.model.internal.BeanFields
 import org.pcsoft.app.hocal.fx.model.internal.ModelList
-import org.pcsoft.app.hocal.fx.model.project.ProjectPartProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectPartModel
 import org.pcsoft.app.hocal.model.template.TemplatePart
 import java.util.UUID
 
-/** The property model of a [TemplatePart]. Only this module creates it. */
-class TemplatePartProperty internal constructor() :
-    ProjectPartProperty<TemplatePart>(), TemplateContainerProperty {
+/**
+ * The model of a [TemplatePart]: the fixed wrapper of one part. Only this module creates it.
+ *
+ * @param part the wrapped part.
+ */
+class TemplatePartModel internal constructor(part: TemplatePart) :
+    ProjectPartModel<TemplatePart>(part), TemplateContainerModel {
 
-    private val fields = BeanFields<TemplatePart> { fireValueChangedEvent() }
+    private val fields = BeanFields<TemplatePart> { fireChanged() }
 
     /** Property of [TemplatePart.id]. */
     val idProperty: ObjectProperty<UUID?> = SimpleObjectProperty()
@@ -41,9 +44,9 @@ class TemplatePartProperty internal constructor() :
 
     override val partsProperty: ListProperty<TemplatePart> = SimpleListProperty()
 
-    private val partList = ModelList(partsProperty, ::TemplatePartProperty)
+    private val partList = ModelList(partsProperty, ::TemplatePartModel)
 
-    override val partModels: ObservableList<TemplatePartProperty> = partList.models
+    override val partModels: ObservableList<TemplatePartModel> = partList.models
 
     /** Value of [idProperty]. */
     var id: UUID?
@@ -79,14 +82,14 @@ class TemplatePartProperty internal constructor() :
         }
 
     init {
+        // Registration in field declaration order, then one binding to the fixed object. No rebinding listener.
         fields.reference(idProperty, "id")
         fields.string(nameProperty, "name")
         fields.integer(countProperty, "count")
         fields.boolean(activeProperty, "active")
         fields.list(tagsProperty, "tags")
         fields.modelList(partList, "parts")
-        addListener(InvalidationListener { fields.rebind(get()) })
-        fields.rebind(get())
+        fields.rebind(part)
     }
 
     override fun refresh() = fields.refresh()

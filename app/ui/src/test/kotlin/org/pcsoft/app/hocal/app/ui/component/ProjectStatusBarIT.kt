@@ -29,7 +29,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.sampleProject
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -69,7 +69,7 @@ class ProjectStatusBarIT {
     private lateinit var group: Group
     private lateinit var stage: Stage
     private lateinit var sample: ProjectProperty
-    private lateinit var selection: ObjectProperty<ProjectContainerProperty?>
+    private lateinit var selection: ObjectProperty<ProjectContainerModel?>
 
     /**
      * Shows a bar of a fixed width inside a group, so the reused stage cannot change its size, bound to a sample
@@ -191,7 +191,7 @@ class ProjectStatusBarIT {
     }
 
     /**
-     * Use case: the Project inside the property model is exchanged; the labels show the new one for the selected
+     * Use case: the Project inside the model is exchanged; the labels show the new one for the selected
      * project root, and a change of the new one is followed.
      */
     @Test
@@ -276,7 +276,7 @@ class ProjectStatusBarIT {
     @Test
     fun registrationSurvivesGarbageCollection() {
         val model = sampleProject()
-        val selected: ObjectProperty<ProjectContainerProperty?> = SimpleObjectProperty(model)
+        val selected: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(model)
         lateinit var other: ProjectStatusBar
         lateinit var otherStage: Stage
         fx {

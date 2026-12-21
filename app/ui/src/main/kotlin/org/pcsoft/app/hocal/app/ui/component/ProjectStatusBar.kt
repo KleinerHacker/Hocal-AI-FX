@@ -16,7 +16,7 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.value.ObservableValue
 import org.controlsfx.control.StatusBar
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import java.util.ResourceBundle
 
@@ -25,16 +25,16 @@ import java.util.ResourceBundle
  * of all media of the project in its left items and the number of media directly in the selected container in its
  * right items. Its own text and progress stay unused.
  *
- * The caller passes both observables once, as constructor arguments: the property model of the project, which lives
- * as long as the application (only the project inside it is exchanged, which the property model reports itself),
+ * The caller passes both observables once, as constructor arguments: the model of the project, which lives
+ * as long as the application (only the project inside it is exchanged, which the model reports itself),
  * and the selection, for instance `ProjectTree.selectedFolderProperty()`. The component owns no state of its own,
  * calculates both numbers itself and follows every change of the model while it is on screen. Its content lives in
  * `ProjectStatusBarView.fxml`; the integration happens via the component as a node.
  *
- * @param project the property model of the project whose media are counted; it is never copied
+ * @param project the model of the project whose media are counted; it is never copied
  * @param selectedFolder the selected container (project root or folder) whose own media are counted; `null` counts 0
  */
-class ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerProperty?>) : StatusBar() {
+class ProjectStatusBar(project: ProjectProperty, selectedFolder: ObservableValue<ProjectContainerModel?>) : StatusBar() {
     // Kept as a field for the life of the bar: the showing binding lives in the view and its observers hold it only
     // weakly, so a view nobody references would be collected and the registration at the project would be lost.
     private val tuple: ViewTuple<ProjectStatusBarView, ProjectStatusBarViewModel>

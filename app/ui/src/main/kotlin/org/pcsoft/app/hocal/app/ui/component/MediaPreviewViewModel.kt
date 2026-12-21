@@ -20,7 +20,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 
 /**
  * View model of the media preview.
@@ -34,7 +34,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
 class MediaPreviewViewModel : ViewModel {
 
     /** The medium shown; writable from outside, `null` for none. */
-    val media: ObjectProperty<ProjectMediaProperty?> = SimpleObjectProperty(this, "media")
+    val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
 
     private val providerWrapper = ReadOnlyObjectWrapper<MediaPreviewProvider?>(this, "provider")
 
@@ -43,7 +43,7 @@ class MediaPreviewViewModel : ViewModel {
 
     private lateinit var providers: List<MediaPreviewProvider>
     private var shown = false
-    private var registeredAt: ProjectMediaProperty? = null
+    private var registeredAt: ProjectMediaModel? = null
 
     // Kept as a field: a method reference would be a new instance per call and could not be removed again.
     private val modelListener = InvalidationListener { runOnFxThread { update() } }
@@ -99,7 +99,7 @@ class MediaPreviewViewModel : ViewModel {
         val medium = media.get()
         providerWrapper.set(
             medium?.let { m ->
-                val extension = m.history.lastOrNull()?.extension ?: ""
+                val extension = m.historyModels.lastOrNull()?.extension ?: ""
                 providers.first { it.handles(extension) }
             },
         )

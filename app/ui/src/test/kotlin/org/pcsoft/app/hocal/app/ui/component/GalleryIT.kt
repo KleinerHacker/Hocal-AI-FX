@@ -34,8 +34,8 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -85,7 +85,7 @@ class GalleryIT {
 
     private fun tiles(): List<GalleryItem> = flow().children.filterIsInstance<GalleryItem>()
 
-    private fun tile(model: ProjectMediaProperty): GalleryItem = tiles().first { it.mediaProperty().get() === model }
+    private fun tile(model: ProjectMediaModel): GalleryItem = tiles().first { it.mediaProperty().get() === model }
 
     private fun names(): List<String?> = tiles().map { nameLabel(it).text }
 
@@ -104,7 +104,7 @@ class GalleryIT {
     private fun bar(orientation: Orientation): ScrollBar =
         scroll().lookupAll(".scroll-bar").filterIsInstance<ScrollBar>().first { it.orientation == orientation }
 
-    private fun assertTiles(container: ProjectContainerProperty) {
+    private fun assertTiles(container: ProjectContainerModel) {
         assertEquals(container.mediaModels.size, tiles().size)
         container.mediaModels.forEachIndexed { i, model -> assertSame(model, tiles()[i].mediaProperty().get()) }
         assertEquals(container.mediaModels.map { it.name }, names())
@@ -133,7 +133,7 @@ class GalleryIT {
     }
 
     /**
-     * Use case: adding, removing, renaming, replacing and reordering media through the property model; the remaining
+     * Use case: adding, removing, renaming, replacing and reordering media through the model; the remaining
      * tiles keep their very own gallery item.
      */
     @Test
@@ -169,7 +169,7 @@ class GalleryIT {
     }
 
     /**
-     * Use case: a write on the plain object past the property model followed by `refresh()` adds a tile and renames
+     * Use case: a write on the plain object past the model followed by `refresh()` adds a tile and renames
      * another.
      */
     @Test

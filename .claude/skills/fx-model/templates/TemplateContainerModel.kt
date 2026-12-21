@@ -5,8 +5,8 @@ import javafx.beans.property.ListProperty
 import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.model.template.TemplatePart
 
-/** The property model of a `TemplateContainer`, so a consumer binds one type for the root and a part. */
-sealed interface TemplateContainerProperty : Observable {
+/** The model of a `TemplateContainer`, so a consumer binds one type for the root and a part. */
+sealed interface TemplateContainerModel : Observable {
 
     /** Parts directly in this container; a view onto the list of the wrapped object, never `null`. */
     val partsProperty: ListProperty<TemplatePart>
@@ -15,5 +15,5 @@ sealed interface TemplateContainerProperty : Observable {
     var parts: List<TemplatePart>
 
     /** Read-only models of [parts], in the same order. */
-    val partModels: ObservableList<TemplatePartProperty>
+    val partModels: ObservableList<TemplatePartModel>
 }

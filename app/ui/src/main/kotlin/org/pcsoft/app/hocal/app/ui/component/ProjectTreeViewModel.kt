@@ -24,16 +24,16 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.control.TreeItem
 import org.pcsoft.app.hocal.app.ui.ReentryGuard
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
-import java.util.IdentityHashMap
+import java.util.HashMap
 import java.util.ResourceBundle
 
 /**
  * View model of the project tree.
  *
- * Holds the property model of the project, handed over once by [bind], the selected node, and the tree items that
- * only present the folders of the model. The project property model is never exchanged; only the project inside it
+ * Holds the model of the project, handed over once by [bind], the selected node, and the tree items that
+ * only present the folders of the model. The project model is never exchanged; only the project inside it
  * is. Items are matched with the models by object identity, never by value. While the component is on screen the
  * view model listens to the project model and keeps the items in step.
  *
@@ -53,9 +53,9 @@ class ProjectTreeViewModel : ViewModel {
      * The selected node, the project model for the root; writable from outside. A node that is not part of the
      * tree is replaced by the project root on writing.
      */
-    val selectedFolder: ObjectProperty<ProjectContainerProperty?> =
-        object : SimpleObjectProperty<ProjectContainerProperty?>(this@ProjectTreeViewModel, "selectedFolder") {
-            override fun set(newValue: ProjectContainerProperty?) {
+    val selectedFolder: ObjectProperty<ProjectContainerModel?> =
+        object : SimpleObjectProperty<ProjectContainerModel?>(this@ProjectTreeViewModel, "selectedFolder") {
+            override fun set(newValue: ProjectContainerModel?) {
                 super.set(validSelection(newValue))
             }
         }
@@ -75,7 +75,7 @@ class ProjectTreeViewModel : ViewModel {
      */
     val revision: ReadOnlyIntegerProperty = revisionWrapper.readOnlyProperty
 
-    private val items = IdentityHashMap<ProjectContainerProperty, TreeItem<ProjectTreeNode>>()
+    private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
     private lateinit var project: ProjectProperty
     private lateinit var root: TreeItem<ProjectTreeNode>
     private var registered = false
@@ -90,10 +90,10 @@ class ProjectTreeViewModel : ViewModel {
     }
 
     /**
-     * Hands over the property model of the project, builds the tree and selects the project root. The property
+     * Hands over the model of the project, builds the tree and selects the project root. The property
      * model stays the same for the whole run, so this is called exactly once; a second call fails.
      *
-     * @param project the property model of the project; it is the root of the tree
+     * @param project the model of the project; it is the root of the tree
      * @throws IllegalStateException if a project was already bound
      */
     fun bind(project: ProjectProperty) {
@@ -152,7 +152,7 @@ class ProjectTreeViewModel : ViewModel {
     }
 
     /** The single fallback rule: a node that is not part of the tree becomes the project root. */
-    private fun validSelection(candidate: ProjectContainerProperty?): ProjectContainerProperty? =
+    private fun validSelection(candidate: ProjectContainerModel?): ProjectContainerModel? =
         if (candidate != null && !items.containsKey(candidate)) project else candidate
 
     private fun publish() {
@@ -167,7 +167,7 @@ class ProjectTreeViewModel : ViewModel {
      * be kept.
      */
     private fun rebuild() {
-        val next = IdentityHashMap<ProjectContainerProperty, TreeItem<ProjectTreeNode>>()
+        val next = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
         next[project] = root
         syncChildren(root, next)
         items.clear()
@@ -180,7 +180,7 @@ class ProjectTreeViewModel : ViewModel {
      * The tree items are only a picture of the model. This method never builds the picture from scratch if it can
      * avoid it: an item that still belongs to the same model object is kept, so that its expanded state (and the
      * selection that points at it) survives a change somewhere else in the project. The root item is always the
-     * same, because the project property model is never exchanged.
+     * same, because the project model is never exchanged.
      */
     private fun sync() {
         // While the items are changed, the tree view fires selection events of its own (a removed child). They
@@ -189,7 +189,7 @@ class ProjectTreeViewModel : ViewModel {
         syncGuard.runGuarded {
             rebuild()
             // A selected folder that is gone from the tree falls back to the project root (for instance after the
-            // project inside the property model was exchanged). The setter applies the rule under the guard,
+            // project inside the model was exchanged). The setter applies the rule under the guard,
             // so it is not published twice.
             selectedFolder.set(selectedFolder.get())
         }
@@ -199,12 +199,12 @@ class ProjectTreeViewModel : ViewModel {
         publish()
     }
 
-    private fun newItem(model: ProjectContainerProperty): TreeItem<ProjectTreeNode> =
+    private fun newItem(model: ProjectContainerModel): TreeItem<ProjectTreeNode> =
         TreeItem(ProjectTreeNode(model, resources.getString("component.projectTree.root")))
 
     private fun syncChildren(
         parent: TreeItem<ProjectTreeNode>,
-        next: IdentityHashMap<ProjectContainerProperty, TreeItem<ProjectTreeNode>>,
+        next: HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>,
     ) {
         val desired = parent.value.model.folderModels.map { model ->
             val existing = items[model]

@@ -12,14 +12,14 @@ name: Architecture
 * Libraries are stored in 'lib'; none exists yet - a library is created when the first code needs
   to leave 'app/ui'
   * the plain model POJOs go into 'lib/model' (`hocal-model`), free of Java FX
-  * their property models go into 'lib/fx-model' (`hocal-fx-model`), see the `fx-model` skill
+  * their FX models go into 'lib/fx-model' (`hocal-fx-model`), see the `fx-model` skill
   * the encryption (block stream cipher of the project file, key derivation, record cipher) goes into 'lib/crypto'
     (`hocal-crypto`), free of Java FX and of every other module; 'lib/model' uses it and maps its errors, but
     contains no cipher code itself
   * everything that has to do with thumbnail caching goes into 'lib/thumbnail' (`hocal-thumbnail`): the caches in
     memory and in a ZIP file, the conversion of images and the encryption of that file through 'lib/crypto'
 * A module under 'lib' MAY carry Java FX only in these two cases; every other one stays free of it
-  * a property model library on `javafx.base` - 'lib/fx-model'; from `javafx.graphics` it uses ONLY the
+  * a model library on `javafx.base` - 'lib/fx-model'; from `javafx.graphics` it uses ONLY the
     package `javafx.application` (`Platform`, to recognize the FX thread); no other toolkit module and no
     other package
   * the thumbnail library - 'lib/thumbnail'; from `javafx.graphics` it uses ONLY the package `javafx.scene.image`

@@ -59,18 +59,19 @@ class GalleryItemViewModelTest {
     }
 
     /**
-     * Use case: the name is the name of the medium as stored, and a rename in the model, through the property model
+     * Use case: the name is the name of the medium as stored, and a rename in the model, through the model
      * and past it followed by `refresh()`, reaches it.
      */
     @Test
     fun nameFollowsMedium() {
-        val model = project(listOf(medium(1, "Picture.png", "png"))).mediaModels[0]
+        val project = project(listOf(medium(1, "Picture.png", "png")))
+        val model = project.mediaModels[0]
         fx { viewModel.media.set(model) }
         assertEquals("Picture.png", viewModel.name.value)
         fx { model.name = "Renamed" }
         assertEquals("Renamed", viewModel.name.value)
         fx {
-            model.get()!!.name = "Past model"
+            project.pojoOf(model)!!.name = "Past model"
             model.refresh()
         }
         assertEquals("Past model", viewModel.name.value)

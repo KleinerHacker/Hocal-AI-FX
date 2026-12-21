@@ -9,7 +9,7 @@ import javafx.scene.control.Control
 /**
  * Simplified template for a Java FX component (Component, View, ViewModel).
  *
- * The component owns no data of its own: [dataProperty] is bound from outside to the property model
+ * The component owns no data of its own: [dataProperty] is bound from outside to the model
  * it shows, and [selectionProperty] reports what the user chose back out. Extend whatever base class
  * fits the content; integration always happens through `root`.
  */
@@ -25,7 +25,7 @@ class TemplateComponent : Control() {
         viewModel = tuple.viewModel
     }
 
-    /** Single interface for the data the component shows; bind it to the property model from outside. */
+    /** Single interface for the data the component shows; bind it to the model from outside. */
     fun dataProperty(): ObjectProperty<Any?> = viewModel.data
 
     /** What the user selected, read-only from outside. */

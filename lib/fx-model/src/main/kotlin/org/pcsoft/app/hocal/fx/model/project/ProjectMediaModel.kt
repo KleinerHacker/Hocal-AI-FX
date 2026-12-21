@@ -16,17 +16,19 @@ import javafx.beans.property.*
 import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.fx.model.internal.BeanFields
 import org.pcsoft.app.hocal.fx.model.internal.ModelList
-import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryProperty
+import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import java.util.*
 
 /**
- * The property model of a [ProjectMedia].
+ * The model of a [ProjectMedia]: the fixed wrapper of one media file.
+ *
+ * @param media the wrapped media file.
  */
-class ProjectMediaProperty internal constructor() : ProjectPartProperty<ProjectMedia>() {
+class ProjectMediaModel internal constructor(media: ProjectMedia) : ProjectPartModel<ProjectMedia>(media) {
 
-    private val fields = BeanFields<ProjectMedia> { fireValueChangedEvent() }
+    private val fields = BeanFields<ProjectMedia> { fireChanged() }
 
     /** Property of [ProjectMedia.id]. */
     val idProperty: ObjectProperty<UUID?> = SimpleObjectProperty()
@@ -37,10 +39,10 @@ class ProjectMediaProperty internal constructor() : ProjectPartProperty<ProjectM
     /** Property of [ProjectMedia.history]; a view onto the list of the wrapped object. */
     val historyProperty: ListProperty<HistoryEntry> = SimpleListProperty()
 
-    private val historyList = ModelList(historyProperty, ::HistoryEntryProperty)
+    private val historyList = ModelList(historyProperty, ::HistoryEntryModel)
 
-    /** Read-only models of [history], in the same order. */
-    val historyModels: ObservableList<HistoryEntryProperty> = historyList.models
+    /** Read-only models of the history, in the same order. */
+    val historyModels: ObservableList<HistoryEntryModel> = historyList.models
 
     /** Value of [idProperty]. */
     var id: UUID?
@@ -63,8 +65,7 @@ class ProjectMediaProperty internal constructor() : ProjectPartProperty<ProjectM
         fields.reference(idProperty, "id")
         fields.string(nameProperty, "name")
         fields.modelList(historyList, "history")
-        addListener { fields.rebind(get()) }
-        fields.rebind(get())
+        fields.rebind(media)
     }
 
     override fun refresh() = fields.refresh()

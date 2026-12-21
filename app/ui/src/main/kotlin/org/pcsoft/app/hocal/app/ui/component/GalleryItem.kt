@@ -15,7 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.StackPane
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
 
 /**
@@ -40,5 +40,5 @@ class GalleryItem : StackPane() {
     }
 
     /** The medium shown; written from outside, `null` shows nothing. The component never copies its data. */
-    fun mediaProperty(): ObjectProperty<ProjectMediaProperty?> = viewModel.media
+    fun mediaProperty(): ObjectProperty<ProjectMediaModel?> = viewModel.media
 }

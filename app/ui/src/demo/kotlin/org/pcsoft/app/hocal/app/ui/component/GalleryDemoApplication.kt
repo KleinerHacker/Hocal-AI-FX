@@ -22,7 +22,7 @@ import javafx.scene.control.Separator
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -90,7 +90,7 @@ class GalleryDemoApplication : Application() {
             },
             button("Rename past the model, then refresh()") {
                 container()?.mediaModels?.firstOrNull()?.let {
-                    it.get()?.name = "Past model " + ++counter
+                    project.pojoOf(it)?.name = "Past model " + ++counter
                     it.refresh()
                 }
             },
@@ -107,9 +107,9 @@ class GalleryDemoApplication : Application() {
         stage.show()
     }
 
-    private fun container(): ProjectContainerProperty? = gallery.folderProperty().get()
+    private fun container(): ProjectContainerModel? = gallery.folderProperty().get()
 
-    private fun bind(container: ProjectContainerProperty?, text: String) {
+    private fun bind(container: ProjectContainerModel?, text: String) {
         gallery.folderProperty().set(container)
         current.text = "Bound: $text"
     }

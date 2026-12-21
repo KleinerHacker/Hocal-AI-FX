@@ -16,7 +16,7 @@
 ## Aufgabe 3: ProjectManager
 
 * [ ] `ProjectManager.import(target, files: List<File>)` anlegen; Ziel ist ein Ordner oder die Projektwurzel
-* [ ] Typ des Ziels ist `ProjectContainerProperty`, Spiegel von `ProjectContainer`
+* [ ] Typ des Ziels ist `ProjectContainerModel`, Spiegel von `ProjectContainer`
 * [ ] Je Datei: Bytes lesen, in den Media Store schreiben, `ProjectMedia` mit `original`-Eintrag anlegen
 * [ ] Neues Medium in den übergebenen Behälter einfügen
 * [ ] Bei Erfolg `markModified()` aus IP-04 aufrufen

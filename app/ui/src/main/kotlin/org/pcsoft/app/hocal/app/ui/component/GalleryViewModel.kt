@@ -21,48 +21,43 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.app.ui.runOnFxThread
-import org.pcsoft.app.hocal.fx.model.project.ProjectContainerProperty
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 
 /**
  * View model of the gallery.
  *
  * Holds the container written from outside and its own list of tiles, which mirrors the media lying directly in
  * that container. The tiles follow this list, never the list of the model, so the long-lived model sees a
- * listener only between [onShow] and [onHide]; the registration moves when the container is exchanged. The
- * models are matched by object identity.
+ * listener only between [onShow] and [onHide]; the registration moves when the container is exchanged. A model
+ * wraps its medium for good and is equal to itself only, so the lists are compared with `==`.
  */
 class GalleryViewModel : ViewModel {
 
     /** The container whose media are shown (project root or folder); writable from outside, `null` for none. */
-    val folder: ObjectProperty<ProjectContainerProperty?> = SimpleObjectProperty(this, "folder")
+    val folder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "folder")
 
     /** The media shown, one tile each, in the order of the container. */
-    val items: ObservableList<ProjectMediaProperty> = FXCollections.observableArrayList()
+    val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()
 
     /** `true` while there is no container or it holds no media; derived from [items]. */
     val empty: BooleanBinding = Bindings.isEmpty(items)
 
     private var shown = false
-    private var registeredAt: ObservableList<ProjectMediaProperty>? = null
+    private var registeredAt: ObservableList<ProjectMediaModel>? = null
 
     // Kept as a field: a method reference would be a new instance per call and could not be removed again.
     private val modelListener = InvalidationListener { runOnFxThread { resync() } }
 
     init {
-        folder.addListener { _, _, _ ->
-            unregister()
-            if (shown) register()
-            resync()
-        }
+        folder.addListener { _, _, _ -> follow() }
     }
 
     /** The component came on screen: registers at the media of the container and takes over its current state. */
     fun onShow() {
         runOnFxThread {
             shown = true
-            register()
-            resync()
+            follow()
         }
     }
 
@@ -74,12 +69,17 @@ class GalleryViewModel : ViewModel {
         }
     }
 
+    /** Moves the registration to the current container, while shown, and takes over its current state. */
+    private fun follow() {
+        unregister()
+        if (shown) register()
+        resync()
+    }
+
     private fun register() {
-        val list = folder.get()?.mediaModels
-        if (registeredAt == null && list != null) {
-            list.addListener(modelListener)
-            registeredAt = list
-        }
+        val list = folder.get()?.mediaModels ?: return
+        list.addListener(modelListener)
+        registeredAt = list
     }
 
     private fun unregister() {
@@ -88,8 +88,7 @@ class GalleryViewModel : ViewModel {
     }
 
     private fun resync() {
-        val source = folder.get()?.mediaModels ?: emptyList<ProjectMediaProperty>()
-        val same = items.size == source.size && items.indices.all { items[it] === source[it] }
-        if (!same) items.setAll(source)
+        val source = folder.get()?.mediaModels ?: emptyList<ProjectMediaModel>()
+        if (items != source) items.setAll(source)
     }
 }

@@ -71,7 +71,7 @@ class GalleryItemDemoApplication : Application() {
             button("Rename the medium") { item.mediaProperty().get()?.let { it.name = "Renamed " + ++counter } },
             button("Rename past the model, then refresh()") {
                 item.mediaProperty().get()?.let {
-                    it.get()?.name = "Past model " + ++counter
+                    project.pojoOf(it)?.name = "Past model " + ++counter
                     it.refresh()
                 }
             },

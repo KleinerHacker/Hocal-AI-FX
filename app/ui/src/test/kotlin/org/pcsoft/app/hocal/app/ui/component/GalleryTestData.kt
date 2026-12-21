@@ -34,7 +34,7 @@ internal object GalleryTestData {
     fun folder(n: Long, name: String, media: List<ProjectMedia> = emptyList(), folders: List<ProjectFolder> = emptyList()): ProjectFolder =
         ProjectFolder(MediaPreviewTestData.id(n), name, folders.toMutableList(), media.toMutableList())
 
-    /** Creates the property model of a project with the given media in the root and the given folders. */
+    /** Creates the model of a project with the given media in the root and the given folders. */
     fun project(media: List<ProjectMedia>, folders: List<ProjectFolder> = emptyList()): ProjectProperty =
         ProjectProperty(Project(ProjectInfo("Sample Project", stamp, stamp), folders.toMutableList(), media.toMutableList()))
 

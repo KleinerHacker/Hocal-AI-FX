@@ -21,11 +21,13 @@ import org.pcsoft.app.hocal.model.project.ProjectInfo
 import java.time.Instant
 
 /**
- * The property model of a [ProjectInfo].
+ * The model of a [ProjectInfo]: the fixed wrapper of one info object.
+ *
+ * @param info the wrapped info object.
  */
-class ProjectInfoProperty internal constructor() : ProjectPartProperty<ProjectInfo>() {
+class ProjectInfoModel internal constructor(info: ProjectInfo) : ProjectPartModel<ProjectInfo>(info) {
 
-    private val fields = BeanFields<ProjectInfo> { fireValueChangedEvent() }
+    private val fields = BeanFields<ProjectInfo> { fireChanged() }
 
     /** Property of [ProjectInfo.name]. */
     val nameProperty: StringProperty = SimpleStringProperty()
@@ -55,8 +57,7 @@ class ProjectInfoProperty internal constructor() : ProjectPartProperty<ProjectIn
         fields.string(nameProperty, "name")
         fields.reference(createdProperty, "created")
         fields.reference(modifiedProperty, "modified")
-        addListener { fields.rebind(get()) }
-        fields.rebind(get())
+        fields.rebind(info)
     }
 
     override fun refresh() = fields.refresh()

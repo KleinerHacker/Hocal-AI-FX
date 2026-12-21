@@ -23,9 +23,9 @@ import javafx.scene.control.ScrollPane
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import org.pcsoft.app.hocal.app.ui.showingBinding
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.net.URL
-import java.util.IdentityHashMap
+import java.util.HashMap
 import java.util.ResourceBundle
 
 /**
@@ -54,7 +54,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     // Kept as a field: a garbage collected binding stops notifying, and the registration would stay.
     private lateinit var showing: BooleanBinding
 
-    private val tiles = IdentityHashMap<ProjectMediaProperty, GalleryItem>()
+    private val tiles = HashMap<ProjectMediaModel, GalleryItem>()
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
@@ -73,8 +73,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     /** Brings the children of the flow pane in step with the items: adds, removes and reorders the tiles. */
     private fun syncTiles() {
         val items = viewModel.items
-        val current = java.util.Collections.newSetFromMap(IdentityHashMap<ProjectMediaProperty, Boolean>())
-        current.addAll(items)
+        val current = items.toHashSet()
         val removed = tiles.keys.filter { it !in current }
         for (medium in removed) {
             tiles.remove(medium)?.mediaProperty()?.set(null)

@@ -23,9 +23,9 @@ and observe it. The user interface does not use any of it yet.
       `hocal-fx-model` only
     * resource `manifest.schema.json` (JSON Schema 2020-12), the normative description of the YAML
 * `lib/fx-model` (`hocal-fx-model`)
-    * `fx.model.project` - `ProjectProperty` (root), `ProjectInfoProperty`, `ProjectFolderProperty`,
-      `ProjectMediaProperty`, their base `ProjectPartProperty`, sealed `ProjectContainerProperty`
-    * `fx.model.project.history` - `HistoryEntryProperty`
+    * `fx.model.project` - `ProjectProperty` (root), `ProjectInfoModel`, `ProjectFolderModel`,
+      `ProjectMediaModel`, their base `ProjectPartModel`, sealed `ProjectContainerModel`
+    * `fx.model.project.history` - `HistoryEntryModel`
     * `fx.model.internal` - `BeanFields` with its field, list and model list helpers; not exported
 
 ### File format
@@ -47,8 +47,9 @@ and observe it. The user interface does not use any of it yet.
 * A wrong password, a changed byte (header included) and a cut file of an encrypted project are detected
 * The media store never writes media content to disk in the clear: every temporary file is protected under a random
   session key that lives only in memory
-* A property model wraps its POJO without copying it; a change anywhere in the tree reports up to the root,
-  `refresh()` picks up writes made past the model, and every list offers one property model per entry
+* A model is the fixed wrapper of one POJO and never copies it; only the holder `ProjectProperty` of the root is
+  exchanged. A change anywhere in the tree reports up to the root, `refresh()` picks up writes made past the model,
+  and every list offers one model per entry; an entry replaced in its list and an exchanged `info` get a new model
 
 ## Decisions that differ from the plan
 
@@ -58,10 +59,12 @@ and observe it. The user interface does not use any of it yet.
 * History data kinds are a static `@JsonTypeInfo` mapping; no registry, no fallback for unknown kinds
 * `org.snakeyaml:snakeyaml-engine` is a direct dependency to raise the document size limit of the parser
 * The header holds a SHA-512 of the content, so the writer needs a path or a seekable channel
-* `ProjectContainerProperty` is an interface on `javafx.beans.Observable`, since the generics rule out an observable
+* `ProjectContainerModel` is an interface on `javafx.beans.Observable`, since the generics rule out an observable
   value of `ProjectContainer`
-* The property models rebind with an `InvalidationListener`; a `ChangeListener` would miss the exchange against an
-  equal object
+* Only the holder `ProjectProperty` rebinds, with an `InvalidationListener`; a `ChangeListener` would miss the
+  exchange against an equal object. Every other model is bound once to its POJO
+* The models of the entries are no `ObservableValue` but `Observable` wrappers, so a user interface can hold one in
+  a property without a "property in property"
 * `lib/fx-model` requires `java.desktop` for the bean adapters and does not require `javafx.graphics` yet
 
 ## Known limits
@@ -72,8 +75,8 @@ and observe it. The user interface does not use any of it yet.
   16 MiB, 100,000 ZIP entries)
 * A lost password cannot be recovered
 * The only history data kind is `original`
-* A `ChangeListener` on a property model does not report changes inside the wrapped object; an
-  `InvalidationListener` or a binding does
+* A `ChangeListener` on the holder does not report changes inside the wrapped object; an
+  `InvalidationListener` or a binding on a model or the holder does
 
 ## Completion criteria
 
@@ -84,6 +87,6 @@ and observe it. The user interface does not use any of it yet.
 * [x] An encrypted file cannot be read without its password; manipulation and cuts are rejected
 * [x] Newer versions, damaged ZIPs and invalid YAML are rejected; a failed save keeps the previous file
 * [x] The JSON Schema accepts every valid example and rejects every invalid one
-* [x] Every POJO of the project tree has a tested property model that fires up to the root
+* [x] Every POJO of the project tree has a tested model that fires up to the root
 * [x] Temporary media files are protected by an in-memory session key
 * [x] `build` passes; README, KDoc and the pipeline are up to date

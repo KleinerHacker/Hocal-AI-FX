@@ -42,7 +42,7 @@ class TemplateDialog(ownerWindow: Window? = null) : Alert(AlertType.NONE) {
         }
     }
 
-    /** Single interface for the data the dialog shows; bind it to the property model from outside. */
+    /** Single interface for the data the dialog shows; bind it to the model from outside. */
     fun dataProperty(): ObjectProperty<Any?> = viewModel.data
 
     /** The result currently chosen in the dialog. */

@@ -31,7 +31,8 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
-import org.pcsoft.app.hocal.fx.model.project.ProjectMediaProperty
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 
@@ -43,7 +44,8 @@ import org.testfx.framework.junit5.Start
 class GalleryItemIT {
 
     private lateinit var item: GalleryItem
-    private lateinit var media: List<ProjectMediaProperty>
+    private lateinit var project: ProjectProperty
+    private lateinit var media: List<ProjectMediaModel>
 
     /**
      * Shows an item of the size of a tile, bound to the first of four media: an image, a video, a medium without
@@ -53,9 +55,10 @@ class GalleryItemIT {
      */
     @Start
     fun start(stage: Stage) {
-        media = project(
+        project = project(
             listOf(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Empty"), medium(4, LONG_NAME, "png")),
-        ).mediaModels
+        )
+        media = project.mediaModels
         item = GalleryItem()
         item.mediaProperty().set(media[0])
         // The size of a tile is set like the gallery does it. A group never resizes its child, so the item keeps it
@@ -76,7 +79,7 @@ class GalleryItemIT {
     }
 
     /**
-     * Use case: a rename through the property model and a rename on the plain object followed by `refresh()` reach
+     * Use case: a rename through the model and a rename on the plain object followed by `refresh()` reach
      * the label.
      */
     @Test
@@ -84,7 +87,7 @@ class GalleryItemIT {
         fx { media[0].name = "Renamed" }
         assertEquals("Renamed", nameLabel(item).text)
         fx {
-            media[0].get()!!.name = "Past model"
+            project.pojoOf(media[0])!!.name = "Past model"
             media[0].refresh()
         }
         assertEquals("Past model", nameLabel(item).text)
