@@ -15,8 +15,9 @@
 * [ ] Festlegen: das Hauptfenster öffnet das Editor-Fenster und führt die offenen Fenster je Medium in einer Registrierung
 * [ ] Festlegen: ein bereits offenes Medium öffnet kein zweites Fenster; sein Fenster wird wiederhergestellt, nach vorn geholt und fokussiert
 * [ ] Festlegen: ein Eintrag verlässt die Registrierung, wenn sein Fenster schließt
-* [ ] Festlegen: „Neu“ und „Öffnen“ warnen zuerst, solange Editor-Fenster offen sind; der Nutzer wählt Fortfahren oder Abbrechen
+* [ ] Festlegen: „Neu“, „Öffnen“ und das Schließen des Hauptfensters warnen zuerst, solange Editor-Fenster offen sind; der Nutzer wählt Ja oder Nein
 * [ ] Festlegen: die Warnung kommt vor der Abfrage nach ungespeicherten Änderungen; Abbrechen in einer von beiden stoppt die Aktion
+* [ ] Festlegen: ein Dialog dient allen drei Aktionen; beim Beenden fragt er „Wirklich beenden?“ und schließt bei „Ja“ alle Editor-Fenster mit
 * [ ] Festlegen: nach Fortfahren schließen sich alle Editor-Fenster, sobald das Projekt ersetzt ist; ein fehlgeschlagenes „Öffnen“ lässt sie offen
 
 ## Aufgabe 3: Ereignis
@@ -38,10 +39,11 @@
 
 ## Aufgabe 6: Warnung und Schließen
 
-* [ ] Agent `dialog-explore` und `dialog-creator` starten; Warndialog mit Fortfahren und Abbrechen nach Skill `dialog` anlegen
+* [ ] Agent `dialog-explore` und `dialog-creator` starten; Warndialog mit Ja und Nein nach Skill `dialog` anlegen
 * [ ] Texte in die Bundles aufnehmen; Übersetzungen über den Agenten `translator` erzeugen
-* [ ] „Neu“ und „Öffnen“ zeigen die Warnung nur, solange Editor-Fenster offen sind, vor der Abfrage nach ungespeicherten Änderungen
-* [ ] Registrierung schließt nach Fortfahren alle Editor-Fenster, sobald das Projekt ersetzt ist; Schließen schreibt den Fensterstatus wie sonst
+* [ ] „Neu“, „Öffnen“ und das Schließen des Hauptfensters warnen nur bei offenen Editor-Fenstern, vor der Abfrage nach ungespeicherten Änderungen
+* [ ] Registrierung schließt nach „Ja“ alle Editor-Fenster, sobald das Projekt ersetzt ist; Schließen schreibt den Fensterstatus wie sonst
+* [ ] Beim Beenden schließen sich nach beiden Zustimmungen alle Editor-Fenster zusammen mit dem Hauptfenster
 
 ## Aufgabe 7: Tests
 
@@ -51,8 +53,8 @@
 * [ ] Dasselbe Medium zweimal geöffnet ergibt ein Fenster, das nach vorn kommt
 * [ ] Minimiertes Fenster wird beim zweiten Doppelklick wiederhergestellt
 * [ ] Nach dem Schließen lässt sich das Medium wieder öffnen
-* [ ] Warnung erscheint nur, solange Editor-Fenster offen sind
-* [ ] Fortfahren schließt alle Editor-Fenster; Abbrechen, Abbrechen der Abfrage und ein fehlgeschlagenes „Öffnen“ lassen sie offen
+* [ ] Warnung nur bei offenen Editor-Fenstern; Fortfahren schließt alle; Abbrechen und ein fehlgeschlagenes „Öffnen“ lassen sie offen
+* [ ] Beenden mit offenen Editor-Fenstern warnt; „Nein“ lässt alles offen, „Ja“ schließt Editor-Fenster und Hauptfenster
 * [ ] Einfacher Klick ändert die Auswahl, öffnet aber kein Fenster
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

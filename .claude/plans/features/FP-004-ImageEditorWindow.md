@@ -67,8 +67,13 @@ area; it does not build the finished editor:
     * "New" and "Open" first warn the user while editor windows are open: a dialog says that editor windows are
       still open and lets the user choose to go on or to cancel; only if the user goes on, the windows are closed once
       the project is really replaced; cancel changes nothing
+    * closing the main window (the close button, Alt+F4 and the "Exit" entry share one close request, see FP-003)
+      warns the same way while editor windows are open: "Editor windows are still open. Really quit?" with the
+      buttons "Yes" and "No"; "No" keeps the main window and every editor window; "Yes" goes on, and once the main
+      window really closes, every editor window is closed with it
     * the warning comes before the unsaved-changes question of FP-003; a cancel in either of the two stops the action;
       a failed "Open" leaves the windows open; closing writes the window state like any other close
+    * one dialog serves all three actions; only its question differs (go on / really quit), buttons "Yes" and "No"
     * the window title shows the medium name (`<medium name> - Hocal AI`)
 * Zoom
     * `Ctrl` + wheel up zooms in, down zooms out, in fixed steps; limits 200 % (in) and 50 % (out); outside `Ctrl`
@@ -473,13 +478,16 @@ A double click on an image tile opens the editor window.
 * In: a registry of the open editor windows by medium, held by the main window side; a second double click on an
   open medium restores (if minimized) and brings its window to the front and focuses it, and creates no window; the
   entry leaves the registry when its window closes
-* In: a warning dialog (skill `dialog`) for "New" and "Open" while editor windows are open, with the choice to go on
-  or cancel; texts in the bundles, translations by the `translator` agent
+* In: a warning dialog (skill `dialog`) for "New", "Open" and closing the main window while editor windows are open,
+  with the buttons "Yes" and "No"; texts in the bundles, translations by the `translator` agent
+* In: closing the main window: the warning first, then the unsaved-changes question of FP-003; only when both allow
+  it and the main window really closes, every registered editor window is closed too
 * In: after the warning is confirmed and the unsaved-changes question of FP-003 is answered with save or discard, and
   once the project is replaced, every registered editor window is closed; cancel and a failed "Open" keep them
 * In: `IT` tests: image opens, other types do not, two different media open two windows, the same medium opens only
   one window and brings it to the front, a medium can be opened again after its window was closed, the warning appears
-  only while editor windows are open, going on closes all of them, cancel keeps them, a failed "Open" keeps them
+  only while editor windows are open, going on closes all of them, cancel keeps them, a failed "Open" keeps them;
+  quitting with editor windows open warns, "No" keeps everything, "Yes" closes the editors and the main window
 * Out: anything inside the editor window
 
 **Affected Areas**
@@ -595,6 +603,8 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * Apply of a filter and the crop set the unsaved-changes flag
 * A medium that is already open in an editor window is never opened a second time; its window comes to the front
 * "New" and "Open" close every open editor window, after a warning in which the user chooses to go on or to cancel
+* Closing the main window warns while editor windows are open ("Really quit?"); on "Yes" every editor window is closed
+  with it
 
 ### Open Questions
 
@@ -628,6 +638,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
   types do nothing
 * [ ] A medium that is already open is not opened again; its window comes to the front
 * [ ] "New" and "Open" warn while editor windows are open and, if the user goes on, close all of them
+* [ ] Closing the main window warns while editor windows are open and, if the user confirms, closes them all
 * [ ] The image is shown in a `ScrollPane`; `Ctrl` + wheel zooms between 50 % and 200 %; a smaller image stays centred
 * [ ] Left, right and bottom show vertical icon tab bars; one tab per bar is always selected
 * [ ] Each side is resizable by a splitter; between the top and the bottom area of the right column is a splitter
