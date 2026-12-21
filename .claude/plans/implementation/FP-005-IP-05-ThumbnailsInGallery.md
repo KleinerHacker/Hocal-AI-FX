@@ -1,0 +1,42 @@
+# FP-005 IP-05: Thumbnails In Gallery
+
+## Aufgabe 1: Vorbereitung
+
+* [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
+* [ ] Status von IP-05 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
+* [ ] Prüfen, dass IP-01, IP-03, IP-04 und FP-003 mit echtem Bild in der Kachel abgeschlossen sind
+* [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
+
+## Aufgabe 2: Festlegungen
+
+* [ ] Agent `component-explore` starten; `GalleryItem` und Medien-Vorschau untersuchen
+* [ ] Festlegen: Kachel liest das Thumbnail über `ProjectManager.thumbnail`; die Vorschau zeigt weiter das echte Bild
+* [ ] Festlegen: Eintrag ohne Thumbnail zeigt das Typ-Icon, bis es erzeugt ist; danach wechselt die Kachel von selbst
+* [ ] Festlegen: gelesene Bytes werden über den Cache von `lib/thumbnail` nur einmal dekodiert
+
+## Aufgabe 3: Kachel
+
+* [ ] `GalleryItemViewModel` liest das Thumbnail des aktuellen Eintrags und stellt es als `Image` bereit
+* [ ] Kachel zeigt das Thumbnail; ohne Thumbnail oder bei Fehler das Typ-Icon
+* [ ] Kachel wechselt auf das Thumbnail, sobald der Eintrag die Liste der fehlenden verlässt
+* [ ] Dekodiertes Bild beim Verlassen des Bildschirms freigeben, nach Skill `fx-component-lifecycle`
+
+## Aufgabe 4: Tests
+
+* [ ] Kachel eines Bildes mit Thumbnail zeigt es
+* [ ] Kachel ohne Thumbnail zeigt das Icon und wechselt nach der Erzeugung
+* [ ] Nicht lesbares Thumbnail zeigt das Icon
+* [ ] Andere Medienarten zeigen unverändert ihr Icon
+* [ ] Vorschau zeigt weiter das echte Bild
+* [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
+
+## Aufgabe 5: Dokumentation, Build und Abschluss
+
+* [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc prüfen; CHANGELOG-Eintrag ergänzen
+* [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen
+* [ ] Fehler beheben und das Ergebnis des Builds melden
+* [ ] Statusdatei: IP-05 auf `COMPLETED`, Fortschritt und Gesamtstatus neu berechnen
+* [ ] Feature Plan abhaken: Tabelle in Abschnitt 6, Überschrift in Abschnitt 7, Abhängigkeitsgraph in Abschnitt 8
+* [ ] Abweichungen vom Plan im Abschnitt von IP-05 des Feature Plans vermerken
+* [ ] Diese Plandatei mit `git rm` entfernen
+* [ ] Ist IP-05 der letzte Plan: Feature Completion nach `.claude/commands/feature-plan.md` im selben Change Set ausführen
