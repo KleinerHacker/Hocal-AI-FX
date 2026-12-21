@@ -16,16 +16,19 @@
 
 ## Aufgabe 3: Dialog und Ablauf
 
-* [ ] Agent `dialog-creator` für den Speichern/Verwerfen/Abbrechen-Dialog starten
+* [ ] Agent `dialog-creator` für den Ja/Nein/Abbrechen-Dialog „Es gibt ungespeicherte Änderungen. Speichern?“ starten
 * [ ] Agent `translator` für die neuen Schlüssel starten; nichts inline übersetzen
-* [ ] Ablauf festlegen: „Speichern“ ruft zuerst die Save-Aktion aus IP-03, danach die ursprüngliche Aktion
-* [ ] Ablauf festlegen: „Abbrechen“ stoppt die ursprüngliche Aktion vollständig
+* [ ] Ablauf festlegen: „Ja“ ruft zuerst die Save-Aktion aus IP-03, danach die ursprüngliche Aktion
+* [ ] Ablauf festlegen: „Nein“ führt die Aktion ohne Speichern aus; „Abbrechen“ stoppt sie vollständig
+* [ ] Ablauf festlegen: abgebrochene Dateiauswahl oder fehlgeschlagenes Speichern bricht die ursprüngliche Aktion ab
 
 ## Aufgabe 4: Verdrahtung
 
 * [ ] „New“ und „Open“ fragen zuerst den Dialog, wenn `hasUnsavedChanges` wahr ist
 * [ ] Schließen-Anfrage des Hauptfensters fragt denselben Dialog und kann das Schließen abbrechen
 * [ ] `WindowEvent.consume()` verwenden, um das Schließen bei „Abbrechen“ zu stoppen
+* [ ] Eintrag „Beenden“ schließt das Fenster nicht mehr direkt, sondern löst dessen Schließen-Anfrage aus
+* [ ] Schließen-Knopf, Alt+F4 und „Beenden“ führen so über denselben Weg zur Frage
 * [ ] Ohne ungespeicherte Änderungen läuft jede der drei Aktionen ohne Rückfrage
 
 ## Aufgabe 5: Tests
@@ -33,9 +36,11 @@
 * [ ] Eine Änderung setzt `hasUnsavedChanges`, ein erfolgreiches Speichern löscht es
 * [ ] `reset()` und `load()` setzen die Eigenschaft auf `false`
 * [ ] „New“/„Open“ fragen nur bei ungespeicherten Änderungen
-* [ ] „Speichern“ im Dialog speichert und führt danach die ursprüngliche Aktion aus
+* [ ] „Ja“ im Dialog speichert und führt danach die ursprüngliche Aktion aus; „Nein“ führt sie ohne Speichern aus
 * [ ] „Abbrechen“ im Dialog führt die ursprüngliche Aktion nicht aus
 * [ ] Schließen-Anfrage mit „Abbrechen“ lässt das Fenster offen
+* [ ] „Beenden“, Schließen-Knopf und Schließen-Anfrage fragen alle bei ungespeicherten Änderungen
+* [ ] „Ja“ beim Schließen ohne gehaltene Datei fragt nach der Datei; Abbruch oder Fehler lässt das Fenster offen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss

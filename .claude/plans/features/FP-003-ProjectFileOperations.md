@@ -74,7 +74,14 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   components
 * No media content is ever held on disk in the clear, at any point of Open, Save, Import, preview or Export; the
   media store of FP-001 takes care of that transparently, hidden behind `lib/model`'s internal boundary
-* No progress dialog for long running file operations is part of this feature; see section 9
+* "Save" and "Save As" run asynchronously: the write runs on a background thread, the status bar shows an endless
+  indicator with the text "Saving" while it runs, and every entry that changes the project (New, Open, Save,
+  Save As, Import) is disabled meanwhile; the `ProjectManager` also refuses a second save or any change of the
+  project while a save runs, with an exception
+* "Open" runs asynchronously too: the read runs on a background thread while a frameless, modal pop-up with an
+  endless indicator and the text "Loading project" blocks the whole window; the project is replaced on the FX thread
+  when the read has finished, a failure shows the error alert and leaves the project untouched
+* No progress dialog with a progress value for long running file operations is part of this feature; see section 9
 
 ## 4. Requirements
 
@@ -111,6 +118,14 @@ Give the `ProjectManager` real file operations and wire the main window to them:
     * "New", "Open" and closing the main window ask the user to save, discard or cancel when the project has
       unsaved changes; choosing to save runs the normal save path first; none of the three ask anything when
       there are no unsaved changes
+    * closing the application ALWAYS goes through that question, whichever way it is started: the "Exit" menu entry
+      (Alt+F4), the close button of the window, the system menu and the keyboard; the entry "Exit" fires the close
+      request of the window instead of closing it directly, so there is exactly one path
+    * the question is a dialog with the text that there are unsaved changes and whether they should be saved, and
+      the buttons "Yes" (save, then close), "No" (close without saving) and "Cancel" (stay open, change nothing)
+    * "Yes" runs the normal save path: it asks for a file first when none is held yet; the application closes only
+      after the save has finished successfully; a cancelled file chooser or a failed save (error alert shown) keeps
+      the window open
     * "Import" asks for one or more image files (file chooser filtered by `ImageIO.getReaderFileSuffixes()`) and
       imports them into the container currently selected in the project tree (the project root when none is
       selected)
@@ -136,8 +151,9 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   FP-001 protects its own temporary files under a random, in-memory session key, and `ProjectManager` never
   exposes a path into those temporary files - only decrypted content as a stream, decrypted on demand when asked
   for
-* Every `ProjectManager` call stays on the FX thread, checked exactly as the `fx-model` skill prescribes; this
-  feature does not introduce a background thread or a progress dialog (see section 9)
+* Every `ProjectManager` call stays on the FX thread, checked exactly as the `fx-model` skill prescribes; only the
+  write of a save and the read of a load run on a background thread, their result is handed back on the FX thread;
+  this feature adds no progress dialog with a progress value (see section 9)
 * Passwords are held as `CharArray` and wiped after use, exactly as the `lib/crypto` rule of FP-001 already
   requires; `app/ui` never logs or stores a password
 * `ImageIO` and `FileChooser`/`DirectoryChooser` filters use `ImageIO.getReaderFileSuffixes()` directly; no
@@ -193,10 +209,10 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * Save / Save As: view model -> (file chooser and, for Save As, the password choice) -> `ProjectManager.save()` /
   `save(file[, password])` -> storage writes the held project -> the held file, the unsaved-changes state and the
   title follow on success; the project stays untouched on failure, and an error message is shown
-* Discard confirmation: "New", "Open" or the window close request -> the view model checks the unsaved-changes
-  property -> with unsaved changes, the confirmation dialog offers save / discard / cancel -> "save" runs the
-  Save data flow first, then continues; "discard" continues directly; "cancel" stops the action (and, for
-  closing, keeps the window open)
+* Discard confirmation: "New", "Open" or the window close request (fired by "Exit", the close button, Alt+F4 alike)
+  -> the view model checks the unsaved-changes property -> with unsaved changes, the confirmation dialog offers
+  yes / no / cancel -> "yes" runs the Save data flow first and continues only when it has finished successfully;
+  "no" continues directly; "cancel" stops the action (and, for closing, keeps the window open)
 * Import: menu/toolbar -> view model -> image file chooser (multi selection) -> `ProjectManager.import(target,
   files)` -> the media store stores each file's content, protected under its own session key, and the project
   model gains one medium and one history entry per file -> the unsaved-changes state is set -> tree selection
@@ -220,6 +236,8 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
+| IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
+| IP-09 | Asynchronous Load                          | Load on a background thread behind a blocking frameless pop-up with an endless indicator | IP-03, IP-08 |
 
 ## 7. Implementation Plans
 
@@ -382,11 +400,13 @@ Let the `ProjectManager` know whether the held project has unsaved changes, and 
 * In: a read-only unsaved-changes property on `ProjectManager`; an explicit "mark modified" entry point that a
   mutating operation calls (used by import, IP-06); the flag is cleared by a successful `load`, `reset` and
   `save`/`save(file)`
-* In: a save/discard/cancel confirmation dialog, following the `dialog` skill; "New" and "Open" ask it first when
-  the flag is set, and proceed, run Save first, or stop, depending on the answer; the main window's close request
-  asks the same question and can cancel the close (`WindowEvent.consume()`)
+* In: a yes/no/cancel confirmation dialog ("There are unsaved changes. Save them?"), following the `dialog` skill;
+  "New" and "Open" ask it first when the flag is set, and proceed, run Save first, or stop, depending on the answer;
+  the main window's close request asks the same question and can cancel the close (`WindowEvent.consume()`)
+* In: the "Exit" menu entry no longer closes the window directly (FP-002 behaviour): it fires the close request of the
+  window, so "Exit", the close button and Alt+F4 all end in the same question
 * In: tests that a change sets the flag, a save clears it, New/Open/closing ask only while it is set, and each of
-  the three answers behaves correctly
+  the three answers behaves correctly, for the "Exit" entry and for the close request of the window
 * Out: autosave, undo, recent files; tracking any change this feature itself does not introduce (only import, in
   IP-06, marks the project modified)
 
@@ -411,8 +431,12 @@ IP-03.
 
 * The flag is a simple boolean, not a change log; nothing about what changed is kept or shown
 * "Save" chosen inside the confirmation can itself fail (as any save can); the original action (New, Open, close)
-  is only continued after a successful save, otherwise the confirmation stays or the action is cancelled -
-  decided precisely in the detailed plan
+  is only continued after a successful save; a failed save or a cancelled file chooser cancels the action and leaves
+  the window open
+* FP-002 made "Exit" close the window without a question; this plan replaces that by firing the close request, so
+  the question cannot be bypassed
+* The question protects against loss by the user's own action; a kill of the process or a shutdown of the system is
+  not covered
 * Import (IP-06) is the only mutating operation this feature adds; the "mark modified" entry point is written
   generically so later features (editing, further import kinds) can call it too without changing `ProjectManager`
 
@@ -539,6 +563,110 @@ IP-01.
 * How a name collision inside the chosen folder is handled (overwrite, skip, rename) is an open question, see
   section 9
 
+### IP-08: Asynchronous Save
+
+**Objective**
+
+Run "Save" and "Save As" on a background thread, show the running save in the status bar and block every change of
+the project meanwhile.
+
+**Scope**
+
+* In: `ProjectManager.save()` and `save(file)` start the write on a background thread and return at once; a read-only
+  property tells that a save is running; the result (success or error) arrives on the FX thread
+* In: a second `save` while one runs, and `load`, `reset` and `import` while one runs, throw a dedicated exception;
+  the user interface prevents this on its own, the exception is the second line of defence
+* In: the status bar shows an endless progress indicator with the text "Saving" while a save runs
+* In: "New", "Open", "Save", "Save As" and "Import" of menu and toolbar are disabled while a save runs
+* In: "Yes" of the unsaved-changes question continues the original action (New, Open, close) only after the save has
+  finished successfully, also now that a save runs asynchronously; a failed save stops it and shows the error alert
+  as before
+* In: the close request that continues after such a save is let through; only a NEW close request of the user while a
+  save runs is held back
+* In: tests of the guard, the status bar, the disabled entries and the continuation after a save
+* Out: a progress dialog, cancelling a save, a progress value, asynchronous load (IP-09), import or export
+
+**Affected Areas**
+
+* `lib/fx-model`: `ProjectManager`, tests
+* `app/ui`: `ProjectStatusBar` (component, bound from outside), `ui.window` (enabled state, continuation), bundles,
+  tests; README, MkDocs, CHANGELOG
+
+**Dependencies**
+
+IP-03 (save wiring), IP-04 (confirmation that saves first), IP-06 (import entry).
+
+**Expected Result**
+
+* While a save runs, the window stays responsive, the status bar shows the indicator, and no entry that changes the
+  project can be used; after the save the indicator disappears and the entries are enabled again
+* A save, load, reset or import attempted in code during a save fails with the exception and changes nothing
+
+**Technical Considerations**
+
+* Skills `fx-model`, `ui-tooling` and `ui-styling` apply; the background work and the hand-over to the FX thread
+  follow `runOnFxThread`
+* The project must not change while the write runs; the guard keeps every mutating call out, and the background
+  thread reads the project and the media store only
+* The password is wiped after the background task has finished, not when the call returns
+* The enabled state is one binding of the view model to the saving property, used by menu and toolbar entry alike
+* The status bar stays a component bound from outside: it gets the saving property like its other values
+* The write replaces the file atomically as FP-001 defines; a crash during the save leaves the old file intact
+* The text "Saving" is a bundle key; the translation is written by the `translator` agent
+
+### IP-09: Asynchronous Load
+
+**Objective**
+
+Run "Open" (`load`) on a background thread and block the user interface behind a frameless pop-up with an endless
+indicator while the project is read.
+
+**Scope**
+
+* In: `ProjectManager.load(file[, password])` reads on a background thread and returns at once; a read-only property
+  tells that a load is running; the project, the held file and the unsaved-changes flag are replaced on the FX thread
+  when the read has finished successfully; the result (success or error) arrives on the FX thread
+* In: the guard of IP-08 covers `load` too: a `load`, `save`, `reset` or `import` while a load runs throws the same
+  dedicated exception; a `load` while a save runs already throws it
+* In: a modal pop-up of the main window: no title bar, no border, no buttons, centred over the window, an endless
+  progress indicator and the text "Loading project"; it opens when the load starts and closes when it ends; the user
+  cannot close it, and the window below cannot be used
+* In: the wiring of "Open" of IP-03 (file chooser, password check, password dialog) ends in this asynchronous call;
+  the cheap check whether a file needs a password stays synchronous
+* In: a failed load closes the pop-up, shows the error alert and leaves the previous project and held file untouched
+* In: tests of the guard, the pop-up (shown only while loading, blocks the window, closes on success and on failure),
+  the unchanged project after a failure and the replacement on success
+* Out: cancelling a load, a progress value, asynchronous import or export
+
+**Affected Areas**
+
+* `lib/fx-model`: `ProjectManager`, tests
+* `app/ui`: a new dialog area for the pop-up (skill `dialog`), `ui.window` (the Open action), bundles, tests; README,
+  MkDocs, CHANGELOG
+
+**Dependencies**
+
+IP-03 (Open wiring), IP-08 (the background infrastructure, the guard and its exception).
+
+**Expected Result**
+
+* While a project loads, the window stays responsive in the sense of repainting, an endless indicator is visible and
+  nothing underneath can be used; afterwards the new project is shown through the existing bindings
+* A failed load shows the error and the user is back in the old project
+
+**Technical Considerations**
+
+* Skills `fx-model`, `dialog`, `ui-tooling`, `ui-styling` and `translation` apply
+* The pop-up is a dialog of the `dialog` skill with an undecorated, window-modal stage owned by the main window; it
+  consumes close requests and key events; "Loading project" is a bundle key translated by the `translator` agent
+* The project is replaced in one step on the FX thread, so tree, gallery, preview and status bar see no half-loaded
+  project; the replaced media store is released as before
+* The password is wiped after the background task has finished
+* The close request of the window is held back while a project loads, like during a save
+* Editor windows are closed after the replacement, as FP-004 requires, not when loading starts
+* The pop-up must also appear for a very short load without flicker troubles: it is shown when the load starts and
+  removed when it ends; a minimum display time is not required
+
 ## 8. Dependency Graph
 
 ```text
@@ -549,6 +677,8 @@ FP-002 (ProjectManager, main window) ┘
     │   └── IP-03
     │       └── IP-04
     │           └── IP-06 (also uses IP-01's import write path)
+    │               └── IP-08 (also needs IP-03, IP-04)
+    │                   └── IP-09 (also needs IP-03)
     ├── IP-05
     └── IP-07
 ```
@@ -557,6 +687,8 @@ FP-002 (ProjectManager, main window) ┘
 * IP-03 needs IP-02, IP-04 needs IP-03, and IP-06 needs IP-04 (plus IP-01); this chain is sequential by the
   user's own ordering of the five original requests plus the two inserted plans
 * IP-05 and IP-07 stay independent of the whole IP-02 … IP-06 chain
+* IP-08 needs IP-03, IP-04 and IP-06 and is appended at the end by the user's order; IP-09 follows it and is the last
+  plan
 
 ## 9. Risks and Open Questions
 
@@ -571,7 +703,9 @@ FP-002 (ProjectManager, main window) ┘
   this feature, not deferred to a later one
 * Import is limited to images (every extension `ImageIO` can read); several files can be imported together
 * Export writes one selected medium to a file, several selected media into a folder
-* `load`, `save` and `import` run synchronously on the FX thread, without a background task or a progress dialog
+* `import` runs synchronously on the FX thread, without a background task or a progress dialog; `save` and
+  `save(file)` run asynchronously, shown by an endless indicator in the status bar; `load` runs asynchronously behind
+  a blocking, frameless pop-up with an endless indicator (the last two implementation plans)
 * No medium content is ever held on disk in the clear. The directory-based media store of FP-001 protects every
   temporary file it writes with a random, in-memory-only session key, independent of the project's own
   password; `ProjectManager.resolveContent` exposes only already-decrypted content (a stream), never a path into
@@ -581,6 +715,15 @@ FP-002 (ProjectManager, main window) ┘
   that FP-001 delivers and the project tree already reports
 
 ### Assumptions (to be corrected by the user if wrong)
+
+* While a project loads, the window cannot be used at all (modal pop-up), so no entry needs its own disabled state
+* The wording of the question and the buttons "Yes", "No" and "Cancel" follow the request of the user; the exact text
+  is decided in the detailed plan and translated by the `translator` agent
+* While a save runs, "Import" is disabled too, and the code guard also refuses `load`, `reset` and `import`; "Export"
+  stays usable, since it only reads
+* While a save runs, a close request of the user is held back (the window stays open) until the save has ended; the
+  close that "Yes" of the unsaved-changes question continues after its own save is the exception; not yet confirmed
+  by the user
 
 * Import targets the container currently selected in the project tree, the project root when none is selected
 * A name collision on folder-based export is not specially handled in this feature; see the open question below
@@ -605,6 +748,8 @@ FP-002 (ProjectManager, main window) ┘
   decided in the detailed plan of IP-07
 * Whether an import with a mix of readable and unreadable files imports the readable ones and reports the rest,
   or rejects the whole call - decided in the detailed plan of IP-06
+* Whether closing the application during a running save should wait for it, ask, or be held back - assumed held
+  back, see the assumptions
 * The exact shape of the password dialogs, the confirmation dialog and the error alert (buttons, icon, how the
   message text is built) - decided in the detailed plans of IP-02 and IP-04
 
@@ -624,4 +769,9 @@ FP-002 (ProjectManager, main window) ┘
   writes them into a chosen folder under their stored names and extensions
 * No medium content is ever held on disk in the clear; only the media store of FP-001 knows how its temporary
   files are protected, and nothing outside `lib/model` ever sees a path into one
+* "Open" reads in the background behind a frameless modal pop-up with an endless indicator and "Loading project";
+  after a failure the previous project is still there
+* "Save" and "Save As" run in the background; the status bar shows an endless indicator with "Saving"; New, Open,
+  Save, Save As and Import are disabled meanwhile; a second save or a change of the project in code during a save
+  fails with an exception
 * `build` passes with the tests of all affected modules; README, MkDocs, KDoc and the CHANGELOG are up to date
