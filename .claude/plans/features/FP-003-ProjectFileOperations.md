@@ -232,7 +232,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-01 | Project Manager Load And Save (COMPLETED)  | `load`, `save`, `save(file)` (plain files), the nullable held file, `reset()` clearing it | FP-001, FP-002 |
 | IP-02 | Password And Encryption Handling (COMPLETED) | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
 | IP-03 | Open Save And Save As Wiring (COMPLETED)   | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
-| IP-04 | Modified Flag And Unsaved Changes Confirmation | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
+| IP-04 | Modified Flag And Unsaved Changes Confirmation (COMPLETED) | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
 | IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
@@ -433,7 +433,7 @@ IP-02.
 * Errors of opening and saving name the file and a reason from the bundle (wrong password, newer or damaged file,
   no project file, incomplete project, file system)
 
-### IP-04: Modified Flag And Unsaved Changes Confirmation
+### IP-04: Modified Flag And Unsaved Changes Confirmation (COMPLETED)
 
 **Objective**
 
@@ -484,6 +484,24 @@ IP-03.
   not covered
 * Import (IP-06) is the only mutating operation this feature adds; the "mark modified" entry point is written
   generically so later features (editing, further import kinds) can call it too without changing `ProjectManager`
+
+**Built differently from the plan**
+
+* The confirmation is a plain `Alert` built by `HocalDialog.confirmUnsavedChanges` (standard buttons Yes, No, Cancel),
+  with no class, view or FXML of its own, as the `dialog` skill prescribes, so no `dialog-creator` agent was used; it
+  answers with the enum `UnsavedChoice` (`SAVE`, `DISCARD`, `CANCEL`; ESC and the close button answer `CANCEL`)
+* The alert has its own icon `question` (light variant only) as symbol and as window icon, and a demo
+  (`runDemoUnsavedChangesDialog`)
+* `markModified()` is public, not internal, because the tests of `app/ui` cannot reach an internal member of
+  `lib/fx-model` and no other mutating operation exists before IP-06 (decided by the user); the property is
+  `hasUnsavedChangesProperty` / `hasUnsavedChanges`
+* The question is asked by `MainWindowView.confirmDiscard()`, which "New" and "Open" call first and the close request of
+  `MainWindow` calls through `setOnCloseRequest`; "Exit" of the view model fires that close request, so the close
+  button, Alt+F4 and "Exit" end in the same question
+* `save()` and `saveAs()` of the view return whether the project was written, so a cancelled file chooser or a failed
+  save stops the original action
+* Nothing marks the project modified yet, so the question cannot appear in the running application before the import of
+  IP-06; the tests mark it with `markModified()`
 
 ### IP-05: Real Image In Gallery And Preview
 
@@ -720,7 +738,7 @@ FP-002 (ProjectManager, main window) ┘
 └── IP-01 (COMPLETED)
     ├── IP-02 (COMPLETED)
     │   └── IP-03 (COMPLETED)
-    │       └── IP-04
+    │       └── IP-04 (COMPLETED)
     │           └── IP-06 (also uses IP-01's import write path)
     │               └── IP-08 (also needs IP-03, IP-04)
     │                   └── IP-09 (also needs IP-03)

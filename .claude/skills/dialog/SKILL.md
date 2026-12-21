@@ -64,8 +64,8 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
 
 * `PasswordPromptDialog` (asks the password of an encrypted file) and `PasswordChoiceDialog` (asks whether and with
   which password to save) in `ui.dialog` are the first real examples of the template; the error alert is the first
-  plain `Alert`, built by `HocalDialog.error`
-* The dialog classes are reached through `HocalDialog` (`passwordPrompt`, `passwordChoice`, `error`), always with the
+  plain `Alert`, built by `HocalDialog.error`; `HocalDialog.confirmUnsavedChanges` is a second one (Yes, No, Cancel)
+* The dialog classes are reached through `HocalDialog` (`passwordPrompt`, `passwordChoice`, `error`, `confirmUnsavedChanges`), always with the
   main window as owner
 * A result with more than two outcomes is a sealed class (`PasswordChoice`: `Cancelled`, `Unprotected`,
   `Protected`), never a `null` that means two things
@@ -75,7 +75,7 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
 * The package `ui.dialog` is opened to `javafx.fxml` and `de.saxsys.mvvmfx` in `module-info.java`
 * Demos of dialogs live in `src/demo/kotlin/.../ui/dialog`; the build creates `runDemo<Name>` for both demo packages
   (`ui.component`, `ui.dialog`), and `-Pdemo=<Name>` finds the package by the name
-* The icon of a dialog window is set with `useIcon(name)` (`ui.dialog`); the icons `lock` and `error` exist, only
-  in their light variant; the error alert shows `error` as its symbol too
+* The icon of a dialog window is set with `useIcon(name)` (`ui.dialog`); the icons `lock`, `error` and `question` exist,
+  only in their light variant; the plain alerts show `error` and `question` as their symbol too
 * A wrong input is shown by the validation of ControlsFX (`ValidationSupport`: a marker with a tooltip at the field),
   never by a label that appears and moves the layout; the rule itself is a binding of the view model

@@ -18,6 +18,7 @@ import javafx.beans.property.DoubleProperty
 import javafx.scene.Scene
 import javafx.stage.Screen
 import javafx.stage.Stage
+import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
@@ -65,7 +66,9 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         }
 
         titleProperty().bind(viewModel.title)
-        viewModel.onExit = { close() }
+        // "Exit", the close button and Alt+F4 all end in the close request, which asks about unsaved changes.
+        viewModel.onExit = { fireEvent(WindowEvent(this, WindowEvent.WINDOW_CLOSE_REQUEST)) }
+        setOnCloseRequest { event -> if (!view.confirmDiscard()) event.consume() }
         minWidth = MainWindowStatus.MIN_WIDTH
         minHeight = MainWindowStatus.MIN_HEIGHT
         isResizable = true

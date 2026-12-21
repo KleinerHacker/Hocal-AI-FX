@@ -53,8 +53,8 @@ class MainWindowViewModel : ViewModel {
         ProjectManager.projectProperty.infoProperty.flatMap { it?.nameProperty }
 
     /**
-     * What the window does when the user chooses "Exit"; set by the window, which owns the stage. It does nothing
-     * until then.
+     * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,
+     * like the close button does. It does nothing until then.
      */
     var onExit: () -> Unit = {}
 
@@ -81,7 +81,7 @@ class MainWindowViewModel : ViewModel {
         )
     }
 
-    /** Closes the application without asking, through the handler the window registered. */
+    /** Asks the window to close, through the handler the window registered; the window may ask about unsaved changes. */
     fun exit() {
         onExit()
     }

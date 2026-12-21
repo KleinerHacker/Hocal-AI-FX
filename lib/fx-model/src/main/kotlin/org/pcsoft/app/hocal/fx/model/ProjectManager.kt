@@ -13,6 +13,8 @@
 package org.pcsoft.app.hocal.fx.model
 
 import javafx.application.Platform
+import javafx.beans.property.ReadOnlyBooleanProperty
+import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
@@ -65,6 +67,18 @@ object ProjectManager {
     val projectFile: Path?
         get() = projectFileProperty.get()
 
+    private val unsavedChangesWrapper = ReadOnlyBooleanWrapper(this, "hasUnsavedChanges", false)
+
+    /**
+     * Tells whether the open project has changes that no file holds yet. It is `false` for a new project, a loaded one
+     * and a saved one, and `true` after [markModified]; the user interface asks before it would discard such changes.
+     */
+    val hasUnsavedChangesProperty: ReadOnlyBooleanProperty = unsavedChangesWrapper.readOnlyProperty
+
+    /** Value of [hasUnsavedChangesProperty]. */
+    val hasUnsavedChanges: Boolean
+        get() = hasUnsavedChangesProperty.get()
+
     // The media content of the open project. It is created when it is first needed, so a manager that is only
     // reset - the tests of the user interface - leaves no temporary directory behind.
     private var mediaStore: EncryptedTempMediaStore? = null
@@ -92,8 +106,20 @@ object ProjectManager {
         mediaStore = null
         projectProperty.set(Project())
         projectFileWrapper.set(null)
+        unsavedChangesWrapper.set(false)
         holdPassword(null)
         release(old)
+    }
+
+    /**
+     * Marks the open project as having unsaved changes. An operation that changes the project calls it once the change
+     * is made; [reset], a successful [load] and a successful [save] clear the mark again.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun markModified() {
+        checkThread()
+        unsavedChangesWrapper.set(true)
     }
 
     /**
@@ -113,7 +139,7 @@ object ProjectManager {
      * Reads the project file [file] and replaces the open project, the held file and the media content by it. The
      * password is remembered for [save] if the file is encrypted.
      *
-     * A file that cannot be read leaves all three and the remembered password untouched. The [password] array is
+     * A file that cannot be read leaves all three, the remembered password and the unsaved changes untouched. A loaded project has no unsaved changes. The [password] array is
      * overwritten before the call returns, whatever the outcome.
      *
      * @param password the password of an encrypted file; `null` for a plain one.
@@ -141,6 +167,7 @@ object ProjectManager {
             mediaStore = store
             projectProperty.set(project)
             projectFileWrapper.set(file)
+            unsavedChangesWrapper.set(false)
             holdPassword(remembered)
             release(old)
         } finally {
@@ -166,7 +193,8 @@ object ProjectManager {
     /**
      * Writes the open project to [file] and holds the file afterwards, together with the password for [save].
      *
-     * A project that cannot be written leaves the held file and its password untouched; a file that already exists
+     * A saved project has no unsaved changes. A project that cannot be written leaves the held file, its password and
+     * the unsaved changes untouched; a file that already exists
      * keeps its previous content then. The [password] array is overwritten before the call returns, whatever the
      * outcome.
      *
@@ -182,6 +210,7 @@ object ProjectManager {
             val project = checkNotNull(projectProperty.get()) { "The project holder is empty" }
             ProjectFileWriter().write(project, store(), file, password)
             projectFileWrapper.set(file)
+            unsavedChangesWrapper.set(false)
             holdPassword(remembered)
         } catch (e: Throwable) {
             remembered?.fill('\u0000')

@@ -681,4 +681,83 @@ class ProjectManagerTest {
         assertTrue(savePassword.all { it == '\u0000' })
         assertNull(ProjectManager.projectFile)
     }
+
+    /**
+     * Use case: a new project has no unsaved changes; marking it modified sets the flag, and the property reports the
+     * change to a listener exactly once.
+     */
+    @Test
+    fun `markModified sets the unsaved changes`() {
+        var changes = 0
+        ProjectManager.hasUnsavedChangesProperty.addListener { _ -> changes++ }
+        assertFalse(ProjectManager.hasUnsavedChanges)
+
+        ProjectManager.markModified()
+        ProjectManager.markModified()
+
+        assertTrue(ProjectManager.hasUnsavedChanges)
+        assertEquals(1, changes)
+    }
+
+    /**
+     * Use case: "New" discards the project and with it its unsaved changes.
+     */
+    @Test
+    fun `reset clears the unsaved changes`() {
+        ProjectManager.markModified()
+
+        ProjectManager.reset()
+
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: a loaded file replaces the project, so the loaded project is clean; a file that cannot be loaded
+     * leaves the unsaved changes of the project that stays.
+     */
+    @Test
+    fun `load clears the unsaved changes and a failed load keeps them`() {
+        ProjectManager.markModified()
+        val broken = directory.resolve("broken.hai")
+        Files.writeString(broken, "this is not a project file")
+
+        assertThrows(java.io.IOException::class.java) { ProjectManager.load(broken) }
+        assertTrue(ProjectManager.hasUnsavedChanges)
+
+        ProjectManager.load(projectFile("Plain"))
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: "Save" and "Save As" write the project, so nothing is unsaved afterwards; a save that fails keeps the
+     * unsaved changes.
+     */
+    @Test
+    fun `save clears the unsaved changes and a failed save keeps them`() {
+        ProjectManager.load(projectFile("Loaded"))
+        ProjectManager.markModified()
+        ProjectManager.save()
+        assertFalse(ProjectManager.hasUnsavedChanges)
+
+        ProjectManager.markModified()
+        ProjectManager.save(directory.resolve("target.hai"))
+        assertFalse(ProjectManager.hasUnsavedChanges)
+
+        ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
+        ProjectManager.markModified()
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("other.hai")) }
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: marking from a thread that is no FX thread is rejected and leaves the flag untouched.
+     */
+    @Test
+    fun `markModified is rejected outside of the FX thread`() {
+        ProjectManager.threadCheck = { false }
+
+        assertThrows(IllegalStateException::class.java) { ProjectManager.markModified() }
+
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
 }

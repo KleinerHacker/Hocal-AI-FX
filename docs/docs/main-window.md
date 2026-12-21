@@ -65,7 +65,8 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 | Content | Import...     | Ctrl+I           | Yes     | Not available yet         |
 
 * **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
-  itself is selected. It does not ask before it discards the current project, because nothing can be changed yet.
+  itself is selected. If the current project has unsaved changes, you are asked first whether to save them (see
+  "Unsaved changes" below).
 * **Open** lets you choose a project file (`*.hai`) and shows it instead of the current project. If the file is
   protected by a password, you are asked for it first; if you cancel, nothing changes. A file that cannot be opened
   - a wrong password, a damaged file or a file that is no project file - is reported in an error message, and the
@@ -74,8 +75,17 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
   password. A project that has no file yet is saved like **Save As**.
 * **Save As** lets you choose a file and asks whether it is protected by a password; if so, you enter it twice. If
   you cancel either question, nothing is saved. A name without `.hai` gets the extension, and a project that has no
-  name yet is named "Untitled". The chosen file is the file
-  of the project from then on.
-* **Exit** closes the application without a question.
+  name yet is named "Untitled". The chosen file is the file of the project from then on.
+* **Exit** closes the window like its close button or Alt+F4 do; if the project has unsaved changes you are asked
+  first.
 * Entries marked "Not available yet" are shown with their icon and shortcut but are disabled until the later
   features that give them a function.
+
+## Unsaved changes
+
+When the project has changes that are not saved to a file yet, **New**, **Open** and every way of closing the window
+ask "There are unsaved changes. Save them?". **Yes** saves first - you choose a file if the project has none - and
+carries on only if the project was written; **No** carries on without saving; **Cancel**, ESC and the close button of
+the question stop everything and leave the project as it is. A project that was just created, opened or saved has no
+unsaved changes. The application cannot change a project yet, so the question will only appear once content can be
+imported.

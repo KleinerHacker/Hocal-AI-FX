@@ -21,6 +21,7 @@ import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
+import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.dialog.useIcon
 import java.io.File
 import java.nio.file.Path
@@ -55,6 +56,35 @@ object HocalDialog {
         alert.useIcon("error")
         if (owner != null) alert.initOwner(owner)
         alert.showAndWait()
+    }
+
+    /**
+     * Asks what happens with the unsaved changes of the project, with a question alert that offers the standard
+     * buttons Yes, No and Cancel and waits until it is closed. It shows the icon `question` of the application as its
+     * symbol and as the icon of its window. ESC and the close button of the window answer Cancel.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @return [UnsavedChoice.SAVE] for Yes, [UnsavedChoice.DISCARD] for No, [UnsavedChoice.CANCEL] otherwise
+     */
+    fun confirmUnsavedChanges(owner: Window?): UnsavedChoice {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val alert = Alert(
+            Alert.AlertType.CONFIRMATION,
+            bundle.getString("dialog.unsavedChanges.message"),
+            ButtonType.YES,
+            ButtonType.NO,
+            ButtonType.CANCEL,
+        )
+        alert.title = bundle.getString("dialog.unsavedChanges.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        if (owner != null) alert.initOwner(owner)
+        return when (alert.showAndWait().orElse(ButtonType.CANCEL)) {
+            ButtonType.YES -> UnsavedChoice.SAVE
+            ButtonType.NO -> UnsavedChoice.DISCARD
+            else -> UnsavedChoice.CANCEL
+        }
     }
 
     /**

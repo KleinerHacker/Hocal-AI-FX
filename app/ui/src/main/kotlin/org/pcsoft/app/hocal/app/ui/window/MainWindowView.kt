@@ -22,6 +22,7 @@ import javafx.scene.control.SplitPane
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
+import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
@@ -46,8 +47,9 @@ import java.util.ResourceBundle
  * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
  * the selection starts at its root.
  *
- * The view carries out "New", "Open", "Save" and "Save As": it asks the user through the handlers [chooseOpenFile],
- * [chooseSaveFile], [askPassword], [choosePassword] and [showError], which show the real dialogs of [HocalDialog] with
+ * The view carries out "New", "Open", "Save" and "Save As", and asks what happens with unsaved changes before a
+ * project is discarded, see [confirmDiscard]: it asks the user through the handlers [chooseOpenFile],
+ * [chooseSaveFile], [askPassword], [choosePassword], [confirmUnsavedChanges] and [showError], which show the real dialogs of [HocalDialog] with
  * the window of the view as parent; tests replace them.
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
@@ -84,6 +86,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     /** Asks whether the project is saved with a password and which; [PasswordChoice.Cancelled] aborts the saving. */
     internal var choosePassword: () -> PasswordChoice = { HocalDialog.passwordChoice(pnlRoot.scene?.window) }
+
+    /** Asks what happens with the unsaved changes of the project: save, discard or cancel what was started. */
+    internal var confirmUnsavedChanges: () -> UnsavedChoice = { HocalDialog.confirmUnsavedChanges(pnlRoot.scene?.window) }
 
     /** Shows the text of an error to the user and returns when it is acknowledged. */
     internal var showError: (message: String) -> Unit = { message -> HocalDialog.error(pnlRoot.scene?.window, message) }
@@ -134,10 +139,25 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     /**
+     * Tells whether the open project may be discarded now, which "New", "Open" and closing the window ask before they
+     * do it. Without unsaved changes it may, without a question. Otherwise the user is asked: "Yes" saves first and
+     * allows it only if the project was written, "No" allows it, "Cancel" does not.
+     */
+    internal fun confirmDiscard(): Boolean {
+        if (!ProjectManager.hasUnsavedChanges) return true
+        return when (confirmUnsavedChanges()) {
+            UnsavedChoice.SAVE -> save()
+            UnsavedChoice.DISCARD -> true
+            UnsavedChoice.CANCEL -> false
+        }
+    }
+
+    /**
      * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
-     * project root is selected.
+     * project root is selected. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel.
      */
     internal fun newProject() {
+        if (!confirmDiscard()) return
         ProjectManager.reset()
         viewModel.selectedFolder.set(ProjectManager.projectProperty)
     }
@@ -145,9 +165,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Opens a project file: the user chooses it, is asked for the password if the file needs one, and the file replaces
      * the open project. Cancelling either question leaves the project as it is; a file that cannot be read shows an
-     * error and leaves it as it is as well. The project root is selected afterwards.
+     * error and leaves it as it is as well. The project root is selected afterwards. Unsaved changes are asked about
+     * first, see [confirmDiscard]; the user can cancel.
      */
     internal fun open() {
+        if (!confirmDiscard()) return
         val file = chooseOpenFile() ?: return
         try {
             val password = if (ProjectManager.requiresPassword(file)) askPassword(file) ?: return else null
@@ -161,17 +183,17 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Saves the project into the file it is held in, encrypted again if that file is; a project without a file is
      * saved like "Save As".
+     *
+     * @return whether the project was written; `false` if the user cancelled or the writing failed
      */
-    internal fun save() {
-        val file = ProjectManager.projectFile
-        if (file == null) {
-            saveAs()
-            return
-        }
-        try {
+    internal fun save(): Boolean {
+        val file = ProjectManager.projectFile ?: return saveAs()
+        return try {
             ProjectManager.save()
+            true
         } catch (e: IOException) {
             showError(errorText("window.main.error.save", file, reason(e, saving = true)))
+            false
         }
     }
 
@@ -179,11 +201,13 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * Saves the project into a file the user chooses, after asking whether it is protected by a password. Cancelling
      * either question saves nothing; a project that cannot be written shows an error and keeps the file it was held in.
      * A project without a name gets the default name first, because a project file needs one.
+     *
+     * @return whether the project was written; `false` if the user cancelled or the writing failed
      */
-    internal fun saveAs() {
-        val file = chooseSaveFile(ProjectManager.projectFile) ?: return
+    internal fun saveAs(): Boolean {
+        val file = chooseSaveFile(ProjectManager.projectFile) ?: return false
         val password = when (val choice = choosePassword()) {
-            is PasswordChoice.Cancelled -> return
+            is PasswordChoice.Cancelled -> return false
             is PasswordChoice.Unprotected -> null
             is PasswordChoice.Protected -> choice.password
         }
@@ -192,10 +216,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         if (info != null && info.name.isNullOrBlank()) {
             info.name = bundle.getString("window.main.project.untitled")
         }
-        try {
+        return try {
             ProjectManager.save(file, password)
+            true
         } catch (e: IOException) {
             showError(errorText("window.main.error.save", file, reason(e, saving = true)))
+            false
         }
     }
 
