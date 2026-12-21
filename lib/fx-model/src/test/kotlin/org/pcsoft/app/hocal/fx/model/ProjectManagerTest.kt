@@ -31,6 +31,8 @@ import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import org.pcsoft.app.hocal.model.storage.ProjectPasswordRequiredException
+import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
 import java.nio.file.Files
@@ -80,11 +82,11 @@ class ProjectManagerTest {
     }
 
     /** Writes a project file with one medium of [content] named [name] into the directory of the test. */
-    private fun projectFile(name: String, fileName: String = "$name.hai"): Path {
+    private fun projectFile(name: String, fileName: String = "$name.hai", password: String? = null): Path {
         val file = directory.resolve(fileName)
         EncryptedTempMediaStore(directory).use { store ->
             store.write(entryId, content)
-            ProjectFileWriter().write(mediaProject(name), store, file)
+            ProjectFileWriter().write(mediaProject(name), store, file, password?.toCharArray())
         }
         directory.listDirectoryEntries("hocal-media-*").forEach { it.toFile().deleteRecursively() }
         return file
@@ -411,5 +413,172 @@ class ProjectManagerTest {
         assertEquals("Loaded", ProjectManager.projectProperty.info!!.name)
         assertEquals(file, ProjectManager.projectFile)
         assertFalse(target.exists())
+    }
+
+    /**
+     * Use case: the check whether a file needs a password reads only the plain header; it tells an encrypted file
+     * from a plain one without a password and without touching the open project.
+     */
+    @Test
+    fun `requiresPassword tells an encrypted file from a plain one`() {
+        val plain = projectFile("Plain")
+        val secret = projectFile("Secret", password = "secret")
+        ProjectManager.projectProperty.set(changedProject())
+
+        assertFalse(ProjectManager.requiresPassword(plain))
+        assertTrue(ProjectManager.requiresPassword(secret))
+
+        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertNull(ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: a file that is no project file has no readable header; the check reports it with a typed error.
+     */
+    @Test
+    fun `requiresPassword rejects a file without a header`() {
+        val broken = directory.resolve("broken.hai")
+        Files.write(broken, "this is no project file".toByteArray())
+
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.requiresPassword(broken) }
+    }
+
+    /**
+     * Use case: an encrypted file opens with the right password; the password array is wiped afterwards.
+     */
+    @Test
+    fun `load of an encrypted file with the right password`() {
+        val file = projectFile("Secret", password = "secret")
+        val password = "secret".toCharArray()
+
+        ProjectManager.load(file, password)
+
+        assertEquals("Secret", ProjectManager.projectProperty.info!!.name)
+        assertEquals(file, ProjectManager.projectFile)
+        assertArrayEquals(content, currentContent())
+        assertTrue(password.all { it == '\u0000' })
+    }
+
+    /**
+     * Use case: a wrong password is refused with a typed error; the open project, the held file and the content stay
+     * as they were, and the password array is wiped all the same.
+     */
+    @Test
+    fun `load with a wrong password keeps project, file and content`() {
+        redirectTempFiles()
+        val good = projectFile("Good")
+        ProjectManager.load(good)
+        val secret = projectFile("Secret", password = "secret")
+        val password = "wrong".toCharArray()
+        val directories = storeDirectories()
+
+        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.load(secret, password) }
+
+        assertEquals("Good", ProjectManager.projectProperty.info!!.name)
+        assertEquals(good, ProjectManager.projectFile)
+        assertArrayEquals(content, currentContent())
+        assertEquals(directories, storeDirectories())
+        assertTrue(password.all { it == '\u0000' })
+    }
+
+    /**
+     * Use case: an encrypted file opened without any password is refused with a typed error and changes nothing.
+     */
+    @Test
+    fun `load of an encrypted file without a password is refused`() {
+        ProjectManager.projectProperty.set(changedProject())
+
+        assertThrows(ProjectPasswordRequiredException::class.java) {
+            ProjectManager.load(projectFile("Secret", password = "secret"))
+        }
+
+        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertNull(ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: a plain file given a password is simply opened; the password is not needed and wiped.
+     */
+    @Test
+    fun `load of a plain file ignores a given password`() {
+        val password = "unused".toCharArray()
+
+        ProjectManager.load(projectFile("Plain"), password)
+
+        assertEquals("Plain", ProjectManager.projectProperty.info!!.name)
+        assertTrue(password.all { it == '\u0000' })
+    }
+
+    /**
+     * Use case: "Save As" with a password writes an encrypted file that opens again with this password, content
+     * included, and the password array is wiped.
+     */
+    @Test
+    fun `save with a password round trips`() {
+        ProjectManager.load(projectFile("Plain"))
+        val target = directory.resolve("secret.hai")
+        val password = "secret".toCharArray()
+
+        ProjectManager.save(target, password)
+
+        assertTrue(password.all { it == '\u0000' })
+        assertEquals(target, ProjectManager.projectFile)
+        assertTrue(ProjectManager.requiresPassword(target))
+        ProjectManager.reset()
+        ProjectManager.load(target, "secret".toCharArray())
+        assertEquals("Plain", ProjectManager.projectProperty.info!!.name)
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: "Save" into the held file with a password encrypts it; without one the file is written plain, because
+     * the manager does not remember the password of a loaded file.
+     */
+    @Test
+    fun `save into the held file encrypts only with a given password`() {
+        val file = projectFile("Secret", password = "secret")
+        ProjectManager.load(file, "secret".toCharArray())
+
+        ProjectManager.save("again".toCharArray())
+        assertTrue(ProjectManager.requiresPassword(file))
+        ProjectManager.load(file, "again".toCharArray())
+
+        ProjectManager.save()
+        assertFalse(ProjectManager.requiresPassword(file))
+    }
+
+    /**
+     * Use case: a save that fails still wipes the password array; the held file stays the previous one.
+     */
+    @Test
+    fun `failed save with a password wipes it`() {
+        val file = projectFile("Loaded")
+        ProjectManager.load(file)
+        ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
+        val password = "secret".toCharArray()
+
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("target.hai"), password) }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertEquals(file, ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: a call from a thread that is no FX thread is rejected, and the password array is wiped all the same.
+     */
+    @Test
+    fun `password operations are rejected outside of the FX thread and wipe the password`() {
+        val file = projectFile("Secret", password = "secret")
+        ProjectManager.threadCheck = { false }
+        val loadPassword = "secret".toCharArray()
+        val savePassword = "secret".toCharArray()
+
+        assertThrows(IllegalStateException::class.java) { ProjectManager.requiresPassword(file) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.load(file, loadPassword) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.save(directory.resolve("t.hai"), savePassword) }
+
+        assertTrue(loadPassword.all { it == '\u0000' })
+        assertTrue(savePassword.all { it == '\u0000' })
+        assertNull(ProjectManager.projectFile)
     }
 }

@@ -7,7 +7,7 @@ Status: IN_PROGRESS
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
 | IP-01 | Project Manager Load And Save | COMPLETED |
-| IP-02 | Password And Encryption Handling | NOT_STARTED |
+| IP-02 | Password And Encryption Handling | COMPLETED |
 | IP-03 | Open Save And Save As Wiring | NOT_STARTED |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation | NOT_STARTED |
 | IP-05 | Real Image In Gallery And Preview | NOT_STARTED |
@@ -18,9 +18,10 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-11%
+22%
 
 ## Notes
 
-IP-01 is completed: `ProjectManager` loads and saves plain `.hai` files, holds the file and the media store of the
-open project and resolves the content of a history entry. IP-02, IP-05 and IP-07 may start next.
+IP-01 and IP-02 are completed: `ProjectManager` loads and saves `.hai` files, plain or password protected, tells
+whether a file needs a password, and the password prompt, the password choice and the error alert exist. The check of
+the dialogs in the demo by the user is still open. IP-03, IP-05 and IP-07 may start next.

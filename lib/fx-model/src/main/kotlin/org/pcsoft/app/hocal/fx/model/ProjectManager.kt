@@ -82,59 +82,94 @@ object ProjectManager {
     }
 
     /**
+     * Tells whether the project file [file] is encrypted, so [load] needs a password for it. Only the plain header
+     * of the file is read; no password is asked for and a plain file never fails.
+     *
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the file has no readable header.
+     * @throws IOException if the file system fails.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun requiresPassword(file: Path): Boolean {
+        checkThread()
+        return ProjectFileReader().readHeader(file).encrypted
+    }
+
+    /**
      * Reads the project file [file] and replaces the open project, the held file and the media content by it.
      *
-     * A file that cannot be read leaves all three untouched.
+     * A file that cannot be read leaves all three untouched. The [password] array is overwritten before the call
+     * returns, whatever the outcome.
      *
+     * @param password the password of an encrypted file; `null` for a plain one.
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectPasswordRequiredException if the file is encrypted and no
+     * password is given.
+     * @throws org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException if the password does not open the file.
      * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the file is no readable project file.
      * @throws IOException if the file system fails.
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
-    fun load(file: Path) {
-        checkThread()
-        val store = EncryptedTempMediaStore()
-        val project = try {
-            ProjectFileReader().read(file, store)
-        } catch (e: Throwable) {
-            release(store)
-            throw e
+    fun load(file: Path, password: CharArray? = null) {
+        try {
+            checkThread()
+            val store = EncryptedTempMediaStore()
+            val project = try {
+                ProjectFileReader().read(file, store, password)
+            } catch (e: Throwable) {
+                release(store)
+                throw e
+            }
+            val old = mediaStore
+            mediaStore = store
+            projectProperty.set(project)
+            projectFileWrapper.set(file)
+            release(old)
+        } finally {
+            password?.fill('\u0000')
         }
-        val old = mediaStore
-        mediaStore = store
-        projectProperty.set(project)
-        projectFileWrapper.set(file)
-        release(old)
     }
 
     /**
-     * Writes the open project to the held file.
+     * Writes the open project to the held file. The manager does not remember the password of a loaded file: a
+     * caller that wants the file to stay encrypted passes the password again.
      *
+     * The [password] array is overwritten before the call returns, whatever the outcome.
+     *
+     * @param password the password to encrypt the file with; `null` writes a plain file.
      * @throws IllegalStateException if the caller is not on the FX thread or no file is held yet; then the caller
      * has to choose a file and use [save] with it.
      * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the project must not be written.
      * @throws IOException if the file system fails.
      */
-    fun save() {
-        checkThread()
-        val file = checkNotNull(projectFile) { "No file is held yet, choose one and save to it" }
-        save(file)
+    fun save(password: CharArray? = null) {
+        try {
+            checkThread()
+            val file = checkNotNull(projectFile) { "No file is held yet, choose one and save to it" }
+            save(file, password)
+        } finally {
+            password?.fill('\u0000')
+        }
     }
 
     /**
      * Writes the open project to [file] and holds the file afterwards.
      *
      * A project that cannot be written leaves the held file untouched; a file that already exists keeps its
-     * previous content then.
+     * previous content then. The [password] array is overwritten before the call returns, whatever the outcome.
      *
+     * @param password the password to encrypt the file with; `null` writes a plain file.
      * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the project must not be written.
      * @throws IOException if the file system fails.
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
-    fun save(file: Path) {
-        checkThread()
-        val project = checkNotNull(projectProperty.get()) { "The project holder is empty" }
-        ProjectFileWriter().write(project, store(), file)
-        projectFileWrapper.set(file)
+    fun save(file: Path, password: CharArray? = null) {
+        try {
+            checkThread()
+            val project = checkNotNull(projectProperty.get()) { "The project holder is empty" }
+            ProjectFileWriter().write(project, store(), file, password)
+            projectFileWrapper.set(file)
+        } finally {
+            password?.fill('\u0000')
+        }
     }
 
     /**

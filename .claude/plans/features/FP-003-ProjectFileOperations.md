@@ -230,7 +230,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | ID    | Implementation Plan                      | Objective                                                                    | Dependencies |
 |-------|-------------------------------------------|-------------------------------------------------------------------------------|--------------|
 | IP-01 | Project Manager Load And Save (COMPLETED)  | `load`, `save`, `save(file)` (plain files), the nullable held file, `reset()` clearing it | FP-001, FP-002 |
-| IP-02 | Password And Encryption Handling           | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
+| IP-02 | Password And Encryption Handling (COMPLETED) | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
 | IP-03 | Open Save And Save As Wiring               | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
 | IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
@@ -310,7 +310,7 @@ reserved, so far unset, file-state property).
   until the import of IP-06 adds some, so `resolveContent` is tested against a loaded project and, for a new one,
   against the missing content
 
-### IP-02: Password And Encryption Handling
+### IP-02: Password And Encryption Handling (COMPLETED)
 
 **Objective**
 
@@ -359,6 +359,21 @@ IP-01.
   is wiped afterwards; `app/ui` never turns it into a `String`
 * The error alert introduced here for a wrong password becomes the pattern IP-03 reuses for every other open/save
   failure
+
+**Built differently from the plan**
+
+* The error alert is a plain `Alert` built by `HocalDialog.error`, with no class, view or FXML of its own, as the
+  `dialog` skill prescribes; only the password prompt and the password choice are dialog classes of `ui.dialog`
+* The password choice returns the sealed class `PasswordChoice` (`Cancelled`, `Unprotected`, `Protected`), so
+  cancelling the save is told apart from saving without a password
+* `requiresPassword(file)` is checked on the FX thread like every other operation; `save()` and `save(file)` do not
+  remember the password of a loaded file, so a `save()` without a password writes a plain file - IP-03 has to pass
+  the password again where the file is to stay encrypted
+* A `PasswordField` only offers a `String`; the dialogs read it once into a `CharArray` and clear the fields, which
+  cannot wipe that `String`; the limit is named in the KDoc
+* The lock icon exists in its light variant only, like every other icon; the build creates `runDemo<Name>` tasks for
+  `ui.dialog` too
+* The look of the dialogs in the demo (light and dark scheme) is still to be checked by the user
 
 ### IP-03: Open Save And Save As Wiring
 
@@ -685,7 +700,7 @@ IP-03 (Open wiring), IP-08 (the background infrastructure, the guard and its exc
 FP-001 (storage) ┐
 FP-002 (ProjectManager, main window) ┘
 └── IP-01 (COMPLETED)
-    ├── IP-02
+    ├── IP-02 (COMPLETED)
     │   └── IP-03
     │       └── IP-04
     │           └── IP-06 (also uses IP-01's import write path)

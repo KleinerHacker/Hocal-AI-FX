@@ -93,7 +93,7 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     filter { includeTestsMatching("*IT") }
 }
 
-// The demos of the components live in a source set of their own, neither "main" nor "test": they see
+// The demos of the components and dialogs live in a source set of their own, neither "main" nor "test": they see
 // the production code and its runtime classpath, but nothing depends on them and they never ship.
 val demoSourceSet = sourceSets.create("demo") {
     compileClasspath += sourceSets.main.get().output
@@ -105,34 +105,51 @@ configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly
 
 // A demo opens a window, so it is started by hand only. It runs on the class path like the tests, so the module
 // descriptor does not apply to it.
-val demoPackage = "org.pcsoft.app.hocal.app.ui.component"
+// The packages of the demo source set, one per kind of demo: the components and the dialogs.
+val demoPackages = listOf("org.pcsoft.app.hocal.app.ui.component", "org.pcsoft.app.hocal.app.ui.dialog")
 
-// One task per demo, found from the files `<Component>Demo.kt` of the source set: the Gradle tool window of the IDE
+fun demoDirectory(demoPackage: String): File = file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
+
+// One task per demo, found from the files `<Name>Demo.kt` of the source set: the Gradle tool window of the IDE
 // lists every demo in the group "demo" (for example runDemoProjectTree) and starts it with a double click.
-file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
-    .listFiles { file -> file.name.endsWith("Demo.kt") }
-    .orEmpty()
-    .map { it.name.removeSuffix("Demo.kt") }
-    .sorted()
-    .forEach { demo ->
-        tasks.register<JavaExec>("runDemo$demo") {
-            group = "demo"
-            description = "Starts the demo of the component $demo"
-            classpath = demoSourceSet.runtimeClasspath
-            mainClass.set("$demoPackage.${demo}DemoKt")
-            jvmArgs("--enable-native-access=ALL-UNNAMED")
-        }
+// The name of a demo must be unique over all packages, because the task name carries no package.
+val demos: Map<String, String> = linkedMapOf<String, String>().also { found ->
+    demoPackages.forEach { demoPackage ->
+        demoDirectory(demoPackage)
+            .listFiles { file -> file.name.endsWith("Demo.kt") }
+            .orEmpty()
+            .map { it.name.removeSuffix("Demo.kt") }
+            .sorted()
+            .forEach { demo ->
+                val clash = found.put(demo, demoPackage)
+                if (clash != null) throw GradleException("The demo $demo exists in $clash and in $demoPackage")
+            }
     }
+}
 
-// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree
+demos.forEach { (demo, demoPackage) ->
+    tasks.register<JavaExec>("runDemo$demo") {
+        group = "demo"
+        description = "Starts the demo of the ${demoPackage.substringAfterLast('.')} $demo"
+        classpath = demoSourceSet.runtimeClasspath
+        mainClass.set("$demoPackage.${demo}DemoKt")
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+    }
+}
+
+// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree (component) or
+// -Pdemo=PasswordPromptDialog (dialog); the package follows from the file `<Name>Demo.kt`.
 tasks.register<JavaExec>("runDemo") {
     group = "demo"
-    description = "Starts the demo of a component: -Pdemo=<Component>, for example -Pdemo=ProjectTree"
+    description = "Starts a demo of a component or a dialog: -Pdemo=<Name>, for example -Pdemo=ProjectTree"
     classpath = demoSourceSet.runtimeClasspath
     mainClass.set(
         providers.gradleProperty("demo")
-            .map { "$demoPackage.${it}DemoKt" }
-            .orElse(provider { throw GradleException("Name the demo: -Pdemo=<Component>, or start runDemo<Component> instead") }),
+            .map { name ->
+                val demoPackage = demos[name] ?: throw GradleException("No demo named $name; known: ${demos.keys.joinToString()}")
+                "$demoPackage.${name}DemoKt"
+            }
+            .orElse(provider { throw GradleException("Name the demo: -Pdemo=<Name>, or start runDemo<Name> instead") }),
     )
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
