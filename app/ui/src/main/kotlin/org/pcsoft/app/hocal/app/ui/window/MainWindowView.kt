@@ -14,11 +14,14 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
+import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
+import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.net.URL
 import java.util.ResourceBundle
 
@@ -26,7 +29,8 @@ import java.util.ResourceBundle
  * View of the main window content; connects the components with the view model.
  *
  * Menu, toolbar (icons included) and all components are defined in the FXML. The components get their model and the
- * selection by bindings that this view sets up in [initialize].
+ * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
+ * the selection starts at its root.
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
@@ -43,9 +47,14 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     /** Called by the FXML loader; binds the components to the model of the project and to the selection. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        // The project first: the tree is built when it gets its model, and its selection needs that tree.
-        tree.projectProperty().bind(viewModel.projectModel)
-        statusBar.projectProperty().bind(viewModel.projectModel)
+        viewModel.projectFile.bind(ProjectManager.projectFileProperty)
+        // The selection starts at the project root, which is the selection whenever no folder is chosen.
+        viewModel.selectedFolder.set(ProjectManager.projectProperty)
+        // The project first: the tree is built when it gets its model, and its selection needs that tree. The project
+        // of the manager is the same object for the whole run, so the binding has no dependencies.
+        val project = Bindings.createObjectBinding<ProjectContainerModel?>({ ProjectManager.projectProperty })
+        tree.projectProperty().bind(project)
+        statusBar.projectProperty().bind(project)
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
         tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)

@@ -18,7 +18,7 @@ class TemplateWindowView : FxmlView<TemplateWindowViewModel>, Initializable {
 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         // Bind the components of this FXML to the view model, e.g.
-        // tree.projectProperty().bind(viewModel.projectModel)
+        // tree.projectProperty().bind(Bindings.createObjectBinding({ ProjectManager.projectProperty }))
         // tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)
         // The model is never handed over by the FXML or by a constructor argument.
     }

@@ -15,44 +15,40 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.binding.Bindings
-import javafx.beans.binding.ObjectBinding
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.value.ObservableValue
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
-import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
-import org.pcsoft.app.hocal.model.project.Project
+import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
  * View model of the main window.
  *
- * Holds what the controls of the main window are bound to: the window title, the model of the project and the
- * selected container, and offers what the menu entries that work do. Menu and toolbar themselves, with their texts,
- * shortcuts and enabled states, are defined in `MainWindowView.fxml`.
+ * Holds what the controls of the main window are bound to: the window title and the selected container, and offers what the menu entries that work do. The project itself belongs to the
+ * [ProjectManager]; this view model reaches it directly. Menu and toolbar themselves, with their texts, shortcuts and
+ * enabled states, are defined in `MainWindowView.fxml`.
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
     /**
-     * The model of the project that the tree, the gallery and the status bar show. It is created once and never
-     * exchanged; only the project inside it is. It holds an empty project until the application has a project
-     * manager that owns it.
-     */
-    val project = ProjectProperty(Project())
-
-    /**
-     * The model of the project as the components take it: the tree and the status bar bind their project property to
-     * it. It never changes, it is the project model itself.
-     */
-    val projectModel: ObjectBinding<ProjectContainerModel?> = Bindings.createObjectBinding<ProjectContainerModel?>({ project })
-
-    /**
      * The selected container, the project root or a folder; the tree writes it, the gallery and the status bar read
-     * it. It starts at the project root, which is the selection whenever no folder is chosen.
+     * it. It is empty until the view sets the project root, which is the selection whenever no folder is chosen.
      */
-    val selectedFolder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selectedFolder", project)
+    val selectedFolder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selectedFolder")
+
+    /**
+     * The file of the project; the view binds it to the file state of the [ProjectManager], the title follows it.
+     * Tests unbind it to give the title a file before a feature exists that sets one.
+     */
+    val projectFile: ObjectProperty<Path?> = SimpleObjectProperty(this, "projectFile")
+
+    private val projectName: ObservableValue<String> =
+        ProjectManager.projectProperty.infoProperty.flatMap { it?.nameProperty }
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage. It does nothing
@@ -61,14 +57,35 @@ class MainWindowViewModel : ViewModel {
     var onExit: () -> Unit = {}
 
     /**
-     * The localized window title (bundle key `window.main.title`); a binding on the message bundle. It is built on
-     * first use, because the bundle is injected after the view model was created.
+     * The localized window title; a binding on the message bundle (bundle key `window.main.title`) and on the project.
+     * Without a file of the project it is the product name only; with a file it is the project name in front of it,
+     * the name of the file where the project has no name. It is built on first use, because the bundle is injected
+     * after the view model was created.
      */
-    val title: StringBinding by lazy { Bindings.createStringBinding({ resources.getString("window.main.title") }) }
+    val title: StringBinding by lazy {
+        Bindings.createStringBinding(
+            {
+                val product = resources.getString("window.main.title")
+                val file = projectFile.get()
+                if (file == null) {
+                    product
+                } else {
+                    val name = projectName.value.orEmpty().ifBlank { file.fileName?.toString() ?: file.toString() }
+                    "$name - $product"
+                }
+            },
+            projectFile,
+            projectName,
+        )
+    }
 
-    /** Starts a new project: puts an empty project into the model; tree, gallery and counts follow. */
+    /**
+     * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
+     * project root is selected.
+     */
     fun newProject() {
-        project.set(Project())
+        ProjectManager.reset()
+        selectedFolder.set(ProjectManager.projectProperty)
     }
 
     /** Closes the application without asking, through the handler the window registered. */

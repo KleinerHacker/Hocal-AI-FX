@@ -50,10 +50,12 @@ import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import java.nio.file.Path
 import java.util.Locale
 
 /**
@@ -95,12 +97,14 @@ class MainWindowIT {
     @Start
     @Suppress("UNUSED_PARAMETER")
     fun start(stage: Stage) {
+        // The project manager is a singleton; every test starts on the empty project.
+        ProjectManager.reset()
         window = MainWindow()
         window.show()
     }
 
     private val project
-        get() = window.viewModel.project
+        get() = ProjectManager.projectProperty
 
     private fun menuBar(): MenuBar = window.scene.lookup("#mnuMain") as MenuBar
 
@@ -154,6 +158,25 @@ class MainWindowIT {
     fun windowIsShownWithTitle() {
         assertTrue(window.isShowing)
         assertEquals("Hocal AI", window.title)
+    }
+
+    /**
+     * Use case: the title shows the name of the project only once the project has a file; a name written into the
+     * project before that stays out of it, and the name written later follows into the title.
+     */
+    @Test
+    fun titleShowsTheProjectNameOnlyWithAFile() {
+        fx { project.info!!.name = "Sample Project" }
+        assertEquals("Hocal AI", window.title)
+
+        fx {
+            window.viewModel.projectFile.unbind()
+            window.viewModel.projectFile.set(Path.of("sample.hai"))
+        }
+        assertEquals("Sample Project - Hocal AI", window.title)
+
+        fx { project.info!!.name = "Renamed Project" }
+        assertEquals("Renamed Project - Hocal AI", window.title)
     }
 
     /**

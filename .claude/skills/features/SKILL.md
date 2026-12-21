@@ -13,3 +13,6 @@ description: Index of the completed Feature Plans - what was built, decisions, k
 
 * FP-001 Project File Management - `.claude/skills/features/FP-001-ProjectFileManagement.md`
   * `*.hai` file format, encryption (`lib/crypto`), project POJOs (`lib/model`), FX models (`lib/fx-model`)
+* FP-002 Main Window And Project Manager - `.claude/skills/features/FP-002-MainWindowAndProjectManager.md`
+  * main window, menu and toolbar, project tree, gallery, media preview, status bar (`app/ui`), `ProjectManager`
+    (`lib/fx-model`), window title

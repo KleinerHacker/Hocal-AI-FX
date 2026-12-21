@@ -157,6 +157,18 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
   * Kotlin `internal` does not reach across Gradle modules; the qualified export in the module
     descriptor is what protects these packages
 
+## Project Manager
+
+* `ProjectManager` is a Kotlin `object` (singleton) in the package `org.pcsoft.app.hocal.fx.model` of `lib/fx-model`,
+  public and exported; view models use it directly, there is no injector and no registry
+* `projectProperty` is the ONE `ProjectProperty` of the run, created with the manager and never replaced
+  * `reset()` ("New") sets a fresh empty `Project` (empty name, current time) into it; a later loading does the same
+  * Components take the property once and are never bound again
+* `projectFileProperty` / `projectFile` - the file of the open project as read-only `Path?`; `null` until a later
+  feature loads or saves, which sets it through an entry point of its own
+* Tests of the user interface start on the empty project with `ProjectManager.reset()`; the tests of the library
+  also reset it afterwards, because the singleton lives for the whole test run
+
 ## Thread
 
 * Every operation of the `ProjectManager` belongs to the FX thread; it recognizes that thread itself with

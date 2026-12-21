@@ -26,7 +26,7 @@ description: Basic architecture for a Java FX window component; required to crea
 * The FXML always contains the complete window content, the components included
   * A component is declared as `<ProjectTree fx:id="tree"/>`, without any attribute for its model; see "Model Binding"
     of the `component` skill
-  * The VIEW binds every component in `initialize`: `tree.projectProperty().bind(viewModel.projectModel)`,
+  * The VIEW binds every component in `initialize`: `tree.projectProperty().bind(project)`,
     `gallery.folderProperty().bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty().bindBidirectional(...)`;
     FORBIDDEN: a model handed over by the FXML (`$controller...`) or by a constructor argument
 * The window is assembled through the Stage class; integration always happens via the `scene`
@@ -62,9 +62,10 @@ description: Basic architecture for a Java FX window component; required to crea
   built example
   * The window binds to it (`titleProperty().bind(viewModel.title)`); it does not copy the value
   * A binding on the injected bundle is built lazily, because the bundle arrives after the constructor
-* A model that never changes (the project) is offered by the view model as a BINDING without dependencies
-  (`MainWindowViewModel.projectModel`), the state the user chooses (the selection) as a property
-  (`MainWindowViewModel.selectedFolder`); a property that holds a `ProjectProperty` is FORBIDDEN
+* A model that never changes (the project) is bound by the VIEW itself, as a BINDING without dependencies
+  (`Bindings.createObjectBinding({ ProjectManager.projectProperty })` in `MainWindowView.initialize`); the state the
+  user chooses (the selection) is a property of the view model (`MainWindowViewModel.selectedFolder`), whose start
+  value the view sets in `initialize`; a property that holds a `ProjectProperty` is FORBIDDEN
 
 ## Location
 

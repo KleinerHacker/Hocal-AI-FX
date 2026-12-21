@@ -38,15 +38,17 @@ description: Basic architecture for a Java FX component (NOT a window); required
     * The view model of the component owns the property and takes the model when the property gets its value, with a
       listener on it; before that the component shows nothing
   * The view of the CALLER binds it in `initialize`, with `bind` - never in the FXML and never with `set`
-    * `tree.projectProperty().bind(viewModel.projectModel)`, `gallery.folderProperty().bind(viewModel.selectedFolder)`,
+    * `tree.projectProperty().bind(project)` (the binding of the project is created in the view itself),
+      `gallery.folderProperty().bind(viewModel.selectedFolder)`,
       `statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)`
     * A state that the component writes itself and the caller keeps in step is bound both ways:
       `tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)`
     * The order follows the dependency: the property that the others need (the project) is bound first
     * Only tests and demos write a property directly with `set`
   * The view model of the caller offers
-    * a model that never changes (the project) as a BINDING without dependencies, `MainWindowViewModel.projectModel`
-      (`Bindings.createObjectBinding({ project })`), never as a property that holds it
+    * a model that never changes (the project) NOT at all: the view of the caller creates the BINDING without
+      dependencies itself (`Bindings.createObjectBinding({ ProjectManager.projectProperty })`), never a property that
+      holds it
     * a model that the user chooses (the selection) as a property, `MainWindowViewModel.selectedFolder`
 * "Property in property" never occurs: the holder `ProjectProperty` is an `ObservableValue`, so it is NEVER the value
   type of a property (`ObjectProperty<ProjectProperty>` is FORBIDDEN); the models of the entries are only
