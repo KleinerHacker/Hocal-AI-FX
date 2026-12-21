@@ -1,15 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.ToolBar?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
             fx:id="pnlRoot">
     <!--
-        Regions to be filled:
-        top:    menu and toolbar
-        left:   project tree
-        center: gallery
-        bottom: status bar
+        The tree, the gallery and the status bar are components that take their model as constructor argument,
+        so the view creates them in code: the tree and the gallery into the split pane, the status bar at the bottom.
+        The texts, icons, shortcuts and enabled states of the actions come from the view model.
     -->
+    <top>
+        <VBox>
+            <MenuBar fx:id="mnuMain">
+                <Menu fx:id="mnuFile" text="%window.main.menu.file">
+                    <MenuItem fx:id="mniNew"/>
+                    <MenuItem fx:id="mniOpen"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="mniSave"/>
+                    <MenuItem fx:id="mniSaveAs"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="mniExit"/>
+                </Menu>
+                <Menu fx:id="mnuContent" text="%window.main.menu.content">
+                    <MenuItem fx:id="mniExport"/>
+                    <MenuItem fx:id="mniImport"/>
+                </Menu>
+            </MenuBar>
+            <ToolBar fx:id="tlbMain">
+                <Button fx:id="btnOpen"/>
+                <Button fx:id="btnSave"/>
+                <Separator/>
+                <Button fx:id="btnExport"/>
+                <Button fx:id="btnImport"/>
+            </ToolBar>
+        </VBox>
+    </top>
+    <center>
+        <SplitPane fx:id="splMain" dividerPositions="0.25"/>
+    </center>
 </BorderPane>

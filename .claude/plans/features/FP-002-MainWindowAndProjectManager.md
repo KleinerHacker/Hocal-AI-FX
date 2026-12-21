@@ -160,7 +160,7 @@ Build the first user interface of Hocal AI with MVVM FX and wire it to the Java 
 | IP-03 | Media Preview Component (COMPLETED) | Component with exchangeable preview providers; image and fallback icon          | IP-01              |
 | IP-04 | Gallery Component (COMPLETED)   | Component showing the media of one folder as tiles with previews                    | IP-03              |
 | IP-05 | Status Bar Component (COMPLETED) | Component showing two counts                                                        | IP-01              |
-| IP-06 | Main Window Assembly            | Menus, toolbar, icons, components in the window, wiring through the view model      | IP-02, IP-04, IP-05 |
+| IP-06 | Main Window Assembly (COMPLETED) | Menus, toolbar, icons, components in the window, wiring through the view model      | IP-02, IP-04, IP-05 |
 | IP-07 | Project Manager                 | `ProjectManager` with `reset()`; "New" wired through it, title from its state       | IP-06              |
 
 ## 7. Implementation Plans
@@ -461,7 +461,7 @@ IP-01.
 * Demo `ProjectStatusBarDemo` in the source set `demo`: `gradlew :app:hocal-ui:runDemo -Pdemo=ProjectStatusBar`
 * CHANGELOG stays untouched: the status bar is not visible to the user before the main window shows it
 
-### IP-06: Main Window Assembly
+### IP-06: Main Window Assembly (COMPLETED)
 
 **Objective**
 
@@ -501,6 +501,28 @@ IP-02, IP-04, IP-05.
 * The tree receives the `ProjectProperty` once as constructor argument, so the main window creates it in code and
   not through `<ProjectTree/>` in FXML; tree and status bar take that one object once and stay valid when its
   `Project` is exchanged
+
+**Result**
+
+* Built as planned: the menu "File" (New, Open, separator, Save, Save As, separator, Exit) and "Content" (Export...,
+  Import...), the toolbar (Open, Save, separator, Export, Import), the seven icons `new`, `open`, `save`, `save-as`,
+  `exit`, `export`, `import` (32 px, no dark variants, drawn by the `icon-creator`), the layout with a `SplitPane`
+  (tree left, gallery right) and the status bar at the bottom; texts `window.main.menu.*` and `window.main.action.*`
+  in English and German (written by the `translator`)
+* Menu and toolbar share one definition per action: `MainWindowAction` (text binding, icon name, shortcut, enabled
+  state, handler) lives once in the view model; the view presents it in a `MenuItem` and in a `Button` with the icon
+  at 16 px and the text as tooltip. A disabled action does nothing when it is run, however it was triggered
+* Differs from the plan: the counts are NOT derived in the view model; the status bar counts itself (IP-05). The view
+  model holds only the provisional `ProjectProperty` (an empty `Project`) and the selection
+  (`selectedFolder`). The tree is bound to it bidirectionally, the gallery reads it, the status bar gets it as
+  observable. The tree, the gallery and the status bar are created in code by the view (the tree and the status bar
+  take their model as constructor argument), the FXML holds menu, toolbar and an empty `SplitPane`
+* "New" already works on the provisional model: it sets an empty `Project` into the one `ProjectProperty`, which
+  empties tree, gallery and counts and selects the project root; IP-07 moves this call to the `ProjectManager`.
+  "Exit" calls a handler the window registers (`close()`) and ends the application with its last window; the
+  tests close only their own window, because a `Platform.exit()` would stop the shared toolkit
+* Not done: the agent `window-explore` was skipped, because `MainWindow` is the template
+* CHANGELOG has an entry: the user sees a window now; MkDocs has the page `main-window.md`
 
 ### IP-07: Project Manager
 
@@ -555,13 +577,13 @@ FP-001 (complete)
     ├── IP-03 (COMPLETED)   │
     │   └── IP-04 (COMPLETED) ──┤
     └── IP-05 (COMPLETED) ──┤
-                            └── IP-06
+                            └── IP-06 (COMPLETED)
                                 └── IP-07
 ```
 
 * IP-02, IP-03 and IP-05 run in parallel after IP-01; IP-04 follows IP-03
 * The `lib/fx-model` part of IP-07 may start as soon as FP-001 is complete
-* Completed implementation plans: IP-01, IP-02, IP-03, IP-04, IP-05
+* Completed implementation plans: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06
 
 ## 9. Risks and Open Questions
 

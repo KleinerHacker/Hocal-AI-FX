@@ -25,7 +25,8 @@ import java.util.ResourceBundle
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  */
 class MainWindow : Stage() {
-    private val viewModel: MainWindowViewModel
+    /** The view model of the window; internal, so the tests of the window can change the model it holds. */
+    internal val viewModel: MainWindowViewModel
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
@@ -35,6 +36,7 @@ class MainWindow : Stage() {
         }
 
         titleProperty().bind(viewModel.title)
+        viewModel.onExit = { close() }
         width = 1280.0
         height = 800.0
         minWidth = 900.0

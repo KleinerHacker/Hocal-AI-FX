@@ -20,9 +20,9 @@ runs without building a ComfyUI graph.
 
 ## State of implementation
 
-The application opens an empty main window; it has no menu, no content and no project yet. The libraries
-already hold the data model of a project and the project file; neither is reachable from the user
-interface.
+The application opens the main window with a menu, a toolbar, the folder tree, the gallery of the media of the
+selected folder and a status bar, all showing an empty project; only "New" and "Exit" work. The libraries already
+hold the data model of a project and the project file; neither is reachable from the user interface yet.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -30,7 +30,8 @@ interface.
 | Optional AES-256 encryption of the project file              | Implemented (library)      |
 | Temporary media files encrypted with a one time password     | Implemented (library)      |
 | Observable Java FX models of a project                       | Implemented (library)      |
-| Main window with application icon, English and German texts  | Implemented (empty window) |
+| Main window with application icon, English and German texts  | Implemented                |
+| Menu, toolbar, project tree, gallery and status bar          | Implemented (no content)   |
 | Opening and saving projects in the application               | Planned                    |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
@@ -72,8 +73,9 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 ./gradlew run
 ```
 
-This starts the application and opens the main window titled "Hocal AI". The texts follow the language of
-the system; English and German exist.
+This starts the application and opens the main window titled "Hocal AI" with its menu, toolbar, tree, gallery and
+status bar. "File > New" starts an empty project and "File > Exit" closes the application; the other entries are
+disabled until their features exist. The texts follow the language of the system; English and German exist.
 
 ### Component demos
 

@@ -12,24 +12,78 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.Node
+import javafx.scene.control.Button
+import javafx.scene.control.Label
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuBar
+import javafx.scene.control.MenuItem
+import javafx.scene.control.Separator
+import javafx.scene.control.SeparatorMenuItem
+import javafx.scene.control.SplitPane
+import javafx.scene.control.ToolBar
+import javafx.scene.control.TreeView
+import javafx.scene.image.Image
+import javafx.scene.image.ImageView
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
 import javafx.scene.layout.BorderPane
+import javafx.scene.layout.FlowPane
 import javafx.stage.Modality
 import javafx.stage.Stage
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.component.Gallery
+import org.pcsoft.app.hocal.app.ui.component.GalleryItem
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
+import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
+import org.pcsoft.app.hocal.app.ui.component.ProjectTree
+import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import java.util.Locale
 
 /**
  * Integration test of the main window: the window is built and shown exactly like the application does it, on the
- * headless toolkit, and its properties are read from the real stage.
+ * headless toolkit, and its properties, its menu, its toolbar and its components are read from the real stage.
+ *
+ * The window loads its bundle in the default language, so the default locale is fixed to English for the whole
+ * class and restored afterwards; the result must not depend on the language of the machine.
  */
 @ExtendWith(ApplicationExtension::class)
 class MainWindowIT {
+
+    companion object {
+        private var previousLocale: Locale = Locale.getDefault()
+
+        /** Fixes the default locale to English before the first window is built. */
+        @JvmStatic
+        @BeforeAll
+        fun useEnglish() {
+            previousLocale = Locale.getDefault()
+            Locale.setDefault(Locale.ENGLISH)
+        }
+
+        /** Restores the default locale of the machine. */
+        @JvmStatic
+        @AfterAll
+        fun restoreLocale() {
+            Locale.setDefault(previousLocale)
+        }
+    }
 
     private lateinit var window: MainWindow
 
@@ -43,6 +97,53 @@ class MainWindowIT {
     fun start(stage: Stage) {
         window = MainWindow()
         window.show()
+    }
+
+    private val project
+        get() = window.viewModel.project
+
+    private fun menuBar(): MenuBar = window.scene.lookup("#mnuMain") as MenuBar
+
+    private fun toolBar(): ToolBar = window.scene.lookup("#tlbMain") as ToolBar
+
+    private fun split(): SplitPane = window.scene.lookup("#splMain") as SplitPane
+
+    private fun item(id: String): MenuItem = menuBar().menus.flatMap { it.items }.first { it.id == id }
+
+    private fun button(id: String): Button = window.scene.lookup("#$id") as Button
+
+    @Suppress("UNCHECKED_CAST")
+    private fun tree(): TreeView<ProjectTreeNode> = window.scene.lookup("#treProject") as TreeView<ProjectTreeNode>
+
+    private fun tiles(): List<GalleryItem> =
+        (window.scene.lookup("#flwMedia") as FlowPane).children.filterIsInstance<GalleryItem>()
+
+    private fun total(): String = (window.scene.lookup("#lblTotal") as Label).text
+
+    private fun inFolder(): String = (window.scene.lookup("#lblFolder") as Label).text
+
+    private fun selectedInTree(): ProjectContainerModel? = tree().selectionModel.selectedItem?.value?.model
+
+    private fun label(item: MenuItem): String = if (item is SeparatorMenuItem) "-" else item.text
+
+    private fun sameImage(expected: Image, actual: Image?): Boolean {
+        if (actual == null || expected.width != actual.width || expected.height != actual.height) return false
+        val a = expected.pixelReader
+        val b = actual.pixelReader
+        return (0 until expected.height.toInt()).all { y -> (0 until expected.width.toInt()).all { x -> a.getArgb(x, y) == b.getArgb(x, y) } }
+    }
+
+    private fun assertIcon(name: String, graphic: Node?) {
+        assertTrue(graphic is ImageView, "No icon for $name")
+        val view = graphic as ImageView
+        assertTrue(sameImage(HocalIcons.image(name, 32), view.image), "Wrong icon for $name")
+        assertEquals(16.0, view.fitWidth)
+    }
+
+    /** Puts two folders and two media into the project: Alpha with 3 media, Beta without, 2 media in the root. */
+    private fun fillProject() = fx {
+        project.folders = listOf(folder(1, "Alpha", media(10, 3)), folder(2, "Beta"))
+        project.media = media(20, 2)
     }
 
     /**
@@ -87,7 +188,7 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the content of the window is the empty border pane of the FXML, reachable through its identifier.
+     * Use case: the content of the window is the border pane of the FXML, reachable through its identifier.
      */
     @Test
     fun windowContentIsTheBorderPaneOfTheFxml() {
@@ -95,5 +196,223 @@ class MainWindowIT {
         assertTrue(root is BorderPane)
         assertEquals("pnlRoot", root.id)
         assertFalse(root.isDisabled)
+    }
+
+    /**
+     * Use case: the user opens the menu bar and finds the menus "File" and "Content" with their entries in the
+     * specified order: New, Open, separator, Save, Save As, separator, Exit, and Export, Import.
+     */
+    @Test
+    fun menusListTheirEntriesInOrder() {
+        val menus: List<Menu> = menuBar().menus
+        assertEquals(listOf("File", "Content"), menus.map { it.text })
+        assertEquals(listOf("New", "Open", "-", "Save", "Save As", "-", "Exit"), menus[0].items.map { label(it) })
+        assertEquals(listOf("Export...", "Import..."), menus[1].items.map { label(it) })
+    }
+
+    /**
+     * Use case: every menu entry shows its own icon, the picture of the file with that name.
+     */
+    @Test
+    fun menuEntriesCarryTheirIcons() {
+        mapOf(
+            "mniNew" to "new", "mniOpen" to "open", "mniSave" to "save", "mniSaveAs" to "save-as",
+            "mniExit" to "exit", "mniExport" to "export", "mniImport" to "import",
+        ).forEach { (id, icon) -> assertIcon(icon, item(id).graphic) }
+    }
+
+    /**
+     * Use case: the user presses a shortcut. Open, Save, Save As, Export and Import carry Ctrl+O, Ctrl+S,
+     * Ctrl+Shift+S, Ctrl+E and Ctrl+I, Exit carries Alt+F4, New carries none.
+     */
+    @Test
+    fun menuEntriesCarryTheirShortcuts() {
+        assertEquals(null, item("mniNew").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.O, KeyCombination.CONTROL_DOWN), item("mniOpen").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN), item("mniSave").accelerator)
+        assertEquals(
+            KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN),
+            item("mniSaveAs").accelerator,
+        )
+        assertEquals(KeyCodeCombination(KeyCode.F4, KeyCombination.ALT_DOWN), item("mniExit").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN), item("mniExport").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN), item("mniImport").accelerator)
+    }
+
+    /**
+     * Use case: New and Exit can be chosen; Open, Save, Save As, Export and Import are shown but disabled, in the
+     * menu as well as in the toolbar.
+     */
+    @Test
+    fun onlyNewAndExitAreEnabled() {
+        listOf("mniNew", "mniExit").forEach { assertFalse(item(it).isDisable, it) }
+        listOf("mniOpen", "mniSave", "mniSaveAs", "mniExport", "mniImport").forEach { assertTrue(item(it).isDisable, it) }
+        listOf("btnOpen", "btnSave", "btnExport", "btnImport").forEach { assertTrue(button(it).isDisable, it) }
+    }
+
+    /**
+     * Use case: the toolbar below the menu bar offers Open, Save, a separator, Export and Import, each with the icon
+     * of its action and its text as tooltip.
+     */
+    @Test
+    fun toolbarListsItsEntriesInOrder() {
+        val items = toolBar().items
+        assertEquals(5, items.size)
+        assertTrue(items[2] is Separator)
+        assertEquals(
+            listOf(items[0], items[1], items[3], items[4]).map { (it as Button).id },
+            listOf("btnOpen", "btnSave", "btnExport", "btnImport"),
+        )
+        assertEquals(
+            listOf("Open", "Save", "Export...", "Import..."),
+            listOf("btnOpen", "btnSave", "btnExport", "btnImport").map { button(it).tooltip.text },
+        )
+        assertIcon("open", button("btnOpen").graphic)
+        assertIcon("save", button("btnSave").graphic)
+        assertIcon("export", button("btnExport").graphic)
+        assertIcon("import", button("btnImport").graphic)
+    }
+
+    /**
+     * Use case: the window is laid out as specified: the project tree left and the gallery right in a split pane,
+     * the status bar at the bottom.
+     */
+    @Test
+    fun windowHoldsTheComponents() {
+        assertEquals(2, split().items.size)
+        assertTrue(split().items[0] is ProjectTree)
+        assertTrue(split().items[1] is Gallery)
+        assertTrue((window.scene.root as BorderPane).bottom is ProjectStatusBar)
+    }
+
+    /**
+     * Use case: a new window shows the empty project: only the root node in the tree, selected, no tile in the
+     * gallery and both counts 0.
+     */
+    @Test
+    fun emptyProjectIsShown() {
+        assertTrue(tree().root.children.isEmpty())
+        assertSame(project, selectedInTree())
+        assertTrue(tiles().isEmpty())
+        assertEquals("All media: 0", total())
+        assertEquals("In folder: 0", inFolder())
+    }
+
+    /**
+     * Use case: the user chooses a folder in the tree. The gallery shows the media of that folder and the status bar
+     * counts them, while the total stays; choosing the root again shows the media of the root.
+     */
+    @Test
+    fun selectionInTheTreeChangesGalleryAndFolderCount() {
+        fillProject()
+        assertEquals("All media: 5", total())
+        assertEquals("In folder: 2", inFolder())
+        assertEquals(2, tiles().size)
+
+        val alpha = project.folderModels[0]
+        fx { tree().selectionModel.select(tree().root.children[0]) }
+        assertSame(alpha, window.viewModel.selectedFolder.get())
+        assertEquals(alpha.mediaModels.map { it.name }, tiles().map { nameLabel(it).text })
+        assertEquals(3, tiles().size)
+        assertEquals("All media: 5", total())
+        assertEquals("In folder: 3", inFolder())
+
+        fx { tree().selectionModel.select(tree().root.children[1]) }
+        assertTrue(tiles().isEmpty())
+        assertEquals("In folder: 0", inFolder())
+
+        fx { tree().selectionModel.select(tree().root) }
+        assertSame(project, window.viewModel.selectedFolder.get())
+        assertEquals(2, tiles().size)
+        assertEquals("In folder: 2", inFolder())
+    }
+
+    /**
+     * Use case: the selection is written from outside, through the view model. The tree selects the node, the
+     * gallery and the status bar follow.
+     */
+    @Test
+    fun selectionWrittenFromOutsideReachesTreeGalleryAndCount() {
+        fillProject()
+        val alpha = project.folderModels[0]
+        fx { window.viewModel.selectedFolder.set(alpha) }
+        assertSame(alpha, selectedInTree())
+        assertEquals(3, tiles().size)
+        assertEquals("In folder: 3", inFolder())
+    }
+
+    /**
+     * Use case: the model of the project changes - folders and media are added and removed, in the root and in the
+     * selected folder. The tree, the gallery and both counts follow every change.
+     */
+    @Test
+    fun modelChangesReachTreeGalleryAndCounts() {
+        fillProject()
+        val alpha = project.folderModels[0]
+        fx { window.viewModel.selectedFolder.set(alpha) }
+
+        fx { alpha.media = alpha.media + media(30, 2) }
+        assertEquals(5, tiles().size)
+        assertEquals("All media: 7", total())
+        assertEquals("In folder: 5", inFolder())
+
+        fx { project.folders = project.folders + folder(3, "Gamma", media(40, 1)) }
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), tree().root.children.map { (it.value.model as ProjectFolderModel).name })
+        assertEquals("All media: 8", total())
+        assertEquals("In folder: 5", inFolder())
+
+        fx { alpha.media = alpha.media.drop(4) }
+        assertEquals(1, tiles().size)
+        assertEquals("All media: 4", total())
+        assertEquals("In folder: 1", inFolder())
+    }
+
+    /**
+     * Use case: the user chooses "New" in the menu while a folder is selected. The model is the same object but
+     * empty, the tree shows only its root, the project root is selected, the gallery is empty and both counts are 0.
+     */
+    @Test
+    fun newEmptiesEverythingAndSelectsTheRoot() {
+        fillProject()
+        val before = project
+        fx { window.viewModel.selectedFolder.set(project.folderModels[0]) }
+        assertEquals("In folder: 3", inFolder())
+
+        fx { item("mniNew").fire() }
+
+        assertSame(before, project)
+        assertTrue(project.folderModels.isEmpty())
+        assertTrue(tree().root.children.isEmpty())
+        assertSame(project, selectedInTree())
+        assertSame(project, window.viewModel.selectedFolder.get())
+        assertTrue(tiles().isEmpty())
+        assertEquals("All media: 0", total())
+        assertEquals("In folder: 0", inFolder())
+    }
+
+    /**
+     * Use case: the user chooses "Exit" in the menu. The window closes without a question.
+     */
+    @Test
+    fun exitClosesTheWindow() {
+        assertTrue(window.isShowing)
+        fx { item("mniExit").fire() }
+        assertFalse(window.isShowing)
+    }
+
+    /**
+     * Use case: the user triggers a disabled entry. Nothing happens: the window stays open and the project stays as
+     * it is.
+     */
+    @Test
+    fun disabledEntriesDoNothing() {
+        fillProject()
+        fx {
+            listOf("mniOpen", "mniSave", "mniSaveAs", "mniExport", "mniImport").forEach { item(it).fire() }
+            listOf("btnOpen", "btnSave", "btnExport", "btnImport").forEach { button(it).fire() }
+        }
+        assertTrue(window.isShowing)
+        assertEquals(2, project.folderModels.size)
+        assertEquals(2, project.mediaModels.size)
     }
 }
