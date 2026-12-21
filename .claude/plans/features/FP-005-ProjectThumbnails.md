@@ -31,10 +31,10 @@ thumbnails again at every opening. This feature also builds the missing module `
 * Saving writes every thumbnail the project holds, loading reads them; an encrypted project encrypts them like every
   other content
 * `ProjectManager` hands out the thumbnail of a history entry as readable content and accepts one for an entry
-* A thumbnail is created when a medium is imported and when an edit adds a new history version, and is never created
-  again for an unchanged version
-* A file written before this feature has no thumbnails: they are created when the file is opened and written with the
-  next save; the file version stays `1`
+* ONE rule creates thumbnails: every history entry without a thumbnail gets one created, whatever the reason - a file
+  written before this feature, imported content or a version that an edit has just added; an entry that has one is
+  never created again
+* A file written before this feature simply has entries without thumbnails; the file version stays `1`
 * Gallery tiles and the history list show the stored thumbnails; the media preview keeps showing the real image
 * The architecture rule no longer names the ZIP file cache of `lib/thumbnail`
 
@@ -54,9 +54,10 @@ thumbnails again at every opening. This feature also builds the missing module `
 * Creation
     * `lib/thumbnail` creates the thumbnail of an image from its content (stream) and returns PNG content
     * a medium whose type has no creator gets no thumbnail; the consumer shows the icon of the type as before
-    * import and every new history version get their thumbnail from the caller; the project never decides alone
-    * on opening a project, every entry that reports no thumbnail gets one created; an entry that cannot be decoded
-      stays without it and shows the icon
+    * the `ProjectManager` reports every entry without a thumbnail, whether it comes from an opened file, an import or
+      a new history version; the user interface creates the missing ones and hands them over
+    * the same creation runs after opening, after an import and after a new version, so there is no separate path per
+      reason; an entry that cannot be decoded stays without a thumbnail and shows the icon
 * Use
     * gallery tile and history list read the thumbnail through the `ProjectManager`; the memory cache of
       `lib/thumbnail` avoids decoding twice during a run
@@ -98,10 +99,10 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 ### Data flow
 
-* Import / edit: the caller decodes the new content -> `ThumbnailCreator` -> PNG bytes -> `ProjectManager` stores content
-  and thumbnail together as one history version
+* Import / edit / open: content enters the project without thumbnail -> the entry is listed as missing a thumbnail
 * Save: media store writes `<uuid>.<extension>` and `<uuid>.thumb.png` of each entry into its medium directory
-* Open: reader loads the contents; entries without thumbnail are listed -> `app/ui` creates them -> `setThumbnail`
+* Creation: `app/ui` watches the list of entries without thumbnail -> `ThumbnailCreator` -> PNG bytes ->
+  `setThumbnail`; the entry leaves the list
 * Display: tile or list cell asks `ProjectManager.thumbnail(entry)` -> decoded image through `ThumbnailCache` -> shown;
   without thumbnail the icon of the type is shown
 
@@ -111,8 +112,8 @@ thumbnails again at every opening. This feature also builds the missing module `
 |-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
 | IP-01 | Thumbnail Module                     | Module `lib/thumbnail` with image creator, size limit and memory cache, rule update | FP-002              |
 | IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
-| IP-03 | Project Manager Thumbnail Access     | Access, setting and listing of missing thumbnails in `ProjectManager`            | IP-02                 |
-| IP-04 | Thumbnail Creation                   | Creation at import, at edit and at opening of a file                             | IP-01, IP-03, FP-003, FP-004 |
+| IP-03 | Project Manager Thumbnail Access     | Access, setting and observable list of missing thumbnails in `ProjectManager`            | IP-02                 |
+| IP-04 | Thumbnail Creation                   | One creation for every entry without thumbnail (open, import, new version)       | IP-01, IP-03, FP-003, FP-004 |
 | IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show stored thumbnails                             | IP-01, IP-03, FP-003, FP-004 |
 
 ## 7. Implementation Plans
@@ -193,9 +194,10 @@ Give consumers access to the stored thumbnails.
 
 * In: `ProjectManager.thumbnail(entry)` as readable content, `setThumbnail(entry, content)`, the list of entries
   without thumbnail; calls only on the FX thread
-* In: setting a thumbnail for a version created by import or by an edit is part of storing that version (parameter or
-  follow-up call, decided here)
-* In: the unsaved-changes flag is NOT set when thumbnails of an old file are created on opening
+* In: the list of entries without thumbnail is observable and holds every entry lacking one, from any source (opened
+  file, import, new version); `setThumbnail` removes the entry from it
+* In: the unsaved-changes flag is NOT set by `setThumbnail` alone; a thumbnail that belongs to a version just added is
+  covered by the flag of that change
 * Out: creation, UI
 
 **Affected Areas**
@@ -219,14 +221,16 @@ IP-02.
 
 **Objective**
 
-Create thumbnails where versions are born.
+Create the missing thumbnails through one mechanism.
 
 **Scope**
 
-* In: creation at image import, when a filter adds a history version, and at opening for every entry without thumbnail
-* In: creation at opening runs off the FX thread and hands each result over on it; a failed entry is logged and left
-  without thumbnail
-* In: tests of each path; a project of many images opens without the user waiting for the creation
+* In: one service that creates a thumbnail for every entry of the list of entries without thumbnail, whatever put it
+  there: opened old file, image import or a version added by a filter
+* In: creation runs off the FX thread and hands each result over on it; a failed entry is logged and left without
+  thumbnail and not tried again in the same run
+* In: tests that each source (old file, import, new version) ends with a thumbnail; a project of many images opens
+  without the user waiting for the creation
 * Out: audio and video thumbnails, a progress dialog
 
 **Affected Areas**
@@ -239,12 +243,12 @@ IP-01, IP-03, FP-003 (import, open), FP-004 (filter apply).
 
 **Expected Result**
 
-* Every new image version has a thumbnail at once; an old file gets its thumbnails after opening
+* Every entry gets its thumbnail shortly after it appears, from any source; nothing is created twice
 
 **Technical Considerations**
 
 * Skill `ui-tooling` for the hand-over to the FX thread
-* No new thumbnail for an unchanged version after the first save
+* Nothing at the call sites of import, edit or open knows about thumbnails; they only add content
 
 ### IP-05: Thumbnails In Gallery And History
 
@@ -310,15 +314,14 @@ IP-01 and IP-02 run in parallel; IP-04 and IP-05 run in parallel after IP-03.
 ### Assumptions
 
 * PNG is the only thumbnail format now
-* Thumbnails of old files are created at opening and need no new file version
+* Missing thumbnails are created whenever they are found missing, old files need no new file version
 
 ## 10. Feature Completion Criteria
 
 * [ ] Module `lib/thumbnail` exists, is part of build and pipeline, and creates PNG thumbnails of images within the size limit
 * [ ] A saved project holds `<uuid>.thumb.png` beside every image version; the manifest does not name it
 * [ ] An encrypted project holds its thumbnails encrypted; a damaged or orphan thumbnail file is handled as specified
-* [ ] A file without thumbnails opens, gets them created and writes them with the next save
-* [ ] Import and every new history version get their thumbnail at once
+* [ ] Every entry without a thumbnail gets one created - an old file, an import, a new history version - and it is written with the next save
 * [ ] Gallery tiles and the history list show stored thumbnails; the preview shows the real image
 * [ ] The architecture rule no longer names the ZIP file cache; the description of the file format is corrected
 * [ ] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the pipeline are up to date
