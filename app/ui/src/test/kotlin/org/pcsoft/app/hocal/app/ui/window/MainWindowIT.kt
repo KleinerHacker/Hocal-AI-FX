@@ -264,35 +264,69 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: New and Exit can be chosen; Open, Save, Save As, Export and Import are shown but disabled, in the
-     * menu as well as in the toolbar.
+     * Use case: New, Open, Save, Save As and Exit can be chosen; Export and Import are shown but disabled, in the menu
+     * as well as in the toolbar.
      */
     @Test
-    fun onlyNewAndExitAreEnabled() {
-        listOf("mniNew", "mniExit").forEach { assertFalse(item(it).isDisable, it) }
-        listOf("mniOpen", "mniSave", "mniSaveAs", "mniExport", "mniImport").forEach { assertTrue(item(it).isDisable, it) }
-        listOf("btnOpen", "btnSave", "btnExport", "btnImport").forEach { assertTrue(button(it).isDisable, it) }
+    fun onlyExportAndImportAreDisabled() {
+        listOf("mniNew", "mniOpen", "mniSave", "mniSaveAs", "mniExit").forEach { assertFalse(item(it).isDisable, it) }
+        listOf("mniExport", "mniImport").forEach { assertTrue(item(it).isDisable, it) }
+        listOf("btnOpen", "btnSave", "btnSaveAs").forEach { assertFalse(button(it).isDisable, it) }
+        listOf("btnExport", "btnImport").forEach { assertTrue(button(it).isDisable, it) }
     }
 
     /**
-     * Use case: the toolbar below the menu bar offers Open, Save, a separator, Export and Import, each with the icon
-     * of its action and its text as tooltip.
+     * Use case: the user chooses Open, Save or Save As in the menu or in the toolbar. Every entry reaches the view of
+     * the window: Open asks for the file to open, Save without a file and Save As ask for the file to save to.
+     */
+    @Test
+    fun openSaveAndSaveAsEntriesReachTheView() {
+        var opens = 0
+        var saves = 0
+        window.view.chooseOpenFile = {
+            opens++
+            null
+        }
+        window.view.chooseSaveFile = {
+            saves++
+            null
+        }
+
+        fx {
+            item("mniOpen").fire()
+            button("btnOpen").fire()
+        }
+        assertEquals(2, opens)
+
+        fx {
+            item("mniSave").fire()
+            button("btnSave").fire()
+            item("mniSaveAs").fire()
+            button("btnSaveAs").fire()
+        }
+        assertEquals(4, saves)
+    }
+
+    /**
+     * Use case: the toolbar below the menu bar offers Open, Save, Save As, a separator, Export and Import, each with
+     * the icon of its action and its text as tooltip.
      */
     @Test
     fun toolbarListsItsEntriesInOrder() {
         val items = toolBar().items
-        assertEquals(5, items.size)
-        assertTrue(items[2] is Separator)
+        assertEquals(6, items.size)
+        assertTrue(items[3] is Separator)
         assertEquals(
-            listOf(items[0], items[1], items[3], items[4]).map { (it as Button).id },
-            listOf("btnOpen", "btnSave", "btnExport", "btnImport"),
+            listOf(items[0], items[1], items[2], items[4], items[5]).map { (it as Button).id },
+            listOf("btnOpen", "btnSave", "btnSaveAs", "btnExport", "btnImport"),
         )
         assertEquals(
-            listOf("Open", "Save", "Export...", "Import..."),
-            listOf("btnOpen", "btnSave", "btnExport", "btnImport").map { button(it).tooltip.text },
+            listOf("Open", "Save", "Save As", "Export...", "Import..."),
+            listOf("btnOpen", "btnSave", "btnSaveAs", "btnExport", "btnImport").map { button(it).tooltip.text },
         )
         assertIcon("open", button("btnOpen").graphic)
         assertIcon("save", button("btnSave").graphic)
+        assertIcon("save-as", button("btnSaveAs").graphic)
         assertIcon("export", button("btnExport").graphic)
         assertIcon("import", button("btnImport").graphic)
     }
@@ -432,8 +466,8 @@ class MainWindowIT {
     fun disabledEntriesDoNothing() {
         fillProject()
         fx {
-            listOf("mniOpen", "mniSave", "mniSaveAs", "mniExport", "mniImport").forEach { item(it).fire() }
-            listOf("btnOpen", "btnSave", "btnExport", "btnImport").forEach { button(it).fire() }
+            listOf("mniExport", "mniImport").forEach { item(it).fire() }
+            listOf("btnExport", "btnImport").forEach { button(it).fire() }
         }
         assertTrue(window.isShowing)
         assertEquals(2, project.folderModels.size)

@@ -30,6 +30,8 @@ import java.util.ResourceBundle
  * Holds what the controls of the main window are bound to: the window title and the selected container, and offers what the menu entries that work do. The project itself belongs to the
  * [ProjectManager]; this view model reaches it directly. Menu and toolbar themselves, with their texts, shortcuts and
  * enabled states, are defined in `MainWindowView.fxml`.
+ *
+ * "Open", "Save" and "Save As" are carried out by the view of the window, see [MainWindowView].
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle

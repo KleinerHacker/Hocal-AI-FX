@@ -531,20 +531,120 @@ class ProjectManagerTest {
     }
 
     /**
-     * Use case: "Save" into the held file with a password encrypts it; without one the file is written plain, because
-     * the manager does not remember the password of a loaded file.
+     * Use case: "Save" of a loaded encrypted file writes it encrypted with the same password again, without the caller
+     * giving it; the file opens with that password afterwards and the changes are in it.
      */
     @Test
-    fun `save into the held file encrypts only with a given password`() {
+    fun `save into the held file keeps an encrypted file encrypted`() {
         val file = projectFile("Secret", password = "secret")
         ProjectManager.load(file, "secret".toCharArray())
-
-        ProjectManager.save("again".toCharArray())
-        assertTrue(ProjectManager.requiresPassword(file))
-        ProjectManager.load(file, "again".toCharArray())
+        assertTrue(ProjectManager.isFileEncrypted)
+        ProjectManager.projectProperty.info!!.name = "Renamed"
 
         ProjectManager.save()
+
+        assertTrue(ProjectManager.requiresPassword(file))
+        ProjectManager.load(file, "secret".toCharArray())
+        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: a file that was saved with a password remembers it, so the next "Save" into that file stays
+     * encrypted.
+     */
+    @Test
+    fun `save after save to a file with a password stays encrypted`() {
+        val target = directory.resolve("secret.hai")
+        ProjectManager.projectProperty.set(changedProject())
+        ProjectManager.save(target, "secret".toCharArray())
+        ProjectManager.projectProperty.info!!.name = "Renamed"
+
+        ProjectManager.save()
+
+        assertTrue(ProjectManager.isFileEncrypted)
+        ProjectManager.reset()
+        ProjectManager.load(target, "secret".toCharArray())
+        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+    }
+
+    /**
+     * Use case: a plain file stays plain on "Save"; a password given to a plain file when it is loaded is not
+     * remembered.
+     */
+    @Test
+    fun `save into a plain file stays plain`() {
+        val file = projectFile("Plain")
+        ProjectManager.load(file, "unused".toCharArray())
+        assertFalse(ProjectManager.isFileEncrypted)
+
+        ProjectManager.save()
+
         assertFalse(ProjectManager.requiresPassword(file))
+    }
+
+    /**
+     * Use case: "Save As" without a password into another file removes the protection, also for the following "Save".
+     */
+    @Test
+    fun `save to a file without a password forgets the remembered password`() {
+        ProjectManager.load(projectFile("Secret", password = "secret"), "secret".toCharArray())
+        val target = directory.resolve("plain.hai")
+
+        ProjectManager.save(target)
+        ProjectManager.save()
+
+        assertFalse(ProjectManager.isFileEncrypted)
+        assertFalse(ProjectManager.requiresPassword(target))
+    }
+
+    /**
+     * Use case: "New" forgets the file and its password; the next first save has to choose both again.
+     */
+    @Test
+    fun `reset forgets the remembered password`() {
+        ProjectManager.load(projectFile("Secret", password = "secret"), "secret".toCharArray())
+
+        ProjectManager.reset()
+
+        assertFalse(ProjectManager.isFileEncrypted)
+        assertNull(ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: a load that fails (wrong password) leaves the held file and its remembered password untouched, so the
+     * following "Save" still writes the open project encrypted.
+     */
+    @Test
+    fun `failed load keeps the remembered password`() {
+        val file = projectFile("Secret", password = "secret")
+        ProjectManager.load(file, "secret".toCharArray())
+        val other = projectFile("Other", password = "other")
+
+        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.load(other, "wrong".toCharArray()) }
+        ProjectManager.save()
+
+        assertEquals(file, ProjectManager.projectFile)
+        assertTrue(ProjectManager.isFileEncrypted)
+        ProjectManager.load(file, "secret".toCharArray())
+        assertEquals("Secret", ProjectManager.projectProperty.info!!.name)
+    }
+
+    /**
+     * Use case: a "Save As" that fails leaves the held file and its remembered password untouched.
+     */
+    @Test
+    fun `failed save to a file keeps the remembered password`() {
+        val file = projectFile("Secret", password = "secret")
+        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
+
+        assertThrows(InvalidProjectFileException::class.java) {
+            ProjectManager.save(directory.resolve("target.hai"), "other".toCharArray())
+        }
+
+        assertEquals(file, ProjectManager.projectFile)
+        assertTrue(ProjectManager.isFileEncrypted)
     }
 
     /**

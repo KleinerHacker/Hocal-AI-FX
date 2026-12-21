@@ -15,20 +15,29 @@ package org.pcsoft.app.hocal.app.ui
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonType
 import javafx.scene.image.ImageView
+import javafx.stage.FileChooser
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
 import org.pcsoft.app.hocal.app.ui.dialog.useIcon
+import java.io.File
+import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
  * Registration of all dialogs of the application. A dialog that a plain `Alert` covers is built here; a dialog with
- * content of its own lives in the package `ui.dialog` and is reached through a factory function of this object.
+ * content of its own lives in the package `ui.dialog` and is reached through a factory function of this object. The
+ * file choosers of the system are built here as well.
  * Every function blocks until the dialog is closed and has to be called on the FX thread.
  */
 object HocalDialog {
+
+    private const val PROJECT_EXTENSION = ".hai"
+
+    // The folder of the last chosen project file, where the next chooser starts.
+    private var lastDirectory: File? = null
 
     /**
      * Shows an error alert with the standard OK button and waits until it is closed. The alert shows the icon `error`
@@ -65,4 +74,55 @@ object HocalDialog {
      * @return the choice; [PasswordChoice.Cancelled] means saving is aborted
      */
     fun passwordChoice(owner: Window?): PasswordChoice = PasswordChoiceDialog(owner).showAndSelect()
+
+    /**
+     * Lets the user choose an existing project file (`*.hai`) with the file chooser of the system.
+     *
+     * @param owner the window the chooser is modal to, `null` for none
+     * @return the chosen file, `null` if cancelled
+     */
+    fun openProjectFile(owner: Window?): Path? {
+        val file = projectChooser("dialog.file.open.title").showOpenDialog(owner) ?: return null
+        lastDirectory = file.parentFile
+        return file.toPath()
+    }
+
+    /**
+     * Lets the user choose the project file (`*.hai`) to save to with the file chooser of the system. The system asks
+     * itself before it overwrites an existing file. A name without the extension `.hai` gets it, see
+     * [withProjectExtension].
+     *
+     * @param owner the window the chooser is modal to, `null` for none
+     * @param current the file the project is held in; the chooser starts with its folder and name, `null` for none
+     * @return the chosen file, `null` if cancelled
+     */
+    fun saveProjectFile(owner: Window?, current: Path?): Path? {
+        val chooser = projectChooser("dialog.file.save.title")
+        current?.let {
+            it.parent?.toFile()?.takeIf(File::isDirectory)?.let { folder -> chooser.initialDirectory = folder }
+            it.fileName?.toString()?.let { name -> chooser.initialFileName = name }
+        }
+        val file = chooser.showSaveDialog(owner) ?: return null
+        lastDirectory = file.parentFile
+        return withProjectExtension(file.toPath())
+    }
+
+    /**
+     * The file [file] with the extension `.hai` of a project file: unchanged if it carries it already, in any case of
+     * letters, otherwise with `.hai` appended.
+     */
+    internal fun withProjectExtension(file: Path): Path {
+        val name = file.fileName?.toString() ?: return file
+        return if (name.endsWith(PROJECT_EXTENSION, ignoreCase = true)) file else file.resolveSibling(name + PROJECT_EXTENSION)
+    }
+
+    // One chooser with the filter of the project files, started in the folder of the last chosen file.
+    private fun projectChooser(titleKey: String): FileChooser {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val chooser = FileChooser()
+        chooser.title = bundle.getString(titleKey)
+        chooser.extensionFilters.add(FileChooser.ExtensionFilter(bundle.getString("dialog.file.filter"), "*$PROJECT_EXTENSION"))
+        lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
+        return chooser
+    }
 }

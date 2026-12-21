@@ -231,7 +231,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 |-------|-------------------------------------------|-------------------------------------------------------------------------------|--------------|
 | IP-01 | Project Manager Load And Save (COMPLETED)  | `load`, `save`, `save(file)` (plain files), the nullable held file, `reset()` clearing it | FP-001, FP-002 |
 | IP-02 | Password And Encryption Handling (COMPLETED) | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
-| IP-03 | Open Save And Save As Wiring               | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
+| IP-03 | Open Save And Save As Wiring (COMPLETED)   | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
 | IP-05 | Real Image In Gallery And Preview          | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
@@ -366,16 +366,15 @@ IP-01.
   `dialog` skill prescribes; only the password prompt and the password choice are dialog classes of `ui.dialog`
 * The password choice returns the sealed class `PasswordChoice` (`Cancelled`, `Unprotected`, `Protected`), so
   cancelling the save is told apart from saving without a password
-* `requiresPassword(file)` is checked on the FX thread like every other operation; `save()` and `save(file)` do not
-  remember the password of a loaded file, so a `save()` without a password writes a plain file - IP-03 has to pass
-  the password again where the file is to stay encrypted
+* `requiresPassword(file)` is checked on the FX thread like every other operation; `save()` and `save(file)` did not
+  remember the password of a loaded file at first - IP-03 changed that, see there
 * A `PasswordField` only offers a `String`; the dialogs read it once into a `CharArray` and clear the fields, which
   cannot wipe that `String`; the limit is named in the KDoc
 * The lock icon exists in its light variant only, like every other icon; the build creates `runDemo<Name>` tasks for
   `ui.dialog` too
 * The look of the dialogs in the demo (light and dark scheme) is still to be checked by the user
 
-### IP-03: Open Save And Save As Wiring
+### IP-03: Open Save And Save As Wiring (COMPLETED)
 
 **Objective**
 
@@ -414,6 +413,25 @@ IP-02.
   directly, no extra state is introduced
 * No confirmation of unsaved changes is asked yet before Open or New overwrite the shown project; that is added
   on top of this wiring by IP-04
+
+**Built differently from the plan**
+
+* The `ProjectManager` now remembers the password of the held file (a `CharArray` copy, overwritten when another file
+  is held or on `reset()`), so `save()` writes an encrypted file encrypted again without asking; `save()` has no
+  password parameter any more, `save(file, password)` sets the password of the new file, and `isFileEncrypted` tells
+  whether one is remembered (decided by the user: keep the password in memory)
+* The flows live in the view `MainWindowView` (`open`, `save`, `saveAs`), not in the view model or the `MainWindow`
+  stage; the view asks the user through the replaceable handlers `chooseOpenFile`, `chooseSaveFile`, `askPassword`,
+  `choosePassword` and `showError`, which show `HocalDialog` with the window of the view as parent; so the flows are
+  tested in `MainWindowFileIT` with handlers of the test, and `MainWindowIT` proves that every menu and toolbar entry
+  reaches the view
+* `HocalDialog` also holds the file choosers (`openProjectFile`, `saveProjectFile`) with the one `*.hai` filter, the
+  folder of the last file and the extension `.hai` appended to a name without it
+* A new project has an empty name, which the file format rejects; "Save As" gives it the bundle text
+  `window.main.project.untitled` ("Untitled") first, until a later feature lets the user name the project
+* The toolbar got a "Save As" button next to "Save", because the plan asks for the three entries in menu and toolbar
+* Errors of opening and saving name the file and a reason from the bundle (wrong password, newer or damaged file,
+  no project file, incomplete project, file system)
 
 ### IP-04: Modified Flag And Unsaved Changes Confirmation
 
@@ -701,7 +719,7 @@ FP-001 (storage) ┐
 FP-002 (ProjectManager, main window) ┘
 └── IP-01 (COMPLETED)
     ├── IP-02 (COMPLETED)
-    │   └── IP-03
+    │   └── IP-03 (COMPLETED)
     │       └── IP-04
     │           └── IP-06 (also uses IP-01's import write path)
     │               └── IP-08 (also needs IP-03, IP-04)

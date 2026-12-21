@@ -35,7 +35,7 @@
                             <HocalIcon name="new"/>
                         </graphic>
                     </MenuItem>
-                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" disable="true">
+                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" onAction="#onOpen">
                         <graphic>
                             <HocalIcon name="open"/>
                         </graphic>
@@ -44,7 +44,7 @@
                         </accelerator>
                     </MenuItem>
                     <SeparatorMenuItem/>
-                    <MenuItem fx:id="mniSave" text="%window.main.action.save" disable="true">
+                    <MenuItem fx:id="mniSave" text="%window.main.action.save" onAction="#onSave">
                         <graphic>
                             <HocalIcon name="save"/>
                         </graphic>
@@ -52,7 +52,7 @@
                             <KeyCodeCombination code="S" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
                         </accelerator>
                     </MenuItem>
-                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" disable="true">
+                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" onAction="#onSaveAs">
                         <graphic>
                             <HocalIcon name="save-as"/>
                         </graphic>
@@ -90,7 +90,7 @@
                 </Menu>
             </MenuBar>
             <ToolBar fx:id="tlbMain">
-                <Button fx:id="btnOpen" disable="true">
+                <Button fx:id="btnOpen" onAction="#onOpen">
                     <graphic>
                         <HocalIcon name="open"/>
                     </graphic>
@@ -98,12 +98,20 @@
                         <Tooltip text="%window.main.action.open"/>
                     </tooltip>
                 </Button>
-                <Button fx:id="btnSave" disable="true">
+                <Button fx:id="btnSave" onAction="#onSave">
                     <graphic>
                         <HocalIcon name="save"/>
                     </graphic>
                     <tooltip>
                         <Tooltip text="%window.main.action.save"/>
+                    </tooltip>
+                </Button>
+                <Button fx:id="btnSaveAs" onAction="#onSaveAs">
+                    <graphic>
+                        <HocalIcon name="save-as"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%window.main.action.saveAs"/>
                     </tooltip>
                 </Button>
                 <Separator/>

@@ -5,7 +5,7 @@ The main window shows your project and is the starting point for everything you 
 ```text
 +--------------------------------------------------------------+
 | File  Content                                                |
-| [Open] [Save] | [Export] [Import]                            |
+| [Open] [Save] [Save As] | [Export] [Import]                  |
 +--------------------+-----------------------------------------+
 | Project tree       | Gallery                                 |
 |  (folders)         |  tiles of the selected folder           |
@@ -57,15 +57,25 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 | Menu    | Entry         | Shortcut         | Toolbar | State                     |
 |---------|---------------|------------------|---------|---------------------------|
 | File    | New           | -                | -       | Available                 |
-| File    | Open          | Ctrl+O           | Yes     | Not available yet         |
-| File    | Save          | Ctrl+S           | Yes     | Not available yet         |
-| File    | Save As       | Ctrl+Shift+S     | -       | Not available yet         |
+| File    | Open          | Ctrl+O           | Yes     | Available                 |
+| File    | Save          | Ctrl+S           | Yes     | Available                 |
+| File    | Save As       | Ctrl+Shift+S     | Yes     | Available                 |
 | File    | Exit          | Alt+F4           | -       | Available                 |
 | Content | Export...     | Ctrl+E           | Yes     | Not available yet         |
 | Content | Import...     | Ctrl+I           | Yes     | Not available yet         |
 
 * **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
   itself is selected. It does not ask before it discards the current project, because nothing can be changed yet.
+* **Open** lets you choose a project file (`*.hai`) and shows it instead of the current project. If the file is
+  protected by a password, you are asked for it first; if you cancel, nothing changes. A file that cannot be opened
+  - a wrong password, a damaged file or a file that is no project file - is reported in an error message, and the
+  project you see stays as it is. The window title shows the name of the opened project.
+* **Save** writes the project into its file. A file that was protected by a password stays protected with the same
+  password. A project that has no file yet is saved like **Save As**.
+* **Save As** lets you choose a file and asks whether it is protected by a password; if so, you enter it twice. If
+  you cancel either question, nothing is saved. A name without `.hai` gets the extension, and a project that has no
+  name yet is named "Untitled". The chosen file is the file
+  of the project from then on.
 * **Exit** closes the application without a question.
 * Entries marked "Not available yet" are shown with their icon and shortcut but are disabled until the later
   features that give them a function.

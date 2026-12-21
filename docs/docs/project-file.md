@@ -5,7 +5,8 @@ media files and every version of each media file, so a project can be copied, mo
 one file.
 
 !!! note "Early stage"
-    The file format is defined, but the application cannot create, open or save projects yet.
+    You can open a project file and save a project, with or without a password, in the main window. Media cannot be
+    added or shown yet.
 
 ## What a project contains
 

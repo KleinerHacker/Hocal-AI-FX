@@ -21,8 +21,8 @@ runs without building a ComfyUI graph.
 ## State of implementation
 
 The application opens the main window with a menu, a toolbar, the folder tree, the gallery of the media of the
-selected folder and a status bar, all showing an empty project; only "New" and "Exit" work. The libraries already
-hold the data model of a project and the project file; neither is reachable from the user interface yet.
+selected folder and a status bar. "New", "Open", "Save", "Save As" and "Exit" work, so projects can be created,
+opened and saved as `*.hai` files, with or without a password; the media content cannot be shown or imported yet.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -33,7 +33,7 @@ hold the data model of a project and the project file; neither is reachable from
 | Main window with application icon, English and German texts  | Implemented                |
 | Menu, toolbar, project tree, gallery and status bar          | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
-| Opening and saving projects in the application               | Planned                    |
+| Opening and saving projects in the application               | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |

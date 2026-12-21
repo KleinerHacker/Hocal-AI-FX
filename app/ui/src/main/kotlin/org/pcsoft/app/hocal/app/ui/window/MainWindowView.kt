@@ -19,12 +19,24 @@ import javafx.beans.property.DoubleProperty
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.control.SplitPane
+import javafx.scene.layout.BorderPane
+import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
+import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import org.pcsoft.app.hocal.model.storage.NewerProjectFileException
+import org.pcsoft.app.hocal.model.storage.ProjectPasswordRequiredException
+import org.pcsoft.app.hocal.model.storage.TamperedProjectFileException
+import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
+import java.io.IOException
 import java.net.URL
+import java.nio.file.Path
+import java.text.MessageFormat
 import java.util.ResourceBundle
 
 /**
@@ -33,8 +45,15 @@ import java.util.ResourceBundle
  * Menu, toolbar (icons included) and all components are defined in the FXML. The components get their model and the
  * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
  * the selection starts at its root.
+ *
+ * The view carries out "Open", "Save" and "Save As": it asks the user through the handlers [chooseOpenFile],
+ * [chooseSaveFile], [askPassword], [choosePassword] and [showError], which show the real dialogs of [HocalDialog] with
+ * the window of the view as parent; tests replace them.
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
+    @FXML
+    private lateinit var pnlRoot: BorderPane
+
     @FXML
     private lateinit var tree: ProjectTree
 
@@ -50,6 +69,25 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @InjectViewModel
     private lateinit var viewModel: MainWindowViewModel
 
+    private lateinit var bundle: ResourceBundle
+
+    /** Lets the user choose the project file to open; `null` when the user cancels. */
+    internal var chooseOpenFile: () -> Path? = { HocalDialog.openProjectFile(pnlRoot.scene?.window) }
+
+    /** Lets the user choose the file to save to, starting from the file the project is held in; `null` when cancelled. */
+    internal var chooseSaveFile: (current: Path?) -> Path? =
+        { current -> HocalDialog.saveProjectFile(pnlRoot.scene?.window, current) }
+
+    /** Asks for the password of an encrypted project file, gets the file; `null` when the user cancels. */
+    internal var askPassword: (file: Path) -> CharArray? =
+        { file -> HocalDialog.passwordPrompt(pnlRoot.scene?.window, fileName(file)) }
+
+    /** Asks whether the project is saved with a password and which; [PasswordChoice.Cancelled] aborts the saving. */
+    internal var choosePassword: () -> PasswordChoice = { HocalDialog.passwordChoice(pnlRoot.scene?.window) }
+
+    /** Shows the text of an error to the user and returns when it is acknowledged. */
+    internal var showError: (message: String) -> Unit = { message -> HocalDialog.error(pnlRoot.scene?.window, message) }
+
     /**
      * The position of the divider between the project tree and the gallery, from `0.0` to `1.0`; the window reads it to
      * remember it and sets it when it restores the remembered state.
@@ -59,6 +97,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     /** Called by the FXML loader; binds the components to the model of the project and to the selection. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
+        bundle = resources!!
         viewModel.projectFile.bind(ProjectManager.projectFileProperty)
         // The selection starts at the project root, which is the selection whenever no folder is chosen.
         viewModel.selectedFolder.set(ProjectManager.projectProperty)
@@ -77,6 +116,98 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private fun onNew() {
         viewModel.newProject()
+    }
+
+    @FXML
+    private fun onOpen() {
+        open()
+    }
+
+    @FXML
+    private fun onSave() {
+        save()
+    }
+
+    @FXML
+    private fun onSaveAs() {
+        saveAs()
+    }
+
+    /**
+     * Opens a project file: the user chooses it, is asked for the password if the file needs one, and the file replaces
+     * the open project. Cancelling either question leaves the project as it is; a file that cannot be read shows an
+     * error and leaves it as it is as well. The project root is selected afterwards.
+     */
+    internal fun open() {
+        val file = chooseOpenFile() ?: return
+        try {
+            val password = if (ProjectManager.requiresPassword(file)) askPassword(file) ?: return else null
+            ProjectManager.load(file, password)
+            viewModel.selectedFolder.set(ProjectManager.projectProperty)
+        } catch (e: IOException) {
+            showError(errorText("window.main.error.open", file, reason(e, saving = false)))
+        }
+    }
+
+    /**
+     * Saves the project into the file it is held in, encrypted again if that file is; a project without a file is
+     * saved like "Save As".
+     */
+    internal fun save() {
+        val file = ProjectManager.projectFile
+        if (file == null) {
+            saveAs()
+            return
+        }
+        try {
+            ProjectManager.save()
+        } catch (e: IOException) {
+            showError(errorText("window.main.error.save", file, reason(e, saving = true)))
+        }
+    }
+
+    /**
+     * Saves the project into a file the user chooses, after asking whether it is protected by a password. Cancelling
+     * either question saves nothing; a project that cannot be written shows an error and keeps the file it was held in.
+     * A project without a name gets the default name first, because a project file needs one.
+     */
+    internal fun saveAs() {
+        val file = chooseSaveFile(ProjectManager.projectFile) ?: return
+        val password = when (val choice = choosePassword()) {
+            is PasswordChoice.Cancelled -> return
+            is PasswordChoice.Unprotected -> null
+            is PasswordChoice.Protected -> choice.password
+        }
+        // A new project has no name until a later feature lets the user choose it.
+        val info = ProjectManager.projectProperty.info
+        if (info != null && info.name.isNullOrBlank()) {
+            info.name = bundle.getString("window.main.project.untitled")
+        }
+        try {
+            ProjectManager.save(file, password)
+        } catch (e: IOException) {
+            showError(errorText("window.main.error.save", file, reason(e, saving = true)))
+        }
+    }
+
+    private fun fileName(file: Path): String = file.fileName?.toString() ?: file.toString()
+
+    private fun errorText(key: String, file: Path, reason: String): String =
+        MessageFormat.format(bundle.getString(key), fileName(file), reason)
+
+    // The reason is told in the words of the bundle; only an error of the file system is reported as the system words it.
+    private fun reason(error: IOException, saving: Boolean): String {
+        val key = when (error) {
+            is WrongProjectPasswordException, is ProjectPasswordRequiredException -> "password"
+            is NewerProjectFileException -> "newer"
+            is DamagedProjectFileException, is TamperedProjectFileException -> "damaged"
+            is InvalidProjectFileException -> if (saving) "incomplete" else "invalid"
+            else -> return MessageFormat.format(
+                bundle.getString("window.main.error.reason.io"),
+                error.message ?: error.javaClass.simpleName,
+            )
+        }
+        return bundle.getString("window.main.error.reason.$key")
     }
 
     @FXML

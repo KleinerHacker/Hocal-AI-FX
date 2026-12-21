@@ -41,6 +41,9 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     /** The view model of the window; internal, so the tests of the window can change the model it holds. */
     internal val viewModel: MainWindowViewModel
 
+    /** The view of the window content, which carries out "Open", "Save" and "Save As"; internal for the tests. */
+    internal val view: MainWindowView
+
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
 
@@ -57,6 +60,7 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load().apply {
             scene = Scene(view)
             this@MainWindow.viewModel = viewModel
+            this@MainWindow.view = codeBehind
             this@MainWindow.dividerPosition = codeBehind.dividerPosition
         }
 
