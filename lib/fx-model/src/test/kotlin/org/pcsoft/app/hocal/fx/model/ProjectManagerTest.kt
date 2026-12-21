@@ -14,7 +14,9 @@ package org.pcsoft.app.hocal.fx.model
 
 import javafx.beans.binding.Bindings
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -22,10 +24,21 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
+import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
+import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
+import java.util.UUID
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
 
 /**
  * Tests of [ProjectManager]. The manager is a singleton, so every test starts and ends on a fresh empty project and
@@ -37,6 +50,51 @@ class ProjectManagerTest {
 
     private val originalCheck = ProjectManager.threadCheck
 
+    private val entryId = UUID.fromString("00000000-0000-4000-8000-000000000001")
+
+    private val content = "content of the sunset".toByteArray()
+
+    /** Directory of the test; the temporary files of the media stores are redirected into its `tmp` folder. */
+    @TempDir
+    lateinit var directory: Path
+
+    private val originalTempDir: String? = System.getProperty("java.io.tmpdir")
+
+    private val tempFolder: Path
+        get() = directory.resolve("tmp").also(Files::createDirectories)
+
+    /** Number of temporary directories of media stores that exist right now. */
+    private fun storeDirectories(): Int = tempFolder.listDirectoryEntries("hocal-media-*").size
+
+    /** Redirects the temporary files of the media stores, so a test sees exactly its own. */
+    private fun redirectTempFiles() {
+        System.setProperty("java.io.tmpdir", tempFolder.toString())
+    }
+
+    private fun mediaProject(name: String, id: UUID = entryId): Project {
+        val entry = HistoryEntry(id, "png", oldTime)
+        return Project(
+            info = ProjectInfo(name, oldTime, oldTime),
+            media = mutableListOf(ProjectMedia(UUID.fromString("00000000-0000-4000-8000-000000000002"), "Sunset", mutableListOf(entry))),
+        )
+    }
+
+    /** Writes a project file with one medium of [content] named [name] into the directory of the test. */
+    private fun projectFile(name: String, fileName: String = "$name.hai"): Path {
+        val file = directory.resolve(fileName)
+        EncryptedTempMediaStore(directory).use { store ->
+            store.write(entryId, content)
+            ProjectFileWriter().write(mediaProject(name), store, file)
+        }
+        directory.listDirectoryEntries("hocal-media-*").forEach { it.toFile().deleteRecursively() }
+        return file
+    }
+
+    private fun currentContent(): ByteArray {
+        val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+        return ProjectManager.resolveContent(entry).use { it.readAllBytes() }
+    }
+
     /** Lets the test thread pass as FX thread and starts on an empty project. */
     @BeforeEach
     fun allowTestThread() {
@@ -47,6 +105,7 @@ class ProjectManagerTest {
     /** Leaves an empty project behind and restores the original check of the FX thread. */
     @AfterEach
     fun restoreThreadCheck() {
+        System.setProperty("java.io.tmpdir", originalTempDir!!)
         ProjectManager.threadCheck = { true }
         ProjectManager.reset()
         ProjectManager.threadCheck = originalCheck
@@ -136,5 +195,221 @@ class ProjectManagerTest {
         assertThrows(IllegalStateException::class.java) { ProjectManager.reset() }
 
         assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+    }
+
+    /**
+     * Use case: loading a valid project file replaces the project, the held file and the media content at once.
+     */
+    @Test
+    fun `load of a valid file replaces project, file and content`() {
+        val file = projectFile("Loaded")
+
+        ProjectManager.load(file)
+
+        assertEquals("Loaded", ProjectManager.projectProperty.info!!.name)
+        assertEquals(1, ProjectManager.projectProperty.mediaModels.size)
+        assertEquals(file, ProjectManager.projectFile)
+        assertEquals(file, ProjectManager.projectFileProperty.get())
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: loading an invalid file fails with a typed error and leaves the project, the held file and the media
+     * content of the previously loaded project exactly as they were.
+     */
+    @Test
+    fun `load of an invalid file keeps project, file and content`() {
+        redirectTempFiles()
+        val good = projectFile("Good")
+        ProjectManager.load(good)
+        val broken = directory.resolve("broken.hai")
+        Files.write(broken, "this is no project file".toByteArray())
+        val project = ProjectManager.projectProperty.get()
+        val directories = storeDirectories()
+
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.load(broken) }
+
+        assertSame(project, ProjectManager.projectProperty.get())
+        assertEquals("Good", ProjectManager.projectProperty.info!!.name)
+        assertEquals(good, ProjectManager.projectFile)
+        assertArrayEquals(content, currentContent())
+        assertEquals(directories, storeDirectories())
+    }
+
+    /**
+     * Use case: a file that does not exist is a plain file system error, and nothing changes.
+     */
+    @Test
+    fun `load of a missing file fails and keeps the project`() {
+        ProjectManager.projectProperty.set(changedProject())
+
+        assertThrows(java.io.IOException::class.java) { ProjectManager.load(directory.resolve("missing.hai")) }
+
+        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertNull(ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: every successful load discards the media store of the previous project, so no temporary directory
+     * is left behind by repeated opening.
+     */
+    @Test
+    fun `load discards the media store of the previous project`() {
+        redirectTempFiles()
+        val first = projectFile("First")
+        val second = projectFile("Second")
+
+        ProjectManager.load(first)
+        assertEquals(1, storeDirectories())
+        ProjectManager.load(second)
+
+        assertEquals(1, storeDirectories())
+        assertEquals("Second", ProjectManager.projectProperty.info!!.name)
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: "Save" without a held file cannot know where to write; it is rejected and the caller has to choose a
+     * file and use `save(file)`, which is the very same write.
+     */
+    @Test
+    fun `save without a held file is rejected and writes nothing`() {
+        ProjectManager.projectProperty.set(changedProject())
+
+        assertThrows(IllegalStateException::class.java) { ProjectManager.save() }
+
+        assertNull(ProjectManager.projectFile)
+        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertTrue(directory.listDirectoryEntries("*.hai").isEmpty())
+    }
+
+    /**
+     * Use case: "Save As" writes the project to the chosen file and holds it from then on; reading the file again
+     * gives the saved project.
+     */
+    @Test
+    fun `save to a file writes it and holds it`() {
+        ProjectManager.projectProperty.set(changedProject())
+        val target = directory.resolve("target.hai")
+
+        ProjectManager.save(target)
+
+        assertEquals(target, ProjectManager.projectFile)
+        assertTrue(target.exists())
+        ProjectManager.reset()
+        ProjectManager.load(target)
+        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals("Old folder", ProjectManager.projectProperty.folderModels[0].name)
+    }
+
+    /**
+     * Use case: "Save" of a project that was loaded writes the changes back into the held file, together with the
+     * media content the project carries.
+     */
+    @Test
+    fun `save writes the changed project into the held file`() {
+        val file = projectFile("Loaded")
+        ProjectManager.load(file)
+        ProjectManager.projectProperty.info!!.name = "Renamed"
+
+        ProjectManager.save()
+
+        ProjectManager.reset()
+        ProjectManager.load(file)
+        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: a project that must not be written - its medium has no content - fails with a typed error; a held
+     * file stays the previous one, the file that was asked for does not come into existence.
+     */
+    @Test
+    fun `failed save keeps the held file`() {
+        val file = projectFile("Loaded")
+        ProjectManager.load(file)
+        ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
+        val target = directory.resolve("target.hai")
+
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(target) }
+
+        assertEquals(file, ProjectManager.projectFile)
+        assertFalse(target.exists())
+        assertEquals("No content", ProjectManager.projectProperty.info!!.name)
+    }
+
+    /**
+     * Use case: a failed first save leaves a new project without a held file.
+     */
+    @Test
+    fun `failed first save leaves no held file`() {
+        ProjectManager.projectProperty.set(mediaProject("No content"))
+
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("target.hai")) }
+
+        assertNull(ProjectManager.projectFile)
+    }
+
+    /**
+     * Use case: "New" after a load forgets the held file, discards the media content and deletes the temporary
+     * directory of the discarded media store.
+     */
+    @Test
+    fun `reset clears the held file and the media store`() {
+        redirectTempFiles()
+        ProjectManager.load(projectFile("Loaded"))
+        val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+        assertEquals(1, storeDirectories())
+
+        ProjectManager.reset()
+
+        assertNull(ProjectManager.projectFile)
+        assertNull(ProjectManager.projectFileProperty.get())
+        assertEquals(0, storeDirectories())
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.resolveContent(entry) }
+    }
+
+    /**
+     * Use case: the content of a loaded project is resolved by the entry of its history, as a stream and never as a
+     * path.
+     */
+    @Test
+    fun `resolveContent gives the content of a loaded entry`() {
+        ProjectManager.load(projectFile("Loaded"))
+
+        assertArrayEquals(content, currentContent())
+    }
+
+    /**
+     * Use case: a newly created project holds no content yet; an entry that has none is reported, not answered with
+     * something made up.
+     */
+    @Test
+    fun `resolveContent reports an entry without content in a new project`() {
+        ProjectManager.projectProperty.set(mediaProject("New"))
+        val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.resolveContent(entry) }
+    }
+
+    /**
+     * Use case: a call from a thread that is no FX thread is rejected by every operation and touches nothing.
+     */
+    @Test
+    fun `file operations are rejected outside of the FX thread`() {
+        val file = projectFile("Loaded")
+        ProjectManager.load(file)
+        val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+        val target = directory.resolve("target.hai")
+        ProjectManager.threadCheck = { false }
+
+        assertThrows(IllegalStateException::class.java) { ProjectManager.load(projectFile("Other")) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.save() }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.save(target) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.resolveContent(entry) }
+
+        assertEquals("Loaded", ProjectManager.projectProperty.info!!.name)
+        assertEquals(file, ProjectManager.projectFile)
+        assertFalse(target.exists())
     }
 }

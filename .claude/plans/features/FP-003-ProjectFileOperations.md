@@ -229,7 +229,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 
 | ID    | Implementation Plan                      | Objective                                                                    | Dependencies |
 |-------|-------------------------------------------|-------------------------------------------------------------------------------|--------------|
-| IP-01 | Project Manager Load And Save              | `load`, `save`, `save(file)` (plain files), the nullable held file, `reset()` clearing it | FP-001, FP-002 |
+| IP-01 | Project Manager Load And Save (COMPLETED)  | `load`, `save`, `save(file)` (plain files), the nullable held file, `reset()` clearing it | FP-001, FP-002 |
 | IP-02 | Password And Encryption Handling           | Password-aware `load`/`save`, the header password check, the password dialog  | IP-01        |
 | IP-03 | Open Save And Save As Wiring               | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
@@ -241,7 +241,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 
 ## 7. Implementation Plans
 
-### IP-01: Project Manager Load And Save
+### IP-01: Project Manager Load And Save (COMPLETED)
 
 **Objective**
 
@@ -297,6 +297,18 @@ reserved, so far unset, file-state property).
 * A previous media store is released when the held project is replaced (`reset()` or a new `load`), discarding
   its session key and its temporary files together, so repeated use does not accumulate orphaned temporary files
   and nothing of a closed project stays reachable without its key
+
+**Built differently from the plan**
+
+* `save()` without a held file throws an `IllegalStateException` instead of behaving like `save(file)`; it has no
+  file to write to, so the caller chooses one and uses `save(file)` (IP-03)
+* The media store is created when it is first needed (`load`, `save`, `resolveContent`), not with the manager, so a
+  manager that is only reset leaves no temporary directory behind
+* `load` and `save(file)` take a `Path`; `resolveContent` takes the `HistoryEntryModel`, returns an `InputStream`
+  and throws a `NoSuchElementException` for an entry without content
+* `lib/model` needed no change: `MediaStore` already offers the write and read path; a new project holds no content
+  until the import of IP-06 adds some, so `resolveContent` is tested against a loaded project and, for a new one,
+  against the missing content
 
 ### IP-02: Password And Encryption Handling
 
@@ -672,7 +684,7 @@ IP-03 (Open wiring), IP-08 (the background infrastructure, the guard and its exc
 ```text
 FP-001 (storage) ┐
 FP-002 (ProjectManager, main window) ┘
-└── IP-01
+└── IP-01 (COMPLETED)
     ├── IP-02
     │   └── IP-03
     │       └── IP-04

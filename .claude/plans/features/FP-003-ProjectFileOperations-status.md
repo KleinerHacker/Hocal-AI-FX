@@ -1,12 +1,12 @@
 # Feature Status: Project File Operations
 
-Status: NOT_STARTED
+Status: IN_PROGRESS
 
 ## Implementation Plans
 
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
-| IP-01 | Project Manager Load And Save | NOT_STARTED |
+| IP-01 | Project Manager Load And Save | COMPLETED |
 | IP-02 | Password And Encryption Handling | NOT_STARTED |
 | IP-03 | Open Save And Save As Wiring | NOT_STARTED |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation | NOT_STARTED |
@@ -18,9 +18,9 @@ Status: NOT_STARTED
 
 ## Overall Progress
 
-0%
+11%
 
 ## Notes
 
-Feature Plan created. No implementation plan has been started yet. This feature depends on FP-001 (Project File
-Management) and FP-002 (Main Window And Project Manager), both themselves still NOT_STARTED.
+IP-01 is completed: `ProjectManager` loads and saves plain `.hai` files, holds the file and the media store of the
+open project and resolves the content of a history entry. IP-02, IP-05 and IP-07 may start next.
