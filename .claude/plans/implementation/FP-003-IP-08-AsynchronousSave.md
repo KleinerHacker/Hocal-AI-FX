@@ -15,7 +15,8 @@
 * [ ] Festlegen: eigene Ausnahme für „Speichern läuft bereits“; auch `load`, `reset` und `import` werfen sie während des Speicherns
 * [ ] Festlegen: Passwort wird erst nach dem Ende des Hintergrund-Vorgangs gelöscht
 * [ ] Festlegen: „Export“ bleibt während des Speicherns nutzbar; „Neu“, „Öffnen“, „Speichern“, „Speichern unter“ und „Import“ nicht
-* [ ] Festlegen: Schließen-Anfrage des Fensters wird während des Speicherns zurückgehalten; Annahme, mit dem Nutzer bestätigen
+* [ ] Festlegen: eine neue Schließen-Anfrage des Nutzers wird während des Speicherns zurückgehalten; Annahme, mit dem Nutzer bestätigen
+* [ ] Festlegen: das Schließen, das „Ja“ der Abfrage nach dem eigenen Speichern fortsetzt, wird durchgelassen
 
 ## Aufgabe 3: ProjectManager
 
@@ -41,7 +42,8 @@
 * [ ] „Neu“, „Öffnen“, „Speichern“, „Speichern unter“ und „Import“ sind deaktiviert, solange `saving` wahr ist
 * [ ] Abfrage nach ungespeicherten Änderungen: „Speichern“ führt die ursprüngliche Aktion erst nach erfolgreichem Ende aus
 * [ ] Fehlgeschlagenes Speichern bricht die ursprüngliche Aktion ab und zeigt den bestehenden Fehlerdialog
-* [ ] Schließen-Anfrage während des Speicherns zurückhalten und nach dem Ende wieder zulassen
+* [ ] Schließen-Anfrage des Nutzers während des Speicherns zurückhalten und nach dem Ende wieder zulassen
+* [ ] „Ja“ beim Schließen wartet auf das Ende des Speicherns und schließt danach, nur bei Erfolg
 
 ## Aufgabe 6: Tests
 
@@ -52,7 +54,8 @@
 * [ ] Statuszeile zeigt Anzeige und Text nur während des Speicherns
 * [ ] Alle fünf Einträge sind in Menü und Werkzeugleiste während des Speicherns deaktiviert
 * [ ] „Speichern“ der Abfrage führt „Neu“ oder „Öffnen“ erst nach dem Ende aus; ein Fehler bricht sie ab
-* [ ] Schließen-Anfrage während des Speicherns wird zurückgehalten
+* [ ] Schließen-Anfrage des Nutzers während des Speicherns wird zurückgehalten
+* [ ] „Ja“ beim Schließen schließt erst nach erfolgreichem Speichern; ein Fehler lässt das Fenster offen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 7: Dokumentation, Build und Abschluss

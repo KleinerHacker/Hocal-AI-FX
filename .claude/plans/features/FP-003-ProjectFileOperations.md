@@ -118,6 +118,14 @@ Give the `ProjectManager` real file operations and wire the main window to them:
     * "New", "Open" and closing the main window ask the user to save, discard or cancel when the project has
       unsaved changes; choosing to save runs the normal save path first; none of the three ask anything when
       there are no unsaved changes
+    * closing the application ALWAYS goes through that question, whichever way it is started: the "Exit" menu entry
+      (Alt+F4), the close button of the window, the system menu and the keyboard; the entry "Exit" fires the close
+      request of the window instead of closing it directly, so there is exactly one path
+    * the question is a dialog with the text that there are unsaved changes and whether they should be saved, and
+      the buttons "Yes" (save, then close), "No" (close without saving) and "Cancel" (stay open, change nothing)
+    * "Yes" runs the normal save path: it asks for a file first when none is held yet; the application closes only
+      after the save has finished successfully; a cancelled file chooser or a failed save (error alert shown) keeps
+      the window open
     * "Import" asks for one or more image files (file chooser filtered by `ImageIO.getReaderFileSuffixes()`) and
       imports them into the container currently selected in the project tree (the project root when none is
       selected)
@@ -201,10 +209,10 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * Save / Save As: view model -> (file chooser and, for Save As, the password choice) -> `ProjectManager.save()` /
   `save(file[, password])` -> storage writes the held project -> the held file, the unsaved-changes state and the
   title follow on success; the project stays untouched on failure, and an error message is shown
-* Discard confirmation: "New", "Open" or the window close request -> the view model checks the unsaved-changes
-  property -> with unsaved changes, the confirmation dialog offers save / discard / cancel -> "save" runs the
-  Save data flow first, then continues; "discard" continues directly; "cancel" stops the action (and, for
-  closing, keeps the window open)
+* Discard confirmation: "New", "Open" or the window close request (fired by "Exit", the close button, Alt+F4 alike)
+  -> the view model checks the unsaved-changes property -> with unsaved changes, the confirmation dialog offers
+  yes / no / cancel -> "yes" runs the Save data flow first and continues only when it has finished successfully;
+  "no" continues directly; "cancel" stops the action (and, for closing, keeps the window open)
 * Import: menu/toolbar -> view model -> image file chooser (multi selection) -> `ProjectManager.import(target,
   files)` -> the media store stores each file's content, protected under its own session key, and the project
   model gains one medium and one history entry per file -> the unsaved-changes state is set -> tree selection
@@ -392,11 +400,13 @@ Let the `ProjectManager` know whether the held project has unsaved changes, and 
 * In: a read-only unsaved-changes property on `ProjectManager`; an explicit "mark modified" entry point that a
   mutating operation calls (used by import, IP-06); the flag is cleared by a successful `load`, `reset` and
   `save`/`save(file)`
-* In: a save/discard/cancel confirmation dialog, following the `dialog` skill; "New" and "Open" ask it first when
-  the flag is set, and proceed, run Save first, or stop, depending on the answer; the main window's close request
-  asks the same question and can cancel the close (`WindowEvent.consume()`)
+* In: a yes/no/cancel confirmation dialog ("There are unsaved changes. Save them?"), following the `dialog` skill;
+  "New" and "Open" ask it first when the flag is set, and proceed, run Save first, or stop, depending on the answer;
+  the main window's close request asks the same question and can cancel the close (`WindowEvent.consume()`)
+* In: the "Exit" menu entry no longer closes the window directly (FP-002 behaviour): it fires the close request of the
+  window, so "Exit", the close button and Alt+F4 all end in the same question
 * In: tests that a change sets the flag, a save clears it, New/Open/closing ask only while it is set, and each of
-  the three answers behaves correctly
+  the three answers behaves correctly, for the "Exit" entry and for the close request of the window
 * Out: autosave, undo, recent files; tracking any change this feature itself does not introduce (only import, in
   IP-06, marks the project modified)
 
@@ -421,8 +431,12 @@ IP-03.
 
 * The flag is a simple boolean, not a change log; nothing about what changed is kept or shown
 * "Save" chosen inside the confirmation can itself fail (as any save can); the original action (New, Open, close)
-  is only continued after a successful save, otherwise the confirmation stays or the action is cancelled -
-  decided precisely in the detailed plan
+  is only continued after a successful save; a failed save or a cancelled file chooser cancels the action and leaves
+  the window open
+* FP-002 made "Exit" close the window without a question; this plan replaces that by firing the close request, so
+  the question cannot be bypassed
+* The question protects against loss by the user's own action; a kill of the process or a shutdown of the system is
+  not covered
 * Import (IP-06) is the only mutating operation this feature adds; the "mark modified" entry point is written
   generically so later features (editing, further import kinds) can call it too without changing `ProjectManager`
 
@@ -564,8 +578,11 @@ the project meanwhile.
   the user interface prevents this on its own, the exception is the second line of defence
 * In: the status bar shows an endless progress indicator with the text "Saving" while a save runs
 * In: "New", "Open", "Save", "Save As" and "Import" of menu and toolbar are disabled while a save runs
-* In: "Save" of the unsaved-changes question continues the original action only after the save has finished
-  successfully; a failed save stops it and shows the error alert as before
+* In: "Yes" of the unsaved-changes question continues the original action (New, Open, close) only after the save has
+  finished successfully, also now that a save runs asynchronously; a failed save stops it and shows the error alert
+  as before
+* In: the close request that continues after such a save is let through; only a NEW close request of the user while a
+  save runs is held back
 * In: tests of the guard, the status bar, the disabled entries and the continuation after a save
 * Out: a progress dialog, cancelling a save, a progress value, asynchronous load (IP-09), import or export
 
@@ -700,10 +717,13 @@ FP-002 (ProjectManager, main window) ┘
 ### Assumptions (to be corrected by the user if wrong)
 
 * While a project loads, the window cannot be used at all (modal pop-up), so no entry needs its own disabled state
+* The wording of the question and the buttons "Yes", "No" and "Cancel" follow the request of the user; the exact text
+  is decided in the detailed plan and translated by the `translator` agent
 * While a save runs, "Import" is disabled too, and the code guard also refuses `load`, `reset` and `import`; "Export"
   stays usable, since it only reads
-* While a save runs, the close request of the window is held back (the window stays open) until the save has ended;
-  not yet confirmed by the user
+* While a save runs, a close request of the user is held back (the window stays open) until the save has ended; the
+  close that "Yes" of the unsaved-changes question continues after its own save is the exception; not yet confirmed
+  by the user
 
 * Import targets the container currently selected in the project tree, the project root when none is selected
 * A name collision on folder-based export is not specially handled in this feature; see the open question below
