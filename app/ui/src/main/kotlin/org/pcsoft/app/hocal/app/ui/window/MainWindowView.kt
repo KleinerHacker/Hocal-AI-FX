@@ -15,8 +15,10 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.Bindings
+import javafx.beans.property.DoubleProperty
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.SplitPane
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
@@ -42,8 +44,18 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private lateinit var statusBar: ProjectStatusBar
 
+    @FXML
+    private lateinit var splMain: SplitPane
+
     @InjectViewModel
     private lateinit var viewModel: MainWindowViewModel
+
+    /**
+     * The position of the divider between the project tree and the gallery, from `0.0` to `1.0`; the window reads it to
+     * remember it and sets it when it restores the remembered state.
+     */
+    internal val dividerPosition: DoubleProperty
+        get() = splMain.dividers[0].positionProperty()
 
     /** Called by the FXML loader; binds the components to the model of the project and to the selection. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {

@@ -13,36 +13,117 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
+import javafx.application.Platform
+import javafx.beans.property.DoubleProperty
 import javafx.scene.Scene
+import javafx.stage.Screen
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.data.AppHome
+import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.StatusStore
+import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
  * The main window of Hocal AI (Component, View, ViewModel).
  *
- * Resizable and not modal, 1280 x 800 with a minimum of 900 x 600, centered on the primary screen.
+ * Resizable and not modal, with a minimum of 900 x 600. Position, size, maximized state and the position of the
+ * divider between tree and gallery are remembered between two runs, see [MainWindowStatus]: the window reads them from
+ * the status file before it is shown and writes them back when it is closed; nothing is written while it is in use.
+ * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
+ * at one quarter.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
+ *
+ * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  */
-class MainWindow : Stage() {
+class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     /** The view model of the window; internal, so the tests of the window can change the model it holds. */
     internal val viewModel: MainWindowViewModel
+
+    /** The position of the divider between tree and gallery, which the view owns. */
+    private val dividerPosition: DoubleProperty
+
+    private val statusStore = StatusStore(statusFile)
+
+    // The bounds of the window in its normal state; a maximized window comes back to them.
+    private var normalX = 0.0
+    private var normalY = 0.0
+    private var normalWidth = MainWindowStatus.DEFAULT_WIDTH
+    private var normalHeight = MainWindowStatus.DEFAULT_HEIGHT
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load().apply {
             scene = Scene(view)
             this@MainWindow.viewModel = viewModel
+            this@MainWindow.dividerPosition = codeBehind.dividerPosition
         }
 
         titleProperty().bind(viewModel.title)
         viewModel.onExit = { close() }
-        width = 1280.0
-        height = 800.0
-        minWidth = 900.0
-        minHeight = 600.0
+        minWidth = MainWindowStatus.MIN_WIDTH
+        minHeight = MainWindowStatus.MIN_HEIGHT
         isResizable = true
         icons.setAll(HocalIcons.application())
-        centerOnScreen()
+
+        val status = statusStore.load()
+        applyStatus(status)
+        trackBounds()
+        // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
+        // scene starts with changes the position of the divider; the remembered position is set once the window is
+        // shown with its final size.
+        setOnShown { Platform.runLater { dividerPosition.set(status.treeGalleryDividerPosition) } }
+        setOnHidden { statusStore.save(currentStatus()) }
     }
+
+    /** Gives the stage the remembered size, position and maximized state; without a usable position it centers. */
+    private fun applyStatus(status: MainWindowStatus) {
+        val screens = Screen.getScreens().map { it.visualBounds }
+        val (limitedWidth, limitedHeight) = WindowPlacement.limitSize(
+            status.width,
+            status.height,
+            MainWindowStatus.MIN_WIDTH,
+            MainWindowStatus.MIN_HEIGHT,
+            screens,
+        )
+        width = limitedWidth
+        height = limitedHeight
+
+        val left = status.x
+        val top = status.y
+        if (left != null && top != null && WindowPlacement.isReachable(left, top, limitedWidth, screens)) {
+            x = left
+            y = top
+        } else {
+            centerOnScreen()
+        }
+        isMaximized = status.maximized
+
+        normalX = x
+        normalY = y
+        normalWidth = width
+        normalHeight = height
+    }
+
+    /**
+     * Follows the bounds of the stage, but only in the normal state: a maximized, minimized or full screen window does
+     * not replace the bounds it comes back to.
+     */
+    private fun trackBounds() {
+        fun isNormal() = !isMaximized && !isIconified && !isFullScreen
+        xProperty().addListener { _, _, value -> if (isNormal()) normalX = value.toDouble() }
+        yProperty().addListener { _, _, value -> if (isNormal()) normalY = value.toDouble() }
+        widthProperty().addListener { _, _, value -> if (isNormal()) normalWidth = value.toDouble() }
+        heightProperty().addListener { _, _, value -> if (isNormal()) normalHeight = value.toDouble() }
+    }
+
+    private fun currentStatus() = MainWindowStatus(
+        x = normalX,
+        y = normalY,
+        width = normalWidth,
+        height = normalHeight,
+        maximized = isMaximized,
+        treeGalleryDividerPosition = dividerPosition.get(),
+    )
 }

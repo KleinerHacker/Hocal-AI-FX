@@ -32,6 +32,7 @@ hold the data model of a project and the project file; neither is reachable from
 | Observable Java FX models of a project                       | Implemented (library)      |
 | Main window with application icon, English and German texts  | Implemented                |
 | Menu, toolbar, project tree, gallery and status bar          | Implemented (no content)   |
+| Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Planned                    |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |

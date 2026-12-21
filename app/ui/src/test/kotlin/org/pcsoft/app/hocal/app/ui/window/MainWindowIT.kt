@@ -99,7 +99,8 @@ class MainWindowIT {
     fun start(stage: Stage) {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
-        window = MainWindow()
+        // A status file of its own, so the test never touches the status file in the home directory of the user.
+        window = MainWindow(java.nio.file.Files.createTempDirectory("hocal-window-it").resolve("status.properties"))
         window.show()
     }
 

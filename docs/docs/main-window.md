@@ -30,6 +30,26 @@ only: one icon for images and one saying that the content cannot be displayed fo
 The status bar at the bottom shows two numbers: on the left all media of the project, on the right the media in the
 selected node, sub folders not counted.
 
+## Position and size are remembered
+
+The main window opens the way you closed it: at the same position, in the same size, maximized or not, and with the
+divider between the project tree and the gallery where you left it. A maximized window comes back to its former size
+when you restore it. A window minimized when you close it is remembered as a normal window. If the remembered position
+is no longer on a screen, for example because a monitor was removed, the window opens centered.
+
+The values are written when the window is closed, into the file `status.properties` in the folder `.hocal-ai` of your
+home directory. The application keeps further data in the same folder later on.
+
+| Key                                       | Meaning                                               | Default    |
+|-------------------------------------------|-------------------------------------------------------|------------|
+| `window.main.bounds.x`, `.y`              | Position of the window; without them it is centered   | none       |
+| `window.main.bounds.width`, `.height`     | Size of the window in the normal state                | 1280 x 800 |
+| `window.main.state.maximized`             | `true` if the window is maximized                     | `false`    |
+| `window.main.split.tree-gallery.position` | Divider between tree and gallery, from `0.0` to `1.0` | `0.25`     |
+
+If the file is missing or cannot be read, the defaults are used and the file is written anew. You can delete it at any
+time to get the original window back.
+
 ## Menus and toolbar
 
 The toolbar below the menu bar repeats the most used entries. Hold the mouse over a button to see its name.
