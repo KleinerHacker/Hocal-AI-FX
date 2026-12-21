@@ -46,7 +46,7 @@ import java.util.ResourceBundle
  * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
  * the selection starts at its root.
  *
- * The view carries out "Open", "Save" and "Save As": it asks the user through the handlers [chooseOpenFile],
+ * The view carries out "New", "Open", "Save" and "Save As": it asks the user through the handlers [chooseOpenFile],
  * [chooseSaveFile], [askPassword], [choosePassword] and [showError], which show the real dialogs of [HocalDialog] with
  * the window of the view as parent; tests replace them.
  */
@@ -115,7 +115,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private fun onNew() {
-        viewModel.newProject()
+        newProject()
     }
 
     @FXML
@@ -131,6 +131,15 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private fun onSaveAs() {
         saveAs()
+    }
+
+    /**
+     * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
+     * project root is selected.
+     */
+    internal fun newProject() {
+        ProjectManager.reset()
+        viewModel.selectedFolder.set(ProjectManager.projectProperty)
     }
 
     /**

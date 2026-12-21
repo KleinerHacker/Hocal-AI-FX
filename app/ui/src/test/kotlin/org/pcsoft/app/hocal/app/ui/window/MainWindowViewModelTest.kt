@@ -116,7 +116,7 @@ class MainWindowViewModelTest {
         assertEquals(1, project.folderModels.size)
         assertEquals(3, project.mediaModels.size)
 
-        fx { model.newProject() }
+        fx { tuple.codeBehind.newProject() }
 
         assertSame(project, ProjectManager.projectProperty)
         assertTrue(project.folderModels.isEmpty())
@@ -132,7 +132,7 @@ class MainWindowViewModelTest {
         fx { project.folders = listOf(folder(1, "Folder")) }
         fx { model.selectedFolder.set(project.folderModels[0]) }
 
-        fx { model.newProject() }
+        fx { tuple.codeBehind.newProject() }
 
         assertSame(project, model.selectedFolder.get())
     }

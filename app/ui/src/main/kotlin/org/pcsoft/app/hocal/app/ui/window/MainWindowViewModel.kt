@@ -31,7 +31,7 @@ import java.util.ResourceBundle
  * [ProjectManager]; this view model reaches it directly. Menu and toolbar themselves, with their texts, shortcuts and
  * enabled states, are defined in `MainWindowView.fxml`.
  *
- * "Open", "Save" and "Save As" are carried out by the view of the window, see [MainWindowView].
+ * "New", "Open", "Save" and "Save As" are carried out by the view of the window, see [MainWindowView].
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
@@ -79,15 +79,6 @@ class MainWindowViewModel : ViewModel {
             projectFile,
             projectName,
         )
-    }
-
-    /**
-     * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
-     * project root is selected.
-     */
-    fun newProject() {
-        ProjectManager.reset()
-        selectedFolder.set(ProjectManager.projectProperty)
     }
 
     /** Closes the application without asking, through the handler the window registered. */
