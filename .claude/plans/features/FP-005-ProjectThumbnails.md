@@ -35,7 +35,8 @@ thumbnails again at every opening. This feature also builds the missing module `
   written before this feature, imported content or a version that an edit has just added; an entry that has one is
   never created again
 * A file written before this feature simply has entries without thumbnails; the file version stays `1`
-* Gallery tiles and the history list show the stored thumbnails; the media preview keeps showing the real image
+* Gallery tiles show the stored thumbnails; the history list of FP-004 takes its thumbnails from the `ProjectManager`
+  too; the media preview keeps showing the real image
 * The architecture rule no longer names the ZIP file cache of `lib/thumbnail`
 
 ## 4. Requirements
@@ -60,7 +61,8 @@ thumbnails again at every opening. This feature also builds the missing module `
       decoded stays without a thumbnail and shows the icon
     * creating a thumbnail never sets the unsaved-changes flag
 * Use
-    * gallery tile and history list read the thumbnail through the `ProjectManager`; the memory cache of
+    * gallery tile (and every later consumer, such as the history list of FP-004) reads the thumbnail through the
+      `ProjectManager`; the memory cache of
       `lib/thumbnail` avoids decoding twice during a run
     * the media preview is unchanged
 * Compatibility
@@ -101,7 +103,7 @@ thumbnails again at every opening. This feature also builds the missing module `
   history entry; public `storage` types report entries without thumbnail
 * `lib/fx-model` (`hocal-fx-model`): `ProjectManager` - `thumbnail(entry)`, the observable list of entries without
   thumbnail, the creation of the missing ones on a background thread; requires `hocal-thumbnail`
-* `app/ui` (`hocal-ui`): gallery and history list read thumbnails
+* `app/ui` (`hocal-ui`): the gallery reads thumbnails
 * `.claude/rules/architecture.md`, `settings.gradle.kts`, `.github` pipeline files
 
 ### Data flow
@@ -121,7 +123,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 | IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
 | IP-03 | Project Manager Thumbnail Access     | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
 | IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread   | IP-01, IP-03          |
-| IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show stored thumbnails                             | IP-01, IP-03, FP-003, FP-004 |
+| IP-05 | Thumbnails In Gallery                | Gallery tile shows the stored thumbnail                                          | IP-01, IP-03, IP-04, FP-003 |
 
 ## 7. Implementation Plans
 
@@ -260,16 +262,15 @@ IP-01, IP-03.
 * Reading the media store from the background thread is checked here; if it is not safe, content is copied first
 * Results are discarded if the entry or the project is gone when they arrive
 
-### IP-05: Thumbnails In Gallery And History
+### IP-05: Thumbnails In Gallery
 
 **Objective**
 
-Show the stored thumbnails.
+Show the stored thumbnails in the gallery.
 
 **Scope**
 
-* In: gallery tile and history list read thumbnails through the `ProjectManager` and the cache; fallback to the type icon
-* In: the thumbnail made inside `app/ui` by the history list of FP-004 is removed in favour of the stored one
+* In: gallery tile reads the thumbnail through the `ProjectManager` and the cache; fallback to the type icon
 * In: tests; the media preview stays as it is
 * Out: any other component
 
@@ -279,7 +280,7 @@ Show the stored thumbnails.
 
 **Dependencies**
 
-IP-01, IP-03, IP-04, FP-003 (real image in tile), FP-004 (history list).
+IP-01, IP-03, IP-04, FP-003 (real image in tile).
 
 **Expected Result**
 
@@ -299,7 +300,7 @@ FP-003                                  │
 └── IP-02 Thumbnail Storage In Project File
     └── IP-03 Project Manager Thumbnail Access
         └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
-            └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-004)
+            └── IP-05 Thumbnails In Gallery (also needs IP-01, FP-003)
 ```
 
 IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
@@ -313,8 +314,8 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 
 ### Risks
 
-* FP-003 and FP-004 are not completed; IP-02 builds on the media store of FP-003, IP-05 on the real image tile of FP-003
-  and the history list of FP-004
+* FP-003 is not completed; IP-02 builds on its media store, IP-05 on its real image tile
+* The history list of FP-004 depends on this feature, not the other way round
 * The `ProjectManager` gets its first background thread; the FX-thread rule of `lib/fx-model` must stay true
 * Creating thumbnails of a large project takes time; done in the background, not measured yet
 * The file grows by the thumbnails; small by design, to be measured
@@ -333,6 +334,6 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 * [ ] A saved project holds `<uuid>.thumb.png` beside every image version; the manifest does not name it
 * [ ] An encrypted project holds its thumbnails encrypted; a damaged or orphan thumbnail file is handled as specified
 * [ ] Every entry without a thumbnail gets one created - an old file, an import, a new history version - and it is written with the next save
-* [ ] Gallery tiles and the history list show stored thumbnails; the preview shows the real image
+* [ ] Gallery tiles show stored thumbnails and the `ProjectManager` serves them to the history list; the preview shows the real image
 * [ ] The architecture rule no longer names the ZIP file cache; the description of the file format is corrected
 * [ ] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the pipeline are up to date

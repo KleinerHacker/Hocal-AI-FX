@@ -4,15 +4,15 @@
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-06 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-02 abgeschlossen ist
+* [ ] Prüfen, dass IP-02 und FP-005 mit Thumbnail-Zugriff und automatischer Erzeugung abgeschlossen sind
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
 
 * [ ] Agent `component-explore` starten; Galerie-Kachel und Vorschau als Vorlage untersuchen
 * [ ] Festlegen: Panel bindet von außen an die History-Liste eines Mediums; es hält keinen Projektzustand
-* [ ] Festlegen: Name folgt aus der Datenart: `original` als „Original“, `filter` als Name des Filters
-* [ ] Festlegen: Thumbnails werden in `app/ui` klein dekodiert, träge geladen und je Eintrag zwischengespeichert
+* [ ] Festlegen: Name ist das gespeicherte Feld des Eintrags; ein leerer Name zeigt den Namen der Datenart, `original` als „Original“
+* [ ] Festlegen: Thumbnail kommt aus `ProjectManager.thumbnail` (FP-005); in `app/ui` wird nichts skaliert
 * [ ] Festlegen: Auswahl wird nur angezeigt; keine weitere Funktion und keine weiteren Werte der Einträge
 
 ## Aufgabe 3: Komponente
@@ -24,9 +24,9 @@
 
 ## Aufgabe 4: Thumbnails
 
-* [ ] Inhalt über `ProjectManager.resolveContent` lesen und klein skalieren
-* [ ] Nicht dekodierbaren Inhalt durch das Icon „Inhalt nicht darstellbar“ ersetzen
-* [ ] Zwischenspeicher je Eintrag-Kennung führen und beim Ausblenden freigeben
+* [ ] Thumbnail über `ProjectManager.thumbnail` lesen und als `Image` darstellen
+* [ ] Eintrag ohne Thumbnail zeigt das Typ-Icon, bis es erzeugt ist; danach erscheint das Thumbnail von selbst
+* [ ] Dargestellte Bilder beim Ausblenden freigeben
 
 ## Aufgabe 5: Texte, Demo
 
@@ -38,8 +38,8 @@
 * [ ] Alle Einträge eines Mediums erscheinen mit Thumbnail und Name
 * [ ] Ein neuer Eintrag erscheint ohne erneutes Öffnen
 * [ ] Auswahl wird markiert und nach außen gemeldet
-* [ ] Name eines Filter-Eintrags zeigt den Filternamen
-* [ ] Nicht dekodierbarer Inhalt zeigt das Fallback-Icon
+* [ ] Gespeicherter Name wird angezeigt; leerer Name zeigt den Namen der Datenart
+* [ ] Eintrag ohne Thumbnail zeigt das Typ-Icon und erhält es später
 * [ ] Registrierung wird beim Ausblenden wieder gelöst
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

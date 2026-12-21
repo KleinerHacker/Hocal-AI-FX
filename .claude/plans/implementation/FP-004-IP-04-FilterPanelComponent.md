@@ -12,7 +12,8 @@
 * [ ] Agent `component-explore` starten; `ImageToolPanel` aus IP-03 und bestehende Komponenten untersuchen
 * [ ] Festlegen: Filter hat Kennung, Text-Schlüssel, Icon, Gruppe, optionale Einstellungen und eine Anwendung auf ein Bild
 * [ ] Festlegen: Einstellungen werden als Text-Map gehalten, passend zu `FilterEntryData`
-* [ ] Festlegen: Anwenden meldet Ergebnisbild und `FilterEntryData` nach außen; Speichern übernimmt das Fenster
+* [ ] Festlegen: Anwenden meldet Ergebnisbild, Namen und `FilterEntryData` nach außen; Speichern übernimmt das Fenster
+* [ ] Festlegen: ein Filter kann nicht ohne Eintragsdaten angewendet werden; jede Bildänderung erzeugt einen History-Eintrag
 * [ ] Festlegen: erste Fassung rechnet auf dem FX-Thread; Verschiebung in den Hintergrund ist offen
 
 ## Aufgabe 3: Abstraktion
@@ -26,7 +27,7 @@
 * [ ] Agent `component-creator` starten; `ImageFilterPanel` mit View, ViewModel und FXML anlegen
 * [ ] `Accordion` mit Gruppen aufbauen; Auswahl eines Filters zeigt darunter dessen Einstellungen
 * [ ] Schaltfläche „Anwenden“ unter den Einstellungen; ohne Auswahl ist sie nicht aktiv
-* [ ] Ergebnis von „Anwenden“ als Ereignis nach außen melden
+* [ ] Ergebnis von „Anwenden“ mit Namen und Eintragsdaten als Ereignis nach außen melden
 
 ## Aufgabe 5: Negativ-Filter
 
@@ -44,7 +45,7 @@
 * [ ] Auswahl blendet „Anwenden“ ein; ohne Auswahl ist es inaktiv
 * [ ] Negativ-Filter invertiert RGB und lässt Alpha unverändert
 * [ ] Zweimaliges Anwenden ergibt wieder das Original
-* [ ] Anwenden meldet Ergebnis und `FilterEntryData` mit Kennung des Filters
+* [ ] Anwenden meldet Ergebnis, Namen und `FilterEntryData` mit Kennung des Filters
 * [ ] Ein Filter mit Einstellungen zeigt deren Knoten unter der Auswahl
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

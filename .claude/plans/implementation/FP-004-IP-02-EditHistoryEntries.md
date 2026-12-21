@@ -11,15 +11,18 @@
 
 * [ ] Skill `features` lesen; Feature Plan FP-001 zu History-Datenarten und Manifest prüfen
 * [ ] Agent `model-explore` starten; Muster von `OriginalEntryData` und `HistoryEntryModel` erfassen
+* [ ] Festlegen: `HistoryEntry` bekommt das Feld `name` als Text; er darf leer sein
 * [ ] Festlegen: `FilterEntryData` trägt Filter-Kennung und Einstellungen als Text-Map
-* [ ] Festlegen: `addHistoryEntry(medium, content, data)` legt Version an und setzt das Geändert-Flag
-* [ ] Festlegen: Dateiversion und Verhalten bei unbekannter Datenart nach der Regel von FP-001
+* [ ] Festlegen: `CropEntryData` trägt x, y, Breite und Höhe in Bildpixeln
+* [ ] Festlegen: `addHistoryEntry(medium, name, content, data)` legt Version an und setzt das Geändert-Flag
+* [ ] Festlegen: bearbeitete Versionen werden als PNG geschrieben; die Dateiversion bleibt 1, alte Dateien werden nicht gestützt
 
-## Aufgabe 3: Datenart
+## Aufgabe 3: Name und Datenarten
 
-* [ ] `FilterEntryData` in `lib/model` anlegen; statische Zuordnung `filter` ergänzen
-* [ ] `manifest.schema.json` um die Datenart erweitern; gültige und ungültige Beispiele ergänzen
-* [ ] Leere und fehlende Einstellungen eindeutig behandeln
+* [ ] Feld `name` in `HistoryEntry` ergänzen, mit Reihenfolge im Manifest und leerem Standardwert
+* [ ] `FilterEntryData` und `CropEntryData` in `lib/model` anlegen; statische Zuordnungen `filter` und `crop` ergänzen
+* [ ] `manifest.schema.json` um `name` und beide Datenarten erweitern; gültige und ungültige Beispiele ergänzen
+* [ ] Leere und fehlende Einstellungen eindeutig behandeln; Rechteck mit Breite oder Höhe unter 1 ablehnen
 
 ## Aufgabe 4: Schreibweg
 
@@ -33,9 +36,10 @@
 
 ## Aufgabe 6: Tests
 
-* [ ] Round Trip: Projekt mit Filter-Eintrag speichern, laden, Einträge und Daten prüfen
+* [ ] Round Trip: Projekt mit Filter- und Crop-Eintrag samt Namen speichern, laden, Einträge und Daten prüfen
 * [ ] Schema akzeptiert `filter` mit und ohne Einstellungen
-* [ ] Schema lehnt `filter` ohne Kennung ab
+* [ ] Schema lehnt `filter` ohne Kennung und `crop` mit ungültigem Rechteck ab
+* [ ] Leerer und nicht leerer Name bleiben beim Round Trip erhalten
 * [ ] `addHistoryEntry` setzt das Geändert-Flag und liefert den Inhalt über `resolveContent`
 * [ ] Fehlerhafter Aufruf abseits des FX-Threads wird abgewiesen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch

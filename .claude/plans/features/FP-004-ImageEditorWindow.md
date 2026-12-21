@@ -7,9 +7,9 @@ zoomable in its centre and offers editing options in vertical tab bars on its le
 feature builds the frame (window, zoom, tab bars, splitters, saved window state) and one demonstrative content per
 area; it does not build the finished editor:
 
-* left: tab "Tools" with a crop tool (demo), grouped in an accordion
+* left: tab "Tools" with a crop tool (it really cuts the image), grouped in an accordion
 * right top: tab "Filters" with a negative filter (demo), grouped in an accordion, and an empty tab "AI"
-* right bottom: tab "History" with a list of the history entries (thumbnail and name only)
+* right bottom: tab "History" with a list of the history entries (thumbnail and stored name only)
 * two project commands (`.claude/commands`) that describe how a further tool and a further filter are added
 
 ## 2. Current State
@@ -20,12 +20,12 @@ area; it does not build the finished editor:
 * `Gallery` / `GalleryItem` (`app/ui`, `ui.component`) show one tile per medium; no activation (double click) event
 * `HistoryEntry` carries `id`, `extension`, `created` and `data`; the only `HistoryEntryData` kind is `original`
   (static `@JsonTypeInfo` mapping, `manifest.schema.json` describes it); there is no name and no other kind
+* FP-005 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`
 * `MainWindow` is the only window; its state (bounds, maximized, divider position) is kept by `StatusStore` and
   `MainWindowStatus` in `app/ui` (`data`), a properties file with keys `window.main.*`; both classes are written
   for the main window only
 * `Stage` of the main window has no owner and is not modal; no second window exists yet, no tab bar, no accordion,
   no zoomable view
-* `lib/thumbnail` is named in the architecture rules but does not exist yet
 * ControlsFX is available (`SegmentedButton`, `StatusBar` used)
 
 ## 3. Target State
@@ -41,12 +41,15 @@ area; it does not build the finished editor:
     * left: one tab, "Tools"
     * right: top bar with "Filters" and "AI", bottom bar with "History"; a splitter between top and bottom area
 * "Tools": accordion of tool groups, tool = toggle button; group "General" holds "Crop"; an active crop tool lets
-  the user drag a rectangle on the image; the rest of the image is darkened, the rectangle stays after release
+  the user drag a rectangle on the image; while dragging the rest of the image is darkened; on release the image is
+  cut to the rectangle and a new history entry is created
+* Every operation that changes the image creates a new history entry, without exception: a tool, a filter and every
+  later kind of edit; nothing changes the image without leaving an entry
 * "Filters": accordion of filter groups; selecting a filter shows its settings below it and an "Apply" button;
   group "General" holds "Negative" (no settings); apply creates a new history entry
 * "AI": empty
-* "History": list of the history entries of the medium, each with a small thumbnail and a name; selectable; no
-  other function
+* "History": list of the history entries of the medium, each with its stored thumbnail and its stored name;
+  selectable; the selection is only marked, nothing else happens
 * Every state value of the window (bounds, maximized, divider positions, selected tab per bar, zoom factor,
   expanded accordion group) is saved ONCE for the window type, not per window instance: the window that is closed
   last wins; the next window opens with it
@@ -75,13 +78,21 @@ area; it does not build the finished editor:
       most one expanded
     * crop tool: `ToggleButton` per tool; with the crop tool active a mouse drag on the image creates a rectangle in
       image coordinates (not screen coordinates, so it stays right while zooming); a click darkens the area outside
-      of the rectangle; after release the rectangle stays; this feature does not cut the image (see section 9)
+      of the rectangle; on release the image is cut to the rectangle (in image pixels), the result is stored as a new
+      history entry named after the tool, and the overlay disappears
+    * the rule "every change of the image creates a history entry" is part of the abstraction of tool and filter:
+      a tool or filter reports a result together with the entry data, and the window stores both together; there is
+      no way to change the image without an entry
     * filter: selecting it shows its settings (none for "Negative") and an "Apply" button below it; apply computes the
       filtered image from the current image and stores it as a new history entry
 * History
-    * list entries newest first or oldest first (decided in IP-06), each with a thumbnail and a name; a selection is
-      visible; nothing else
-    * the name comes from the data kind of the entry (`original` -> "Original", a filter entry -> the filter name)
+    * list entries newest first or oldest first (decided in IP-06), each with its thumbnail and its name; a selection
+      is only marked; nothing else
+    * the name is a stored field of the history entry; the creator of the entry sets it (the filter name, the tool
+      name); an empty name shows the localized name of the data kind (`original` -> "Original")
+    * the thumbnail is the stored one of the entry, taken from the `ProjectManager` (FP-005); this feature scales
+      nothing itself
+    * edited versions are written as PNG
 * Window state
     * all values above are written to the status file under keys `window.image-editor.*`; reading and writing follow
       the rules of `MainWindowStatus` (missing or broken key -> default, logged)
@@ -116,8 +127,9 @@ area; it does not build the finished editor:
 ### Modules and packages
 
 * `lib/model` (`hocal-model`)
-    * `model.project.history` - new `HistoryEntryData` kind `filter` (`FilterEntryData`: filter id, settings as a
-      string map); `manifest.schema.json` gains it
+    * `model.project.history` - `HistoryEntry` gains the field `name`; new `HistoryEntryData` kinds `filter`
+      (`FilterEntryData`: filter id, settings as a string map) and `crop` (`CropEntryData`: x, y, width, height in
+      image pixels); `manifest.schema.json` gains all three
     * the write path that stores the result of a filter as a new version of a medium lives in `model.storage.internal`
       next to the media store of FP-003, exported to `hocal-fx-model` only
 * `lib/fx-model` (`hocal-fx-model`)
@@ -145,10 +157,13 @@ area; it does not build the finished editor:
 * Zoom: `Ctrl` + wheel on the scroll pane -> `ZoomImageView` changes its zoom property inside 0.5..2.0 -> the image
   node is scaled; the content node is sized to at least the viewport so it centres
 * Crop: tool toggle selected -> view model sets the active tool -> `ZoomImageView` forwards mouse events in image
-  coordinates to the tool -> the tool publishes its rectangle -> an overlay darkens the outside
+  coordinates to the tool -> the tool publishes its rectangle while dragging -> an overlay darkens the outside -> on
+  release the tool reports the final rectangle -> the window cuts the image, encodes it and calls
+  `ProjectManager.addHistoryEntry` with `CropEntryData`
 * Filter: selection in the filter panel -> settings node of the filter and "Apply" -> `ImageFilter.apply(image,
   settings)` -> result encoded -> `ProjectManager.addHistoryEntry` -> the history list and the shown image follow
-* History: the history of the medium is a list of entry models -> the history panel shows thumbnail and name
+* History: the history of the medium is a list of entry models -> the history panel shows the stored thumbnail
+  (`ProjectManager`, FP-005) and the stored name
 * State: window close -> view reads bounds, dividers, selected tabs, zoom, expanded group -> `StatusStore` writes the
   status of the editor window type
 
@@ -157,11 +172,11 @@ area; it does not build the finished editor:
 | ID    | Implementation Plan                  | Objective                                                                              | Dependencies              |
 |-------|--------------------------------------|----------------------------------------------------------------------------------------|---------------------------|
 | IP-01 | Side Tab Bar Component               | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
-| IP-02 | Edit History Entries                 | `filter` data kind, `addHistoryEntry`, schema, FX model                                | FP-003                    |
-| IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool (demo)                           | FP-002                    |
+| IP-02 | Edit History Entries                 | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
+| IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
-| IP-06 | History Panel Component              | List with thumbnail and name, the view of the History tab                              | IP-02                     |
+| IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-005             |
 | IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
@@ -208,9 +223,11 @@ The result of an edit can be stored as a new history entry of a medium.
 
 **Scope**
 
-* In: `FilterEntryData` (filter id, settings as a string map), static mapping, `manifest.schema.json`, examples
-* In: `ProjectManager.addHistoryEntry(medium, content, data)`; write path of the media store; marks the project as
-  modified; FX model of the history follows
+* In: field `name` of `HistoryEntry` (text, may be empty), schema, examples, FX model
+* In: `FilterEntryData` (filter id, settings as a string map) and `CropEntryData` (x, y, width, height), static
+  mapping, `manifest.schema.json`, examples
+* In: `ProjectManager.addHistoryEntry(medium, name, content, data)`; write path of the media store; marks the project
+  as modified; FX model of the history follows; it is the only way the content of a medium changes
 * In: tests, including a round trip through a saved and re-opened file
 * Out: any UI, undo, deleting an entry
 
@@ -229,23 +246,28 @@ FP-003 (media store write path, modified flag).
 **Technical Considerations**
 
 * Skills `fx-model` and `features` apply; a new data kind follows the pattern of `original`
-* The file format is extended; older programs cannot read such files (see section 9)
+* The file format is extended; the project is not in productive use, so old files need no support and the file
+  version stays `1`
+* Entries of other creators (import of FP-003) may have an empty name
 
 ### IP-03: Tool Panel Component
 
 **Objective**
 
-The component that shows the tools in an accordion of groups, with the crop tool as demonstration.
+The component that shows the tools in an accordion of groups, with the crop tool that really cuts the image.
 
 **Scope**
 
 * In: tool group and tool abstraction (id, text key, icon, group, activation, mouse handling in image
   coordinates, optional overlay); one registration place; `ImageToolPanel` with `Accordion` and `ToggleButton` tools;
   exactly one active tool
-* In: crop tool in group "General": drag creates a rectangle, the outside is darkened, the rectangle stays after
-  release (the overlay node is produced by the tool, hosted by IP-07)
+* In: crop tool in group "General": drag creates a rectangle, the outside is darkened while dragging; on release the
+  tool reports the rectangle in image pixels as a result (the overlay node is produced by the tool, hosted by IP-07)
+* In: cutting the image to the rectangle, PNG encoding of the result and the `CropEntryData` of the new entry
+* In: the tool abstraction reports a result only together with its entry data and name, so a tool cannot change the
+  image without a history entry
 * In: demo, tests, icon for crop (icon-creator), bundles
-* Out: cutting the image, resize handles, undo, commands (IP-11)
+* Out: resize handles, undo, commands (IP-11)
 
 **Affected Areas**
 
@@ -253,16 +275,18 @@ The component that shows the tools in an accordion of groups, with the crop tool
 
 **Dependencies**
 
-FP-002 (completed).
+IP-02 (data kind `crop`).
 
 **Expected Result**
 
 * The panel shows group "General" with the crop toggle; the active tool is reported outward
+* A drag with the crop tool ends with the cut image as result and the entry data, reported outward
 
 **Technical Considerations**
 
 * A tool always belongs to a group; the group is part of its declaration
 * The tool reports mouse input in image coordinates, so it stays right while zooming
+* A rectangle outside the image is clipped; an empty rectangle (a click) produces no result and no entry
 
 ### IP-04: Filter Panel Component
 
@@ -276,8 +300,8 @@ filter as demonstration.
 * In: filter group and filter abstraction (id, text key, icon, group, optional settings node and settings map, apply
   to an image); one registration place; `ImageFilterPanel` with accordion, selection, settings below the selected
   filter and an Apply button
-* In: `NegativeFilter` in group "General", no settings, alpha kept; Apply reports the result and its
-  `FilterEntryData` outward
+* In: `NegativeFilter` in group "General", no settings, alpha kept; Apply reports the result, its name and its
+  `FilterEntryData` outward; the filter abstraction offers no way to apply without that entry data
 * In: demo, tests, icons, bundles
 * Out: filter preview, storing the result (IP-08), commands (IP-11)
 
@@ -334,9 +358,10 @@ The list of the history entries with the view of the History tab.
 
 **Scope**
 
-* In: `ImageHistoryPanel` with a `ListView`, a cell of thumbnail and name, a selectable list; name from the data kind
-  (`original`, `filter` with the filter name); thumbnails decoded small from the entry content, loaded lazily and
-  cached per entry id
+* In: `ImageHistoryPanel` with a `ListView`, a cell of thumbnail and name, a selectable list; the name is the stored
+  name of the entry, an empty name shows the localized name of its data kind
+* In: the thumbnail is the stored one from `ProjectManager.thumbnail` (FP-005); an entry without thumbnail shows the
+  icon of the type until it is created
 * In: demo, tests, bundles
 * Out: restoring, deleting, renaming, further entry values
 
@@ -346,15 +371,15 @@ The list of the history entries with the view of the History tab.
 
 **Dependencies**
 
-IP-02.
+IP-02, FP-005 (access to the stored thumbnail and their automatic creation).
 
 **Expected Result**
 
-* All entries of a medium are listed; a new entry appears without reopening
+* All entries of a medium are listed; a new entry appears without reopening and gets its thumbnail shortly after
 
 **Technical Considerations**
 
-* See section 9 for `lib/thumbnail`
+* No scaling or decoding of the full content happens in this component
 * The panel is bound to the history list of the medium from outside
 
 ### IP-07: Image View Component
@@ -402,8 +427,10 @@ Create the window and join all components.
   `<medium name> - Hocal AI`, minimum size; its properties are asked from the user as the skill demands
 * In: layout: `SplitPane` left | image | right, vertical `SplitPane` top | bottom in the right column; tab bars from
   IP-01 with tool panel (left), filter and AI panel (right top), history panel (right bottom)
-* In: connections: current image from the content of the newest entry; active tool to the image view; Apply of the
-  filter to `ProjectManager.addHistoryEntry` and the shown image; history list to the entries of the medium
+* In: connections: current image from the content of the newest entry; active tool to the image view; the result of
+  a tool and Apply of a filter to `ProjectManager.addHistoryEntry` and the shown image; history list to the entries of
+  the medium
+* In: the one place that stores an edit: whatever changes the image goes through it and always adds a history entry
 * In: `module-info.java`, `IT` tests of the flows (crop drag, filter apply, history entry appears, tabs, zoom)
 * Out: opening from the gallery (IP-09), saving the state (IP-10)
 
@@ -494,6 +521,8 @@ Commands that tell how a further tool and a further filter are added.
 
 * In: `.claude/commands/image-tool.md` and `.claude/commands/image-filter.md`: what it is, where it is placed, how
   the group and registration are declared, icon and bundle rules, skills to load, tests needed
+* In: both commands state the rule that every change of the image creates a history entry and how a tool or filter
+  fulfils it
 * In: the two commands name the crop tool and the negative filter as examples; rules and skills that must name them
   are adjusted
 * Out: new tools or filters
@@ -518,54 +547,59 @@ IP-03, IP-04.
 
 ```
 FP-002 (completed)
-├── IP-01 Side Tab Bar Component   ─┐
-├── IP-03 Tool Panel Component     ─┼──> IP-11 Project Commands (needs IP-03 + IP-04)
-├── IP-05 AI Panel Component       ─┤
-└── IP-07 Image View Component     ─┤
-FP-003                              │
-└── IP-02 Edit History Entries     ─┤
-    ├── IP-04 Filter Panel Component ─┤
-    └── IP-06 History Panel Component ┤
-                                      ▼
+├── IP-01 Side Tab Bar Component
+├── IP-05 AI Panel Component
+└── IP-07 Image View Component
+FP-003
+└── IP-02 Edit History Entries
+    ├── IP-03 Tool Panel Component
+    ├── IP-04 Filter Panel Component
+    └── IP-06 History Panel Component         (also needs FP-005)
+
 IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
 IP-08 ──> IP-10 Window Status Extension
 IP-08 + FP-003 ──> IP-09 Gallery Double Click And Opening
+IP-03 + IP-04 ──> IP-11 Project Commands For Tools And Filters
 ```
 
-IP-01, IP-02, IP-03, IP-05 and IP-07 start in parallel; IP-04 and IP-06 follow IP-02; IP-09, IP-10 run in parallel
-after IP-08; IP-11 can start once IP-03 and IP-04 are done.
+IP-01, IP-02, IP-05 and IP-07 start in parallel; IP-03, IP-04 and IP-06 follow IP-02 (IP-06 also needs FP-005);
+IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-04 are done.
 
 ## 9. Risks and Open Questions
 
-### Open Questions (to be answered by the user)
+### Decisions Of The User
 
-* Crop: should the tool only draw the rectangle (as written in the request), or should it also cut the image and
-  add a history entry (this would need a second data kind besides `filter`)? Assumption: only the rectangle
-* History selection: does selecting an entry show that version in the centre? Assumption: no, the selection is
-  only visible; the centre always shows the newest entry
-* Name of a history entry: `HistoryEntry` has no name field. Assumption: the name is derived from the data kind
-  (and the filter name); no new stored field
-* Thumbnails: the architecture names `lib/thumbnail`, which does not exist. Assumption: this feature scales the
-  images itself inside `app/ui`; building `lib/thumbnail` is a later feature
-* Apply is the first edit that changes the project: the unsaved-changes flag of FP-003 is set; confirmed as wanted?
+* The crop tool cuts the image and creates a history entry
+* Every operation that changes the image creates a history entry, always
+* Selecting a history entry only marks it
+* The name of a history entry is a stored field of `HistoryEntry`
+* The history list uses the stored thumbnails of FP-005, no scaling in this feature
+* Apply of a filter and the crop set the unsaved-changes flag
+
+### Open Questions
+
 * The editor opens the medium of the selection of the gallery; may the same medium be opened twice? Assumption: yes
+* Crop on release: the user described "the area stays" - read here as the image being cut at once; there is no undo
+  before a later feature
 
 ### Risks
 
-* FP-003 is not finished; IP-02 and IP-06 cannot start before `resolveContent`, the modified flag and the media store
-  write path exist
+* FP-003 and FP-005 are not finished; IP-02 cannot start before `resolveContent`, the modified flag and the media
+  store write path exist, IP-06 not before the thumbnail access of FP-005
 * Zoom and centring inside a `ScrollPane` are known to be fiddly (viewport size bindings, scroll bars flicker);
   to be solved and tested in IP-03
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
   feature has a progress concept
-* A new `HistoryEntryData` kind extends the file format: older programs cannot read such files (FP-001 has no
-  fallback for unknown kinds)
+* New `HistoryEntryData` kinds and the field `name` extend the file format; the file version stays `1`, no old file is
+  supported
 * The status file grows with every window type; keys must stay stable
 
 ### Assumptions
 
 * The icons of the tabs and tools are new files drawn by the `icon-creator`
-* Window properties not named in the request (minimum size, icon) are decided in IP-02 with the user
+* Window properties not named in the request (minimum size, icon) are decided in IP-08 with the user
+* The name of an entry is written in the UI language at the time of its creation
+* Edited versions are written as PNG
 
 ## 10. Feature Completion Criteria
 
@@ -574,10 +608,10 @@ after IP-08; IP-11 can start once IP-03 and IP-04 are done.
 * [ ] The image is shown in a `ScrollPane`; `Ctrl` + wheel zooms between 50 % and 200 %; a smaller image stays centred
 * [ ] Left, right and bottom show vertical icon tab bars; one tab per bar is always selected
 * [ ] Each side is resizable by a splitter; between the top and the bottom area of the right column is a splitter
-* [ ] The crop tool in group "General" draws a rectangle by dragging and darkens the outside; the rectangle stays
-* [ ] The negative filter in group "General" shows an Apply button and adds a history entry when applied
+* [ ] The crop tool in group "General" darkens the outside while dragging and cuts the image on release, adding a history entry
+* [ ] The negative filter in group "General" shows an Apply button and adds a history entry when applied; no operation changes the image without an entry
 * [ ] Tools and filters are shown in an accordion of groups; the tab "AI" is empty
-* [ ] The history list shows thumbnail and name per entry and can be selected
+* [ ] The history list shows the stored thumbnail and the stored name per entry and can be selected
 * [ ] Window state, divider positions, selected tabs and zoom are saved once for the window type; the last closed
   window wins
 * [ ] The commands `image-tool` and `image-filter` exist and describe how to add a tool and a filter

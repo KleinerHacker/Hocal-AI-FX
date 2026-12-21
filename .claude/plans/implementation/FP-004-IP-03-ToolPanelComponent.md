@@ -4,7 +4,7 @@
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `component`, `icons`, `testing` und `project-docs` laden
 * [ ] Status von IP-03 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass FP-002 abgeschlossen ist
+* [ ] Prüfen, dass IP-02 abgeschlossen ist
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
@@ -12,6 +12,7 @@
 * [ ] Agent `component-explore` starten; bestehende Komponenten als Vorlage untersuchen
 * [ ] Festlegen: Werkzeug hat Kennung, Text-Schlüssel, Icon, Gruppe, Aktivierung und Mausbehandlung in Bildkoordinaten
 * [ ] Festlegen: Werkzeug liefert optional einen Overlay-Knoten, den die Bildkomponente später aufnimmt
+* [ ] Festlegen: ein Werkzeug meldet ein Ergebnis nur zusammen mit Name und Eintragsdaten; jede Bildänderung erzeugt einen History-Eintrag
 * [ ] Festlegen: eine Registrierungsstelle für Gruppen und Werkzeuge; ein Werkzeug ohne Gruppe ist nicht möglich
 * [ ] Festlegen: genau ein Werkzeug ist aktiv; die Wahl wird als Eigenschaft nach außen gemeldet
 
@@ -29,9 +30,11 @@
 ## Aufgabe 5: Zuschneiden-Werkzeug
 
 * [ ] `CropTool` in Gruppe „Allgemein“ anlegen
-* [ ] Ziehen mit der Maus erzeugt ein Rechteck in Bildkoordinaten; nach dem Loslassen bleibt es stehen
-* [ ] Overlay dunkelt die Fläche außerhalb des Rechtecks ab; das Rechteck selbst bleibt hell
-* [ ] Bild wird nicht beschnitten; keine Griffe zum Ändern des Rechtecks
+* [ ] Ziehen mit der Maus erzeugt ein Rechteck in Bildkoordinaten
+* [ ] Overlay dunkelt während des Ziehens die Fläche außerhalb des Rechtecks ab; das Rechteck selbst bleibt hell
+* [ ] Beim Loslassen das Bild auf das Rechteck zuschneiden, als PNG kodieren und mit Namen und `CropEntryData` melden
+* [ ] Rechteck außerhalb des Bildes beschneiden; ein Klick ohne Fläche erzeugt kein Ergebnis und keinen Eintrag
+* [ ] Overlay verschwindet nach dem Loslassen; keine Griffe zum Ändern des Rechtecks
 
 ## Aufgabe 6: Icons, Texte, Demo
 
@@ -43,8 +46,10 @@
 * [ ] Gruppe „Allgemein“ zeigt das Zuschneiden-Werkzeug
 * [ ] Aktivieren eines zweiten Werkzeugs deaktiviert das erste
 * [ ] Ziehen erzeugt ein Rechteck in Bildkoordinaten, auch bei Zoom 50 % und 200 %
-* [ ] Overlay deckt nur die Fläche außerhalb des Rechtecks ab
-* [ ] Rechteck bleibt nach dem Loslassen bestehen
+* [ ] Overlay deckt nur die Fläche außerhalb des Rechtecks ab und verschwindet nach dem Loslassen
+* [ ] Loslassen meldet das zugeschnittene Bild mit Name und `CropEntryData`
+* [ ] Ein Klick ohne Fläche meldet kein Ergebnis
+* [ ] Rechteck außerhalb des Bildes wird beschnitten
 * [ ] Höchstens eine Gruppe des Akkordeons ist offen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

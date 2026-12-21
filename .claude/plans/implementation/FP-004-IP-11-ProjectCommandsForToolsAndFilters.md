@@ -11,6 +11,7 @@
 
 * [ ] Bestehende Kommandos unter `.claude/commands` und deren Aufbau lesen
 * [ ] Festlegen: je ein Kommando `image-tool` und `image-filter`; Dateien Englisch, Konsolenausgabe Deutsch
+* [ ] Festlegen: beide Kommandos nennen die Regel, dass jede Bildänderung einen History-Eintrag erzeugt
 * [ ] Festlegen: Kommandos entstehen aus dem, was in IP-03 und IP-04 wirklich gebaut wurde
 
 ## Aufgabe 3: Kommando `image-tool`
@@ -18,12 +19,12 @@
 * [ ] Beschreiben, was ein Werkzeug ist und wo es liegt
 * [ ] Beschreiben, wie Gruppe und Registrierung deklariert werden
 * [ ] Pflichten nennen: Icon, Message-Schlüssel, Übersetzung durch `translator`, Skills, Tests, Demo
-* [ ] `CropTool` als Beispiel nennen
+* [ ] Regel nennen: Ergebnis nur mit Name und Eintragsdaten melden; `CropTool` als Beispiel nennen
 
 ## Aufgabe 4: Kommando `image-filter`
 
 * [ ] Beschreiben, was ein Filter ist, wo er liegt und wie Einstellungen und Anwenden deklariert werden
-* [ ] Pflichten wie beim Werkzeug nennen; History-Eintrag über `FilterEntryData` erwähnen
+* [ ] Pflichten wie beim Werkzeug nennen; History-Eintrag mit Namen über `FilterEntryData` erwähnen
 * [ ] `NegativeFilter` als Beispiel nennen
 
 ## Aufgabe 5: Verweise

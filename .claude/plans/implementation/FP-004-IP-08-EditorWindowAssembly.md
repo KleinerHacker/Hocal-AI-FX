@@ -29,7 +29,8 @@
 ## Aufgabe 5: Verbindungen
 
 * [ ] Aktives Werkzeug an Overlay und Maus-Hook der Bildkomponente hängen
-* [ ] Anwenden eines Filters über `ProjectManager.addHistoryEntry` speichern und das neue Bild anzeigen
+* [ ] Ergebnis eines Werkzeugs und Anwenden eines Filters über `ProjectManager.addHistoryEntry` mit Namen speichern, neues Bild anzeigen
+* [ ] Eine einzige Stelle speichert jede Bearbeitung; keine Bildänderung ohne History-Eintrag
 * [ ] History-Panel an die Einträge des Mediums binden
 * [ ] Dekodierfehler beim Lesen des Inhalts zeigt das Fallback-Icon statt Fehler
 
@@ -37,8 +38,9 @@
 
 * [ ] Fenster öffnet sich für ein Medium mit allen drei Seiten und Standardgrößen
 * [ ] Linke und rechte Leiste haben immer einen gewählten Tab
-* [ ] Ziehen mit dem Zuschneiden-Werkzeug zeigt Rechteck und Abdunkelung auf dem Bild
+* [ ] Ziehen mit dem Zuschneiden-Werkzeug dunkelt ab, Loslassen schneidet das Bild zu und legt einen History-Eintrag an
 * [ ] Anwenden des Negativ-Filters ändert das Bild und legt einen History-Eintrag an
+* [ ] Jede Bildänderung erzeugt genau einen Eintrag mit gespeichertem Namen
 * [ ] Neuer Eintrag erscheint in der History-Liste
 * [ ] Fenster ist nicht modal und hat keinen Owner
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
