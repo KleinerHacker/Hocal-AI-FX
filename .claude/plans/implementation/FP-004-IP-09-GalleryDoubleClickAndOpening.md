@@ -31,7 +31,7 @@
 ## Aufgabe 5: Registrierung
 
 * [ ] Registrierung der offenen Editor-Fenster je Medium anlegen; Fenster trägt sich beim Öffnen ein und beim Schließen aus
-* [ ] Zweiter Doppelklick auf ein offenes Medium stellt das Fenster aus dem Minimierten wieder her, holt es nach vorn und fokussiert es
+* [ ] Zweiter Doppelklick auf ein offenes Medium stellt dessen Fenster wieder her, holt es nach vorn und fokussiert es
 * [ ] Kein zweites Fenster für dasselbe Medium erzeugen
 
 ## Aufgabe 6: Tests
