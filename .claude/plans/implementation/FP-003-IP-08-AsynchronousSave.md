@@ -15,7 +15,7 @@
 * [ ] Festlegen: eigene Ausnahme für „Speichern läuft bereits“; auch `load`, `reset` und `import` werfen sie während des Speicherns
 * [ ] Festlegen: Passwort wird erst nach dem Ende des Hintergrund-Vorgangs gelöscht
 * [ ] Festlegen: Speichern ist „ändernd“ nach Skill `ui-async`; Sperre und Ausnahme so bauen, dass IP-10 sie erweitert
-* [ ] Festlegen: „Export“ bleibt während des Speicherns nutzbar; „Neu“, „Öffnen“, „Speichern“, „Speichern unter“ und „Import“ nicht
+* [ ] Festlegen: „Export“ bleibt während des Speicherns nutzbar; „Neu“, „Öffnen“, „Speichern“, „Speichern unter“, „Import“ und „Löschen“ nicht
 * [ ] Festlegen: eine neue Schließen-Anfrage des Nutzers wird während des Speicherns zurückgehalten; Annahme, mit dem Nutzer bestätigen
 * [ ] Festlegen: das Schließen, das „Ja“ der Abfrage nach dem eigenen Speichern fortsetzt, wird durchgelassen
 
@@ -40,7 +40,7 @@
 ## Aufgabe 5: Menü, Werkzeugleiste und Ablauf
 
 * [ ] Eine Bindung im ViewModel des Hauptfensters aus `saving` ableiten und für Menü und Werkzeugleiste gemeinsam nutzen
-* [ ] „Neu“, „Öffnen“, „Speichern“, „Speichern unter“ und „Import“ sind deaktiviert, solange `saving` wahr ist
+* [ ] „Neu“, „Öffnen“, „Speichern“, „Speichern unter“, „Import“ und „Löschen“ (Menü und Kontextmenü) sind deaktiviert, solange `saving` wahr ist
 * [ ] Abfrage nach ungespeicherten Änderungen: „Speichern“ führt die ursprüngliche Aktion erst nach erfolgreichem Ende aus
 * [ ] Fehlgeschlagenes Speichern bricht die ursprüngliche Aktion ab und zeigt den bestehenden Fehlerdialog
 * [ ] Schließen-Anfrage des Nutzers während des Speicherns zurückhalten und nach dem Ende wieder zulassen

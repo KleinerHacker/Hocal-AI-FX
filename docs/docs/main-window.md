@@ -4,7 +4,7 @@ The main window shows your project and is the starting point for everything you 
 
 ```text
 +--------------------------------------------------------------+
-| File  Content                                                |
+| File  Content  Selection                                     |
 | [Open] [Save] [Save As] | [Export] [Import]                  |
 +--------------------+-----------------------------------------+
 | Project tree       | Gallery                                 |
@@ -28,6 +28,19 @@ at the edges, so all tiles look alike. The name lies over the lower edge of the 
 background, in white. The tiles have a little space between them and cast a thin black shadow. While the mouse is over
 a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type, and an image
 whose content cannot be read, shows an icon saying that the content cannot be displayed.
+
+### Selecting media
+
+Click a tile to select it; a coloured frame marks selected tiles. Ctrl+click adds a tile to the selection or
+takes it out again, Shift+click selects all tiles from the one you clicked last without Shift to the one you click now,
+and Ctrl+Shift+click adds that range. A click on empty space in the gallery clears the selection, and so does
+choosing another node in the tree. The menu **Selection** has the same effect from the keyboard and the menu: **Select
+All** (Ctrl+A) selects every tile of the gallery, **Select None** clears the selection and **Invert Selection**
+selects the tiles that are not selected and no longer the others. The selection has no toolbar buttons.
+
+A right click on a tile opens a context menu for the selected tiles; a tile that is not selected becomes the selection
+first. It offers **Edit** (no function yet), **Export...** and, below a separator, **Delete** with its shortcut, the
+Delete key.
 
 ## Status bar
 
@@ -62,11 +75,15 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 |---------|---------------|------------------|---------|---------------------------|
 | File    | New           | -                | -       | Available                 |
 | File    | Open          | Ctrl+O           | Yes     | Available                 |
-| File    | Save          | Ctrl+S           | Yes     | Available                 |
+| File    | Save          | Ctrl+S           | Yes     | Available with unsaved changes |
 | File    | Save As       | Ctrl+Shift+S     | Yes     | Available                 |
 | File    | Exit          | Alt+F4           | -       | Available                 |
-| Content | Export...     | Ctrl+E           | Yes     | Not available yet         |
+| Content | Export...     | Ctrl+E           | Yes     | Available with a selection |
 | Content | Import...     | Ctrl+I           | Yes     | Available                 |
+| Content | Delete        | Delete           | -       | Available with a selection |
+| Selection | Select All  | Ctrl+A           | -       | Available                 |
+| Selection | Select None | -                | -       | Available                 |
+| Selection | Invert Selection | -           | -       | Available                 |
 
 * **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
   itself is selected. If the current project has unsaved changes, you are asked first whether to save them (see
@@ -76,20 +93,31 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
   - a wrong password, a damaged file or a file that is no project file - is reported in an error message, and the
   project you see stays as it is. The name of a project is the name of its file without the extension; the window title and the top node of the
   tree show it. A project without a file is shown as "Project" in the tree and has only the product name as title.
-* **Save** writes the project into its file. A file that was protected by a password stays protected with the same
+* **Save** writes the project into its file. It is available only while the project has unsaved changes, which an
+  asterisk behind the name of the project shows in the window title and in the top node of the project tree. A file that was protected by a password stays protected with the same
   password. A project that has no file yet is saved like **Save As**.
 * **Save As** lets you choose a file and asks whether it is protected by a password; if so, you enter it twice. If
   you cancel either question, nothing is saved. A name without `.hai` gets the extension. The chosen file is the file of the project from then on, and its name
   is the name of the project.
 * **Exit** closes the window like its close button or Alt+F4 do; if the project has unsaved changes you are asked
   first.
+* **Delete** removes the selected media from the project, also from the context menu of the tiles and with the Delete
+  key. You are always asked first ("Delete the selected medium? This cannot be undone."); Cancel, the default, ESC and
+  closing the question delete nothing. The media and their stored content are gone from the project; there is no undo
+  but not saving the project keeps the saved file as it is. Afterwards the project has unsaved changes.
 * **Import** lets you choose one or more image files and adds each as a new medium. The media go into the folder
   selected in the tree, or into the project itself if no folder is selected. A medium is named like its file without
   the extension; if a medium of the same name exists in that place (capitals do not matter), the new one gets a number
   in brackets, for example "Photo (2)". A file that is no image, is too large or cannot be read is listed in an error
   message, and the other files are imported anyway. Afterwards the project has unsaved changes.
-* Entries marked "Not available yet" are shown with their icon and shortcut but are disabled until the later
-  features that give them a function.
+* **Export** writes the selected media out of the project; it is disabled while no medium is selected. One selected
+  medium asks for a file, proposed with its name and the extension of its current version; the system asks before it
+  replaces an existing file. Several selected media ask for a folder and are written there, each under its name and
+  extension. If files of these names exist in the folder already, one question asks what happens with all of them:
+  **Rename** (the default) keeps the existing files and gives the exported ones a number in brackets, **Overwrite**
+  replaces them, **Skip** does not write those media, and **Cancel** writes nothing. A medium that cannot be written
+  is listed in an error message, and the others are written anyway. The exported files are plain files at the place
+  you chose. Exporting does not change the project, so it has no unsaved changes afterwards.
 
 ## Unsaved changes
 

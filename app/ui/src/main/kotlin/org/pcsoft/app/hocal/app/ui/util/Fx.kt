@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.util
 
+import org.pcsoft.app.hocal.app.ui.window.ExportFailure
 import org.pcsoft.app.hocal.app.util.displayName
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
@@ -32,4 +33,21 @@ internal fun List<ImportFailure>.toErrorText(bundle: ResourceBundle): String {
         "${failure.file.displayName()}: ${bundle.getString("window.main.error.import.reason.$key")}"
     }
     return MessageFormat.format(bundle.getString("window.main.error.import"), lines)
+}
+/**
+ * The text of the error that lists the media an export did not write, one line per medium: its name and the reason, in
+ * the words of the [bundle]; an error of the file system is reported as the system words it.
+ */
+internal fun List<ExportFailure>.toExportErrorText(bundle: ResourceBundle): String {
+    val lines = joinToString("\n") { failure ->
+        val reason = when (val cause = failure.cause) {
+            is NoSuchElementException -> bundle.getString("window.main.error.export.reason.content")
+            else -> MessageFormat.format(
+                bundle.getString("window.main.error.reason.io"),
+                cause.message ?: cause.javaClass.simpleName,
+            )
+        }
+        "${failure.name}: $reason"
+    }
+    return MessageFormat.format(bundle.getString("window.main.error.export"), lines)
 }

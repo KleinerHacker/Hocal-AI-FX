@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.scene.Node
 import javafx.scene.control.Button
+import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
@@ -25,9 +26,12 @@ import javafx.scene.control.ToolBar
 import javafx.scene.control.TreeView
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
+import javafx.event.Event
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import javafx.stage.Modality
@@ -54,9 +58,10 @@ import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
-import java.nio.file.Path
+import java.nio.file.Files
 import java.util.Locale
 import java.util.ResourceBundle
 
@@ -90,6 +95,7 @@ class MainWindowIT {
     }
 
     private lateinit var window: MainWindow
+    private lateinit var directory: java.nio.file.Path
 
     /**
      * Shows the main window, as the application does at its start.
@@ -102,7 +108,8 @@ class MainWindowIT {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
         // A status file of its own, so the test never touches the status file in the home directory of the user.
-        window = MainWindow(java.nio.file.Files.createTempDirectory("hocal-window-it").resolve("status.properties"))
+        directory = Files.createTempDirectory("hocal-window-it")
+        window = MainWindow(directory.resolve("status.properties"))
         window.show()
     }
 
@@ -128,6 +135,25 @@ class MainWindowIT {
     private fun total(): String = (window.scene.lookup("#lblTotal") as Label).text
 
     private fun inFolder(): String = (window.scene.lookup("#lblFolder") as Label).text
+
+    // The frame of a tile is visible while the tile is selected.
+    private fun selectedNames(): List<String?> = tiles().filter { it.lookup("#rgnSelection").isVisible }.map { nameLabel(it).text }
+
+    private fun names(vararg models: ProjectMediaModel): List<String?> = models.map { it.name }
+
+    private fun press(tile: GalleryItem, ctrl: Boolean = false) = fx {
+        Event.fireEvent(
+            tile,
+            MouseEvent(
+                MouseEvent.MOUSE_PRESSED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, ctrl, false, false,
+                true, false, false, true, false, true, null,
+            ),
+        )
+    }
+
+    private fun selectInTree(index: Int?) = fx {
+        tree().selectionModel.select(if (index == null) tree().root else tree().root.children[index])
+    }
 
     private fun selectedInTree(): ProjectContainerModel? = tree().selectionModel.selectedItem?.value?.model
 
@@ -174,16 +200,42 @@ class MainWindowIT {
         val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(defaultText, tree().root.value.label.get())
 
-        fx {
-            window.viewModel.projectFile.unbind()
-            window.viewModel.projectFile.set(Path.of("sample.hai"))
-        }
+        fx { ProjectManager.save(directory.resolve("sample.hai")) }
         assertEquals("sample - Hocal AI", window.title)
         assertEquals("sample", tree().root.value.label.get())
 
-        fx { window.viewModel.projectFile.set(Path.of("renamed.hai")) }
+        fx { ProjectManager.save(directory.resolve("renamed.hai")) }
         assertEquals("renamed - Hocal AI", window.title)
         assertEquals("renamed", tree().root.value.label.get())
+
+        fx { item("mniNew").fire() }
+        assertEquals("Hocal AI", window.title)
+        assertEquals(defaultText, tree().root.value.label.get())
+    }
+
+    /**
+     * Use case: the project has unsaved changes. An asterisk follows the name of the project in the title and in the root of
+     * the tree, and "Save" is enabled in the menu and the toolbar; after saving the asterisk is gone and "Save" is disabled
+     * again. A project without a file shows the asterisk behind the product name and the default text.
+     */
+    @Test
+    fun unsavedChangesAreShownAndEnableSave() {
+        val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
+        fx { ProjectManager.markModified() }
+        assertEquals("Hocal AI*", window.title)
+        assertEquals("$defaultText*", tree().root.value.label.get())
+        assertFalse(item("mniSave").isDisable)
+        assertFalse(button("btnSave").isDisable)
+
+        fx { ProjectManager.save(directory.resolve("sample.hai")) }
+        assertEquals("sample - Hocal AI", window.title)
+        assertEquals("sample", tree().root.value.label.get())
+        assertTrue(item("mniSave").isDisable)
+        assertTrue(button("btnSave").isDisable)
+
+        fx { ProjectManager.markModified() }
+        assertEquals("sample* - Hocal AI", window.title)
+        assertEquals("sample*", tree().root.value.label.get())
     }
 
     /**
@@ -229,15 +281,17 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the user opens the menu bar and finds the menus "File" and "Content" with their entries in the
-     * specified order: New, Open, separator, Save, Save As, separator, Exit, and Export, Import.
+     * Use case: the user opens the menu bar and finds the menus "File", "Content" and "Selection" with their entries in
+     * the specified order: New, Open, separator, Save, Save As, separator, Exit; Export, Import, separator, Delete;
+     * Select All, Select None, Invert Selection.
      */
     @Test
     fun menusListTheirEntriesInOrder() {
         val menus: List<Menu> = menuBar().menus
-        assertEquals(listOf("File", "Content"), menus.map { it.text })
+        assertEquals(listOf("File", "Content", "Selection"), menus.map { it.text })
         assertEquals(listOf("New", "Open", "-", "Save", "Save As", "-", "Exit"), menus[0].items.map { label(it) })
-        assertEquals(listOf("Export...", "Import..."), menus[1].items.map { label(it) })
+        assertEquals(listOf("Export...", "Import...", "-", "Delete"), menus[1].items.map { label(it) })
+        assertEquals(listOf("Select All", "Select None", "Invert Selection"), menus[2].items.map { label(it) })
     }
 
     /**
@@ -247,13 +301,14 @@ class MainWindowIT {
     fun menuEntriesCarryTheirIcons() {
         mapOf(
             "mniNew" to "new", "mniOpen" to "open", "mniSave" to "save", "mniSaveAs" to "save-as",
-            "mniExit" to "exit", "mniExport" to "export", "mniImport" to "import",
+            "mniExit" to "exit", "mniExport" to "export", "mniImport" to "import", "mniDelete" to "delete",
         ).forEach { (id, icon) -> assertIcon(icon, item(id).graphic) }
     }
 
     /**
      * Use case: the user presses a shortcut. Open, Save, Save As, Export and Import carry Ctrl+O, Ctrl+S,
-     * Ctrl+Shift+S, Ctrl+E and Ctrl+I, Exit carries Alt+F4, New carries none.
+     * Ctrl+Shift+S, Ctrl+E and Ctrl+I, Delete carries the Delete key, Exit carries Alt+F4, Select All carries Ctrl+A, New and the other entries of the
+     * selection menu carry none.
      */
     @Test
     fun menuEntriesCarryTheirShortcuts() {
@@ -267,33 +322,254 @@ class MainWindowIT {
         assertEquals(KeyCodeCombination(KeyCode.F4, KeyCombination.ALT_DOWN), item("mniExit").accelerator)
         assertEquals(KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN), item("mniExport").accelerator)
         assertEquals(KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN), item("mniImport").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.DELETE), item("mniDelete").accelerator)
+        assertEquals(KeyCodeCombination(KeyCode.A, KeyCombination.CONTROL_DOWN), item("mniSelectAll").accelerator)
+        assertEquals(null, item("mniSelectNone").accelerator)
+        assertEquals(null, item("mniSelectInvert").accelerator)
     }
 
     /**
-     * Use case: New, Open, Save, Save As, Import and Exit can be chosen; Export is shown but disabled, in the menu as
-     * well as in the toolbar.
+     * Use case: New, Open, Save As, Import, Exit and the entries of the selection menu can be chosen; Export and Delete
+     * are shown but disabled as long as no medium is selected, and Save as long as the project has no unsaved changes, in
+     * the menu as well as Export and Save in the toolbar.
      */
     @Test
-    fun onlyExportIsDisabled() {
-        listOf("mniNew", "mniOpen", "mniSave", "mniSaveAs", "mniImport", "mniExit").forEach {
-            assertFalse(item(it).isDisable, it)
-        }
+    fun exportAndDeleteAreDisabledWithoutSelection() {
+        listOf("mniNew", "mniOpen", "mniSaveAs", "mniImport", "mniExit", "mniSelectAll", "mniSelectNone", "mniSelectInvert")
+            .forEach { assertFalse(item(it).isDisable, it) }
         assertTrue(item("mniExport").isDisable)
-        listOf("btnOpen", "btnSave", "btnSaveAs", "btnImport").forEach { assertFalse(button(it).isDisable, it) }
+        assertTrue(item("mniDelete").isDisable)
+        assertTrue(item("mniSave").isDisable)
+        listOf("btnOpen", "btnSaveAs", "btnImport").forEach { assertFalse(button(it).isDisable, it) }
+        assertTrue(button("btnExport").isDisable)
+        assertTrue(button("btnSave").isDisable)
+    }
+
+    /**
+     * Use case: the user selects media (here through the selection menu); Export and Delete are enabled in the menu and
+     * Export in the toolbar, and they are disabled again when the selection is cleared.
+     */
+    @Test
+    fun exportIsEnabledWhileAMediumIsSelected() {
+        fillProject()
+        fx { item("mniSelectAll").fire() }
+        assertEquals(2, selectedNames().size)
+        assertFalse(item("mniExport").isDisable)
+        assertFalse(item("mniDelete").isDisable)
+        assertFalse(button("btnExport").isDisable)
+
+        fx { item("mniSelectNone").fire() }
+        assertTrue(item("mniExport").isDisable)
+        assertTrue(item("mniDelete").isDisable)
         assertTrue(button("btnExport").isDisable)
     }
 
     /**
-     * Use case: every enabled entry of the menu and every enabled button of the toolbar has an action that reaches the
-     * view of the window. The actions open dialogs of the system that a test cannot operate, so only the wiring is
-     * checked.
+     * Use case: the user chooses the entries of the selection menu: "Select All" selects every tile of the shown folder
+     * and frames it, "Invert Selection" swaps selected and unselected tiles, "Select None" clears the selection; inside a
+     * folder it selects the tiles of that folder only.
      */
     @Test
-    fun enabledEntriesHaveAnAction() {
-        listOf("mniNew", "mniOpen", "mniSave", "mniSaveAs", "mniImport", "mniExit").forEach {
-            assertNotNull(item(it).onAction, it)
-        }
-        listOf("btnOpen", "btnSave", "btnSaveAs", "btnImport").forEach { assertNotNull(button(it).onAction, it) }
+    fun selectionMenuSelectsTheTiles() {
+        fillProject()
+        val models = project.mediaModels.toList()
+
+        fx { item("mniSelectAll").fire() }
+        assertEquals(names(models[0], models[1]), selectedNames())
+
+        press(tiles()[1], ctrl = true)
+        assertEquals(names(models[0]), selectedNames())
+        fx { item("mniSelectInvert").fire() }
+        assertEquals(names(models[1]), selectedNames())
+        fx { item("mniSelectInvert").fire() }
+        assertEquals(names(models[0]), selectedNames())
+
+        fx { item("mniSelectNone").fire() }
+        assertTrue(selectedNames().isEmpty())
+
+        fx { item("mniSelectInvert").fire() }
+        assertEquals(names(models[0], models[1]), selectedNames())
+
+        selectInTree(0)
+        fx { item("mniSelectAll").fire() }
+        assertEquals(project.folderModels[0].mediaModels.map { it.name }, selectedNames())
+    }
+
+    // The context menu is a window of its own while it shows; TestFX reaches it by the id of the FXML.
+    private fun tileMenu(): javafx.scene.control.ContextMenu =
+        javafx.stage.Window.getWindows().filterIsInstance<javafx.scene.control.ContextMenu>().first { it.id == "mnuTile" }
+
+    private fun rightClick(tile: GalleryItem) = fx {
+        Event.fireEvent(
+            tile,
+            javafx.scene.input.ContextMenuEvent(javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, 100.0, 100.0, false, null),
+        )
+    }
+
+    /**
+     * Use case: the context menu of the tiles lists Edit, Export, a separator and Delete, each with its icon; Edit has no
+     * function yet and is disabled, Export and Delete are enabled.
+     */
+    @Test
+    fun tileContextMenuListsItsEntries() {
+        fillProject()
+        rightClick(tiles()[0])
+        val items = tileMenu().items
+
+        assertEquals(listOf("Edit", "Export...", "-", "Delete"), items.map { label(it) })
+        assertIcon("edit", items[0].graphic)
+        assertIcon("export", items[1].graphic)
+        assertIcon("delete", items[3].graphic)
+        assertTrue(items[0].isDisable)
+        assertFalse(items[1].isDisable)
+        assertFalse(items[3].isDisable)
+        assertEquals(KeyCodeCombination(KeyCode.DELETE), items[3].accelerator)
+        fx { tileMenu().hide() }
+    }
+
+    /**
+     * Use case: the user clicks a tile with the right mouse button. The menu opens; a tile outside the selection becomes the
+     * only selected one first, a tile inside the selection leaves the selection of several tiles as it is.
+     */
+    @Test
+    fun rightClickOpensTheMenuOnTheSelection() {
+        fillProject()
+        val models = project.mediaModels.toList()
+        rightClick(tiles()[0])
+        val menu = tileMenu()
+
+        assertTrue(menu.isShowing)
+        assertEquals(names(models[0]), selectedNames())
+        assertFalse(item("mniExport").isDisable)
+
+        fx { item("mniSelectAll").fire() }
+        rightClick(tiles()[1])
+        assertEquals(names(models[0], models[1]), selectedNames())
+        fx { menu.hide() }
+
+        press(tiles()[0])
+        rightClick(tiles()[1])
+        assertEquals(names(models[1]), selectedNames())
+        fx { menu.hide() }
+    }
+
+    private fun confirmDelete(start: () -> Unit, answer: ButtonType): String {
+        AlertSupport.start(start)
+        val pane = AlertSupport.shown()
+        val text = pane.contentText
+        AlertSupport.press(pane, answer)
+        return text
+    }
+
+    /**
+     * Use case: the selected media are deleted through the menu and confirmed. They leave the project and the gallery, the
+     * selection is empty, the project has unsaved changes and Export and Delete are disabled again; the media of the
+     * folders stay.
+     */
+    @Test
+    fun deletingTheSelectionRemovesTheMedia() {
+        fillProject()
+        assertEquals(2, tiles().size)
+        fx { item("mniSelectAll").fire() }
+
+        confirmDelete({ item("mniDelete").fire() }, ButtonType.YES)
+
+        assertTrue(project.mediaModels.isEmpty())
+        assertEquals(3, project.folderModels[0].mediaModels.size)
+        assertTrue(tiles().isEmpty())
+        assertTrue(selectedNames().isEmpty())
+        assertTrue(ProjectManager.hasUnsavedChanges)
+        assertTrue(item("mniDelete").isDisable)
+        assertTrue(item("mniExport").isDisable)
+    }
+
+    /**
+     * Use case: the question names the count of the selected media; one medium and several media are told differently.
+     */
+    @Test
+    fun deleteQuestionNamesTheCount() {
+        fillProject()
+        press(tiles()[0])
+        val one = confirmDelete({ item("mniDelete").fire() }, ButtonType.CANCEL)
+        fx { item("mniSelectAll").fire() }
+        val two = confirmDelete({ item("mniDelete").fire() }, ButtonType.CANCEL)
+
+        assertFalse(one.contains("2"))
+        assertTrue(two.contains("2"))
+    }
+
+    /**
+     * Use case: the user cancels the question. Nothing is deleted, the selection stays and the project is not changed.
+     */
+    @Test
+    fun cancelledDeleteKeepsTheMedia() {
+        fillProject()
+        fx { item("mniSelectAll").fire() }
+
+        confirmDelete({ item("mniDelete").fire() }, ButtonType.CANCEL)
+
+        assertEquals(2, project.mediaModels.size)
+        assertEquals(2, tiles().size)
+        assertEquals(2, selectedNames().size)
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: the user chooses "Delete" in the context menu of the tiles. It deletes the selection, after the same
+     * question, like the entry of the menu bar.
+     */
+    @Test
+    fun contextMenuDeletesTheSelection() {
+        fillProject()
+        rightClick(tiles()[1])
+        val delete = tileMenu().items.first { it.text == "Delete" }
+
+        confirmDelete({ delete.fire() }, ButtonType.YES)
+
+        assertEquals(1, project.mediaModels.size)
+        assertEquals(1, tiles().size)
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: Delete without a selected medium asks nothing and removes nothing.
+     */
+    @Test
+    fun deleteWithoutSelectionDoesNothing() {
+        fillProject()
+        fx { item("mniDelete").fire() }
+
+        assertFalse(AlertSupport.isShown())
+        assertEquals(2, project.mediaModels.size)
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: the user selects the media of a folder and then another folder in the tree; the selection is gone and
+     * "Export" is disabled.
+     */
+    @Test
+    fun selectingAnotherFolderClearsTheSelection() {
+        fillProject()
+        fx { item("mniSelectAll").fire() }
+        assertFalse(item("mniExport").isDisable)
+
+        selectInTree(1)
+        assertTrue(selectedNames().isEmpty())
+        assertTrue(item("mniExport").isDisable)
+    }
+
+    /**
+     * Use case: every entry of the menu and every button of the toolbar has an action that reaches the view of the
+     * window. The actions open dialogs of the system that a test cannot operate, so only the wiring is checked.
+     */
+    @Test
+    fun entriesHaveAnAction() {
+        listOf(
+            "mniNew", "mniOpen", "mniSave", "mniSaveAs", "mniImport", "mniExport", "mniDelete", "mniExit",
+            "mniSelectAll", "mniSelectNone", "mniSelectInvert",
+        ).forEach { assertNotNull(item(it).onAction, it) }
+        listOf("btnOpen", "btnSave", "btnSaveAs", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
     }
 
     /**
@@ -358,7 +634,7 @@ class MainWindowIT {
 
         val alpha = project.folderModels[0]
         fx { tree().selectionModel.select(tree().root.children[0]) }
-        assertSame(alpha, window.viewModel.selectedFolder.get())
+        assertSame(alpha, selectedInTree())
         assertEquals(alpha.mediaModels.map { it.name }, tiles().map { nameLabel(it).text })
         assertEquals(3, tiles().size)
         assertEquals("All media: 5", total())
@@ -369,23 +645,9 @@ class MainWindowIT {
         assertEquals("In folder: 0", inFolder())
 
         fx { tree().selectionModel.select(tree().root) }
-        assertSame(project, window.viewModel.selectedFolder.get())
+        assertSame(project, selectedInTree())
         assertEquals(2, tiles().size)
         assertEquals("In folder: 2", inFolder())
-    }
-
-    /**
-     * Use case: the selection is written from outside, through the view model. The tree selects the node, the
-     * gallery and the status bar follow.
-     */
-    @Test
-    fun selectionWrittenFromOutsideReachesTreeGalleryAndCount() {
-        fillProject()
-        val alpha = project.folderModels[0]
-        fx { window.viewModel.selectedFolder.set(alpha) }
-        assertSame(alpha, selectedInTree())
-        assertEquals(3, tiles().size)
-        assertEquals("In folder: 3", inFolder())
     }
 
     /**
@@ -396,7 +658,7 @@ class MainWindowIT {
     fun modelChangesReachTreeGalleryAndCounts() {
         fillProject()
         val alpha = project.folderModels[0]
-        fx { window.viewModel.selectedFolder.set(alpha) }
+        selectInTree(0)
 
         fx { alpha.media = alpha.media + media(30, 2) }
         assertEquals(5, tiles().size)
@@ -422,7 +684,7 @@ class MainWindowIT {
     fun newEmptiesEverythingAndSelectsTheRoot() {
         fillProject()
         val before = project
-        fx { window.viewModel.selectedFolder.set(project.folderModels[0]) }
+        selectInTree(0)
         assertEquals("In folder: 3", inFolder())
 
         fx { item("mniNew").fire() }
@@ -431,7 +693,6 @@ class MainWindowIT {
         assertTrue(project.folderModels.isEmpty())
         assertTrue(tree().root.children.isEmpty())
         assertSame(project, selectedInTree())
-        assertSame(project, window.viewModel.selectedFolder.get())
         assertTrue(tiles().isEmpty())
         assertEquals("All media: 0", total())
         assertEquals("In folder: 0", inFolder())
@@ -448,8 +709,8 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the user triggers the disabled entry Export. Nothing happens: the window stays open and the project stays as
-     * it is.
+     * Use case: the user triggers Export without a selected medium. Nothing happens, no chooser opens: the window stays
+     * open and the project stays as it is.
      */
     @Test
     fun disabledEntriesDoNothing() {

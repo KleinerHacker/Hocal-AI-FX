@@ -16,10 +16,14 @@ import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
+import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -31,11 +35,21 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
  * that container. The tiles follow this list, never the list of the model, so the long-lived model sees a
  * listener only between [onShow] and [onHide]; the registration moves when the container is exchanged. A model
  * wraps its medium for good and is equal to itself only, so the lists are compared with `==`.
+ *
+ * The user selects tiles: [select] and [clearSelection] change [selection], which a caller may bind in both directions.
+ * The selection holds only media that are shown; exchanging the container clears it, and a medium that leaves the
+ * container leaves the selection too.
  */
 class GalleryViewModel : ViewModel {
 
     /** The container whose media are shown (project root or folder); writable from outside, `null` for none. */
     val folder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "folder")
+
+    /** What happens when the user chooses "Export" in the context menu of the tiles; handed in from outside, `null` for nothing. */
+    val onExport: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onExport")
+
+    /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
+    val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
 
     /** The media shown, one tile each, in the order of the container. */
     val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()
@@ -43,14 +57,55 @@ class GalleryViewModel : ViewModel {
     /** `true` while there is no container or it holds no media; derived from [items]. */
     val empty: BooleanBinding = Bindings.isEmpty(items)
 
+    /** The selected media; written by [select] and [clearSelection] and from outside, and only ever holds media of [items]. */
+    val selection: ListProperty<ProjectMediaModel> = SimpleListProperty(this, "selection", FXCollections.observableArrayList())
+
     private var shown = false
+
+    // The medium a range selection starts from: the one chosen last without Shift.
+    private var anchor: ProjectMediaModel? = null
     private var registeredAt: ObservableList<ProjectMediaModel>? = null
 
     // Kept as a field: a method reference would be a new instance per call and could not be removed again.
     private val modelListener = InvalidationListener { runOnFxThread { resync() } }
 
     init {
-        folder.addListener { _, _, _ -> follow() }
+        folder.addListener { _, _, _ ->
+            selection.clear()
+            anchor = null
+            follow()
+        }
+    }
+
+    /**
+     * The user clicked the tile of [medium].
+     *
+     * Without a modifier the medium becomes the only selected one. With [toggle] (Ctrl) it is added to the selection or,
+     * if it is selected already, removed from it. With [range] (Shift) all media between the last one chosen without
+     * Shift and [medium] become the selection, or are added to it together with [toggle]. A medium that is not shown is
+     * ignored.
+     */
+    fun select(medium: ProjectMediaModel, toggle: Boolean, range: Boolean) {
+        val index = items.indexOf(medium)
+        if (index < 0) return
+        if (range) {
+            val from = anchor?.let(items::indexOf)?.takeIf { it >= 0 } ?: index
+            val span = items.subList(minOf(from, index), maxOf(from, index) + 1).toList()
+            if (toggle) selection.addAll(span.filter { it !in selection }) else selection.setAll(span)
+            return
+        }
+        anchor = medium
+        if (!toggle) {
+            selection.setAll(listOf(medium))
+        } else if (!selection.remove(medium)) {
+            selection.add(medium)
+        }
+    }
+
+    /** Clears the selection. */
+    fun clearSelection() {
+        selection.clear()
+        anchor = null
     }
 
     /** The component came on screen: registers at the media of the container and takes over its current state. */
@@ -89,6 +144,10 @@ class GalleryViewModel : ViewModel {
 
     private fun resync() {
         val source = folder.get()?.mediaModels ?: emptyList<ProjectMediaModel>()
-        if (items != source) items.setAll(source)
+        if (items != source) {
+            items.setAll(source)
+            selection.retainAll(items)
+            if (anchor !in items) anchor = null
+        }
     }
 }

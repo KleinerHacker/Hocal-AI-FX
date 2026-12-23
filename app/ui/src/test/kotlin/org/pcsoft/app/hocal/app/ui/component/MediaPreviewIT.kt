@@ -91,6 +91,35 @@ class MediaPreviewIT {
         }
     }
 
+    private fun iconOf(vararg extensions: String): Any? {
+        val model = project(medium(10, "Sample", *extensions)).mediaModels[0]
+        fx { component.mediaProperty().set(model) }
+        return icon()
+    }
+
+    /**
+     * Use case: the extensions "png" and "jpg", and "PNG" in capitals, belong to the image provider; an unknown extension,
+     * an empty extension and a medium without history belong to the fallback.
+     */
+    @Test
+    fun extensionChoosesTheProvider() {
+        assertEquals("media-image", iconOf("png"))
+        assertEquals("media-image", iconOf("jpg"))
+        assertEquals("media-image", iconOf("PNG"))
+        assertEquals("media-unsupported", iconOf("mp4"))
+        assertEquals("media-unsupported", iconOf(""))
+        assertEquals("media-unsupported", iconOf())
+    }
+
+    /**
+     * Use case: the last history entry is the current version and decides the provider.
+     */
+    @Test
+    fun lastHistoryEntryDecides() {
+        assertEquals("media-unsupported", iconOf("png", "mp4"))
+        assertEquals("media-image", iconOf("mp4", "png"))
+    }
+
     /**
      * Use case: a change of the history in the model changes the icon: adding, replacing and removing an entry, and
      * a write on the plain object followed by `refresh()`.

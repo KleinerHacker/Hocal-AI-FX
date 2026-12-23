@@ -16,23 +16,30 @@ import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
+import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.ReadOnlyBooleanProperty
+import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
+import javafx.collections.FXCollections
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
  * View model of the main window.
  *
- * Holds what the controls of the main window are bound to: the window title and the selected container, and offers what the menu entries that work do. The project itself belongs to the
+ * Holds what the controls of the main window are bound to: the window title, the selected container and the selected
+ * media, and offers what the menu entries that work do. The project itself belongs to the
  * [ProjectManager]; this view model reaches it directly. Menu and toolbar themselves, with their texts, shortcuts and
  * enabled states, are defined in `MainWindowView.fxml`.
  *
- * "New", "Open", "Save" and "Save As" are carried out by the view of the window, see [MainWindowView].
+ * "New", "Open", "Save", "Save As" and "Export" are carried out by the view of the window, see [MainWindowView]; the view
+ * asks before media are deleted and the view model removes them, see [deleteSelected].
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
@@ -45,8 +52,17 @@ class MainWindowViewModel : ViewModel {
     val selectedFolder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selectedFolder")
 
     /**
+     * The selected media of the selected container; the gallery writes it when the user selects tiles, and the
+     * selection commands below write it from outside. The view keeps it in step with the gallery.
+     */
+    val selectedMedia: ListProperty<ProjectMediaModel> =
+        SimpleListProperty(this, "selectedMedia", FXCollections.observableArrayList())
+
+    /** `true` while no medium is selected, which disables "Export" and "Delete"; derived from [selectedMedia]. */
+    val selectionEmpty: ObservableValue<Boolean> = selectedMedia.emptyProperty()
+
+    /**
      * The file of the project; the view binds it to the file state of the [ProjectManager], the title follows it.
-     * Tests unbind it to give the title a file before a feature exists that sets one.
      */
     val projectFile: ObjectProperty<Path?> = SimpleObjectProperty(this, "projectFile")
 
@@ -55,6 +71,12 @@ class MainWindowViewModel : ViewModel {
      * The project has no name of its own.
      */
     val projectName: ObservableValue<String?> = projectFile.map { it?.baseName() }
+
+    /** Whether the project has unsaved changes; the state of the [ProjectManager], shown by an asterisk in the title and the tree. */
+    val modified: ReadOnlyBooleanProperty = ProjectManager.hasUnsavedChangesProperty
+
+    /** `true` while the project has no unsaved changes, which disables "Save"; derived from [modified]. */
+    val saveDisabled: ObservableValue<Boolean> = modified.not()
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,
@@ -65,7 +87,8 @@ class MainWindowViewModel : ViewModel {
     /**
      * The localized window title; a binding on the message bundle (bundle key `window.main.title`) and on the project.
      * Without a file of the project it is the product name only; with a file it is the name of the project (the name
-     * of the file without its extension) in front of it. It is built on first use, because the bundle is injected
+     * of the file without its extension) in front of it. Unsaved changes are shown by an asterisk behind the name of the
+     * project, or behind the product name if there is none. It is built on first use, because the bundle is injected
      * after the view model was created.
      */
     val title: StringBinding by lazy {
@@ -73,11 +96,39 @@ class MainWindowViewModel : ViewModel {
             {
                 val product = resources.getString("window.main.title")
                 val name = projectName.value
-                if (name == null) product else "$name - $product"
+                val star = if (modified.get()) "*" else ""
+                if (name == null) product + star else "$name$star - $product"
             },
             projectName,
+            modified,
         )
     }
+
+    /** Selects every medium of the selected container; selects nothing without a container. */
+    fun selectAll() {
+        selectedMedia.setAll(containerMedia())
+    }
+
+    /** Clears the selection of media. */
+    fun selectNone() {
+        selectedMedia.clear()
+    }
+
+    /** Selects the media of the selected container that are not selected, and no longer the ones that are. */
+    fun invertSelection() {
+        selectedMedia.setAll(containerMedia().filter { it !in selectedMedia })
+    }
+
+    private fun containerMedia(): List<ProjectMediaModel> = selectedFolder.get()?.mediaModels?.toList() ?: emptyList()
+
+    /**
+     * Removes the selected media from the project through the [ProjectManager], which also frees their content and marks
+     * the project as modified. The user was asked before; the selection follows the project and is empty afterwards. Has to be
+     * called on the FX thread.
+     *
+     * @return how many media were removed
+     */
+    fun deleteSelected(): Int = ProjectManager.delete(selectedMedia.toList())
 
     /** Asks the window to close, through the handler the window registered; the window may ask about unsaved changes. */
     fun exit() {

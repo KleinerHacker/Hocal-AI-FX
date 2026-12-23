@@ -24,6 +24,30 @@ description: Rules for writing tests - JUnit, TestFX for headless Java FX UI tes
     * The clock is fixed with `AppClock.clock = Clock.fixed(...)`; the previous clock MUST be restored
       afterwards (`@AfterEach`)
     * `AppClock` is `internal` to `lib/model`, tests of other modules pass fixed timestamps
+* A component, a window and a dialog are ONE unit - Component (or Window, Dialog), View, ViewModel and FXML together -
+  and MUST be tested as that unit, never part by part
+    * The test creates the real component, window or dialog, as the application does, and operates its controls
+    * FORBIDDEN: a test class of its own for a view model, a view or an FXML (`...ViewModelTest`, loading the view with
+      `FluentViewLoader` in a test, `tuple.viewModel`, `tuple.codeBehind`)
+    * FORBIDDEN: calling a method or reading a property of a view model or a view from a test; what a view model
+      does is proven through what the user sees and does on the controls
+    * The test class of a unit is ONE integration test (`...IT`), named after the component, window or dialog
+    * Logic that is NOT part of the unit (writing files, name rules, helpers) lives in a class of its own and is tested
+      on its own; a view model delegates to it
+    * An action that opens a dialog of the system (file and folder chooser) cannot be operated; the logic behind it
+      lives in such a class, and only the opening stays in the view
+* A test reaches a UI element through the ID it has in the FXML (`fx:id`), exactly as TestFX offers it, and operates the
+  element itself: fires the menu item, sends the event to the node, presses the button of the dialog pane
+    * Lookup: `lookup("#id")` on the scene or the dialog pane; a popup (context menu, shown) is a window of its own and is
+      found by its id in `Window.getWindows()`
+    * An element without an `fx:id` that a test needs gets one in the FXML; the search by style class (`.list-cell`,
+      `.scroll-bar`) is only for parts of a skin, which have no id of their own
+    * FORBIDDEN: production code that exposes a UI element, its view (code behind) or a field only so that a test can reach it
+      (`internal val`, a public getter, a property of the window or of the component)
+    * FORBIDDEN: a test that calls an action method of a view (`view.selectAll()`) instead of operating the control
+      that carries it
+    * View models and FX models are no UI elements; a test MAY read and write them directly where the rule below asks
+      for the proof on the real controls as well
 * A UI component bound to an FX model MUST prove the binding in BOTH directions
     * The proof MUST be made on the real controls the user works with - the `TextField`, the
       `TextArea`, the button - NOT on the properties of the view model alone

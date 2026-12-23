@@ -7,6 +7,21 @@ description: Rules for the Java FX UI module app/ui - MVVM FX architecture patte
 
 * Always use MVVM based on MVVM FX framework
 
+# UI Elements In FXML
+
+* EVERY UI element MUST be declared in the FXML file of its component, window or dialog: controls, menus and menu
+  entries, context menus, tooltips, separators, icons (`HocalIcon`), layout nodes
+  * A context menu belongs in the FXML of the component that opens it (`<fx:define>` and an `fx:id`); the view only
+    shows it
+* FORBIDDEN: creating a UI element in Kotlin code, and holding one in a view model (a `ContextMenu`, a `Node`, a
+  `Label` as a property or a field of a view model)
+  * What the component has to hand over to the caller (the choice of a menu entry) is an `EventHandler` property of the
+    component, like `onAction` of a button; the caller writes it in its FXML as `onExport="#method"`
+* Exceptions are only what the FXML cannot express, namely elements created once per entry of the data (a tile per medium
+  is a component with an FXML of its own, created by the view) and the plain `Alert` of `HocalDialog` and the file
+  choosers of the system, which the `dialog` skill prescribes
+* A different way MUST be asked of the user first, never decided alone
+
 # Properties And Bindings
 
 * A value that follows from other observables (an enabled state, a text built from input, a title built from the

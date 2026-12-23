@@ -14,17 +14,22 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
 
 /**
  * The gallery of the media of one container (Component, View, ViewModel).
  *
  * The component owns no project state: [folderProperty] is written from outside with the project root or a folder,
- * and it shows one tile per medium that lies directly in that container; media of sub folders are not shown. Its
- * content lives in `GalleryView.fxml`; the integration happens via the component as a node.
+ * and it shows one tile per medium that lies directly in that container; media of sub folders are not shown. The user
+ * selects tiles with the mouse (click, Ctrl+click, Shift+click for a range, click on empty space clears); the
+ * selection is [selectedMediaProperty]. Its content lives in `GalleryView.fxml`; the integration happens via the component as a node.
  */
 class Gallery : BorderPane() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
@@ -44,4 +49,32 @@ class Gallery : BorderPane() {
 
     /** The container whose media are shown; written from outside, `null` shows the hint. The component never copies its data. */
     fun folderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.folder
+
+    /**
+     * The selected media of the shown container. The user changes it with the mouse and the caller may change it too, for
+     * instance to select all; the caller keeps it in step with `bindContentBidirectional`. It is cleared when the
+     * container is exchanged, and a medium that leaves the container leaves it too.
+     */
+    fun selectedMediaProperty(): ListProperty<ProjectMediaModel> = viewModel.selection
+
+    /**
+     * What happens when the user chooses "Export" in the context menu of the tiles, like `onAction` of a button; written
+     * from outside, in an FXML file as `onExport="#method"`. The menu opens on a right click on a tile (defined in
+     * `GalleryView.fxml`); a tile that is not selected becomes the only selected one first, so the menu always acts on the
+     * selection, which the caller reads from [selectedMediaProperty].
+     */
+    fun onExportProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onExport
+
+    /** Value of [onExportProperty]; the setter is the way an FXML file reaches the property. */
+    var onExport: EventHandler<ActionEvent>?
+        get() = viewModel.onExport.get()
+        set(value) = viewModel.onExport.set(value)
+
+    /** What happens when the user chooses "Delete" in the context menu of the tiles; written like [onExportProperty]. */
+    fun onDeleteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDelete
+
+    /** Value of [onDeleteProperty]; the setter is the way an FXML file reaches the property. */
+    var onDelete: EventHandler<ActionEvent>?
+        get() = viewModel.onDelete.get()
+        set(value) = viewModel.onDelete.set(value)
 }

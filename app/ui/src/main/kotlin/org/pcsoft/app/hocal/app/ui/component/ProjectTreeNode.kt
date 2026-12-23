@@ -23,8 +23,9 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
  * Value of a tree item: the model of a project node together with its label.
  *
  * The node presents the model and owns no data. [label] follows the model: the name of a folder (empty for `null`),
- * the name of the project for the project root, or [rootText] if the project has no name. The project has no name of
- * its own, so the name comes from outside: it is the name of the project file.
+ * the name of the project for the project root, or [rootText] if the project has no name; an asterisk follows the text of
+ * the project root while the project has unsaved changes. The project has no name of its own, so the name comes from
+ * outside: it is the name of the project file.
  *
  * The model is itself an observable that reports every change in its subtree, so it is a dependency of the label
  * binding, together with the project name. The binding registers WEAK listeners at the long-lived model, so no
@@ -34,18 +35,20 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
  * @model the model of the project or folder the node presents, matched by identity
  * @param projectName the name of the project, `null` or blank as long as the project has none
  * @param rootText the text of the project root as long as the project has no name
+ * @param modified whether the project has unsaved changes, which the project root shows by an asterisk
  */
 class ProjectTreeNode(
     val model: ProjectContainerModel,
     private val projectName: ObservableValue<String?>,
     private val rootText: String,
+    private val modified: ObservableValue<Boolean>,
 ) {
 
-    /** The text of the node; read-only, bound to [model] and to the project name. */
-    val label: StringBinding = Bindings.createStringBinding({ labelOf(model) }, model, projectName)
+    /** The text of the node; read-only, bound to [model], to the project name and to the modified state. */
+    val label: StringBinding = Bindings.createStringBinding({ labelOf(model) }, model, projectName, modified)
 
     private fun labelOf(model: ProjectContainerModel): String = when (model) {
-        is ProjectProperty -> projectName.value?.takeIf { it.isNotBlank() } ?: rootText
+        is ProjectProperty -> (projectName.value?.takeIf { it.isNotBlank() } ?: rootText) + if (modified.value == true) "*" else ""
         is ProjectFolderModel -> model.name.orEmpty()
     }
 }

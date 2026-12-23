@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.pcsoft.app.hocal.app.ui.dialog.ExportCollisionDialogView"
+      fx:id="pnlRoot" spacing="12.0" prefWidth="420.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <HocalIcon name="question" fitWidth="32.0" fitHeight="32.0"/>
+    <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+        <Label text="%dialog.exportCollision.files" wrapText="true"/>
+        <!-- Not focusable and not selectable (the view sees to the cells): it only shows the names and scrolls. -->
+        <ListView fx:id="lstFiles" fixedCellSize="24.0" focusTraversable="false"/>
+        <Label text="%dialog.exportCollision.question" wrapText="true"/>
+    </VBox>
+</HBox>

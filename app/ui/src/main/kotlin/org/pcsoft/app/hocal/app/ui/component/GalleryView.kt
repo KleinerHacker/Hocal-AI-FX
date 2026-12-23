@@ -14,12 +14,20 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
+import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.collections.ListChangeListener
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.Node
+import javafx.event.ActionEvent
+import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.ScrollBar
 import javafx.scene.control.ScrollPane
+import javafx.scene.input.ContextMenuEvent
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
@@ -34,6 +42,9 @@ import java.util.ResourceBundle
  * Shows one [GalleryItem] per medium of the view model in a flow layout that wraps at the width of a vertically
  * scrolling pane, or the hint while there is nothing to show. Every medium keeps its item as long as it is in the
  * list. The registration at the model follows the screen state of the component.
+ *
+ * A click on a tile selects it (Ctrl toggles it, Shift selects the range), a click on empty space clears the
+ * selection, and a right click on a tile opens the context menu of the FXML for the selection; every tile shows whether it is in the selection of the view model through a binding.
  */
 class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
@@ -47,6 +58,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
 
     @FXML
     private lateinit var lblEmpty: Label
+
+    @FXML
+    private lateinit var mnuTile: ContextMenu
 
     @InjectViewModel
     private lateinit var viewModel: GalleryViewModel
@@ -66,8 +80,25 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         lblEmpty.visibleProperty().bind(viewModel.empty)
         lblEmpty.managedProperty().bind(lblEmpty.visibleProperty())
 
+        // The tiles consume their own clicks, so what reaches the scroll pane hit empty space; its scroll bars are no space.
+        scrMedia.addEventHandler(MouseEvent.MOUSE_PRESSED) {
+            if (it.button == MouseButton.PRIMARY && !it.isOnScrollBar()) viewModel.clearSelection()
+        }
+
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }
+    }
+
+    /** The entry "Export" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTileExport(event: ActionEvent) {
+        viewModel.onExport.get()?.handle(event)
+    }
+
+    /** The entry "Delete" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTileDelete(event: ActionEvent) {
+        viewModel.onDelete.get()?.handle(event)
     }
 
     /** Brings the children of the flow pane in step with the items: adds, removes and reorders the tiles. */
@@ -76,7 +107,11 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         val current = items.toHashSet()
         val removed = tiles.keys.filter { it !in current }
         for (medium in removed) {
-            tiles.remove(medium)?.mediaProperty()?.set(null)
+            tiles.remove(medium)?.let {
+                it.selectedProperty().unbind()
+                it.selectedProperty().set(false)
+                it.mediaProperty().set(null)
+            }
         }
         val wanted = items.map { medium ->
             tiles.getOrPut(medium) {
@@ -85,11 +120,37 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                     it.setMinSize(ITEM_WIDTH, ITEM_HEIGHT)
                     it.setMaxSize(ITEM_WIDTH, ITEM_HEIGHT)
                     it.mediaProperty().set(medium)
+                    it.selectedProperty().bind(Bindings.createBooleanBinding({ medium in viewModel.selection }, viewModel.selection))
+                    it.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event -> showContextMenu(it, medium, event) }
+                    it.addEventHandler(MouseEvent.MOUSE_PRESSED) { event ->
+                        if (event.button == MouseButton.PRIMARY) {
+                            viewModel.select(medium, toggle = event.isShortcutDown, range = event.isShiftDown)
+                            event.consume()
+                        }
+                    }
                 }
             }
         }
         val same = flwMedia.children.size == wanted.size && wanted.indices.all { flwMedia.children[it] === wanted[it] }
         if (!same) flwMedia.children.setAll(wanted)
+    }
+
+    // The menu acts on the selection: a tile outside of it becomes the selection first. It opens at the mouse.
+    private fun showContextMenu(tile: GalleryItem, medium: ProjectMediaModel, event: ContextMenuEvent) {
+        if (medium !in viewModel.selection) viewModel.select(medium, toggle = false, range = false)
+        mnuTile.hide()
+        mnuTile.show(tile, event.screenX, event.screenY)
+        event.consume()
+    }
+
+    // Whether the click hit a scroll bar of the scroll pane or something inside one.
+    private fun MouseEvent.isOnScrollBar(): Boolean {
+        var node = target as? Node
+        while (node != null && node !== scrMedia) {
+            if (node is ScrollBar) return true
+            node = node.parent
+        }
+        return false
     }
 
     internal companion object {

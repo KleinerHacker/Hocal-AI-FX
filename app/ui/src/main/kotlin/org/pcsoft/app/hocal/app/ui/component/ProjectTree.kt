@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.StringProperty
 import javafx.scene.layout.BorderPane
@@ -56,6 +57,12 @@ class ProjectTree : BorderPane() {
      * default text.
      */
     fun projectNameProperty(): StringProperty = viewModel.projectName
+
+    /**
+     * Whether the project has unsaved changes; written from outside, the caller binds it. The text of the project root
+     * shows it by an asterisk behind the name.
+     */
+    fun modifiedProperty(): BooleanProperty = viewModel.modified
 
     /**
      * The selected node: the project model for the project root, a folder model otherwise. Writing it from

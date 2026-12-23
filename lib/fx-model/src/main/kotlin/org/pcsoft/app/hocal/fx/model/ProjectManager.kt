@@ -279,6 +279,35 @@ object ProjectManager {
         return ImportResult(imported, failed)
     }
 
+    /**
+     * Removes the media [media] from the open project: each one leaves the folder or the project root it lies in, and the
+     * content of all its versions is removed from the media store, so it takes no room any longer. A medium that does not
+     * belong to the open project is ignored. If at least one medium was removed, the project is marked as having unsaved
+     * changes. There is no undo.
+     *
+     * @param media the media to remove, as the user interface holds them
+     * @return how many media were removed
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun delete(media: Collection<ProjectMediaModel>): Int {
+        checkThread()
+        var removed = 0
+        for (medium in media.toList()) {
+            val container = containerOf(projectProperty, medium) ?: continue
+            container.mediaProperty.removeIf { it === medium.pojo }
+            mediaStore?.let { store -> medium.pojo.history.forEach { store.remove(it.id) } }
+            removed++
+        }
+        if (removed > 0) markModified()
+        return removed
+    }
+
+    // The project root or the folder below it that holds the medium itself, `null` if the project does not hold it.
+    private fun containerOf(container: ProjectContainerModel, medium: ProjectMediaModel): ProjectContainerModel? {
+        if (container.mediaModels.any { it === medium }) return container
+        return container.folderModels.firstNotNullOfOrNull { containerOf(it, medium) }
+    }
+
     // Imports one file; the content is stored before the medium is added, and removed again if adding fails.
     private fun importFile(target: ProjectContainerModel, file: Path): ProjectMediaModel {
         val fileName = file.fileName?.toString() ?: throw ImportException(ImportFailureReason.UNREADABLE)

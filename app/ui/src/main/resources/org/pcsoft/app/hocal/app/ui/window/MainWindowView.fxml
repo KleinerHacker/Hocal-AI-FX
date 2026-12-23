@@ -24,7 +24,8 @@
         Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
         enabled state. The components get their model and the selection by bindings, which the view sets up in
         `initialize`.
-        The entries without a handler are disabled until the features that give them a function exist.
+        The entries without a handler are disabled until the features that give them a function exist. "Export" is
+        disabled while no medium is selected, which the view binds.
     -->
     <top>
         <VBox>
@@ -71,7 +72,7 @@
                     </MenuItem>
                 </Menu>
                 <Menu fx:id="mnuContent" text="%window.main.menu.content">
-                    <MenuItem fx:id="mniExport" text="%window.main.action.export" disable="true">
+                    <MenuItem fx:id="mniExport" text="%window.main.action.export" onAction="#export">
                         <graphic>
                             <HocalIcon name="export"/>
                         </graphic>
@@ -87,6 +88,24 @@
                             <KeyCodeCombination code="I" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
                         </accelerator>
                     </MenuItem>
+                    <SeparatorMenuItem/>
+                    <MenuItem fx:id="mniDelete" text="%window.main.action.delete" onAction="#delete">
+                        <graphic>
+                            <HocalIcon name="delete"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="DELETE" control="UP" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                </Menu>
+                <Menu fx:id="mnuSelection" text="%window.main.menu.selection">
+                    <MenuItem fx:id="mniSelectAll" text="%window.main.action.selectAll" onAction="#selectAll">
+                        <accelerator>
+                            <KeyCodeCombination code="A" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                    <MenuItem fx:id="mniSelectNone" text="%window.main.action.selectNone" onAction="#selectNone"/>
+                    <MenuItem fx:id="mniSelectInvert" text="%window.main.action.selectInvert" onAction="#invertSelection"/>
                 </Menu>
             </MenuBar>
             <ToolBar fx:id="tlbMain">
@@ -115,7 +134,7 @@
                     </tooltip>
                 </Button>
                 <Separator/>
-                <Button fx:id="btnExport" disable="true">
+                <Button fx:id="btnExport" onAction="#export">
                     <graphic>
                         <HocalIcon name="export"/>
                     </graphic>
@@ -137,7 +156,8 @@
     <center>
         <SplitPane fx:id="splMain" dividerPositions="0.25">
             <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false"/>
-            <Gallery fx:id="gallery"/>
+            <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
+            <Gallery fx:id="gallery" onExport="#export" onDelete="#delete"/>
         </SplitPane>
     </center>
     <bottom>

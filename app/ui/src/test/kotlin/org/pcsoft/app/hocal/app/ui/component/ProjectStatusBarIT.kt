@@ -20,6 +20,7 @@ import javafx.scene.control.Label
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -325,6 +326,93 @@ class ProjectStatusBarIT {
             assertEquals(leftStart, left.minX, 0.5)
             assertEquals(width - rightGap, right.maxX, 0.5)
             assertTrue(left.maxX < right.minX, "labels do not touch at width $width")
+        }
+    }
+
+    // Shows a second bar in a stage of its own; the test hides it again with the returned function.
+    private fun showOther(model: ProjectProperty, selected: ObjectProperty<ProjectContainerModel?>): Pair<ProjectStatusBar, () -> Unit> {
+        lateinit var other: ProjectStatusBar
+        lateinit var otherStage: Stage
+        fx {
+            other = ProjectStatusBar()
+            other.projectProperty().set(model)
+            other.selectedFolderProperty().bind(selected)
+            otherStage = Stage()
+            otherStage.scene = Scene(Group(other), 400.0, 60.0)
+            otherStage.show()
+        }
+        return other to { fx { otherStage.hide() } }
+    }
+
+    /**
+     * Use case: an empty project and no selection count 0, and both labels show 0.
+     */
+    @Test
+    fun nothingCountsZero() {
+        val (other, hide) = showOther(project(emptyList()), SimpleObjectProperty(null))
+        try {
+            assertEquals("All media: 0", (other.lookup("#lblTotal") as Label).text)
+            assertEquals("In folder: 0", (other.lookup("#lblFolder") as Label).text)
+        } finally {
+            hide()
+        }
+    }
+
+    /**
+     * Use case: a project that the caller gives after the first one, while the component is already shown, is counted
+     * from then on.
+     */
+    @Test
+    fun projectWrittenLaterIsCounted() {
+        val first = project(emptyList())
+        val (other, hide) = showOther(first, SimpleObjectProperty(first))
+        try {
+            assertEquals("All media: 0", (other.lookup("#lblTotal") as Label).text)
+            val second = sampleProject()
+            fx { other.projectProperty().set(second) }
+            assertEquals("All media: 9", (other.lookup("#lblTotal") as Label).text)
+        } finally {
+            hide()
+        }
+    }
+
+    /**
+     * Use case: a large number is written with the grouping of the language of the default locale.
+     */
+    @Test
+    fun largeNumbersAreGrouped() {
+        val model = project(media(1, 1_234))
+        val (other, hide) = showOther(model, SimpleObjectProperty(model))
+        try {
+            assertEquals("All media: 1,234", (other.lookup("#lblTotal") as Label).text)
+        } finally {
+            hide()
+        }
+    }
+
+    /**
+     * Use case: with the German default locale the German text is shown and the number is grouped the German way; the
+     * default locale is restored afterwards.
+     */
+    @Test
+    fun germanBundleGivesGermanText() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMAN)
+            val model = project(media(1, 1_234))
+            val (other, hide) = showOther(model, SimpleObjectProperty(model))
+            try {
+                val total = (other.lookup("#lblTotal") as Label).text
+                val inFolder = (other.lookup("#lblFolder") as Label).text
+                assertTrue(total.contains("1.234"))
+                assertTrue(inFolder.contains("1.234"))
+                assertFalse(total.contains("All media"))
+                assertFalse(inFolder.contains("In folder"))
+            } finally {
+                hide()
+            }
+        } finally {
+            Locale.setDefault(before)
         }
     }
 }

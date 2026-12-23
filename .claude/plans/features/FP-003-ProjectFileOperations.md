@@ -247,7 +247,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-04 | Modified Flag And Unsaved Changes Confirmation (COMPLETED) | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
 | IP-05 | Real Image In Gallery And Preview (COMPLETED) | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
 | IP-06 | Image Import (COMPLETED)                   | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
-| IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
+| IP-07 | Gallery Selection And Export (COMPLETED)   | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
 | IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
 | IP-09 | Asynchronous Load                          | Load on a background thread behind a blocking frameless pop-up with an endless indicator | IP-03, IP-08 |
 | IP-10 | Asynchronous Import And Export             | Import and export on a background thread, status bar indicators, locks by the rule of `ui-async` | IP-06, IP-07, IP-08 |
@@ -646,7 +646,7 @@ IP-01. IP-04, for the "mark modified" entry point import calls on success.
 * The tests: `ProjectManagerImportTest` (library: files, names, failures, content, thread) and the wiring test of the
   entries in `MainWindowIT`
 
-### IP-07: Gallery Selection And Export
+### IP-07: Gallery Selection And Export (COMPLETED)
 
 **Objective**
 
@@ -654,11 +654,13 @@ Let the user select one or more media in the gallery and export them to a file o
 
 **Scope**
 
-* In: single and multiple selection on the gallery's tile control, reported outward the way the project tree
-  already reports its container selection
+* In: single and multiple selection on the gallery's tiles (click, Ctrl+click, Shift+click for a range, click on empty
+  space clears), reported outward as a list property, bound to the main window like the folder selection
+* In: a menu "Selection" (no toolbar entries) with "Select All" (Ctrl+A), "Select None" and "Invert Selection"
 * In: the "Export" action, enabled only with a non-empty selection; one selected medium asks for a destination
   file (pre-filled with the stored name and extension); several selected media ask for a destination folder and
-  are written there under their stored name and extension
+  are written there under their stored name and extension; when files of that name exist in the folder already, one
+  dialog asks once for all of them: rename (default), overwrite, skip or cancel
 * In: tests of selecting one and several tiles, and of exporting one and several media
 * Out: any change to the project itself, renaming on export, overwrite confirmation beyond what the chosen file
   chooser already offers
@@ -673,7 +675,8 @@ IP-01.
 
 **Expected Result**
 
-* The gallery can have zero, one or several tiles selected; "Export" is disabled while the selection is empty
+* The gallery can have zero, one or several tiles selected, shown by a coloured frame; the menu "Selection" selects
+  all, none or the inverse; "Export" is disabled while the selection is empty
 * Exporting one medium writes its current content to the chosen destination; exporting several writes every one
   of them into the chosen folder under its stored name and extension
 
@@ -684,8 +687,41 @@ IP-01.
 * The destination of an export is deliberately a plain file chosen by the user - that is the whole point of
   exporting, and is unrelated to how the media store protects its own temporary files
 * Export never calls the "mark modified" entry point of IP-04, since it changes nothing in the project
-* How a name collision inside the chosen folder is handled (overwrite, skip, rename) is an open question, see
-  section 9
+* A name collision inside the chosen folder is decided by the user in a dialog, see section 9
+
+**Built differently from the plan**
+
+* The tile control had no selection, so it was built: `GalleryItem` got `selectedProperty()` and shows a frame in the
+  accent colour over its content (`rgnSelection`, mouse transparent); `GalleryViewModel.selection` is a list property
+  that `Gallery.selectedMediaProperty()` hands out. The gallery view reacts to the mouse (`MOUSE_PRESSED`): click,
+  Ctrl+click (the shortcut key), Shift+click for the range from the anchor, Ctrl+Shift+click adds the range, and a click
+  on empty space, but not on a scroll bar, clears. Exchanging the container clears the selection, a medium that leaves
+  the container leaves the selection
+* The window keeps `MainWindowViewModel.selectedMedia`, bound to the gallery with `bindContentBidirectional`; "Export"
+  in menu and toolbar is disabled by a binding on its emptiness. A new menu "Selection" (no toolbar entries) has "Select
+  All" (Ctrl+A), "Select None" and "Invert Selection", all carried out by the view model on that list
+* The export asks in the view (`MainWindowView.export`) and writes in the view model: `exportFileName`, `exportToFile`
+  and `exportToFolder` copy the content of the current version through `resolveContent` and return the failures
+  (`ExportFailure`); a failed medium does not stop the others and a half written file is removed, but a medium without
+  content leaves an existing file untouched. The choosers and the collision alert are in `HocalDialog`
+  (`saveExportFile`, `chooseExportFolder`, `confirmExportCollision`, which opens the dialog)
+* The collision in a folder is asked once for all colliding files: `ExportCollision` `RENAME` (default, ` (2)`, ` (3)`
+  before the extension), `OVERWRITE`, `SKIP`, `CANCEL`; the dialog `ExportCollisionDialog` (own content, FXML) lists ALL
+  names in a list that cannot be selected or focused and scrolls from nine names on. Its demo is
+  `runDemoExportCollisionDialog`; the demo of the gallery got buttons for the selection
+* Added after the plan: a context menu of the selected tiles with "Edit" (disabled, no function yet), "Export...", a
+  separator and "Delete", each with an icon (`edit`, `export`, `delete`). The menu is declared in `GalleryView.fxml` and
+  hands "Export" and "Delete" to the window through the handlers `onExport` and `onDelete` of `Gallery`, which
+  `MainWindowView.fxml` sets; a right click on a tile outside the selection selects it first. "Delete"
+  is a new entry of the menu "Content" as well, which carries the shortcut Delete (so it works without the menu open;
+  disabled without a selection), and `ProjectManager.delete` removes the media from their containers, removes the
+  content of all their versions from the media store and marks the project modified. It is always asked first, in the
+  alert `HocalDialog.confirmDeleteMedia` (Yes or Cancel, Cancel is the default; demo `runDemoDeleteMediaDialog`). Delete
+  is a synchronous changing operation of the skill `ui-async`, so IP-08 and IP-10 block it as they block New
+* The tests: the selection in `GalleryIT` (mouse events fired on the real tiles), the menu, the states, the question
+  before deleting and the wiring in `MainWindowIT` (the alerts are answered on screen with `AlertSupport`), and the
+  writing in `MediaExportTest` on the fixture `images.hai`; the writing lives in `MediaExport`, because the choosers of
+  the system cannot be operated, so the answers are passed in
 
 ### IP-08: Asynchronous Save
 
@@ -870,7 +906,7 @@ FP-002 (ProjectManager, main window) ┘
     │                   └── IP-09 (also needs IP-03)
     │                       └── IP-10 (also needs IP-07, IP-08)
     ├── IP-05 (COMPLETED)
-    └── IP-07
+    └── IP-07 (COMPLETED)
 ```
 
 * IP-02, IP-05 and IP-07 can all start as soon as IP-01 is complete
@@ -902,6 +938,10 @@ FP-002 (ProjectManager, main window) ┘
 * While an import or an export runs, a close request of the user is held back, as during a save
 * While an import runs, "Export" stays usable: it only reads media that exist already, the import only adds new
   ones; the media store therefore has to read and write at the same time, and IP-10 secures it where it does not
+* A name collision on the export of several media into a folder is asked in one dialog for all collisions together:
+  rename the new file (` (2)`, ` (3)`, the default), overwrite, skip or cancel the export
+* The gallery selects with click, Ctrl+click and Shift+click, Ctrl+A is a menu accelerator, and the menu "Selection"
+  carries "Select All", "Select None" and "Invert Selection"; the toolbar gets no entry for it
 * No medium content is ever held on disk in the clear. The directory-based media store of FP-001 protects every
   temporary file it writes with a random, in-memory-only session key, independent of the project's own
   password; `ProjectManager.resolveContent` exposes only already-decrypted content (a stream), never a path into
@@ -922,7 +962,6 @@ FP-002 (ProjectManager, main window) ┘
   by the user
 
 * Import targets the container currently selected in the project tree, the project root when none is selected
-* A name collision on folder-based export is not specially handled in this feature; see the open question below
 * Export never marks the project as having unsaved changes, since it changes nothing about the project itself
 
 ### Risks
@@ -942,8 +981,6 @@ FP-002 (ProjectManager, main window) ┘
 
 ### Open Questions
 
-* How a name collision is handled when exporting several media into one folder (overwrite, skip, or rename) -
-  decided in the detailed plan of IP-07
 * Whether an import with a mix of readable and unreadable files imports the readable ones and reports the rest,
   or rejects the whole call - decided in the detailed plan of IP-06
 * Whether closing the application during a running save should wait for it, ask, or be held back - assumed held

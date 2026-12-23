@@ -13,9 +13,9 @@
 * [ ] Festlegen: `import(target, files)` und `export` kehren sofort zurück; die Arbeit läuft im Hintergrund
 * [ ] Festlegen: Ergebnis und Fehler kommen auf dem FX-Thread an, über `runOnFxThread`
 * [ ] Festlegen: nur lesbare Eigenschaften `importing` und `exporting`, nur auf dem FX-Thread änderbar
-* [ ] Festlegen: Import sperrt Neu, Öffnen, Speichern, Speichern unter und Import; Export bleibt nutzbar
+* [ ] Festlegen: Import sperrt Neu, Öffnen, Speichern, Speichern unter, Import und Löschen; Export bleibt nutzbar
 * [ ] Festlegen: laufendes Speichern sperrt Import wie bisher; Export bleibt nutzbar
-* [ ] Festlegen: Export sperrt nur Export, Neu und Öffnen, weil diese das gelesene Projekt ersetzen
+* [ ] Festlegen: Export sperrt nur Export, Neu, Öffnen und Löschen, weil diese das gelesene Projekt ersetzen oder dessen Medien entfernen
 * [ ] Festlegen: Schließen-Anfrage des Nutzers wird bei Import und Export zurückgehalten; vom Nutzer bestätigt
 * [ ] Festlegen: Namenskollision beim Ordner-Export wie in IP-07 festgelegt
 
@@ -59,7 +59,7 @@
 
 * [ ] Zwei Bindungen im ViewModel: „Änderndes läuft“ (`saving`, `importing`, `loading`) und „Ersetzen gesperrt“ (zusätzlich `exporting`)
 * [ ] „Speichern“, „Speichern unter“ und „Import“ sind deaktiviert, solange Änderndes läuft
-* [ ] „Neu“ und „Öffnen“ sind deaktiviert, solange Änderndes oder ein Export läuft
+* [ ] „Neu“, „Öffnen“ und „Löschen“ (Menü und Kontextmenü) sind deaktiviert, solange Änderndes oder ein Export läuft
 * [ ] „Export“ ist deaktiviert ohne Auswahl und während eines Exports, nicht während Import oder Speichern
 * [ ] Menü und Werkzeugleiste nutzen dieselben Bindungen
 * [ ] Schließen-Anfrage des Nutzers bei laufendem Import oder Export zurückhalten und danach wieder zulassen

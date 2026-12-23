@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.dialog
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
 import javafx.scene.control.PasswordField
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import javafx.stage.Stage
@@ -80,13 +81,29 @@ class PasswordPromptDialogIT {
         assertEquals("", field.text)
     }
 
-    /** Use case: Cancel delivers null even if a password was typed. */
+    /** Use case: the button OK follows the input: disabled with an empty field, enabled with any text, disabled again. */
+    @Test
+    fun okFollowsTheInput() {
+        val opened = open()
+        val ok = opened.dialog.dialogPane.lookupButton(ButtonType.OK)
+        assertTrue(ok.isDisabled)
+        opened.fx { opened.node<PasswordField>("pwdPassword").text = "secret" }
+        assertFalse(ok.isDisabled)
+        opened.fx { opened.node<PasswordField>("pwdPassword").text = "" }
+        assertTrue(ok.isDisabled)
+        opened.press(ButtonType.CANCEL)
+        opened.await()
+    }
+
+    /** Use case: Cancel delivers null even if a password was typed, and the field is emptied. */
     @Test
     fun cancelDeliversNull() {
         val opened = open()
-        opened.fx { opened.node<PasswordField>("pwdPassword").text = "secret" }
+        val field = opened.node<PasswordField>("pwdPassword")
+        opened.fx { field.text = "secret" }
         opened.press(ButtonType.CANCEL)
         assertNull(opened.await())
+        assertEquals("", field.text)
     }
 
     /** Use case: closing the window (ESC or the close button) is a cancel and delivers null. */

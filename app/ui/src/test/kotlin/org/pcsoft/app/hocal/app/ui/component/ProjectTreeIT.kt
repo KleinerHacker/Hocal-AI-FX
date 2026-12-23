@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.collections.ListChangeListener
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeView
@@ -101,6 +102,81 @@ class ProjectTreeIT {
     }
 
     /**
+     * Use case: the project is bound at the start; the tree is built and the project root is the selection, as row and as
+     * selected folder.
+     */
+    @Test
+    fun boundProjectBuildsTreeAndSelectsRoot() {
+        assertSame(tree().root, tree().selectionModel.selectedItem)
+        assertSame(project, component.selectedFolderProperty().get())
+        assertEquals(2, rootChildren())
+    }
+
+    /**
+     * Use case: the project is not bound when the component is built; there is no tree and no selection until the project
+     * arrives, which builds the tree and selects the project root.
+     */
+    @Test
+    fun treeIsBuiltWhenTheProjectArrives() {
+        lateinit var other: ProjectTree
+        fx { other = ProjectTree() }
+        val otherTree = other.lookup("#treProject") as TreeView<*>
+        assertEquals(null, otherTree.root)
+        assertEquals(null, other.selectedFolderProperty().get())
+
+        val model = standard()
+        fx { other.projectProperty().set(model) }
+
+        assertSame(model, otherTree.root.value.let { (it as ProjectTreeNode).model })
+        assertSame(model, other.selectedFolderProperty().get())
+    }
+
+    /**
+     * Use case: a node of a foreign project is written as selection from outside; the selection falls back to the project
+     * root.
+     */
+    @Test
+    fun foreignSelectionFallsBackToRoot() {
+        val foreign = standard()
+        fx { component.selectedFolderProperty().set(foreign.folderModels[0]) }
+        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(tree().root, tree().selectionModel.selectedItem)
+    }
+
+    /**
+     * Use case: a choice of the tree reported while the items are being updated is only an echo of that update; it is not
+     * written to the selected folder, and the selection ends on the project root.
+     */
+    @Test
+    fun choiceDuringUpdateIsIgnored() {
+        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
+        val previous = component.selectedFolderProperty().get()
+        var seen: ProjectContainerModel? = null
+        tree().root.children.addListener(ListChangeListener {
+            if (tree().root.children.isNotEmpty()) {
+                tree().selectionModel.select(tree().root.children[0])
+                seen = component.selectedFolderProperty().get()
+            }
+        })
+        fx { project.set(Project(info(), mutableListOf(folder(7, "Only")))) }
+        assertSame(previous, seen)
+        assertSame(project, component.selectedFolderProperty().get())
+    }
+
+    /**
+     * Use case: a folder is added; the items of the unchanged folders are the very same objects as before, so their
+     * expanded state survives.
+     */
+    @Test
+    fun unchangedFoldersKeepTheirItems() {
+        val before = tree().root.children[1]
+        val node = before.value
+        addFolder(9)
+        assertSame(before, tree().root.children[1])
+        assertSame(node, tree().root.children[1].value)
+    }
+
+    /**
      * Use case: media files of the project are not shown; only folders are nodes of the tree.
      */
     @Test
@@ -130,6 +206,24 @@ class ProjectTreeIT {
     fun renamedProjectShowsNewName() {
         fx { component.projectNameProperty().set("Edited Project") }
         assertEquals("Edited Project", cellOf(tree().root)!!.text)
+    }
+
+    /**
+     * Use case: the project has unsaved changes, written from outside; the root shows an asterisk behind its text, with and
+     * without a project name, and a folder never does.
+     */
+    @Test
+    fun modifiedProjectShowsAnAsterisk() {
+        fx { component.modifiedProperty().set(true) }
+        assertEquals("Sample Project*", cellOf(tree().root)!!.text)
+        assertEquals("Branch A", cellOf(find(project.folderModels[0])!!)!!.text)
+
+        fx { component.projectNameProperty().set(null) }
+        val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
+        assertEquals("$defaultText*", cellOf(tree().root)!!.text)
+
+        fx { component.modifiedProperty().set(false) }
+        assertEquals(defaultText, cellOf(tree().root)!!.text)
     }
 
     /**
@@ -272,6 +366,9 @@ class ProjectTreeIT {
         }
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(expected, cellOf(tree().root)!!.text)
+        fx { component.projectNameProperty().set(null) }
+        assertEquals(expected, cellOf(tree().root)!!.text)
+        assertEquals("Branch A", cellOf(find(project.folderModels[0])!!)!!.text)
     }
 
     /**

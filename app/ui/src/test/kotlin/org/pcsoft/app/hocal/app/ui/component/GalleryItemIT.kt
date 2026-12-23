@@ -134,6 +134,33 @@ class GalleryItemIT {
     }
 
     /**
+     * Use case: a tile is not selected at first; written from outside, the selection shows a frame over the tile, and it
+     * disappears when the selection is taken back.
+     */
+    @Test
+    fun selectionShowsAFrame() {
+        val frame = item.lookup("#rgnSelection")
+        assertFalse(item.selectedProperty().get())
+        assertFalse(frame.isVisible)
+
+        fx { item.selectedProperty().set(true) }
+        assertTrue(frame.isVisible)
+
+        fx { item.selectedProperty().set(false) }
+        assertFalse(frame.isVisible)
+    }
+
+    /**
+     * Use case: a tile without a medium shows no name.
+     */
+    @Test
+    fun noMediumHasNoName() {
+        lateinit var empty: GalleryItem
+        fx { empty = GalleryItem() }
+        assertNull(nameLabel(empty).text)
+    }
+
+    /**
      * Use case: the item shows the name of the medium as stored, without any handling of an extension.
      */
     @Test

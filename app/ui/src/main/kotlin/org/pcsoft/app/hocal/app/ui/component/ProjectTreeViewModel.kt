@@ -15,7 +15,9 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.ReadOnlyIntegerProperty
 import javafx.beans.property.ReadOnlyIntegerWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
@@ -88,6 +90,9 @@ class ProjectTreeViewModel : ViewModel {
      * project has no name of its own: it is the name of its file. Empty or `null` shows the default text.
      */
     val projectName: StringProperty = SimpleStringProperty(this, "projectName")
+
+    /** Whether the project has unsaved changes, which the project root shows by an asterisk; written from outside, the caller binds it. */
+    val modified: BooleanProperty = SimpleBooleanProperty(this, "modified")
 
     private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
     private lateinit var project: ProjectContainerModel
@@ -212,7 +217,7 @@ class ProjectTreeViewModel : ViewModel {
     }
 
     private fun newItem(model: ProjectContainerModel): TreeItem<ProjectTreeNode> =
-        TreeItem(ProjectTreeNode(model, projectName, resources.getString("component.projectTree.root")))
+        TreeItem(ProjectTreeNode(model, projectName, resources.getString("component.projectTree.root"), modified))
 
     private fun syncChildren(
         parent: TreeItem<ProjectTreeNode>,

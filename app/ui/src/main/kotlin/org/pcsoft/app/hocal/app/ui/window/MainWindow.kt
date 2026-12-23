@@ -39,12 +39,6 @@ import java.util.ResourceBundle
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  */
 class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
-    /** The view model of the window; internal, so the tests of the window can change the model it holds. */
-    internal val viewModel: MainWindowViewModel
-
-    /** The view of the window content, which carries out "Open", "Save" and "Save As"; internal for the tests. */
-    internal val view: MainWindowView
-
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
 
@@ -58,12 +52,11 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
-        FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load().apply {
-            scene = Scene(view)
-            this@MainWindow.viewModel = viewModel
-            this@MainWindow.view = codeBehind
-            this@MainWindow.dividerPosition = codeBehind.dividerPosition
-        }
+        val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
+        val viewModel = tuple.viewModel
+        val view = tuple.codeBehind
+        scene = Scene(tuple.view)
+        dividerPosition = view.dividerPosition
 
         titleProperty().bind(viewModel.title)
         // "Exit", the close button and Alt+F4 all end in the close request, which asks about unsaved changes.

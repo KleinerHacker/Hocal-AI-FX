@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -23,7 +24,8 @@ import java.util.ResourceBundle
  * item with its content centered, and the name of the medium laid over its lower edge at the bottom left.
  *
  * The component owns no medium: [mediaProperty] is written from outside and may be exchanged at any time, which
- * is how the gallery hands a medium to it; `null` leaves the item empty. Its content lives in
+ * is how the gallery hands a medium to it; `null` leaves the item empty. [selectedProperty] is written from outside
+ * as well. Its content lives in
  * `GalleryItemView.fxml`; the integration happens via the component as a node.
  */
 class GalleryItem : StackPane() {
@@ -41,4 +43,7 @@ class GalleryItem : StackPane() {
 
     /** The medium shown; written from outside, `null` shows nothing. The component never copies its data. */
     fun mediaProperty(): ObjectProperty<ProjectMediaModel?> = viewModel.media
+
+    /** Whether the item is selected; written from outside, the item shows it as a coloured frame over its content. */
+    fun selectedProperty(): BooleanProperty = viewModel.selected
 }

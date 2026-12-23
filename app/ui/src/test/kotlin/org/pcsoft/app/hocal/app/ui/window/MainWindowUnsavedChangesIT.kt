@@ -13,10 +13,12 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.scene.control.MenuBar
+import javafx.scene.control.ButtonType
 import javafx.scene.control.MenuItem
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -29,9 +31,9 @@ import org.testfx.framework.junit5.Start
 import java.nio.file.Files
 
 /**
- * Integration test of "New", "Exit" and closing the main window for a project WITHOUT unsaved changes, which discard
- * the project without asking. The question about unsaved changes is a real alert of the system that a test cannot
- * answer, so the cases with unsaved changes are not covered here; they follow the rule of `confirmDiscard`.
+ * Integration test of "New", "Exit" and closing the main window: without unsaved changes they discard the project
+ * without asking; with unsaved changes the window asks first, and the test answers the alert on screen. The answer
+ * "Yes" saves into a file the user chooses in a chooser of the system that a test cannot operate, so it is not covered.
  */
 @ExtendWith(ApplicationExtension::class)
 class MainWindowUnsavedChangesIT {
@@ -61,6 +63,9 @@ class MainWindowUnsavedChangesIT {
     private fun exitItem(): MenuItem =
         (window.scene.lookup("#mnuMain") as MenuBar).menus.flatMap { it.items }.first { it.id == "mniExit" }
 
+    private fun newItem(): MenuItem =
+        (window.scene.lookup("#mnuMain") as MenuBar).menus.flatMap { it.items }.first { it.id == "mniNew" }
+
     /**
      * Use case: the project has no unsaved changes. "New" runs without any question and starts the empty project.
      */
@@ -68,7 +73,7 @@ class MainWindowUnsavedChangesIT {
     fun newWithoutChangesStartsTheEmptyProject() {
         fx { ProjectManager.projectProperty.folders = listOf(ProjectFolder(name = "Sample")) }
 
-        fx { window.view.newProject() }
+        fx { newItem().fire() }
 
         assertTrue(ProjectManager.projectProperty.folders.isEmpty())
     }
@@ -93,6 +98,52 @@ class MainWindowUnsavedChangesIT {
 
         fx { window.fireEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)) }
 
+        assertFalse(window.isShowing)
+    }
+
+    private fun answer(start: () -> Unit, type: ButtonType) {
+        AlertSupport.start(start)
+        AlertSupport.press(AlertSupport.shown(), type)
+    }
+
+    /**
+     * Use case: the project has unsaved changes. "New" asks first; "No" discards the changes and starts the empty project.
+     */
+    @Test
+    fun newWithChangesAnsweredNoStartsTheEmptyProject() {
+        fx { ProjectManager.projectProperty.folders = listOf(ProjectFolder(name = "Sample")) }
+        fx { ProjectManager.markModified() }
+
+        answer({ newItem().fire() }, ButtonType.NO)
+
+        assertTrue(ProjectManager.projectProperty.folders.isEmpty())
+    }
+
+    /**
+     * Use case: the project has unsaved changes. "New" asks first; "Cancel" keeps the project as it is.
+     */
+    @Test
+    fun newWithChangesAnsweredCancelKeepsTheProject() {
+        fx { ProjectManager.projectProperty.folders = listOf(ProjectFolder(name = "Sample")) }
+        fx { ProjectManager.markModified() }
+
+        answer({ newItem().fire() }, ButtonType.CANCEL)
+
+        assertEquals(1, ProjectManager.projectProperty.folders.size)
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: the project has unsaved changes. "Exit" asks first; "Cancel" keeps the window open, "No" closes it.
+     */
+    @Test
+    fun exitWithChangesAsksBeforeClosing() {
+        fx { ProjectManager.markModified() }
+
+        answer({ exitItem().fire() }, ButtonType.CANCEL)
+        assertTrue(window.isShowing)
+
+        answer({ exitItem().fire() }, ButtonType.NO)
         assertFalse(window.isShowing)
     }
 }

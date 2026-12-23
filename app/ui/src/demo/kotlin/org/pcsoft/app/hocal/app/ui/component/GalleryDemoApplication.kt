@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.application.Application
+import javafx.beans.binding.Bindings
 import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -59,16 +60,25 @@ class GalleryDemoApplication : Application() {
 
     private val gallery = Gallery()
     private val current = Label()
+    private val selected = Label()
     private val visible = CheckBox("Gallery visible (off: the gallery releases the model)")
 
     override fun start(stage: Stage) {
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")
+        // The selection is written by the user with the mouse; the buttons write it from outside, like the main window does.
+        selected.textProperty().bind(
+            Bindings.createStringBinding(
+                { "Selected: " + gallery.selectedMediaProperty().joinToString { it.name ?: "?" }.ifEmpty { "none" } },
+                gallery.selectedMediaProperty(),
+            ),
+        )
 
         val controls = VBox(
             8.0,
             current,
+            selected,
             Separator(),
             button("Bind the project root") { bind(project, "project root") },
             button("Bind the folder with media") { bind(project.folderModels[0], "folder with media") },
@@ -93,6 +103,12 @@ class GalleryDemoApplication : Application() {
                     project.pojoOf(it)?.name = "Past model " + ++counter
                     it.refresh()
                 }
+            },
+            Separator(),
+            button("Select all") { container()?.let { gallery.selectedMediaProperty().setAll(it.mediaModels.toList()) } },
+            button("Select none") { gallery.selectedMediaProperty().clear() },
+            button("Invert the selection") {
+                container()?.let { c -> gallery.selectedMediaProperty().setAll(c.mediaModels.filter { it !in gallery.selectedMediaProperty() }) }
             },
             Separator(),
             visible,

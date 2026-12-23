@@ -94,11 +94,12 @@ class PasswordChoiceDialogIT {
         val opened = open()
         opened.fx { opened.node<CheckBox>("chkProtect").isSelected = true }
         assertFalse(opened.node<PasswordField>("pwdPassword").isDisabled)
-        assertTrue(opened.dialog.dialogPane.lookupButton(ButtonType.OK).isDisabled)
-        opened.fx {
-            opened.node<PasswordField>("pwdPassword").text = "secret"
-            opened.node<PasswordField>("pwdRepeat").text = "other"
-        }
+        assertTrue(opened.dialog.dialogPane.lookupButton(ButtonType.OK).isDisabled, "empty password")
+        assertFalse(marked(opened.node<PasswordField>("pwdRepeat")), "both empty are equal")
+        opened.fx { opened.node<PasswordField>("pwdPassword").text = "secret" }
+        opened.fx { }
+        assertTrue(opened.dialog.dialogPane.lookupButton(ButtonType.OK).isDisabled, "repetition missing")
+        opened.fx { opened.node<PasswordField>("pwdRepeat").text = "other" }
         opened.fx { }
         val repeat = opened.node<PasswordField>("pwdRepeat")
         assertTrue(marked(repeat))
@@ -117,6 +118,25 @@ class PasswordChoiceDialogIT {
         opened.await()
     }
 
+    /** Use case: with the box off again, OK ignores the fields, even if they differ, and no mismatch is marked. */
+    @Test
+    fun boxOffIgnoresTheFields() {
+        val opened = open()
+        opened.fx {
+            opened.node<CheckBox>("chkProtect").isSelected = true
+            opened.node<PasswordField>("pwdPassword").text = "secret"
+            opened.node<PasswordField>("pwdRepeat").text = "other"
+        }
+        opened.fx { }
+        assertTrue(opened.dialog.dialogPane.lookupButton(ButtonType.OK).isDisabled)
+        opened.fx { opened.node<CheckBox>("chkProtect").isSelected = false }
+        opened.fx { }
+        assertFalse(opened.dialog.dialogPane.lookupButton(ButtonType.OK).isDisabled)
+        assertFalse(marked(opened.node<PasswordField>("pwdRepeat")))
+        opened.press(ButtonType.OK)
+        assertSame(PasswordChoice.Unprotected, opened.await())
+    }
+
     /** Use case: equal passwords enable OK and deliver Protected with the characters. */
     @Test
     fun okWithPassword() {
@@ -133,14 +153,22 @@ class PasswordChoiceDialogIT {
         val choice = opened.await() as PasswordChoice.Protected
         assertEquals("secret", String(choice.password))
         assertEquals("", opened.node<PasswordField>("pwdPassword").text)
+        assertEquals("", opened.node<PasswordField>("pwdRepeat").text)
     }
 
-    /** Use case: Cancel and closing the window both deliver Cancelled. */
+    /** Use case: Cancel and closing the window both deliver Cancelled; Cancel also empties the typed fields. */
     @Test
     fun cancelAndCloseDeliverCancelled() {
         val cancelled = open()
+        cancelled.fx {
+            cancelled.node<CheckBox>("chkProtect").isSelected = true
+            cancelled.node<PasswordField>("pwdPassword").text = "secret"
+            cancelled.node<PasswordField>("pwdRepeat").text = "secret"
+        }
         cancelled.press(ButtonType.CANCEL)
         assertSame(PasswordChoice.Cancelled, cancelled.await())
+        assertEquals("", cancelled.node<PasswordField>("pwdPassword").text)
+        assertEquals("", cancelled.node<PasswordField>("pwdRepeat").text)
 
         val closed = open()
         closed.fx { closed.dialog.close() }

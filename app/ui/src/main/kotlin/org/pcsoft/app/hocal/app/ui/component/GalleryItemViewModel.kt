@@ -13,7 +13,9 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -23,12 +25,15 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
  *
  * Holds the medium written from outside. The name is derived from it: an observable that follows the name of the
  * current medium and moves along when the medium is exchanged. It holds the model weakly, so nothing has to be
- * registered or released along with the screen state.
+ * registered or released along with the screen state. Whether the tile is selected is written from outside.
  */
 class GalleryItemViewModel : ViewModel {
 
     /** The medium shown; writable from outside, `null` for none. */
     val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
+
+    /** Whether the tile is selected; writable and bindable from outside, the tile shows it as a frame. */
+    val selected: BooleanProperty = SimpleBooleanProperty(this, "selected")
 
     /** The name of the current medium as stored; `null` if there is no medium or it has no name. */
     val name: ObservableValue<String> = media.flatMap<String> { it?.nameProperty }

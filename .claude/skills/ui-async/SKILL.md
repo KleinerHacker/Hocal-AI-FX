@@ -10,8 +10,8 @@ description: Rules for operations of the Java FX UI that run in the background -
 * EVERY operation that runs in the background MUST be classified once, before it is written
   * CHANGING - it changes the content of the project or writes the project file (import, save, load)
   * NON-CHANGING - it only reads the project and writes somewhere else (export)
-* A synchronous operation that replaces the project (New) takes part in the rules like a changing one, as the one that
-  is blocked; it never runs at the same time as anything, because it is synchronous
+* A synchronous operation that replaces the project (New) or removes media from it (Delete) takes part in the rules like a
+  changing one, as the one that is blocked; it never runs at the same time as anything, because it is synchronous
 * The classification is part of the plan of the operation and of the KDoc of its start method
 
 ## Locking
@@ -21,7 +21,7 @@ description: Rules for operations of the Java FX UI that run in the background -
 * A CHANGING operation blocks every other CHANGING operation, and nothing that is NON-CHANGING
 * A NON-CHANGING operation blocks only itself
   * Exception: a CHANGING operation that REPLACES or RELEASES what it reads is blocked while it runs; the project
-    replaced by New or Open takes the media store of the export with it
+    replaced by New or Open, and the media removed by Delete, take the media store content of the export with them
   * A CHANGING operation that only ADDS to what the other reads (import) is not blocked
 * An operation that cannot share the window with anything else (load) does not use this matrix: it blocks the whole
   window with a modal pop-up and needs no state per entry
@@ -31,6 +31,7 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
   * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
   * Export (non-changing): blocked by export; blocks Export, New and Open
+  * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
 
 ## State

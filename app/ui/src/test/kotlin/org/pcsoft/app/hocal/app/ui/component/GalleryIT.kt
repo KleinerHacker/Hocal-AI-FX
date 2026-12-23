@@ -12,12 +12,17 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.event.Event
 import javafx.geometry.Orientation
+import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.control.ScrollBar
 import javafx.scene.control.ScrollPane
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.FlowPane
+import javafx.scene.layout.Region
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +31,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.LONG_NAME
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
@@ -103,6 +109,25 @@ class GalleryIT {
 
     private fun bar(orientation: Orientation): ScrollBar =
         scroll().lookupAll(".scroll-bar").filterIsInstance<ScrollBar>().first { it.orientation == orientation }
+
+    // The key that selects several tiles is Ctrl, and the command key on a Mac.
+    private val mac = System.getProperty("os.name").startsWith("Mac")
+
+    private fun press(node: Node, ctrl: Boolean = false, shift: Boolean = false) = fx {
+        Event.fireEvent(
+            node,
+            MouseEvent(
+                MouseEvent.MOUSE_PRESSED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, shift, ctrl && !mac, false, ctrl && mac,
+                true, false, false, true, false, true, null,
+            ),
+        )
+    }
+
+    private fun frame(item: GalleryItem): Region = item.lookup("#rgnSelection") as Region
+
+    private fun selected(): List<ProjectMediaModel> = component.selectedMediaProperty().toList()
+
+    private fun framed(): List<ProjectMediaModel?> = tiles().filter { frame(it).isVisible }.map { it.mediaProperty().get() }
 
     private fun assertTiles(container: ProjectContainerModel) {
         assertEquals(container.mediaModels.size, tiles().size)
@@ -294,6 +319,250 @@ class GalleryIT {
         assertEquals(10.0, flow().vgap)
         assertEquals(javafx.geometry.Insets(23.0), flow().padding)
         assertEquals(132.0 + 10.0, row[1].layoutX - row[0].layoutX, 0.5)
+    }
+
+    /**
+     * Use case: nothing is selected at first and no tile shows a frame; a click on a tile selects it, shows its frame
+     * and moves both when another tile is clicked.
+     */
+    @Test
+    fun clickSelectsTheTileAndShowsItsFrame() {
+        val models = sample.mediaModels
+        assertTrue(selected().isEmpty())
+        assertTrue(framed().isEmpty())
+
+        press(tile(models[1]))
+        assertEquals(listOf(models[1]), selected())
+        assertEquals(listOf<ProjectMediaModel?>(models[1]), framed())
+        press(tile(models[2]))
+        assertEquals(listOf(models[2]), selected())
+        assertEquals(listOf<ProjectMediaModel?>(models[2]), framed())
+    }
+
+    /**
+     * Use case: the frame never takes the mouse, so the tile stays the target of its click, and it is drawn above the
+     * preview and the name.
+     */
+    @Test
+    fun frameLiesOverTheTileAndIgnoresTheMouse() {
+        val item = tiles()[0]
+        assertTrue(frame(item).isMouseTransparent)
+        assertEquals(item.children.size - 1, item.children.indexOf(frame(item)))
+    }
+
+    /**
+     * Use case: Ctrl+click adds a tile to the selection and takes it out again; Shift+click selects the range from the
+     * tile chosen last without Shift.
+     */
+    @Test
+    fun modifiersSelectSeveralTiles() {
+        val models = sample.mediaModels
+        press(tile(models[0]))
+        press(tile(models[2]), ctrl = true)
+        assertEquals(setOf(models[0], models[2]), selected().toSet())
+        assertEquals(setOf<ProjectMediaModel?>(models[0], models[2]), framed().toSet())
+        press(tile(models[0]), ctrl = true)
+        assertEquals(listOf(models[2]), selected())
+
+        press(tile(models[1]))
+        press(tile(models[3]), shift = true)
+        assertEquals(setOf(models[1], models[2], models[3]), selected().toSet())
+        assertEquals(setOf<ProjectMediaModel?>(models[1], models[2], models[3]), framed().toSet())
+    }
+
+    /**
+     * Use case: a plain click on the only selected tile keeps it selected; a Shift click selects every tile between the
+     * one chosen last without Shift and the clicked one in both directions, and a further Shift click moves the end of the
+     * range while the start stays.
+     */
+    @Test
+    fun rangeClickSelectsTheTilesBetween() {
+        val models = sample.mediaModels
+        press(tile(models[1]))
+        press(tile(models[1]))
+        assertEquals(listOf(models[1]), selected())
+
+        press(tile(models[3]), shift = true)
+        assertEquals(listOf(models[1], models[2], models[3]), selected())
+        press(tile(models[0]), shift = true)
+        assertEquals(listOf(models[0], models[1]), selected())
+    }
+
+    /**
+     * Use case: a Ctrl+Shift click adds the range to the selection instead of replacing it; a Shift click without an
+     * earlier choice, and one after a click on empty space, selects only the clicked tile, which starts the next range.
+     */
+    @Test
+    fun rangeClickAddsAndStartsAnew() {
+        val models = sample.mediaModels
+        press(tile(models[0]))
+        press(tile(models[2]), ctrl = true)
+        press(tile(models[3]), ctrl = true, shift = true)
+        assertEquals(listOf(models[0], models[2], models[3]), selected())
+
+        press(flow())
+        press(tile(models[3]), shift = true)
+        assertEquals(listOf(models[3]), selected())
+    }
+
+    /**
+     * Use case: a click on empty space in the gallery clears the selection; a click on a scroll bar does not.
+     */
+    @Test
+    fun clickOnEmptySpaceClearsTheSelection() {
+        val models = sample.mediaModels
+        press(tile(models[0]))
+        press(tile(models[1]), ctrl = true)
+        assertEquals(2, selected().size)
+
+        press(bar(Orientation.VERTICAL))
+        assertEquals(2, selected().size)
+        press(flow())
+        assertTrue(selected().isEmpty())
+        assertTrue(framed().isEmpty())
+    }
+
+    /**
+     * Use case: the caller writes the selection; the tiles of the written media show their frame, and a click goes on
+     * from that selection.
+     */
+    @Test
+    fun selectionWrittenFromOutsideShowsTheFrames() {
+        val models = sample.mediaModels
+        fx { component.selectedMediaProperty().setAll(models[1], models[3]) }
+        assertEquals(setOf<ProjectMediaModel?>(models[1], models[3]), framed().toSet())
+        fx { component.selectedMediaProperty().clear() }
+        assertTrue(framed().isEmpty())
+
+        fx { component.selectedMediaProperty().setAll(models[0]) }
+        press(tile(models[2]), ctrl = true)
+        assertEquals(setOf(models[0], models[2]), selected().toSet())
+    }
+
+    /**
+     * Use case: a bound list of the caller follows the selection of the user and the other way round, so the
+     * window keeps its own list in step with the gallery.
+     */
+    @Test
+    fun boundListFollowsInBothDirections() {
+        val models = sample.mediaModels
+        val mirror = javafx.collections.FXCollections.observableArrayList<ProjectMediaModel>()
+        fx { component.selectedMediaProperty().bindContentBidirectional(mirror) }
+
+        press(tile(models[1]))
+        assertEquals(listOf(models[1]), mirror.toList())
+        fx { mirror.setAll(models[0], models[2]) }
+        assertEquals(setOf(models[0], models[2]), selected().toSet())
+        assertEquals(setOf<ProjectMediaModel?>(models[0], models[2]), framed().toSet())
+        fx { component.selectedMediaProperty().unbindContentBidirectional(mirror) }
+    }
+
+    /**
+     * Use case: a medium leaves the container and drops out of the selection and its frame; the tile of another medium
+     * keeps both.
+     */
+    @Test
+    fun removedMediumLeavesTheSelectionAndLosesItsFrame() {
+        val models = sample.mediaModels.toList()
+        press(tile(models[0]))
+        press(tile(models[1]), ctrl = true)
+        val removedTile = tile(models[0])
+
+        fx { sample.media = sample.media.drop(1) }
+        assertEquals(listOf(models[1]), selected())
+        assertEquals(listOf<ProjectMediaModel?>(models[1]), framed())
+        assertFalse(frame(removedTile).isVisible)
+    }
+
+    /**
+     * Use case: the shown container is exchanged; the selection is gone and no tile of the new container is framed.
+     */
+    @Test
+    fun exchangedContainerClearsTheSelection() {
+        press(tile(sample.mediaModels[0]))
+        fx { component.folderProperty().set(sample.folderModels[1]) }
+        assertTrue(selected().isEmpty())
+        assertTrue(framed().isEmpty())
+    }
+
+    // The context menu is a window of its own while it shows; TestFX reaches it by the id of the FXML.
+    private fun tileMenu(): javafx.scene.control.ContextMenu =
+        javafx.stage.Window.getWindows().filterIsInstance<javafx.scene.control.ContextMenu>().first { it.id == "mnuTile" }
+
+    private fun contextEvent(node: Node) = fx {
+        Event.fireEvent(
+            node,
+            javafx.scene.input.ContextMenuEvent(javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, 100.0, 100.0, false, null),
+        )
+    }
+
+    /**
+     * Use case: the context menu of the tiles, defined in the FXML of the gallery, lists Edit, Export, a separator and Delete,
+     * each with its icon; Edit has no function yet and is disabled, and Delete shows the key Delete.
+     */
+    @Test
+    fun contextMenuListsItsEntries() {
+        contextEvent(tiles()[0])
+        val items = tileMenu().items
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+
+        assertEquals(listOf("component.gallery.menu.edit", "component.gallery.menu.export", "-", "component.gallery.menu.delete").map { if (it == "-") it else bundle.getString(it) }, items.map { if (it is javafx.scene.control.SeparatorMenuItem) "-" else it.text })
+        assertEquals(listOf("edit", "export", null, "delete"), items.map { (it.graphic as? HocalIcon)?.name })
+        assertTrue(items[0].isDisable)
+        assertFalse(items[1].isDisable)
+        assertFalse(items[3].isDisable)
+        assertEquals(javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.DELETE), items[3].accelerator)
+        fx { tileMenu().hide() }
+    }
+
+    /**
+     * Use case: the user chooses "Export" and "Delete" in the menu: the handlers the caller wrote are called, and without a
+     * handler nothing happens.
+     */
+    @Test
+    fun menuEntriesCallTheHandlersOfTheCaller() {
+        contextEvent(tiles()[0])
+        val items = tileMenu().items
+        fx { items[1].fire(); items[3].fire() }
+
+        var exports = 0
+        var deletes = 0
+        fx { component.onExport = javafx.event.EventHandler { exports++ } }
+        fx { component.onDelete = javafx.event.EventHandler { deletes++ } }
+        fx { items[1].fire() }
+        assertEquals(1, exports)
+        assertEquals(0, deletes)
+        fx { items[3].fire(); items[3].fire() }
+        assertEquals(2, deletes)
+
+        fx { component.onExport = null }
+        fx { items[1].fire() }
+        assertEquals(1, exports)
+        assertSame(null, component.onExportProperty().get())
+        fx { tileMenu().hide() }
+    }
+
+    /**
+     * Use case: a right click on a tile outside the selection makes it the only selected tile and opens the menu there; a
+     * right click on a selected tile keeps the selection of several tiles; the menu is shown once.
+     */
+    @Test
+    fun rightClickOpensTheMenuForTheSelection() {
+        val models = sample.mediaModels
+        contextEvent(tile(models[2]))
+        val menu = tileMenu()
+        assertTrue(menu.isShowing)
+        assertEquals(listOf(models[2]), selected())
+
+        fx { component.selectedMediaProperty().setAll(models[0], models[1]) }
+        contextEvent(tile(models[1]))
+        assertTrue(menu.isShowing)
+        assertEquals(setOf(models[0], models[1]), selected().toSet())
+
+        contextEvent(tile(models[3]))
+        assertEquals(listOf(models[3]), selected())
+        fx { menu.hide() }
+        assertFalse(menu.isShowing)
     }
 
     /**

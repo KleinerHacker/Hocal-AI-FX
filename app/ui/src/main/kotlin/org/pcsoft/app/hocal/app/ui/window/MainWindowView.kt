@@ -18,10 +18,13 @@ import javafx.beans.binding.Bindings
 import javafx.beans.property.DoubleProperty
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.Button
+import javafx.scene.control.MenuItem
 import javafx.scene.control.SplitPane
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.util.toErrorText
+import org.pcsoft.app.hocal.app.ui.util.toExportErrorText
 import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
@@ -50,7 +53,7 @@ import java.util.ResourceBundle
  * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
  * the selection starts at its root.
  *
- * The view carries out "New", "Open", "Save" and "Save As", and asks what happens with unsaved changes before a
+ * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete", and asks what happens with unsaved changes before a
  * project is discarded, see [confirmDiscard]: it asks the user through the dialogs of [HocalDialog], with the
  * window of the view as parent.
  */
@@ -69,6 +72,21 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private lateinit var splMain: SplitPane
+
+    @FXML
+    private lateinit var mniSave: MenuItem
+
+    @FXML
+    private lateinit var btnSave: Button
+
+    @FXML
+    private lateinit var mniExport: MenuItem
+
+    @FXML
+    private lateinit var btnExport: Button
+
+    @FXML
+    private lateinit var mniDelete: MenuItem
 
     @InjectViewModel
     private lateinit var viewModel: MainWindowViewModel
@@ -93,11 +111,19 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val project = Bindings.createObjectBinding<ProjectContainerModel?>({ ProjectManager.projectProperty })
         tree.projectProperty().bind(project)
         tree.projectNameProperty().bind(viewModel.projectName)
+        tree.modifiedProperty().bind(viewModel.modified)
         statusBar.projectProperty().bind(project)
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
         tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)
         gallery.folderProperty().bind(viewModel.selectedFolder)
+        // The gallery clears the selection when the folder changes and the view model writes it for "Select All"; both ways.
+        gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
+        mniSave.disableProperty().bind(viewModel.saveDisabled)
+        btnSave.disableProperty().bind(viewModel.saveDisabled)
+        mniExport.disableProperty().bind(viewModel.selectionEmpty)
+        btnExport.disableProperty().bind(viewModel.selectionEmpty)
+        mniDelete.disableProperty().bind(viewModel.selectionEmpty)
         statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)
     }
 
@@ -205,6 +231,60 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val result = ProjectManager.import(target, files)
         if (result.failed.isEmpty()) return
         HocalDialog.error(pnlRoot.window, result.failed.toErrorText(bundle))
+    }
+
+    /**
+     * Exports the selected media: one medium into a file the user chooses, several into a folder the user chooses, each
+     * under its stored name and extension. If files of these names exist in the folder already, the user is asked once
+     * what happens with them. Cancelling a choice exports nothing; media that cannot be written are listed in one error,
+     * after the others were written. The project does not change. Called by the menu entry and the toolbar button.
+     */
+    @FXML
+    fun export() {
+        val media = viewModel.selectedMedia.toList()
+        val failures = when (media.size) {
+            0 -> return
+            1 -> {
+                val target = HocalDialog.saveExportFile(pnlRoot.window, MediaExport.fileName(media[0])) ?: return
+                MediaExport.toFile(media[0], target)
+            }
+            else -> {
+                val folder = HocalDialog.chooseExportFolder(pnlRoot.window) ?: return
+                MediaExport.toFolder(media, folder) { HocalDialog.confirmExportCollision(pnlRoot.window, it) }
+            }
+        }
+        if (failures.isEmpty()) return
+        HocalDialog.error(pnlRoot.window, failures.toExportErrorText(bundle))
+    }
+
+    /**
+     * Deletes the selected media from the project, but only after the user confirmed the question; cancelling leaves the
+     * project as it is. Afterwards the project has unsaved changes. Called by the menu entry, the entry of the context menu of
+     * the tiles and the Delete key.
+     */
+    @FXML
+    fun delete() {
+        val count = viewModel.selectedMedia.size
+        if (count == 0 || !HocalDialog.confirmDeleteMedia(pnlRoot.window, count)) return
+        viewModel.deleteSelected()
+    }
+
+    /** Selects all media of the selected folder. Called by the menu entry. */
+    @FXML
+    fun selectAll() {
+        viewModel.selectAll()
+    }
+
+    /** Clears the selection of media. Called by the menu entry. */
+    @FXML
+    fun selectNone() {
+        viewModel.selectNone()
+    }
+
+    /** Selects the media of the selected folder that are not selected, and no longer the others. Called by the menu entry. */
+    @FXML
+    fun invertSelection() {
+        viewModel.invertSelection()
     }
 
     private fun errorText(key: String, file: Path, reason: String): String =

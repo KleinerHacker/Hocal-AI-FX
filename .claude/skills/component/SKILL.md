@@ -89,6 +89,12 @@ description: Basic architecture for a Java FX component (NOT a window); required
 * A model is NOT a plain value; a state that has to follow a long-lived model only between `onShow` and `onHide`
   (`fx-component-lifecycle`) stays a property
 
+## UI Elements
+
+* Every UI element of the component, a context menu included, is declared in its FXML; the view model holds no node, see
+  "UI Elements In FXML" of `ui-styling`. What a component hands over to its caller, for instance the choice of an entry of
+  its context menu, is an `EventHandler` property like `Gallery.onExport`
+
 ## Demo
 
 * EVERY component MUST come with a demo that shows it on its own, without the main window, created in the SAME

@@ -13,11 +13,15 @@
 package org.pcsoft.app.hocal.app.ui
 
 import javafx.scene.control.Alert
+import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.image.ImageView
+import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
+import org.pcsoft.app.hocal.app.ui.dialog.ExportCollisionDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
@@ -25,6 +29,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.dialog.useIcon
 import java.io.File
 import java.nio.file.Path
+import java.text.MessageFormat
 import java.util.ResourceBundle
 import javax.imageio.ImageIO
 
@@ -86,6 +91,34 @@ object HocalDialog {
             ButtonType.NO -> UnsavedChoice.DISCARD
             else -> UnsavedChoice.CANCEL
         }
+    }
+
+    /**
+     * Asks whether the selected media are deleted, with a question alert that offers Yes and the standard button Cancel
+     * and waits until it is closed. Cancel is the default button, so a key press cannot delete by accident; ESC and the close
+     * button of the window answer Cancel. It shows the icon `question` of the application as its symbol and as the icon of
+     * its window. Deleting is never done without this question.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param count how many media are deleted; the text names a single medium or the number
+     * @return `true` only if the user chose Yes
+     */
+    fun confirmDeleteMedia(owner: Window?, count: Int): Boolean {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val message = if (count == 1) {
+            bundle.getString("dialog.deleteMedia.message.one")
+        } else {
+            MessageFormat.format(bundle.getString("dialog.deleteMedia.message.many"), count)
+        }
+        val alert = Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.YES, ButtonType.CANCEL)
+        alert.title = bundle.getString("dialog.deleteMedia.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).isDefaultButton = false
+        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = true
+        if (owner != null) alert.initOwner(owner)
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES
     }
 
     /**
@@ -157,6 +190,54 @@ object HocalDialog {
         files.firstOrNull()?.let { lastDirectory = it.parentFile }
         return files.map(File::toPath)
     }
+
+    /**
+     * Lets the user choose the file one medium is exported to with the file chooser of the system. The system asks
+     * itself before it overwrites an existing file.
+     *
+     * @param owner the window the chooser is modal to, `null` for none
+     * @param fileName the name the chooser proposes, the name of the medium with its extension
+     * @return the chosen file, `null` if cancelled
+     */
+    fun saveExportFile(owner: Window?, fileName: String): Path? {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val chooser = FileChooser()
+        chooser.title = bundle.getString("dialog.file.export.title")
+        chooser.initialFileName = fileName
+        lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
+        val file = chooser.showSaveDialog(owner) ?: return null
+        lastDirectory = file.parentFile
+        return file.toPath()
+    }
+
+    /**
+     * Lets the user choose the folder several media are exported into with the folder chooser of the system.
+     *
+     * @param owner the window the chooser is modal to, `null` for none
+     * @return the chosen folder, `null` if cancelled
+     */
+    fun chooseExportFolder(owner: Window?): Path? {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val chooser = DirectoryChooser()
+        chooser.title = bundle.getString("dialog.folder.export.title")
+        lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
+        val folder = chooser.showDialog(owner) ?: return null
+        lastDirectory = folder
+        return folder.toPath()
+    }
+
+    /**
+     * Asks what happens with files that exist already in the folder of an export, with the dialog
+     * [ExportCollisionDialog]: a list of ALL these files, which scrolls when there are many, and the buttons Rename, Overwrite,
+     * Skip and Cancel. Rename is the default; ESC and the close button of the window answer Cancel. It blocks until it is
+     * closed.
+     *
+     * @param owner the window the dialog is modal to, `null` for application modal
+     * @param fileNames the names of the files that exist already
+     * @return the choice of the user
+     */
+    fun confirmExportCollision(owner: Window?, fileNames: List<String>): ExportCollision =
+        ExportCollisionDialog(owner, fileNames).showAndSelect()
 
     /**
      * The file [file] with the extension `.hai` of a project file: unchanged if it carries it already, in any case of

@@ -18,6 +18,7 @@ import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.animation.ScaleTransition
 import javafx.scene.control.Label
+import javafx.scene.layout.Region
 import javafx.scene.layout.StackPane
 import javafx.util.Duration
 import java.net.URL
@@ -26,7 +27,8 @@ import java.util.ResourceBundle
 /**
  * View living in the component itself (`fx:root`).
  *
- * Hands the medium to the preview and shows the name of the view model in the label laid over the preview. Both follow weak bindings, so nothing is
+ * Hands the medium to the preview and shows the name of the view model in the label laid over the preview; a frame over
+ * both shows that the tile is selected. All of them follow weak bindings, so nothing is
  * registered at the long-lived model that would have to be released.
  *
  * While the mouse is over the tile it is scaled up around its center by [HOVER_SCALE] and drawn above its
@@ -42,6 +44,9 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     @FXML
     private lateinit var lblName: Label
 
+    @FXML
+    private lateinit var rgnSelection: Region
+
     @InjectViewModel
     private lateinit var viewModel: GalleryItemViewModel
 
@@ -49,6 +54,7 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         prvMedia.mediaProperty().bind(viewModel.media)
         lblName.textProperty().bind(viewModel.name)
+        rgnSelection.visibleProperty().bind(viewModel.selected)
 
         initializeZoom()
     }
