@@ -58,6 +58,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
 import java.util.Locale
+import java.util.ResourceBundle
 
 /**
  * Integration test of the main window: the window is built and shown exactly like the application does it, on the
@@ -163,22 +164,26 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the title shows the name of the project only once the project has a file; a name written into the
-     * project before that stays out of it, and the name written later follows into the title.
+     * Use case: the name of the project is the name of its file. Without a file the title is the product name and the
+     * root of the tree shows the default text; with a file both show its name without the extension, and another
+     * file changes them.
      */
     @Test
-    fun titleShowsTheProjectNameOnlyWithAFile() {
-        fx { project.info!!.name = "Sample Project" }
+    fun projectNameIsTheNameOfTheFile() {
         assertEquals("Hocal AI", window.title)
+        val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
+        assertEquals(defaultText, tree().root.value.label.get())
 
         fx {
             window.viewModel.projectFile.unbind()
             window.viewModel.projectFile.set(Path.of("sample.hai"))
         }
-        assertEquals("Sample Project - Hocal AI", window.title)
+        assertEquals("sample - Hocal AI", window.title)
+        assertEquals("sample", tree().root.value.label.get())
 
-        fx { project.info!!.name = "Renamed Project" }
-        assertEquals("Renamed Project - Hocal AI", window.title)
+        fx { window.viewModel.projectFile.set(Path.of("renamed.hai")) }
+        assertEquals("renamed - Hocal AI", window.title)
+        assertEquals("renamed", tree().root.value.label.get())
     }
 
     /**

@@ -39,12 +39,13 @@ import java.util.UUID
  */
 class ProjectTreeDemoApplication : Application() {
     private val stamp: Instant = Instant.parse("2026-01-01T10:00:00Z")
-    private val project = ProjectProperty(sampleProject("Demo Project"))
+    private val project = ProjectProperty(sampleProject())
     private var counter = 0
 
     override fun start(stage: Stage) {
         val tree = ProjectTree()
         tree.projectProperty().set(project)
+        tree.projectNameProperty().set("Demo Project")
         tree.setPrefWidth(300.0)
 
         val selection = Label()
@@ -72,7 +73,8 @@ class ProjectTreeDemoApplication : Application() {
             button("Add folder past the model, then refresh()") { addPastModel() },
             Separator(),
             button("Select the project root") { tree.selectedFolderProperty().set(project) },
-            button("Replace the content of the project") { project.set(sampleProject("Second Project")) },
+            button("Remove the project name (default text)") { tree.projectNameProperty().set(null) },
+            button("Replace the content of the project") { project.set(sampleProject()) },
             Separator(),
             visible,
         )
@@ -107,10 +109,7 @@ class ProjectTreeDemoApplication : Application() {
     private fun renameSelected(tree: ProjectTree) {
         when (val selected = tree.selectedFolderProperty().get()) {
             null -> Unit
-            is ProjectProperty -> {
-                selected.get()?.info = ProjectInfo("Renamed Project ${++counter}", stamp, stamp)
-                selected.refresh()
-            }
+            is ProjectProperty -> tree.projectNameProperty().set("Renamed Project ${++counter}")
             is ProjectFolderModel -> selected.name = "Renamed ${++counter}"
         }
     }
@@ -131,8 +130,8 @@ class ProjectTreeDemoApplication : Application() {
 
     private fun newFolder(): ProjectFolder = ProjectFolder(UUID.randomUUID(), "Folder ${++counter}")
 
-    private fun sampleProject(name: String): Project = Project(
-        ProjectInfo(name, stamp, stamp),
+    private fun sampleProject(): Project = Project(
+        ProjectInfo(stamp, stamp),
         mutableListOf(
             folder("Landscapes", folder("Mountains"), folder("Sea")),
             folder("Portraits", folder("Studio")),

@@ -1,6 +1,5 @@
 # Passes the schema, rejected by model validation: the first history entry's data is not "original".
 info:
-  name: First Entry Not Original Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders: []

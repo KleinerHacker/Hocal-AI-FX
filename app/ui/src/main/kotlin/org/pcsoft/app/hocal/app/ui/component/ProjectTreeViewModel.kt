@@ -21,6 +21,8 @@ import javafx.beans.property.ReadOnlyIntegerWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
 import javafx.scene.control.TreeItem
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
@@ -80,6 +82,12 @@ class ProjectTreeViewModel : ViewModel {
      * exchanged, only the project inside it.
      */
     val projectModel: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "projectModel")
+
+    /**
+     * The name of the project, shown as the text of the project root; written from outside, the caller binds it. The
+     * project has no name of its own: it is the name of its file. Empty or `null` shows the default text.
+     */
+    val projectName: StringProperty = SimpleStringProperty(this, "projectName")
 
     private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
     private lateinit var project: ProjectContainerModel
@@ -204,7 +212,7 @@ class ProjectTreeViewModel : ViewModel {
     }
 
     private fun newItem(model: ProjectContainerModel): TreeItem<ProjectTreeNode> =
-        TreeItem(ProjectTreeNode(model, resources.getString("component.projectTree.root")))
+        TreeItem(ProjectTreeNode(model, projectName, resources.getString("component.projectTree.root")))
 
     private fun syncChildren(
         parent: TreeItem<ProjectTreeNode>,

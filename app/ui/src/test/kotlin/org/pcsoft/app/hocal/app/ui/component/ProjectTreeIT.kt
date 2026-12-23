@@ -62,6 +62,7 @@ class ProjectTreeIT {
         project = standard()
         component = ProjectTree()
         component.projectProperty().set(project)
+        component.projectNameProperty().set("Sample Project")
         holder = StackPane(component)
         stage.scene = Scene(holder, 400.0, 400.0)
         stage.show()
@@ -122,26 +123,13 @@ class ProjectTreeIT {
     }
 
     /**
-     * Use case: the name of the project is written through its info model; the cell of the root shows
-     * the new name.
+     * Use case: the name of the project is written from outside, as the window does with the name of the project
+     * file; the cell of the root shows the new name.
      */
     @Test
     fun renamedProjectShowsNewName() {
-        fx { project.info!!.name = "Edited Project" }
+        fx { component.projectNameProperty().set("Edited Project") }
         assertEquals("Edited Project", cellOf(tree().root)!!.text)
-    }
-
-    /**
-     * Use case: the info of the project is exchanged for another object; the cell of the root shows the name of
-     * the new info.
-     */
-    @Test
-    fun exchangedProjectInfoShowsNewName() {
-        fx {
-            project.get()!!.info = info("Exchanged Project")
-            project.refresh()
-        }
-        assertEquals("Exchanged Project", cellOf(tree().root)!!.text)
     }
 
     /**
@@ -280,8 +268,7 @@ class ProjectTreeIT {
     @Test
     fun rootShowsBundleTextWithoutProjectName() {
         fx {
-            project.get()!!.info = info(" ")
-            project.refresh()
+            component.projectNameProperty().set(" ")
         }
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(expected, cellOf(tree().root)!!.text)
@@ -295,10 +282,10 @@ class ProjectTreeIT {
     fun exchangedProjectContentIsFollowed() {
         val root = tree().root
         fx { component.selectedFolderProperty().set(project.folderModels[0]) }
-        fx { project.set(Project(info("Other Project"), mutableListOf(folder(60, "Only")))) }
+        fx { project.set(Project(info(), mutableListOf(folder(60, "Only")))) }
         assertSame(root, tree().root)
         assertSame(project, tree().root.value.model)
-        assertEquals("Other Project", cellOf(tree().root)!!.text)
+        assertEquals("Sample Project", cellOf(tree().root)!!.text)
         assertEquals(1, rootChildren())
         assertSame(project.folderModels[0], tree().root.children[0].value.model)
         assertSame(project, component.selectedFolderProperty().get())

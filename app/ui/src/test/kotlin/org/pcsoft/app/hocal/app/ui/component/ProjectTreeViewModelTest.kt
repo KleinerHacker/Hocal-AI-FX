@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.SimpleStringProperty
 import javafx.collections.ListChangeListener
 import javafx.scene.layout.BorderPane
 import javafx.stage.Stage
@@ -23,7 +24,6 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.info
-import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.model
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.standard
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.model.project.Project
@@ -62,21 +62,21 @@ class ProjectTreeViewModelTest {
     }
 
     /**
-     * Use case: the label of the root is the project name; a blank project name falls back to the text handed to
-     * the node; a folder shows its own name.
+     * Use case: the label of the root is the project name handed to the node; a blank or missing project name falls
+     * back to the text handed to the node; a folder shows its own name, whatever the project name is.
      */
     @Test
     fun labelIsProjectNameOrRootText() {
-        val named = standard()
-        val unnamed = model(" ")
-        assertEquals("Sample Project", ProjectTreeNode(named, "Sample Root").label.get())
-        assertEquals("Sample Root", ProjectTreeNode(unnamed, "Sample Root").label.get())
-        assertEquals("Branch A", ProjectTreeNode(named.folderModels[0], "Sample Root").label.get())
+        val project = standard()
+        assertEquals("Sample Project", ProjectTreeNode(project, SimpleStringProperty("Sample Project"), "Sample Root").label.get())
+        assertEquals("Sample Root", ProjectTreeNode(project, SimpleStringProperty(" "), "Sample Root").label.get())
+        assertEquals("Sample Root", ProjectTreeNode(project, SimpleStringProperty(null), "Sample Root").label.get())
+        assertEquals("Branch A", ProjectTreeNode(project.folderModels[0], SimpleStringProperty("Sample Project"), "Sample Root").label.get())
     }
 
     /**
-     * Use case: the label of a node follows renames of its model at once, without the tree being updated: a
-     * folder name, the project name and an exchange of the project info.
+     * Use case: the label of a node follows renames at once, without the tree being updated: the name of a folder
+     * and the name of the project, which is written from outside; without a name the root shows the default text.
      */
     @Test
     fun labelFollowsRenameWithoutSync() {
@@ -86,13 +86,10 @@ class ProjectTreeViewModelTest {
         val folderNode = viewModel.rootItem.get()!!.children[0].value
         fx { project.folderModels[0].name = "Renamed" }
         assertEquals("Renamed", folderNode.label.get())
-        fx { project.info!!.name = "Edited" }
+        fx { viewModel.projectName.set("Edited") }
         assertEquals("Edited", rootNode.label.get())
-        fx {
-            project.get()!!.info = info("Exchanged")
-            project.refresh()
-        }
-        assertEquals("Exchanged", rootNode.label.get())
+        fx { viewModel.projectName.set(null) }
+        assertEquals("Sample Root", rootNode.label.get())
     }
 
     /**
@@ -186,7 +183,7 @@ class ProjectTreeViewModelTest {
                 seen = viewModel.selectedFolder.get()
             }
         })
-        fx { project.set(Project(info("Second"), mutableListOf(folder(7, "Only")))) }
+        fx { project.set(Project(info(), mutableListOf(folder(7, "Only")))) }
         assertSame(previous, seen)
         assertSame(project, viewModel.selectedFolder.get())
     }
@@ -202,7 +199,7 @@ class ProjectTreeViewModelTest {
         fx { viewModel.onShow() }
         val root = viewModel.rootItem.get()
         fx { viewModel.selectedFolder.set(project.folderModels[1]) }
-        fx { project.set(Project(info("Second"), mutableListOf(folder(7, "Only")))) }
+        fx { project.set(Project(info(), mutableListOf(folder(7, "Only")))) }
         assertSame(root, viewModel.rootItem.get())
         assertEquals(1, root!!.children.size)
         assertSame(project, viewModel.selectedFolder.get())

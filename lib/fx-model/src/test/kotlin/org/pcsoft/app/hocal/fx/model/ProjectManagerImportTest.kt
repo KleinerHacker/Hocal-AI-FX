@@ -239,7 +239,7 @@ class ProjectManagerImportTest {
     fun `an imported medium survives saving and loading`() {
         val file = image("Picture.png")
         ProjectManager.import(root, listOf(file))
-        ProjectManager.projectProperty.info!!.name = "Imported"
+        ProjectManager.projectProperty.info!!.modified = java.time.Instant.parse("2026-01-01T10:00:00Z")
         val saved = directory.resolve("imported.hai")
 
         ProjectManager.save(saved)

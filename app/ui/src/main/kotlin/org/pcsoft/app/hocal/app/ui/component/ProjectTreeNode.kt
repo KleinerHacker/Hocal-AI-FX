@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
+import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
@@ -22,23 +23,29 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
  * Value of a tree item: the model of a project node together with its label.
  *
  * The node presents the model and owns no data. [label] follows the model: the name of a folder (empty for `null`),
- * the project name for the project root, or [rootText] if the project has no name.
+ * the name of the project for the project root, or [rootText] if the project has no name. The project has no name of
+ * its own, so the name comes from outside: it is the name of the project file.
  *
- * The model is itself an observable that reports every change in its subtree, so it is the dependency of the label
- * binding; an exchange of `info` changes the label as well. The binding registers WEAK listeners at the long-lived
- * model, so no listener of a discarded node stays behind there. The binding is kept as a field of the node: nobody
- * else references it, and a garbage collected binding would stop notifying.
+ * The model is itself an observable that reports every change in its subtree, so it is a dependency of the label
+ * binding, together with the project name. The binding registers WEAK listeners at the long-lived model, so no
+ * listener of a discarded node stays behind there. The binding is kept as a field of the node: nobody else
+ * references it, and a garbage collected binding would stop notifying.
  *
  * @model the model of the project or folder the node presents, matched by identity
+ * @param projectName the name of the project, `null` or blank as long as the project has none
  * @param rootText the text of the project root as long as the project has no name
  */
-class ProjectTreeNode(val model: ProjectContainerModel, private val rootText: String) {
+class ProjectTreeNode(
+    val model: ProjectContainerModel,
+    private val projectName: ObservableValue<String?>,
+    private val rootText: String,
+) {
 
-    /** The text of the node; read-only, bound to [model]. */
-    val label: StringBinding = Bindings.createStringBinding({ labelOf(model) }, model)
+    /** The text of the node; read-only, bound to [model] and to the project name. */
+    val label: StringBinding = Bindings.createStringBinding({ labelOf(model) }, model, projectName)
 
     private fun labelOf(model: ProjectContainerModel): String = when (model) {
-        is ProjectProperty -> model.info?.name?.takeIf { it.isNotBlank() } ?: rootText
+        is ProjectProperty -> projectName.value?.takeIf { it.isNotBlank() } ?: rootText
         is ProjectFolderModel -> model.name.orEmpty()
     }
 }

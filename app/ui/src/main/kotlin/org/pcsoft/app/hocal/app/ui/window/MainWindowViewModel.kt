@@ -19,6 +19,7 @@ import javafx.beans.binding.StringBinding
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
+import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.nio.file.Path
@@ -49,8 +50,11 @@ class MainWindowViewModel : ViewModel {
      */
     val projectFile: ObjectProperty<Path?> = SimpleObjectProperty(this, "projectFile")
 
-    private val projectName: ObservableValue<String> =
-        ProjectManager.projectProperty.infoProperty.flatMap { it?.nameProperty }
+    /**
+     * The name of the project: the name of its file without the extension, `null` as long as the project has no file.
+     * The project has no name of its own.
+     */
+    val projectName: ObservableValue<String?> = projectFile.map { it?.baseName() }
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,
@@ -60,23 +64,17 @@ class MainWindowViewModel : ViewModel {
 
     /**
      * The localized window title; a binding on the message bundle (bundle key `window.main.title`) and on the project.
-     * Without a file of the project it is the product name only; with a file it is the project name in front of it,
-     * the name of the file where the project has no name. It is built on first use, because the bundle is injected
+     * Without a file of the project it is the product name only; with a file it is the name of the project (the name
+     * of the file without its extension) in front of it. It is built on first use, because the bundle is injected
      * after the view model was created.
      */
     val title: StringBinding by lazy {
         Bindings.createStringBinding(
             {
                 val product = resources.getString("window.main.title")
-                val file = projectFile.get()
-                if (file == null) {
-                    product
-                } else {
-                    val name = projectName.value.orEmpty().ifBlank { file.fileName?.toString() ?: file.toString() }
-                    "$name - $product"
-                }
+                val name = projectName.value
+                if (name == null) product else "$name - $product"
             },
-            projectFile,
             projectName,
         )
     }

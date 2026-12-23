@@ -162,7 +162,7 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 * `ProjectManager` is a Kotlin `object` (singleton) in the package `org.pcsoft.app.hocal.fx.model` of `lib/fx-model`,
   public and exported; view models use it directly, there is no injector and no registry
 * `projectProperty` is the ONE `ProjectProperty` of the run, created with the manager and never replaced
-  * `reset()` ("New") sets a fresh empty `Project` (empty name, current time) into it; a later loading does the same
+  * `reset()` ("New") sets a fresh empty `Project` (current time as creation and modification time) into it; a later loading does the same
   * Components take the property once and are never bound again
 * `projectFileProperty` / `projectFile` - the file of the open project as read-only `Path?`; `null` until a later
   feature loads or saves, which sets it through an entry point of its own

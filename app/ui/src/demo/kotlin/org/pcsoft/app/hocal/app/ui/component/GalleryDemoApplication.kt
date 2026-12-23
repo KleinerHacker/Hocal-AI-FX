@@ -44,7 +44,7 @@ class GalleryDemoApplication : Application() {
 
     private val project = ProjectProperty(
         Project(
-            ProjectInfo("Demo Project", stamp, stamp),
+            ProjectInfo(stamp, stamp),
             mutableListOf(
                 ProjectFolder(
                     UUID(0L, ++counter), "Folder With Media",

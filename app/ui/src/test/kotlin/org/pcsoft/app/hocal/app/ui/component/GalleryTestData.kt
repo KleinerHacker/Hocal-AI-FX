@@ -36,7 +36,7 @@ internal object GalleryTestData {
 
     /** Creates the model of a project with the given media in the root and the given folders. */
     fun project(media: List<ProjectMedia>, folders: List<ProjectFolder> = emptyList()): ProjectProperty =
-        ProjectProperty(Project(ProjectInfo("Sample Project", stamp, stamp), folders.toMutableList(), media.toMutableList()))
+        ProjectProperty(Project(ProjectInfo(stamp, stamp), folders.toMutableList(), media.toMutableList()))
 
     /** All nodes below [node] and [node] itself, including the nodes of skins. */
     fun descendants(node: Node): Sequence<Node> = sequence {

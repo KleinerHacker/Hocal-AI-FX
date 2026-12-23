@@ -1,6 +1,5 @@
 # Passes the schema, rejected by model validation: two media files under the same folder share the same "name".
 info:
-  name: Duplicate Name Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders: []

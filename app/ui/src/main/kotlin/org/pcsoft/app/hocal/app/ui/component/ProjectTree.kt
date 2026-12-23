@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.StringProperty
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.util.ResourceBundle
@@ -48,6 +49,13 @@ class ProjectTree : BorderPane() {
      * when it gets its value.
      */
     fun projectProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.projectModel
+
+    /**
+     * The name of the project, shown as the text of the project root; written from outside, the caller binds it. The
+     * project has no name of its own, so the caller hands in the name of its file. Without a name the root shows the
+     * default text.
+     */
+    fun projectNameProperty(): StringProperty = viewModel.projectName
 
     /**
      * The selected node: the project model for the project root, a folder model otherwise. Writing it from

@@ -48,7 +48,6 @@ class ProjectFileReaderTest {
 
         /** `manifest.yaml` of a project with one media file in its root. */
         val smallProject = Project().apply {
-            info.name = "Small"
             media.add(ProjectMedia(TestProjects.SUNSET, "Sunset", mutableListOf(HistoryEntry(TestProjects.SUNSET_FIRST, "png"))))
         }
         val yaml = "manifest.yaml" to ManifestWriter.writeString(smallProject).toByteArray()
@@ -172,7 +171,7 @@ class ProjectFileReaderTest {
      */
     @Test
     fun `a large project is read back`() {
-        val project = Project().apply { info.name = "Large" }
+        val project = Project()
         val store = MemoryMediaStore()
         repeat(20_000) { index ->
             val media = ProjectMedia(name = "Media $index", history = mutableListOf(HistoryEntry(extension = "png")))
@@ -302,7 +301,7 @@ class ProjectFileReaderTest {
      */
     @Test
     fun `a wrong project yaml is refused`() {
-        val invalid = String(yaml.second).replace("Small", "a/b").toByteArray()
+        val invalid = String(yaml.second).replace("Sunset", "a/b").toByteArray()
 
         assertRefused<InvalidProjectFileException>(TestProjects.plainFile())
         assertRefused<InvalidProjectFileException>(TestProjects.plainFile(folder, yaml, file))

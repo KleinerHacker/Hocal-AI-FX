@@ -49,7 +49,7 @@ internal object MediaPreviewTestData {
 
     /** Creates the model of a project holding the given media; its `mediaModels` hand out the models. */
     fun project(vararg media: ProjectMedia): ProjectProperty =
-        ProjectProperty(Project(ProjectInfo("Sample Project", stamp, stamp), mutableListOf(), media.toMutableList()))
+        ProjectProperty(Project(ProjectInfo(stamp, stamp), mutableListOf(), media.toMutableList()))
 
     /** A bundle with a fixed text for the fallback tooltip. */
     fun bundle(): ResourceBundle = object : ListResourceBundle() {

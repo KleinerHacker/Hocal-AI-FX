@@ -77,7 +77,6 @@ object TestProjects {
         val sunset = ProjectMedia(SUNSET, "Sunset", mutableListOf(entry(SUNSET_FIRST, "png", "2026-01-01T12:00:00Z")))
         return Project(
             ProjectInfo(
-                "Reference Project",
                 Instant.parse("2026-01-01T10:00:00Z"),
                 Instant.parse("2026-01-02T11:30:00Z"),
             ),

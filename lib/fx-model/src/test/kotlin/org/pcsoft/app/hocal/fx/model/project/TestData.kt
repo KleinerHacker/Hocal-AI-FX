@@ -51,4 +51,4 @@ fun folder(number: Int = 3) = ProjectFolder(
 )
 
 /** A whole project tree with fixed values; two calls give equal but distinct trees. */
-fun project() = Project(ProjectInfo("Demo", CREATED, CREATED), mutableListOf(folder()), mutableListOf(media(20)))
+fun project() = Project(ProjectInfo(CREATED, CREATED), mutableListOf(folder()), mutableListOf(media(20)))

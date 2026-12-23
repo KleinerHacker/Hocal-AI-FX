@@ -43,12 +43,12 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the reference project and an empty project with a name are valid.
+     * Use case: the reference project and an empty project are valid.
      */
     @Test
     fun `valid projects pass`() {
         assertDoesNotThrow { ProjectValidator.validate(TestProjects.project()) }
-        assertDoesNotThrow { ProjectValidator.validate(Project().apply { info.name = "Empty" }) }
+        assertDoesNotThrow { ProjectValidator.validate(Project()) }
     }
 
     /**
@@ -93,11 +93,10 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the name of the project, of a folder and of a media file follows the name rules.
+     * Use case: the name of a folder and of a media file follows the name rules.
      */
     @Test
     fun `invalid names are refused`() {
-        assertInvalid { info.name = "" }
         assertInvalid { folders[0].name = "a/b" }
         assertInvalid { media[0].name = " Sunset" }
     }

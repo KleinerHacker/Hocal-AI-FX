@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Files
@@ -65,11 +66,11 @@ class MainWindowUnsavedChangesIT {
      */
     @Test
     fun newWithoutChangesStartsTheEmptyProject() {
-        fx { ProjectManager.projectProperty.info!!.name = "Sample" }
+        fx { ProjectManager.projectProperty.folders = listOf(ProjectFolder(name = "Sample")) }
 
         fx { window.view.newProject() }
 
-        assertTrue(ProjectManager.projectProperty.info!!.name.isNullOrEmpty())
+        assertTrue(ProjectManager.projectProperty.folders.isEmpty())
     }
 
     /**

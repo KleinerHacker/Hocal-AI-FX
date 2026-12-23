@@ -19,6 +19,7 @@ import javafx.geometry.Pos
 import javafx.stage.Stage
 import javafx.scene.effect.DropShadow
 import javafx.scene.paint.Color
+import javafx.scene.text.Text
 import javafx.scene.layout.BackgroundFill
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -205,6 +206,30 @@ class GalleryItemIT {
         assertEquals(142.0, bounds.maxY, 0.5)
         assertEquals(132.0, item.width, 0.5)
         assertEquals(142.0, item.height, 0.5)
+    }
+
+    /**
+     * Use case: a name that does not fit into the bar of the item is cut letter by letter and ends with three dots:
+     * the shown text is the start of the name plus "...", it fits into the bar, and one more letter would not; white space
+     * in front of the dots is dropped.
+     */
+    @Test
+    fun longNameIsCutLetterExactWithThreeDots() {
+        fx { item.mediaProperty().set(media[3]) }
+        fx { item.applyCss(); item.layout() }
+        val label = nameLabel(item)
+        val shown = label.lookup(".text") as Text
+        fun widthOf(text: String): Double = Text(text).also { it.font = shown.font }.layoutBounds.width
+
+        val text = shown.text
+        assertTrue(text.endsWith("..."), text)
+        val start = text.removeSuffix("...")
+        assertTrue(LONG_NAME.startsWith(start), text)
+        val available = label.width - label.padding.left - label.padding.right
+        assertTrue(widthOf(text) <= available + 0.5, "$text is wider than $available")
+        // The label drops white space in front of the dots, so the next letter after it is the one that must not fit.
+        val skipped = LONG_NAME.substring(start.length).takeWhile { it == ' ' }.length
+        assertTrue(widthOf(LONG_NAME.substring(0, start.length + skipped + 1) + "...") > available, "One more letter fits: $text")
     }
 
     /**

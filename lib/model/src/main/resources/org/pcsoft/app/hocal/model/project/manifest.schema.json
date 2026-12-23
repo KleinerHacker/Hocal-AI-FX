@@ -58,15 +58,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "name",
         "created",
         "modified"
       ],
       "properties": {
-        "name": {
-          "$ref": "#/$defs/name",
-          "description": "Display name of the whole project."
-        },
         "created": {
           "$ref": "#/$defs/timestamp",
           "description": "Point in time the project was first created."

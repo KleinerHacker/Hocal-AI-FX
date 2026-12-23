@@ -19,3 +19,9 @@ import java.nio.file.Path
  * the root of a drive.
  */
 internal fun Path.displayName(): String = fileName?.toString() ?: toString()
+
+/**
+ * The name of a project file as the user knows it: [displayName] without its last extension. A name that is only an
+ * extension, like `.hai`, stays whole.
+ */
+internal fun Path.baseName(): String = displayName().let { name -> name.lastIndexOf('.').let { if (it > 0) name.substring(0, it) else name } }

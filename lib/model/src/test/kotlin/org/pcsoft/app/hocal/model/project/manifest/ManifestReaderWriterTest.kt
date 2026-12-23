@@ -47,7 +47,7 @@ class ManifestReaderWriterTest {
     @Test
     fun `read parses a minimal project`() {
         val project = ManifestReader.read(resource("valid/empty-project.yaml"))
-        assertEquals("Empty Project", project.info.name)
+        assertEquals(Instant.parse("2026-01-01T10:00:00Z"), project.info.created)
         assertTrue(project.folders.isEmpty())
         assertTrue(project.media.isEmpty())
     }
@@ -58,7 +58,7 @@ class ManifestReaderWriterTest {
     @Test
     fun `write produces YAML that reads back equal`() {
         val now = Instant.parse("2026-01-01T10:00:00Z")
-        val project = Project(info = ProjectInfo(name = "Sample", created = now, modified = now))
+        val project = Project(info = ProjectInfo(created = now, modified = now))
 
         val yaml = ManifestWriter.writeString(project)
         val roundTripped = ManifestReader.readString(yaml)
@@ -85,7 +85,6 @@ class ManifestReaderWriterTest {
     fun `timestamps are normalized to UTC on write`() {
         val yaml = """
             info:
-              name: Timezone Sample
               created: "2026-01-01T12:00:00+02:00"
               modified: "2026-01-01T12:00:00+02:00"
             folders: []

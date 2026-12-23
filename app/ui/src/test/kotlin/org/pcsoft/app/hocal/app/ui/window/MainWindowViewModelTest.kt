@@ -16,6 +16,7 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -138,37 +139,27 @@ class MainWindowViewModelTest {
     }
 
     /**
-     * Use case: the project has no file; the title is the product name only, also when the project has a name.
+     * Use case: the project has no file; the title is the product name only and the project has no name.
      */
     @Test
     fun titleWithoutFileIsTheProductName() {
-        fx { ProjectManager.projectProperty.info!!.name = "Sample Project" }
         assertEquals("Sample Title", model.title.get())
+        assertNull(model.projectName.value)
     }
 
     /**
-     * Use case: the project has a file; the title shows the project name in front of the product name and follows
-     * a rename of the project.
+     * Use case: the project has a file; its name is the name of the file without the extension, and the title shows
+     * it in front of the product name. Another file changes both.
      */
     @Test
-    fun titleWithFileStartsWithTheProjectName() {
-        fx {
-            ProjectManager.projectProperty.info!!.name = "Sample Project"
-            giveFile(Path.of("sample.hai"))
-        }
-        assertEquals("Sample Project - Sample Title", model.title.get())
+    fun titleWithFileStartsWithTheNameOfTheFile() {
+        fx { giveFile(Path.of("folder", "sample.hai")) }
+        assertEquals("sample", model.projectName.value)
+        assertEquals("sample - Sample Title", model.title.get())
 
-        fx { ProjectManager.projectProperty.info!!.name = "Renamed Project" }
-        assertEquals("Renamed Project - Sample Title", model.title.get())
-    }
-
-    /**
-     * Use case: the project has a file but no name; the title shows the name of the file instead.
-     */
-    @Test
-    fun titleWithFileAndWithoutNameShowsTheFileName() {
-        fx { giveFile(Path.of("sample.hai")) }
-        assertEquals("sample.hai - Sample Title", model.title.get())
+        fx { giveFile(Path.of("renamed.v2.hai")) }
+        assertEquals("renamed.v2", model.projectName.value)
+        assertEquals("renamed.v2 - Sample Title", model.title.get())
     }
 
     /**
@@ -180,7 +171,7 @@ class MainWindowViewModelTest {
         assertEquals("Sample Title", model.title.get())
 
         fx { giveFile(Path.of("sample.hai")) }
-        assertEquals("sample.hai - Sample Title", model.title.get())
+        assertEquals("sample - Sample Title", model.title.get())
 
         fx { giveFile(null) }
         assertEquals("Sample Title", model.title.get())

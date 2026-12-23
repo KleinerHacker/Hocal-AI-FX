@@ -21,13 +21,13 @@ import java.time.Instant
 /**
  * Metadata of a project, independent of its tree of folders and media files.
  *
- * @property name Display name of the whole project.
+ * The project has no name of its own: the name of a project is the name of its file.
+ *
  * @property created Point in time the project was first created.
  * @property modified Point in time the project was last saved.
  */
-@JsonPropertyOrder("name", "created", "modified")
+@JsonPropertyOrder("created", "modified")
 data class ProjectInfo @JsonCreator constructor(
-    @JsonProperty("name", required = true) var name: String = "",
     @JsonProperty("created", required = true) var created: Instant = AppClock.now(),
     @JsonProperty("modified", required = true) var modified: Instant = AppClock.now(),
 )

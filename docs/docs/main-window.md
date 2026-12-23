@@ -74,12 +74,13 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 * **Open** lets you choose a project file (`*.hai`) and shows it instead of the current project. If the file is
   protected by a password, you are asked for it first; if you cancel, nothing changes. A file that cannot be opened
   - a wrong password, a damaged file or a file that is no project file - is reported in an error message, and the
-  project you see stays as it is. The window title shows the name of the opened project.
+  project you see stays as it is. The name of a project is the name of its file without the extension; the window title and the top node of the
+  tree show it. A project without a file is shown as "Project" in the tree and has only the product name as title.
 * **Save** writes the project into its file. A file that was protected by a password stays protected with the same
   password. A project that has no file yet is saved like **Save As**.
 * **Save As** lets you choose a file and asks whether it is protected by a password; if so, you enter it twice. If
-  you cancel either question, nothing is saved. A name without `.hai` gets the extension, and a project that has no
-  name yet is named "Untitled". The chosen file is the file of the project from then on.
+  you cancel either question, nothing is saved. A name without `.hai` gets the extension. The chosen file is the file of the project from then on, and its name
+  is the name of the project.
 * **Exit** closes the window like its close button or Alt+F4 do; if the project has unsaved changes you are asked
   first.
 * **Import** lets you choose one or more image files and adds each as a new medium. The media go into the folder

@@ -28,6 +28,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import java.time.Instant
 
 /**
  * Tests of [ProjectProperty].
@@ -77,17 +78,17 @@ class ProjectPropertyTest {
     fun `info fields are written through the info model`() {
         val root = Counter(model)
         val info = model.info!!
-        info.name = "First"
-        assertEquals("First", pojo.info.name)
+        info.modified = LATER
+        assertEquals(LATER, pojo.info.modified)
         assertEquals(1, root.count)
 
-        val source = SimpleObjectProperty("Second")
-        info.nameProperty.bind(source)
-        assertEquals("Second", pojo.info.name)
-        source.set("Third")
-        assertEquals("Third", pojo.info.name)
+        val source = SimpleObjectProperty<Instant?>(LATEST)
+        info.modifiedProperty.bind(source)
+        assertEquals(LATEST, pojo.info.modified)
+        source.set(LATER)
+        assertEquals(LATER, pojo.info.modified)
         assertEquals(3, root.count)
-        info.nameProperty.unbind()
+        info.modifiedProperty.unbind()
     }
 
     /**
@@ -174,13 +175,13 @@ class ProjectPropertyTest {
 
         var added = 0
         model.foldersProperty.addListener(ListChangeListener { change -> while (change.next()) added += change.addedSize })
-        pojo.info.name = "Renamed"
+        pojo.info.modified = LATEST
         pojo.folders[0].name = "Changed"
         pojo.folders.add(ProjectFolder(uuid(54), "Places"))
         pojo.media = mutableListOf()
         model.refresh()
         assertSame(info, model.info)
-        assertEquals("Renamed", model.info!!.name)
+        assertEquals(LATEST, model.info!!.modified)
         assertSame(first, model.folderModels[0])
         assertEquals("Changed", first.name)
         assertEquals(2, added)
@@ -205,19 +206,19 @@ class ProjectPropertyTest {
         assertSame(former, model.info)
         assertEquals(0, changes)
 
-        pojo.info = ProjectInfo("Other", LATER, LATER)
+        pojo.info = ProjectInfo(LATER, LATER)
         model.refresh()
         assertNotSame(former, model.info)
         assertSame(pojo.info, model.info!!.pojo)
-        assertEquals("Other", model.info!!.name)
+        assertEquals(LATER, model.info!!.modified)
         assertEquals(1, changes)
         assertEquals(2, root.count)
 
-        former.name = "Dropped"
+        former.modified = LATEST
         assertEquals(2, root.count)
-        model.info!!.name = "Next"
+        model.info!!.modified = LATEST
         assertEquals(3, root.count)
-        assertEquals("Next", pojo.info.name)
+        assertEquals(LATEST, pojo.info.modified)
     }
 
     /**
@@ -239,7 +240,7 @@ class ProjectPropertyTest {
      */
     @Test
     fun `exchange of the project updates all fields`() {
-        val next = Project(ProjectInfo("Next", LATER, LATER), mutableListOf(), mutableListOf(media(80)))
+        val next = Project(ProjectInfo(LATER, LATER), mutableListOf(), mutableListOf(media(80)))
         val former = model.info
         val root = Counter(model)
         val folders = Counter(model.foldersProperty)

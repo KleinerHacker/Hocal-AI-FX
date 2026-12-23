@@ -1,6 +1,5 @@
 # Invalid: the history entry's "data" is missing the required "type".
 info:
-  name: Missing Change Type Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders: []

@@ -30,6 +30,24 @@ class NioPathTest {
     }
 
     /**
+     * Use case: the name of a project is the name of its file without the last extension; an earlier dot stays.
+     */
+    @Test
+    fun baseNameCutsTheLastExtension() {
+        assertEquals("Holiday", Path.of("folder", "Holiday.hai").baseName())
+        assertEquals("Holiday.v2", Path.of("Holiday.v2.hai").baseName())
+    }
+
+    /**
+     * Use case: a file without an extension keeps its whole name; a name that is only an extension stays whole.
+     */
+    @Test
+    fun baseNameKeepsANameWithoutExtensionAndANameOfOnlyAnExtension() {
+        assertEquals("Holiday", Path.of("Holiday").baseName())
+        assertEquals(".hai", Path.of(".hai").baseName())
+    }
+
+    /**
      * Use case: a path without a file name, the root of a drive, is shown as the whole path.
      */
     @Test

@@ -151,7 +151,7 @@ class ProjectFileWriterTest {
      */
     @Test
     fun `an invalid project is not written`() {
-        assertRefused(project = TestProjects.project().apply { info.name = "" })
+        assertRefused(project = TestProjects.project().apply { folders[0].name = "a/b" })
     }
 
     /**

@@ -44,7 +44,7 @@ class GalleryItemDemoApplication : Application() {
 
     private val project = ProjectProperty(
         Project(
-            ProjectInfo("Demo Project", stamp, stamp),
+            ProjectInfo(stamp, stamp),
             mutableListOf(),
             mutableListOf(
                 medium("Picture", "png"),

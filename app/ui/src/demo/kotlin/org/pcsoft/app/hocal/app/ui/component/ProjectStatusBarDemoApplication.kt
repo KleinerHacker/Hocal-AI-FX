@@ -127,7 +127,7 @@ class ProjectStatusBarDemoApplication : Application() {
 
     private fun createProject(): Project =
         Project(
-            ProjectInfo("Demo Project", stamp, stamp),
+            ProjectInfo(stamp, stamp),
             mutableListOf(
                 ProjectFolder(
                     UUID(0L, ++counter), "Folder With Media",

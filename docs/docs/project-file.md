@@ -10,7 +10,8 @@ one file.
 
 ## What a project contains
 
-* **Project information** - the name of the project, when it was created and when it was last saved
+* **Project information** - when the project was created and when it was last saved; the project has no name of its
+  own, its name is the name of its file
 * **Folders** - nested to any depth
 * **Media files** - images and videos, placed in the project itself or in a folder
 * **History** - every media file keeps its versions; the last one is the current version, the first one
@@ -18,7 +19,7 @@ one file.
 
 ## Names
 
-The names of the project, of folders and of media files
+The names of folders and of media files
 
 * are 1 to 255 characters long,
 * do not start or end with a space and contain no line break,
@@ -95,7 +96,6 @@ The real names exist only in `manifest.yaml`, which describes the whole project:
 
 ```yaml
 info:
-  name: Holiday
   created: "2026-12-01T10:15:30Z"
   modified: "2026-12-19T08:00:00Z"
 folders:

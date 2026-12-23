@@ -73,10 +73,15 @@ class ProjectManagerTest {
         System.setProperty("java.io.tmpdir", tempFolder.toString())
     }
 
+    /** A fixed, distinct modification time that tells the project of [label] from every other one. */
+    private fun stamp(label: String): Instant = Instant.ofEpochSecond(1_700_000_000L + label.hashCode().toLong().and(0xFFFFFF))
+
+    private val renamedTime = Instant.parse("2021-06-01T10:00:00Z")
+
     private fun mediaProject(name: String, id: UUID = entryId): Project {
         val entry = HistoryEntry(id, "png", oldTime)
         return Project(
-            info = ProjectInfo(name, oldTime, oldTime),
+            info = ProjectInfo(oldTime, stamp(name)),
             media = mutableListOf(ProjectMedia(UUID.fromString("00000000-0000-4000-8000-000000000002"), "Sunset", mutableListOf(entry))),
         )
     }
@@ -114,17 +119,16 @@ class ProjectManagerTest {
     }
 
     private fun changedProject(): Project = Project(
-        info = ProjectInfo("Old name", oldTime, oldTime),
+        info = ProjectInfo(oldTime, oldTime),
         folders = mutableListOf(ProjectFolder(name = "Old folder")),
     )
 
     /**
-     * Use case: a started application holds an empty project without a name and without a file.
+     * Use case: a started application holds an empty project without a file.
      */
     @Test
     fun `manager starts with an empty project and no file`() {
         val project = ProjectManager.projectProperty.get()!!
-        assertEquals("", project.info.name)
         assertTrue(project.folders.isEmpty())
         assertTrue(project.media.isEmpty())
         assertNull(ProjectManager.projectFile)
@@ -148,15 +152,13 @@ class ProjectManagerTest {
     @Test
     fun `reset replaces a changed project by an empty one with new times`() {
         ProjectManager.projectProperty.set(changedProject())
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
 
         ProjectManager.reset()
 
         val project = ProjectManager.projectProperty.get()!!
-        assertEquals("", project.info.name)
         assertTrue(project.folders.isEmpty())
         assertTrue(project.media.isEmpty())
-        assertEquals("", ProjectManager.projectProperty.info!!.name)
         assertTrue(ProjectManager.projectProperty.folderModels.isEmpty())
         assertNotEquals(oldTime, project.info.created)
         assertNotEquals(oldTime, project.info.modified)
@@ -164,26 +166,26 @@ class ProjectManagerTest {
 
     /**
      * Use case: "New" is reported to everything that watches the project: the property itself and a binding on the
-     * project name, which stays valid after the exchange.
+     * project modification time, which stays valid after the exchange.
      */
     @Test
     fun `reset fires the root and keeps existing bindings`() {
         ProjectManager.projectProperty.set(changedProject())
-        val name = Bindings.createStringBinding(
-            { ProjectManager.projectProperty.info?.name ?: "none" },
+        val modified = Bindings.createObjectBinding(
+            { ProjectManager.projectProperty.info?.modified },
             ProjectManager.projectProperty,
         )
         var rootChanges = 0
         ProjectManager.projectProperty.addListener { rootChanges++ }
-        var nameChanges = 0
-        name.addListener { _, _, _ -> nameChanges++ }
-        assertEquals("Old name", name.get())
+        var modifiedChanges = 0
+        modified.addListener { _, _, _ -> modifiedChanges++ }
+        assertEquals(oldTime, modified.get())
 
         ProjectManager.reset()
 
         assertEquals(1, rootChanges)
-        assertEquals("", name.get())
-        assertEquals(1, nameChanges)
+        assertNotEquals(oldTime, modified.get())
+        assertEquals(1, modifiedChanges)
     }
 
     /**
@@ -196,7 +198,7 @@ class ProjectManagerTest {
 
         assertThrows(IllegalStateException::class.java) { ProjectManager.reset() }
 
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
     }
 
     /**
@@ -208,7 +210,7 @@ class ProjectManagerTest {
 
         ProjectManager.load(file)
 
-        assertEquals("Loaded", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Loaded"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(1, ProjectManager.projectProperty.mediaModels.size)
         assertEquals(file, ProjectManager.projectFile)
         assertEquals(file, ProjectManager.projectFileProperty.get())
@@ -232,7 +234,7 @@ class ProjectManagerTest {
         assertThrows(InvalidProjectFileException::class.java) { ProjectManager.load(broken) }
 
         assertSame(project, ProjectManager.projectProperty.get())
-        assertEquals("Good", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Good"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(good, ProjectManager.projectFile)
         assertArrayEquals(content, currentContent())
         assertEquals(directories, storeDirectories())
@@ -247,7 +249,7 @@ class ProjectManagerTest {
 
         assertThrows(java.io.IOException::class.java) { ProjectManager.load(directory.resolve("missing.hai")) }
 
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertNull(ProjectManager.projectFile)
     }
 
@@ -266,7 +268,7 @@ class ProjectManagerTest {
         ProjectManager.load(second)
 
         assertEquals(1, storeDirectories())
-        assertEquals("Second", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Second"), ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
 
@@ -281,7 +283,7 @@ class ProjectManagerTest {
         assertThrows(IllegalStateException::class.java) { ProjectManager.save() }
 
         assertNull(ProjectManager.projectFile)
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertTrue(directory.listDirectoryEntries("*.hai").isEmpty())
     }
 
@@ -300,7 +302,7 @@ class ProjectManagerTest {
         assertTrue(target.exists())
         ProjectManager.reset()
         ProjectManager.load(target)
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertEquals("Old folder", ProjectManager.projectProperty.folderModels[0].name)
     }
 
@@ -312,13 +314,13 @@ class ProjectManagerTest {
     fun `save writes the changed project into the held file`() {
         val file = projectFile("Loaded")
         ProjectManager.load(file)
-        ProjectManager.projectProperty.info!!.name = "Renamed"
+        ProjectManager.projectProperty.info!!.modified = renamedTime
 
         ProjectManager.save()
 
         ProjectManager.reset()
         ProjectManager.load(file)
-        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+        assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
 
@@ -337,7 +339,7 @@ class ProjectManagerTest {
 
         assertEquals(file, ProjectManager.projectFile)
         assertFalse(target.exists())
-        assertEquals("No content", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("No content"), ProjectManager.projectProperty.info!!.modified)
     }
 
     /**
@@ -410,7 +412,7 @@ class ProjectManagerTest {
         assertThrows(IllegalStateException::class.java) { ProjectManager.save(target) }
         assertThrows(IllegalStateException::class.java) { ProjectManager.resolveContent(entry) }
 
-        assertEquals("Loaded", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Loaded"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(file, ProjectManager.projectFile)
         assertFalse(target.exists())
     }
@@ -428,7 +430,7 @@ class ProjectManagerTest {
         assertFalse(ProjectManager.requiresPassword(plain))
         assertTrue(ProjectManager.requiresPassword(secret))
 
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertNull(ProjectManager.projectFile)
     }
 
@@ -453,7 +455,7 @@ class ProjectManagerTest {
 
         ProjectManager.load(file, password)
 
-        assertEquals("Secret", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Secret"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(file, ProjectManager.projectFile)
         assertArrayEquals(content, currentContent())
         assertTrue(password.all { it == '\u0000' })
@@ -474,7 +476,7 @@ class ProjectManagerTest {
 
         assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.load(secret, password) }
 
-        assertEquals("Good", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Good"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(good, ProjectManager.projectFile)
         assertArrayEquals(content, currentContent())
         assertEquals(directories, storeDirectories())
@@ -492,7 +494,7 @@ class ProjectManagerTest {
             ProjectManager.load(projectFile("Secret", password = "secret"))
         }
 
-        assertEquals("Old name", ProjectManager.projectProperty.info!!.name)
+        assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertNull(ProjectManager.projectFile)
     }
 
@@ -505,7 +507,7 @@ class ProjectManagerTest {
 
         ProjectManager.load(projectFile("Plain"), password)
 
-        assertEquals("Plain", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Plain"), ProjectManager.projectProperty.info!!.modified)
         assertTrue(password.all { it == '\u0000' })
     }
 
@@ -526,7 +528,7 @@ class ProjectManagerTest {
         assertTrue(ProjectManager.requiresPassword(target))
         ProjectManager.reset()
         ProjectManager.load(target, "secret".toCharArray())
-        assertEquals("Plain", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Plain"), ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
 
@@ -539,13 +541,13 @@ class ProjectManagerTest {
         val file = projectFile("Secret", password = "secret")
         ProjectManager.load(file, "secret".toCharArray())
         assertTrue(ProjectManager.isFileEncrypted)
-        ProjectManager.projectProperty.info!!.name = "Renamed"
+        ProjectManager.projectProperty.info!!.modified = renamedTime
 
         ProjectManager.save()
 
         assertTrue(ProjectManager.requiresPassword(file))
         ProjectManager.load(file, "secret".toCharArray())
-        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+        assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
 
@@ -558,14 +560,14 @@ class ProjectManagerTest {
         val target = directory.resolve("secret.hai")
         ProjectManager.projectProperty.set(changedProject())
         ProjectManager.save(target, "secret".toCharArray())
-        ProjectManager.projectProperty.info!!.name = "Renamed"
+        ProjectManager.projectProperty.info!!.modified = renamedTime
 
         ProjectManager.save()
 
         assertTrue(ProjectManager.isFileEncrypted)
         ProjectManager.reset()
         ProjectManager.load(target, "secret".toCharArray())
-        assertEquals("Renamed", ProjectManager.projectProperty.info!!.name)
+        assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
     }
 
     /**
@@ -627,7 +629,7 @@ class ProjectManagerTest {
         assertEquals(file, ProjectManager.projectFile)
         assertTrue(ProjectManager.isFileEncrypted)
         ProjectManager.load(file, "secret".toCharArray())
-        assertEquals("Secret", ProjectManager.projectProperty.info!!.name)
+        assertEquals(stamp("Secret"), ProjectManager.projectProperty.info!!.modified)
     }
 
     /**

@@ -28,23 +28,22 @@ internal object ProjectTreeTestData {
     /** Returns the fixed UUID with the number [n]. */
     fun id(n: Long): UUID = UUID(0L, n)
 
-    /** Creates a project info named [name] with fixed timestamps. */
-    fun info(name: String): ProjectInfo = ProjectInfo(name, stamp, stamp)
+    /** Creates a project info with fixed timestamps. */
+    fun info(): ProjectInfo = ProjectInfo(stamp, stamp)
 
     /** Creates a folder with a fixed id, [name] and the given subfolders. */
     fun folder(n: Long, name: String, vararg children: ProjectFolder): ProjectFolder =
         ProjectFolder(id(n), name, children.toMutableList())
 
     /**
-     * Creates the model of a project named [name] with the given top level [folders]. Two folders named
-     * "Same" with equal id live in different branches, so they are equal by value.
+     * Creates the model of a project with the given top level [folders]. Two folders named "Same" with equal id live
+     * in different branches, so they are equal by value.
      */
-    fun model(name: String, vararg folders: ProjectFolder): ProjectProperty =
-        ProjectProperty(Project(info(name), folders.toMutableList()))
+    fun model(vararg folders: ProjectFolder): ProjectProperty =
+        ProjectProperty(Project(info(), folders.toMutableList()))
 
     /** The standard project: "Branch A" and "Branch B", each with a value-equal child "Same". */
     fun standard(): ProjectProperty = model(
-        "Sample Project",
         folder(1, "Branch A", folder(3, "Same")),
         folder(2, "Branch B", folder(3, "Same")),
     )

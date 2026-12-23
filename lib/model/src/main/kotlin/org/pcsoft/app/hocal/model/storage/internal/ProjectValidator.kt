@@ -36,7 +36,6 @@ object ProjectValidator {
      * @throws InvalidProjectFileException at the first broken rule.
      */
     fun validate(project: Project) {
-        checkName(project.info.name)
         checkContainer(project, HashSet())
     }
 

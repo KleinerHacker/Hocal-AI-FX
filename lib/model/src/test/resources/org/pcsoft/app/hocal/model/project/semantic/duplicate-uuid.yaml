@@ -1,6 +1,5 @@
 # Passes the schema, rejected by model validation: two folders share the same "id".
 info:
-  name: Duplicate UUID Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders:

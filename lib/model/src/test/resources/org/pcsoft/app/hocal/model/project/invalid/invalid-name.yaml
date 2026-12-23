@@ -1,6 +1,5 @@
 # Invalid: the folder "name" contains a forbidden character (":").
 info:
-  name: Invalid Name Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders:

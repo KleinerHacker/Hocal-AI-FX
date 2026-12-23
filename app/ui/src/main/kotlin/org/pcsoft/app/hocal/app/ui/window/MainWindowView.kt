@@ -92,6 +92,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         // of the manager is the same object for the whole run, so the binding has no dependencies.
         val project = Bindings.createObjectBinding<ProjectContainerModel?>({ ProjectManager.projectProperty })
         tree.projectProperty().bind(project)
+        tree.projectNameProperty().bind(viewModel.projectName)
         statusBar.projectProperty().bind(project)
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
@@ -170,8 +171,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Saves the project into a file the user chooses, after asking whether it is protected by a password. Cancelling
      * either question saves nothing; a project that cannot be written shows an error and keeps the file it was held in.
-     * A project without a name gets the default name first, because a project file needs one. Called by the menu
-     * entry and the toolbar button.
+     * The name of the file is the name of the project. Called by the menu entry and the toolbar button.
      *
      * @return whether the project was written; `false` if the user cancelled or the writing failed
      */
@@ -182,11 +182,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             is PasswordChoice.Cancelled -> return false
             is PasswordChoice.Unprotected -> null
             is PasswordChoice.Protected -> choice.password
-        }
-        // A new project has no name until a later feature lets the user choose it.
-        val info = ProjectManager.projectProperty.info
-        if (info != null && info.name.isNullOrBlank()) {
-            info.name = bundle.getString("window.main.project.untitled")
         }
         return try {
             ProjectManager.save(file, password)

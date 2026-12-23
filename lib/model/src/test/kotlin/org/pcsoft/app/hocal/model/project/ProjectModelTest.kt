@@ -39,20 +39,18 @@ class ProjectModelTest {
     }
 
     /**
-     * Use case: a freshly constructed [ProjectInfo] starts with an empty name; two instances built
-     * from the same values are equal, and changing one field makes them unequal.
+     * Use case: two [ProjectInfo] instances built from the same values are equal, and changing one field makes
+     * them unequal.
      */
     @Test
     fun `ProjectInfo default values and equality`() {
-        assertEquals("", ProjectInfo().name)
-
         val now = Instant.parse("2026-01-01T10:00:00Z")
-        val a = ProjectInfo(name = "Sample", created = now, modified = now)
-        val b = ProjectInfo(name = "Sample", created = now, modified = now)
+        val a = ProjectInfo(created = now, modified = now)
+        val b = ProjectInfo(created = now, modified = now)
         assertEquals(a, b)
         assertEquals(a.hashCode(), b.hashCode())
 
-        val c = b.copy(name = "Other")
+        val c = b.copy(modified = now.plusSeconds(1))
         assertNotEquals(a, c)
     }
 
@@ -124,7 +122,7 @@ class ProjectModelTest {
         assertTrue(project.folders.isEmpty())
         assertTrue(project.media.isEmpty())
 
-        val info = ProjectInfo(name = "Sample")
+        val info = ProjectInfo()
         val a = Project(info = info)
         val b = Project(info = info)
         assertEquals(a, b)

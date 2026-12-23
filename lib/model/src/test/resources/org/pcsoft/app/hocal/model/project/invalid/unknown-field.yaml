@@ -1,6 +1,5 @@
 # Invalid: the folder carries an unknown property "color" not allowed by the schema.
 info:
-  name: Unknown Field Sample
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-01T10:00:00Z"
 folders:

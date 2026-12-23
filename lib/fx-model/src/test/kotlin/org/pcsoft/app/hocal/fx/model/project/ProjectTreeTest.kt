@@ -39,7 +39,6 @@ class ProjectTreeTest {
     fun `info fields report to the root`() {
         val info = model.info!!
         val chain = watch(info to { pojo.info }, model to { pojo })
-        chain.assertField(info.nameProperty, { pojo.info.name }, "First", "Second")
         chain.assertField(info.createdProperty, { pojo.info.created }, LATER, LATEST)
         chain.assertField(info.modifiedProperty, { pojo.info.modified }, LATER, LATEST)
     }

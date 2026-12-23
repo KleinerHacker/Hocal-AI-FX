@@ -14,8 +14,6 @@ package org.pcsoft.app.hocal.fx.model.project
 
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
-import javafx.beans.property.SimpleStringProperty
-import javafx.beans.property.StringProperty
 import org.pcsoft.app.hocal.fx.model.internal.BeanFields
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import java.time.Instant
@@ -29,19 +27,11 @@ class ProjectInfoModel internal constructor(info: ProjectInfo) : ProjectPartMode
 
     private val fields = BeanFields<ProjectInfo> { fireChanged() }
 
-    /** Property of [ProjectInfo.name]. */
-    val nameProperty: StringProperty = SimpleStringProperty()
-
     /** Property of [ProjectInfo.created]. */
     val createdProperty: ObjectProperty<Instant?> = SimpleObjectProperty()
 
     /** Property of [ProjectInfo.modified]. */
     val modifiedProperty: ObjectProperty<Instant?> = SimpleObjectProperty()
-
-    /** Value of [nameProperty]. The JVM name differs, because `getName` is the name of the property itself. */
-    var name: String?
-        @JvmName("getProjectName") get() = nameProperty.get()
-        @JvmName("setProjectName") set(value) = nameProperty.set(value)
 
     /** Value of [createdProperty]. */
     var created: Instant?
@@ -54,7 +44,6 @@ class ProjectInfoModel internal constructor(info: ProjectInfo) : ProjectPartMode
         set(value) = modifiedProperty.set(value)
 
     init {
-        fields.string(nameProperty, "name")
         fields.reference(createdProperty, "created")
         fields.reference(modifiedProperty, "modified")
         fields.rebind(info)

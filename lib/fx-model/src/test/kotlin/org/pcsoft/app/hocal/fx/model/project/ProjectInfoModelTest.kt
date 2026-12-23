@@ -24,7 +24,7 @@ import org.pcsoft.app.hocal.model.project.ProjectInfo
  */
 class ProjectInfoModelTest {
 
-    private val pojo = ProjectInfo("Demo", CREATED, CREATED)
+    private val pojo = ProjectInfo(CREATED, CREATED)
     private val model = ProjectInfoModel(pojo)
     private val recorder = ChangeRecorder()
     private var parentEvents = 0
@@ -36,7 +36,6 @@ class ProjectInfoModelTest {
     fun setUp() {
         model.addListener { _ -> parentEvents++ }
         recorder.watch("info", model) { pojo }
-        recorder.watch("name", model.nameProperty)
         recorder.watch("created", model.createdProperty)
         recorder.watch("modified", model.modifiedProperty)
         parentEvents = 0
@@ -50,7 +49,6 @@ class ProjectInfoModelTest {
     @Test
     fun `fields are read from the wrapped info`() {
         assertSame(pojo, model.pojo)
-        assertEquals("Demo", model.name)
         assertEquals(CREATED, model.created)
         assertEquals(CREATED, model.modified)
     }
@@ -61,14 +59,12 @@ class ProjectInfoModelTest {
     @Test
     fun `fields are written through property and binding`() {
         val root = watchRoot()
-        root.assertField(model.nameProperty, { pojo.name }, "First", "Second")
         root.assertField(model.createdProperty, { pojo.created }, LATER, LATEST)
         root.assertField(model.modifiedProperty, { pojo.modified }, LATER, LATEST)
-        assertEquals(9, parentEvents)
-        model.name = "Short"
+        assertEquals(6, parentEvents)
         model.created = CREATED
         model.modified = CREATED
-        assertEquals(ProjectInfo("Short", CREATED, CREATED), pojo)
+        assertEquals(ProjectInfo(CREATED, CREATED), pojo)
     }
 
     /**
@@ -77,14 +73,12 @@ class ProjectInfoModelTest {
     @Test
     fun `refresh shows writes made on the object`() {
         pojo.apply {
-            name = "Past"
             created = LATER
             modified = LATEST
         }
         recorder.reset()
         model.refresh()
         recorder.assertAllFired()
-        assertEquals("Past", model.name)
         assertEquals(LATER, model.created)
         assertEquals(LATEST, model.modified)
         assertEquals(1, parentEvents)

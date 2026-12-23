@@ -427,8 +427,11 @@ IP-02.
   action, and `MainWindowUnsavedChangesIT` covers "New", "Exit" and closing the window without unsaved changes
 * `HocalDialog` also holds the file choosers (`openProjectFile`, `saveProjectFile`) with the one `*.hai` filter, the
   folder of the last file and the extension `.hai` appended to a name without it
-* A new project has an empty name, which the file format rejects; "Save As" gives it the bundle text
-  `window.main.project.untitled` ("Untitled") first, until a later feature lets the user name the project
+* Built differently, changed afterwards: a project has no name of its own. `ProjectInfo.name` was removed from the
+  format (manifest, schema, validator, FX model); the name of a project is the name of its file without the extension
+  (`MainWindowViewModel.projectName`, `Path.baseName()`), shown in the window title and, through
+  `ProjectTree.projectNameProperty()`, at the project root of the tree (default text without a file). The bundle text
+  `window.main.project.untitled` is gone
 * The toolbar got a "Save As" button next to "Save", because the plan asks for the three entries in menu and toolbar
 * Errors of opening and saving name the file and a reason from the bundle (wrong password, newer or damaged file,
   no project file, incomplete project, file system)
