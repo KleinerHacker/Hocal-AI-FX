@@ -5,8 +5,8 @@ media files and every version of each media file, so a project can be copied, mo
 one file.
 
 !!! note "Early stage"
-    You can open a project file and save a project, with or without a password, in the main window. Media cannot be
-    added or shown yet.
+    You can open a project file and save a project, with or without a password, in the main window. Image files can
+    be imported and are shown; other media cannot be added yet.
 
 ## What a project contains
 

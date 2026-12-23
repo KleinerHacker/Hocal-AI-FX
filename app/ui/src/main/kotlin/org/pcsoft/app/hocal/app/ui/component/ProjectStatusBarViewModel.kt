@@ -23,7 +23,7 @@ import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
-import org.pcsoft.app.hocal.app.ui.runOnFxThread
+import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.text.MessageFormat
 import java.util.Locale

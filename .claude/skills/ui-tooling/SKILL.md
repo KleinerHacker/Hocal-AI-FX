@@ -5,7 +5,8 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
 
 # UI Tooling
 
-* The helpers live in the package `org.pcsoft.app.hocal.app.ui` of `app/ui`
+* The helpers live in the package `org.pcsoft.app.hocal.app.ui.util` of `app/ui`; helpers that know no Java FX at all, for
+  instance for `java.nio.file.Path`, live in `org.pcsoft.app.hocal.app.util`
 * A recurring pattern MUST be solved with the helper, never with a hand-made copy of it
 * A hand-made copy of a pattern found while a file is changed MUST be replaced in the same change
 
@@ -45,7 +46,13 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   * An icon that code sets has to go through `HocalIcons` as well
 * The package `org.pcsoft.app.hocal.app.ui` is opened to `javafx.fxml` for it
 
+## Window Of A Node - `Node.window`
+
+* The window a node is shown in is read with the extension property `node.window` (`ui.util.FxNodes.kt`), `null` while the node
+  has no scene or its scene no window
+* FORBIDDEN: `node.scene?.window`; a dialog the node's view opens takes `node.window` as its owner
+
 ## New helper
 
-* A pattern that appears a second time in `app/ui` becomes a helper in this package, with its own test, and is
+* A pattern that appears a second time in `app/ui` becomes a helper in these packages, with its own test, and is
   added to this skill in the same change

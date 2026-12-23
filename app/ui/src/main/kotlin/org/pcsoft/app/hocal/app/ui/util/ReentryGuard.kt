@@ -10,7 +10,7 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui
+package org.pcsoft.app.hocal.app.ui.util
 
 /**
  * Keeps a change from running its own echo: while code guarded by this object runs, listeners that would write the

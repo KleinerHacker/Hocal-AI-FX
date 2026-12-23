@@ -23,13 +23,14 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.awt.image.BufferedImage
 import java.util.ResourceBundle
 import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
 
 /**
  * Preview of the image files: shows the stored picture, scaled to the space of the preview with its proportions kept.
  * It handles every extension the image reader of the Java runtime knows, regardless of case.
  *
  * The content comes from the `ProjectManager`, which hands out the decoded bytes of the version as a stream; the image
- * reader of the Java runtime decodes it, on every call and without a cache. Content that cannot be decoded shows the
+ * reader of the Java runtime decodes it, on every call, without a cache and without a cache file. Content that cannot be decoded shows the
  * fallback icon "content cannot be displayed". A version without any stored content - the project holds none, as in a
  * project that was built in memory - shows the image icon as a placeholder, like a medium without a version does.
  */
@@ -44,7 +45,8 @@ class ImageMediaPreviewProvider : MediaPreviewProvider {
     override fun createNode(resources: ResourceBundle, entry: HistoryEntryModel?): Node {
         if (entry == null) return createNode(resources)
         val image: BufferedImage? = try {
-            ProjectManager.resolveContent(entry).use { ImageIO.read(it) }
+            // The memory based stream keeps the image reader from writing the content to a cache file in the clear.
+            ProjectManager.resolveContent(entry).use { ImageIO.read(MemoryCacheImageInputStream(it)) }
         } catch (_: NoSuchElementException) {
             return createNode(resources)
         } catch (_: Exception) {

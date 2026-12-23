@@ -24,8 +24,8 @@ import javafx.scene.control.TreeView
 import javafx.scene.image.ImageView
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.HocalIcons
-import org.pcsoft.app.hocal.app.ui.ReentryGuard
-import org.pcsoft.app.hocal.app.ui.showingBinding
+import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
+import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
 import java.util.ResourceBundle
 

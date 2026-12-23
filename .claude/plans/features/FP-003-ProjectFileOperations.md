@@ -234,7 +234,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-03 | Open Save And Save As Wiring (COMPLETED)   | Menu, toolbar, `.hai` file chooser, password dialog and error dialog wiring    | IP-02        |
 | IP-04 | Modified Flag And Unsaved Changes Confirmation (COMPLETED) | Unsaved-changes tracking, the save/discard/cancel confirmation on New, Open, Exit | IP-03    |
 | IP-05 | Real Image In Gallery And Preview (COMPLETED) | `resolveContent`, the image provider reading it, the gallery tile reading it  | IP-01        |
-| IP-06 | Image Import                               | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
+| IP-06 | Image Import (COMPLETED)                   | Multi file image chooser, `ProjectManager.import`, marking unsaved changes    | IP-01, IP-04 |
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
 | IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
 | IP-09 | Asynchronous Load                          | Load on a background thread behind a blocking frameless pop-up with an endless indicator | IP-03, IP-08 |
@@ -421,10 +421,10 @@ IP-02.
   password parameter any more, `save(file, password)` sets the password of the new file, and `isFileEncrypted` tells
   whether one is remembered (decided by the user: keep the password in memory)
 * The flows live in the view `MainWindowView` (`open`, `save`, `saveAs`), not in the view model or the `MainWindow`
-  stage; the view asks the user through the replaceable handlers `chooseOpenFile`, `chooseSaveFile`, `askPassword`,
-  `choosePassword` and `showError`, which show `HocalDialog` with the window of the view as parent; so the flows are
-  tested in `MainWindowFileIT` with handlers of the test, and `MainWindowIT` proves that every menu and toolbar entry
-  reaches the view
+  stage; the view calls `HocalDialog` directly with the window of the view as parent (decided by the user: no
+  replaceable handlers); the dialogs of the system cannot be operated by a test, so the flows are not covered by window
+  tests, only by the tests of the `ProjectManager`; `MainWindowIT` proves that every menu and toolbar entry has an
+  action, and `MainWindowUnsavedChangesIT` covers "New", "Exit" and closing the window without unsaved changes
 * `HocalDialog` also holds the file choosers (`openProjectFile`, `saveProjectFile`) with the one `*.hai` filter, the
   folder of the last file and the extension `.hai` appended to a name without it
 * A new project has an empty name, which the file format rejects; "Save As" gives it the bundle text
@@ -557,7 +557,7 @@ IP-01.
   into the same store the loaded one uses
 * No demo shows real pictures: the demos of the source set `demo` cannot create content in a media store
 
-### IP-06: Image Import
+### IP-06: Image Import (COMPLETED)
 
 **Objective**
 
@@ -601,6 +601,28 @@ IP-01. IP-04, for the "mark modified" entry point import calls on success.
 * The imported file itself is read from the user's own disk in the clear, as it already was there; only what the
   media store caches afterwards is protected, exactly like every other medium
 * The project tree already reports its selection (FP-002); this plan only reads it, no change to the tree itself
+
+**Built differently from the plan**
+
+* `ProjectManager.import(target, files)` takes a `List<Path>` and returns an `ImportResult` (the models of the new
+  media and the `ImportFailure`s with their `ImportFailureReason`: `NOT_AN_IMAGE`, `TOO_LARGE`, `UNREADABLE`); a file
+  that fails never stops the others, which settles the open question of the plan
+* The action lives in `MainWindowView.import()`, not in the view model, like every other action of the window; it
+  calls the file chooser directly, so the window part is not covered by a test (the chooser of the system cannot be
+  operated), only the wiring of menu and toolbar;
+  the target is the selection of the view model, the project root if there is none; the failed files are listed in
+  one error alert, each with its reason
+* The check of the content is a format check of the image reader (`getImageReaders`), not a full decoding; the content
+  is read through a memory based stream, so the reader writes no cache file with the picture in the clear; the same
+  was done in the image provider of IP-05, which read through a stream with the default cache file before
+* The name is the file name without its last extension; characters a name must not have become `_`, white space at
+  the ends goes, a name of only an extension stays whole; a name that a medium of the target has already, without
+  regard to case, gets ` (2)`, ` (3)` and so on within the length limit; a file without a usable extension and a file
+  larger than the limit of a media version (`StorageLimits`) are rejected
+* `FileChooser` offers the extensions of `ImageIO.getReaderFileSuffixes()` in lower and upper case with multiple
+  selection (`HocalDialog.openImageFiles`); the entries "Import" in menu and toolbar are enabled
+* The tests: `ProjectManagerImportTest` (library: files, names, failures, content, thread) and the wiring test of the
+  entries in `MainWindowIT`
 
 ### IP-07: Gallery Selection And Export
 
@@ -756,7 +778,7 @@ FP-002 (ProjectManager, main window) ┘
     ├── IP-02 (COMPLETED)
     │   └── IP-03 (COMPLETED)
     │       └── IP-04 (COMPLETED)
-    │           └── IP-06 (also uses IP-01's import write path)
+    │           └── IP-06 (COMPLETED) (also uses IP-01's import write path)
     │               └── IP-08 (also needs IP-03, IP-04)
     │                   └── IP-09 (also needs IP-03)
     ├── IP-05 (COMPLETED)

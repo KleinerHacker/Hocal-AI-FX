@@ -10,16 +10,14 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui
+package org.pcsoft.app.hocal.app.ui.util
 
 import javafx.beans.binding.BooleanBinding
 import javafx.scene.Scene
 import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
@@ -55,6 +53,22 @@ class FxNodesTest {
         showing.addListener { _, _, onScreen -> events += onScreen }
         stage.scene = Scene(root, 200.0, 100.0)
         stage.show()
+    }
+
+    /**
+     * Use case: a node in a scene of a shown window knows that window, so a dialog can use it as its owner.
+     */
+    @Test
+    fun nodeInShownWindowKnowsItsWindow() {
+        assertSame(stage, node.window)
+    }
+
+    /**
+     * Use case: a node that belongs to no scene has no window.
+     */
+    @Test
+    fun nodeWithoutSceneHasNoWindow() {
+        assertNull(Pane().window)
     }
 
     /**

@@ -4,7 +4,7 @@
 
 * Main window with a menu bar ("File" and "Content"), a toolbar, the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media
-  in the selected folder; "New" starts an empty project and "Exit" closes the application, "Export" and "Import" are
+  in the selected folder; "New" starts an empty project and "Exit" closes the application, "Export" is
   shown but not available yet
 * "Open", "Save" and "Save As" work on project files (`*.hai`): "Open" asks for the password of an encrypted file,
   "Save As" asks whether the file is protected by a password and which one, and "Save" writes into the file of the
@@ -12,6 +12,10 @@
   error message and the shown project stays as it is; a project without a name is saved as "Untitled"
 * The gallery tiles and the media preview show the real picture of an image medium of an opened project, scaled to the
   space with its proportions kept; content that cannot be read as an image shows the "content cannot be displayed" icon
+* "Import..." adds image files as new media: you choose one or more files, and each becomes a medium named like its
+  file, in the folder selected in the tree or in the project; a name that is taken gets a number in brackets; files
+  that are no readable image are listed in an error message while the others are imported; the project then counts as
+  changed, so "New", "Open" and closing the window ask before they discard it
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
   `.hocal-ai/status.properties` in the home directory of the user

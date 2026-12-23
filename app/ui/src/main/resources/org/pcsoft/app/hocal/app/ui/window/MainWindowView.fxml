@@ -30,12 +30,12 @@
         <VBox>
             <MenuBar fx:id="mnuMain">
                 <Menu fx:id="mnuFile" text="%window.main.menu.file">
-                    <MenuItem fx:id="mniNew" text="%window.main.action.new" onAction="#onNew">
+                    <MenuItem fx:id="mniNew" text="%window.main.action.new" onAction="#newProject">
                         <graphic>
                             <HocalIcon name="new"/>
                         </graphic>
                     </MenuItem>
-                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" onAction="#onOpen">
+                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" onAction="#open">
                         <graphic>
                             <HocalIcon name="open"/>
                         </graphic>
@@ -44,7 +44,7 @@
                         </accelerator>
                     </MenuItem>
                     <SeparatorMenuItem/>
-                    <MenuItem fx:id="mniSave" text="%window.main.action.save" onAction="#onSave">
+                    <MenuItem fx:id="mniSave" text="%window.main.action.save" onAction="#save">
                         <graphic>
                             <HocalIcon name="save"/>
                         </graphic>
@@ -52,7 +52,7 @@
                             <KeyCodeCombination code="S" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
                         </accelerator>
                     </MenuItem>
-                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" onAction="#onSaveAs">
+                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" onAction="#saveAs">
                         <graphic>
                             <HocalIcon name="save-as"/>
                         </graphic>
@@ -79,7 +79,7 @@
                             <KeyCodeCombination code="E" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
                         </accelerator>
                     </MenuItem>
-                    <MenuItem fx:id="mniImport" text="%window.main.action.import" disable="true">
+                    <MenuItem fx:id="mniImport" text="%window.main.action.import" onAction="#import">
                         <graphic>
                             <HocalIcon name="import"/>
                         </graphic>
@@ -90,7 +90,7 @@
                 </Menu>
             </MenuBar>
             <ToolBar fx:id="tlbMain">
-                <Button fx:id="btnOpen" onAction="#onOpen">
+                <Button fx:id="btnOpen" onAction="#open">
                     <graphic>
                         <HocalIcon name="open"/>
                     </graphic>
@@ -98,7 +98,7 @@
                         <Tooltip text="%window.main.action.open"/>
                     </tooltip>
                 </Button>
-                <Button fx:id="btnSave" onAction="#onSave">
+                <Button fx:id="btnSave" onAction="#save">
                     <graphic>
                         <HocalIcon name="save"/>
                     </graphic>
@@ -106,7 +106,7 @@
                         <Tooltip text="%window.main.action.save"/>
                     </tooltip>
                 </Button>
-                <Button fx:id="btnSaveAs" onAction="#onSaveAs">
+                <Button fx:id="btnSaveAs" onAction="#saveAs">
                     <graphic>
                         <HocalIcon name="save-as"/>
                     </graphic>
@@ -123,7 +123,7 @@
                         <Tooltip text="%window.main.action.export"/>
                     </tooltip>
                 </Button>
-                <Button fx:id="btnImport" disable="true">
+                <Button fx:id="btnImport" onAction="#import">
                     <graphic>
                         <HocalIcon name="import"/>
                     </graphic>

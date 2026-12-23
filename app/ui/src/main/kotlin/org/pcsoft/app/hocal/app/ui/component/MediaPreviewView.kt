@@ -18,7 +18,7 @@ import javafx.beans.binding.BooleanBinding
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.layout.BorderPane
-import org.pcsoft.app.hocal.app.ui.showingBinding
+import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
 import java.util.ResourceBundle
 

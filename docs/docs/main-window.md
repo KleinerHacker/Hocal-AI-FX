@@ -63,7 +63,7 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 | File    | Save As       | Ctrl+Shift+S     | Yes     | Available                 |
 | File    | Exit          | Alt+F4           | -       | Available                 |
 | Content | Export...     | Ctrl+E           | Yes     | Not available yet         |
-| Content | Import...     | Ctrl+I           | Yes     | Not available yet         |
+| Content | Import...     | Ctrl+I           | Yes     | Available                 |
 
 * **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
   itself is selected. If the current project has unsaved changes, you are asked first whether to save them (see
@@ -79,6 +79,11 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
   name yet is named "Untitled". The chosen file is the file of the project from then on.
 * **Exit** closes the window like its close button or Alt+F4 do; if the project has unsaved changes you are asked
   first.
+* **Import** lets you choose one or more image files and adds each as a new medium. The media go into the folder
+  selected in the tree, or into the project itself if no folder is selected. A medium is named like its file without
+  the extension; if a medium of the same name exists in that place (capitals do not matter), the new one gets a number
+  in brackets, for example "Photo (2)". A file that is no image, is too large or cannot be read is listed in an error
+  message, and the other files are imported anyway. Afterwards the project has unsaved changes.
 * Entries marked "Not available yet" are shown with their icon and shortcut but are disabled until the later
   features that give them a function.
 
@@ -88,5 +93,4 @@ When the project has changes that are not saved to a file yet, **New**, **Open**
 ask "There are unsaved changes. Save them?". **Yes** saves first - you choose a file if the project has none - and
 carries on only if the project was written; **No** carries on without saving; **Cancel**, ESC and the close button of
 the question stop everything and leave the project as it is. A project that was just created, opened or saved has no
-unsaved changes. The application cannot change a project yet, so the question will only appear once content can be
-imported.
+unsaved changes. Importing images changes the project, so the question appears after an import.

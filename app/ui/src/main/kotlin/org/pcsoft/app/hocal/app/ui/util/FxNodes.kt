@@ -10,11 +10,19 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui
+package org.pcsoft.app.hocal.app.ui.util
 
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.scene.Node
+import javafx.stage.Window
+
+/**
+ * The window this node is shown in, `null` while it belongs to no scene or its scene to no window. A dialog uses it as
+ * its owner.
+ */
+val Node.window: Window?
+    get() = scene?.window
 
 /**
  * Returns a binding that is `true` exactly while this node is really on screen: visible itself,

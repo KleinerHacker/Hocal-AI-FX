@@ -22,8 +22,8 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.control.TreeItem
-import org.pcsoft.app.hocal.app.ui.ReentryGuard
-import org.pcsoft.app.hocal.app.ui.runOnFxThread
+import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
+import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.util.HashMap
 import java.util.ResourceBundle

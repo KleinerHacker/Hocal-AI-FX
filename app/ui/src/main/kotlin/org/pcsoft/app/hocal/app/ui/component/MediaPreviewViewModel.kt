@@ -19,7 +19,7 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
-import org.pcsoft.app.hocal.app.ui.runOnFxThread
+import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 

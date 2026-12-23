@@ -17,16 +17,27 @@ import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
+import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
+import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.ProjectNameRules
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileReader
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
+import org.pcsoft.app.hocal.model.storage.internal.StorageLimits
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
+import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
 
 /**
  * The one place that owns the open project: the application holds exactly one project at a time, so the manager is a
@@ -234,6 +245,104 @@ object ProjectManager {
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
         return ByteArrayInputStream(current.read(id))
     }
+
+    /**
+     * Adds the image files [files] to [target] as new media: one medium per file, with one `original` history entry
+     * holding the content of the file. The content goes into the media store of the open project, so it can be
+     * resolved at once, saved and previewed like the content of a loaded project.
+     *
+     * The name of a medium is the name of its file without the extension, with the characters a name must not have
+     * replaced by `_`. A name that a medium of the target already has - without regard to case - gets ` (2)`, ` (3)`
+     * and so on. The extension of the file, in lower case, becomes the extension of the history entry.
+     *
+     * A file that cannot be imported does not stop the others; it is reported in the result. If at least one file was
+     * imported, the project is marked as having unsaved changes.
+     *
+     * @param target the folder or the project root that gets the media; it must belong to the open project.
+     * @param files the files to import, in the order the media are added.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun import(target: ProjectContainerModel, files: List<Path>): ImportResult {
+        checkThread()
+        val imported = ArrayList<ProjectMediaModel>()
+        val failed = ArrayList<ImportFailure>()
+        for (file in files) {
+            val medium = try {
+                importFile(target, file)
+            } catch (e: ImportException) {
+                failed += ImportFailure(file, e.reason)
+                continue
+            }
+            imported += medium
+        }
+        if (imported.isNotEmpty()) markModified()
+        return ImportResult(imported, failed)
+    }
+
+    // Imports one file; the content is stored before the medium is added, and removed again if adding fails.
+    private fun importFile(target: ProjectContainerModel, file: Path): ProjectMediaModel {
+        val fileName = file.fileName?.toString() ?: throw ImportException(ImportFailureReason.UNREADABLE)
+        val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (!ProjectNameRules.isValidExtension(extension)) throw ImportException(ImportFailureReason.NOT_AN_IMAGE)
+        val bytes = try {
+            if (Files.size(file) > StorageLimits().maxMediaSize) throw ImportException(ImportFailureReason.TOO_LARGE)
+            Files.readAllBytes(file)
+        } catch (_: IOException) {
+            throw ImportException(ImportFailureReason.UNREADABLE)
+        }
+        if (!isImage(bytes)) throw ImportException(ImportFailureReason.NOT_AN_IMAGE)
+
+        val entry = HistoryEntry(extension = extension)
+        val medium = ProjectMedia(name = uniqueName(target, mediaName(fileName)), history = mutableListOf(entry))
+        val store = store()
+        try {
+            store.write(entry.id, bytes)
+        } catch (_: IOException) {
+            throw ImportException(ImportFailureReason.UNREADABLE)
+        }
+        try {
+            target.mediaProperty.add(medium)
+        } catch (e: Throwable) {
+            store.remove(entry.id)
+            throw e
+        }
+        return target.mediaModels.first { it.pojo === medium }
+    }
+
+    // The memory based stream keeps the content out of the cache file of the image reader, which would write it to
+    // disk in the clear.
+    private fun isImage(bytes: ByteArray): Boolean =
+        MemoryCacheImageInputStream(ByteArrayInputStream(bytes)).use { ImageIO.getImageReaders(it).hasNext() }
+
+    // The file name without its extension; a name that is nothing but an extension (".png") stays whole.
+    private fun mediaName(fileName: String): String {
+        val base = fileName.substringBeforeLast('.').ifEmpty { fileName }
+        val cleaned = base.map { if (ProjectNameRules.isValidName(it.toString()) || it == ' ') it else '_' }
+            .joinToString("")
+        return shorten(cleaned, ProjectFileFormat.NAME_MAX_LENGTH).ifEmpty { "_" }
+    }
+
+    // At most [maxLength] characters without white space at the ends, which a name must not have.
+    private fun shorten(name: String, maxLength: Int): String {
+        val tooLong = name.codePointCount(0, name.length) > maxLength
+        val end = if (tooLong) name.offsetByCodePoints(0, maxLength) else name.length
+        return name.substring(0, end).trim()
+    }
+
+    // The name itself, or the name with the lowest number in brackets that no medium of the target has.
+    private fun uniqueName(target: ProjectContainerModel, name: String): String {
+        val taken = target.media.mapTo(HashSet()) { ProjectNameRules.comparisonKey(it.name) }
+        var candidate = name
+        var number = 2
+        while (ProjectNameRules.comparisonKey(candidate) in taken) {
+            val suffix = " ($number)"
+            candidate = shorten(name, ProjectFileFormat.NAME_MAX_LENGTH - suffix.length) + suffix
+            number++
+        }
+        return candidate
+    }
+
+    private class ImportException(val reason: ImportFailureReason) : Exception()
 
     // Takes over the password of the held file and overwrites the previous one.
     private fun holdPassword(password: CharArray?) {

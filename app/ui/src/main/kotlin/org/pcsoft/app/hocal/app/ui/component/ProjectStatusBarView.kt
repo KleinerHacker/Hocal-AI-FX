@@ -19,7 +19,7 @@ import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.control.Label
 import org.controlsfx.control.StatusBar
-import org.pcsoft.app.hocal.app.ui.showingBinding
+import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
 import java.util.ResourceBundle
 

@@ -26,6 +26,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.useIcon
 import java.io.File
 import java.nio.file.Path
 import java.util.ResourceBundle
+import javax.imageio.ImageIO
 
 /**
  * Registration of all dialogs of the application. A dialog that a plain `Alert` covers is built here; a dialog with
@@ -135,6 +136,26 @@ object HocalDialog {
         val file = chooser.showSaveDialog(owner) ?: return null
         lastDirectory = file.parentFile
         return withProjectExtension(file.toPath())
+    }
+
+    /**
+     * Lets the user choose one or more image files to import with the file chooser of the system. The chooser offers
+     * the extensions the image reader of the Java runtime knows, in lower and upper case.
+     *
+     * @param owner the window the chooser is modal to, `null` for none
+     * @return the chosen files in the order the chooser reports them, empty if cancelled
+     */
+    fun openImageFiles(owner: Window?): List<Path> {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val chooser = FileChooser()
+        chooser.title = bundle.getString("dialog.file.import.title")
+        val patterns = ImageIO.getReaderFileSuffixes().flatMap { listOf(it.lowercase(), it.uppercase()) }
+            .distinct().map { "*.$it" }
+        chooser.extensionFilters.add(FileChooser.ExtensionFilter(bundle.getString("dialog.file.import.filter"), patterns))
+        lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
+        val files = chooser.showOpenMultipleDialog(owner) ?: return emptyList()
+        files.firstOrNull()?.let { lastDirectory = it.parentFile }
+        return files.map(File::toPath)
     }
 
     /**

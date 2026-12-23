@@ -22,7 +22,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.ScrollPane
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
-import org.pcsoft.app.hocal.app.ui.showingBinding
+import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.net.URL
 import java.util.HashMap
