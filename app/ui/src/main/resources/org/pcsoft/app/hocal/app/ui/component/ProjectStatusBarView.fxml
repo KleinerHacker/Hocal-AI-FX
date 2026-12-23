@@ -2,6 +2,7 @@
 
 <?import javafx.scene.control.Label?>
 
+<?import javafx.scene.transform.Translate?>
 <fx:root type="org.controlsfx.control.StatusBar"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
@@ -9,9 +10,17 @@
          fx:id="pnlRoot"
          text="">
     <leftItems>
-        <Label fx:id="lblTotal"/>
+        <Label fx:id="lblTotal">
+            <transforms>
+                <Translate x="3" y="3"/>
+            </transforms>
+        </Label>
     </leftItems>
     <rightItems>
-        <Label fx:id="lblFolder"/>
+        <Label fx:id="lblFolder">
+            <transforms>
+                <Translate x="-3" y="3"/>
+            </transforms>
+        </Label>
     </rightItems>
 </fx:root>

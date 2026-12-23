@@ -15,10 +15,11 @@ Status: IN_PROGRESS
 | IP-07 | Gallery Selection And Export | NOT_STARTED |
 | IP-08 | Asynchronous Save | NOT_STARTED |
 | IP-09 | Asynchronous Load | NOT_STARTED |
+| IP-10 | Asynchronous Import And Export | NOT_STARTED |
 
 ## Overall Progress
 
-67%
+60%
 
 ## Notes
 

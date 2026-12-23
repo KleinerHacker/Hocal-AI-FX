@@ -2,7 +2,7 @@
 
 ## Aufgabe 1: Vorbereitung
 
-* [ ] Skills `fx-model`, `dialog`, `ui-tooling`, `ui-styling`, `translation`, `testing` und `project-docs` laden
+* [ ] Skills `fx-model`, `dialog`, `ui-async`, `ui-tooling`, `ui-styling`, `translation`, `testing` und `project-docs` laden
 * [ ] Status von IP-09 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
 * [ ] Prüfen, dass IP-03 und IP-08 abgeschlossen sind
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus

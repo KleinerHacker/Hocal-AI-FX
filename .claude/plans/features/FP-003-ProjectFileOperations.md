@@ -81,6 +81,11 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * "Open" runs asynchronously too: the read runs on a background thread while a frameless, modal pop-up with an
   endless indicator and the text "Loading project" blocks the whole window; the project is replaced on the FX thread
   when the read has finished, a failure shows the error alert and leaves the project untouched
+* "Import" and "Export" run asynchronously too, everything in the background; the status bar shows an endless
+  indicator with the text "Importing" or "Exporting" at the place of the one for saving. The rule is the one of the
+  skill `ui-async`: while an import runs, everything that writes or changes the file is disabled (New, Open, Save,
+  Save As, Import) and Export stays usable; a running save blocks Import the same way and leaves Export usable; a
+  running export blocks itself and New and Open, which would replace the project it reads, and nothing else
 * No progress dialog with a progress value for long running file operations is part of this feature; see section 9
 
 ## 4. Requirements
@@ -132,6 +137,8 @@ Give the `ProjectManager` real file operations and wire the main window to them:
     * "Export" is enabled when the gallery holds a selection; with one selected medium it asks for a destination
       file (pre-filled with the stored name and extension); with several selected media it asks for a destination
       folder and writes every selected medium under its stored name and extension
+    * "Import" and "Export" run in the background once the choosers have been answered; the entries are blocked
+      and released as the skill `ui-async` and section 9 describe, and a failure shows the error alert at the end
     * the gallery lets the user select one or more tiles; the selection is readable from outside like the
       container selection of the project tree
 * Media preview
@@ -152,8 +159,11 @@ Give the `ProjectManager` real file operations and wire the main window to them:
   exposes a path into those temporary files - only decrypted content as a stream, decrypted on demand when asked
   for
 * Every `ProjectManager` call stays on the FX thread, checked exactly as the `fx-model` skill prescribes; only the
-  write of a save and the read of a load run on a background thread, their result is handed back on the FX thread;
+  write of a save, the read of a load, the reading and storing of an import and the copying of an export run on a
+  background thread, their result is handed back on the FX thread and the project is changed there in one step;
   this feature adds no progress dialog with a progress value (see section 9)
+* Which running operation blocks which entry follows the skill `ui-async`; the media store of `lib/model` MUST allow
+  reading (export, save) while an import writes into it
 * Passwords are held as `CharArray` and wiped after use, exactly as the `lib/crypto` rule of FP-001 already
   requires; `app/ui` never logs or stores a password
 * `ImageIO` and `FileChooser`/`DirectoryChooser` filters use `ImageIO.getReaderFileSuffixes()` directly; no
@@ -216,14 +226,16 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 * Import: menu/toolbar -> view model -> image file chooser (multi selection) -> `ProjectManager.import(target,
   files)` -> the media store stores each file's content, protected under its own session key, and the project
   model gains one medium and one history entry per file -> the unsaved-changes state is set -> tree selection
-  stays, the gallery of the target follows through its existing binding
+  stays, the gallery of the target follows through its existing binding; from IP-10 on the reading and storing run
+  in the background and the media join the project in one step on the FX thread, behind an indicator in the status bar
 * Preview: `MediaPreviewViewModel` asks `ProjectManager.resolveContent(historyEntry)` for the bound medium's
   current entry -> the media store decrypts its protected temporary file with the session key and hands back a
   stream -> the image provider decodes it with `ImageIO` and shows the picture, or falls back to the existing
   icon on failure
 * Export: gallery selection -> view model -> (file chooser for one medium, directory chooser for several) ->
   `ProjectManager.resolveContent(historyEntry)` per selected medium -> the view model writes the resolved
-  content to the chosen destination(s); no project state and no unsaved-changes state changes
+  content to the chosen destination(s); no project state and no unsaved-changes state changes; from IP-10 on
+  `ProjectManager.export` does this in the background, behind an indicator in the status bar
 
 ## 6. Implementation Plan Overview
 
@@ -238,6 +250,7 @@ Give the `ProjectManager` real file operations and wire the main window to them:
 | IP-07 | Gallery Selection And Export               | Gallery single/multi selection, file/folder export wiring                     | IP-01        |
 | IP-08 | Asynchronous Save                          | Save on a background thread, status bar indicator, disabled entries, exception on re-entry | IP-03, IP-04, IP-06 |
 | IP-09 | Asynchronous Load                          | Load on a background thread behind a blocking frameless pop-up with an endless indicator | IP-03, IP-08 |
+| IP-10 | Asynchronous Import And Export             | Import and export on a background thread, status bar indicators, locks by the rule of `ui-async` | IP-06, IP-07, IP-08 |
 
 ## 7. Implementation Plans
 
@@ -695,7 +708,8 @@ the project meanwhile.
 * In: the close request that continues after such a save is let through; only a NEW close request of the user while a
   save runs is held back
 * In: tests of the guard, the status bar, the disabled entries and the continuation after a save
-* Out: a progress dialog, cancelling a save, a progress value, asynchronous load (IP-09), import or export
+* Out: a progress dialog, cancelling a save, a progress value, asynchronous load (IP-09), asynchronous import or
+  export (IP-10)
 
 **Affected Areas**
 
@@ -715,12 +729,14 @@ IP-03 (save wiring), IP-04 (confirmation that saves first), IP-06 (import entry)
 
 **Technical Considerations**
 
-* Skills `fx-model`, `ui-tooling` and `ui-styling` apply; the background work and the hand-over to the FX thread
-  follow `runOnFxThread`
+* Skills `fx-model`, `ui-async`, `ui-tooling` and `ui-styling` apply; the background work and the hand-over to the
+  FX thread follow `runOnFxThread`
 * The project must not change while the write runs; the guard keeps every mutating call out, and the background
   thread reads the project and the media store only
 * The password is wiped after the background task has finished, not when the call returns
 * The enabled state is one binding of the view model to the saving property, used by menu and toolbar entry alike
+* The rule which running operation blocks which entry is the one of the skill `ui-async`; the guard is built so that
+  IP-10 extends it by import and export without rebuilding it
 * The status bar stays a component bound from outside: it gets the saving property like its other values
 * The write replaces the file atomically as FP-001 defines; a crash during the save leaves the old file intact
 * The text "Saving" is a bundle key; the translation is written by the `translator` agent
@@ -747,7 +763,7 @@ indicator while the project is read.
 * In: a failed load closes the pop-up, shows the error alert and leaves the previous project and held file untouched
 * In: tests of the guard, the pop-up (shown only while loading, blocks the window, closes on success and on failure),
   the unchanged project after a failure and the replacement on success
-* Out: cancelling a load, a progress value, asynchronous import or export
+* Out: cancelling a load, a progress value, asynchronous import or export (IP-10)
 
 **Affected Areas**
 
@@ -767,7 +783,7 @@ IP-03 (Open wiring), IP-08 (the background infrastructure, the guard and its exc
 
 **Technical Considerations**
 
-* Skills `fx-model`, `dialog`, `ui-tooling`, `ui-styling` and `translation` apply
+* Skills `fx-model`, `dialog`, `ui-async`, `ui-tooling`, `ui-styling` and `translation` apply
 * The pop-up is a dialog of the `dialog` skill with an undecorated, window-modal stage owned by the main window; it
   consumes close requests and key events; "Loading project" is a bundle key translated by the `translator` agent
 * The project is replaced in one step on the FX thread, so tree, gallery, preview and status bar see no half-loaded
@@ -777,6 +793,68 @@ IP-03 (Open wiring), IP-08 (the background infrastructure, the guard and its exc
 * Editor windows are closed after the replacement, as FP-004 requires, not when loading starts
 * The pop-up must also appear for a very short load without flicker troubles: it is shown when the load starts and
   removed when it ends; a minimum display time is not required
+
+### IP-10: Asynchronous Import And Export
+
+**Objective**
+
+Run "Import" and "Export" in the background, show them in the status bar and block exactly the entries that would
+clash with them.
+
+**Scope**
+
+* In: `ProjectManager.import(target, files)` returns at once; the reading, checking and storing of the files run on a
+  background thread, the models of the new media join the project in one step on the FX thread, which also marks the
+  project modified; a read-only property tells that an import runs
+* In: `ProjectManager.export` (new; the copying of IP-07 moves from the view model into it) returns at once; the
+  copying runs on a background thread; a read-only property tells that an export runs; the content of every medium
+  is requested through the FX thread
+* In: the lock matrix of the skill `ui-async`: import blocks New, Open, Save, Save As and Import, not Export; save
+  blocks Import as before, not Export; export blocks Export, New and Open and nothing else; a forbidden start in
+  code throws the exception of IP-08
+* In: the status bar shows an endless indicator with "Importing" or "Exporting" at the place of "Saving";
+  indicators of operations that run together stand next to each other
+* In: menu and toolbar follow the matrix through bindings of the view model; a close request of the user is held
+  back while an import or an export runs
+* In: failed files of an import and failed media of an export are reported together in one error alert at the end,
+  as the import already does
+* In: tests of every cell of the matrix, of the results and of the status bar
+* Out: a progress value, a progress dialog, cancelling, drag and drop, any other medium type
+
+**Affected Areas**
+
+* `lib/model`: the media store, where it has to allow reading while it is written, tests
+* `lib/fx-model`: `ProjectManager`, tests
+* `app/ui`: `ProjectStatusBar`, `ui.window` (entries, import and export actions, close request), bundles, tests;
+  README, MkDocs, CHANGELOG
+
+**Dependencies**
+
+IP-06 (import), IP-07 (export), IP-08 (guard, exception, status bar indicator).
+
+**Expected Result**
+
+* While an import runs, the window stays responsive, the status bar shows "Importing", and nothing that writes or
+  changes the file can be used; Export still can
+* While a save runs, Import is blocked and Export is not, as before
+* While an export runs, the status bar shows "Exporting"; Export, New and Open are blocked, and Import, Save and
+  Save As stay usable
+* The media of an import appear in one step; a failed file never stops the others
+* A forbidden start in code throws the exception and changes nothing
+
+**Technical Considerations**
+
+* Skills `fx-model`, `ui-async`, `ui-tooling`, `ui-styling` and `translation` apply
+* Import is CHANGING and export NON-CHANGING in the sense of `ui-async`; the matrix of the skill, not an own rule,
+  decides what is blocked
+* The reading of an import and the copying of an export need the media store at the same time as a running save or
+  export; the store has to be safe for reading while it is written, which is checked first and secured where needed
+* The names of an import depend on the names already in the target, which cannot change meanwhile because every
+  other changing operation is blocked; they are still decided on the FX thread, together with the models
+* An export copies from the content the `ProjectManager` resolves, never from a path, as before; a half-written
+  target file of a failed medium is removed again
+* The close request is held back while an import or an export runs, because it would cut the work off
+* The texts "Importing" and "Exporting" are bundle keys; the translations are written by the `translator` agent
 
 ## 8. Dependency Graph
 
@@ -790,6 +868,7 @@ FP-002 (ProjectManager, main window) ┘
     │           └── IP-06 (COMPLETED) (also uses IP-01's import write path)
     │               └── IP-08 (also needs IP-03, IP-04)
     │                   └── IP-09 (also needs IP-03)
+    │                       └── IP-10 (also needs IP-07, IP-08)
     ├── IP-05 (COMPLETED)
     └── IP-07
 ```
@@ -798,8 +877,8 @@ FP-002 (ProjectManager, main window) ┘
 * IP-03 needs IP-02, IP-04 needs IP-03, and IP-06 needs IP-04 (plus IP-01); this chain is sequential by the
   user's own ordering of the five original requests plus the two inserted plans
 * IP-05 and IP-07 stay independent of the whole IP-02 … IP-06 chain
-* IP-08 needs IP-03, IP-04 and IP-06 and is appended at the end by the user's order; IP-09 follows it and is the last
-  plan
+* IP-08 needs IP-03, IP-04 and IP-06 and is appended at the end by the user's order; IP-09 follows it
+* IP-10 needs IP-06, IP-07 and IP-08, not IP-09; the user's order only places it after IP-09 as the last plan
 
 ## 9. Risks and Open Questions
 
@@ -814,9 +893,15 @@ FP-002 (ProjectManager, main window) ┘
   this feature, not deferred to a later one
 * Import is limited to images (every extension `ImageIO` can read); several files can be imported together
 * Export writes one selected medium to a file, several selected media into a folder
-* `import` runs synchronously on the FX thread, without a background task or a progress dialog; `save` and
-  `save(file)` run asynchronously, shown by an endless indicator in the status bar; `load` runs asynchronously behind
-  a blocking, frameless pop-up with an endless indicator (the last two implementation plans)
+* No operation has a progress dialog; `save`, `save(file)`, `import` and `export` run asynchronously, shown by an
+  endless indicator in the status bar; `load` runs asynchronously behind a blocking, frameless pop-up with an endless
+  indicator (the last three implementation plans)
+* What a running operation blocks follows the skill `ui-async`: a changing operation (save, import, load) blocks every
+  other changing one and no non-changing one (export); a non-changing operation blocks only itself, plus the
+  operations that would replace what it reads (New, Open); a running export therefore blocks Export, New and Open
+* While an import or an export runs, a close request of the user is held back, as during a save
+* While an import runs, "Export" stays usable: it only reads media that exist already, the import only adds new
+  ones; the media store therefore has to read and write at the same time, and IP-10 secures it where it does not
 * No medium content is ever held on disk in the clear. The directory-based media store of FP-001 protects every
   temporary file it writes with a random, in-memory-only session key, independent of the project's own
   password; `ProjectManager.resolveContent` exposes only already-decrypted content (a stream), never a path into
@@ -852,6 +937,8 @@ FP-002 (ProjectManager, main window) ┘
   itself needs only the "mark modified" entry point of IP-04, not the password handling of IP-02/IP-03
 * FP-001 and FP-002 are both still `NOT_STARTED`; this feature plan assumes their target state as currently
   written and may need adjustment if either changes during its own implementation
+* An import writes into the media store while an export or a save reads from it; if the store of FP-001 is not safe
+  for that, securing it widens IP-10 into `lib/model`
 
 ### Open Questions
 
@@ -885,4 +972,7 @@ FP-002 (ProjectManager, main window) ┘
 * "Save" and "Save As" run in the background; the status bar shows an endless indicator with "Saving"; New, Open,
   Save, Save As and Import are disabled meanwhile; a second save or a change of the project in code during a save
   fails with an exception
+* "Import" and "Export" run in the background; the status bar shows "Importing" or "Exporting"; during an import
+  New, Open, Save, Save As and Import are disabled and Export is not; during an export only Export, New and Open are
+  disabled; a forbidden start in code fails with the same exception
 * `build` passes with the tests of all affected modules; README, MkDocs, KDoc and the CHANGELOG are up to date

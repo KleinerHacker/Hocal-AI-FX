@@ -12,6 +12,8 @@
   * `ui-styling` - before ANY change under `app/ui` (Kotlin, FXML, message bundles)
   * `ui-tooling` - before a listener, binding or flag that keeps two states in step is written or changed, and
     before code that has to run on the FX thread
+  * `ui-async` - before an operation is moved to a background thread, before an entry is disabled because
+    something runs, and before a guard against a second start is written
   * `fx-component-lifecycle` - before a view registers or deregisters anything global (listener,
     subscription, timer) or `showingBinding` is touched
   * `component`, `dialog`, `window` - before a Java FX component, dialog or window is created or changed

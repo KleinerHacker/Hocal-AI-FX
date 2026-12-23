@@ -36,6 +36,7 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   * On the FX thread the action runs at once, from any other thread it is queued with `Platform.runLater`
 * FORBIDDEN: repeating `if (Platform.isFxApplicationThread()) ... else Platform.runLater(...)`
 * The rules of `fx-component-lifecycle` for registrations stay as they are; `runOnFxThread` is only the way to the thread
+* An operation that runs in the background, and what it blocks meanwhile, follows the `ui-async` skill
 
 ## Icon In FXML - `HocalIcon`
 

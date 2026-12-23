@@ -2,7 +2,7 @@
 
 ## Aufgabe 1: Vorbereitung
 
-* [ ] Skills `fx-model`, `ui-tooling`, `ui-styling`, `translation`, `testing` und `project-docs` laden
+* [ ] Skills `fx-model`, `ui-async`, `ui-tooling`, `ui-styling`, `translation`, `testing` und `project-docs` laden
 * [ ] Status von IP-08 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
 * [ ] Prüfen, dass IP-03, IP-04 und IP-06 abgeschlossen sind
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
@@ -14,6 +14,7 @@
 * [ ] Festlegen: nur lesbare Eigenschaft `saving`; sie ist `true`, solange ein Speichervorgang läuft
 * [ ] Festlegen: eigene Ausnahme für „Speichern läuft bereits“; auch `load`, `reset` und `import` werfen sie während des Speicherns
 * [ ] Festlegen: Passwort wird erst nach dem Ende des Hintergrund-Vorgangs gelöscht
+* [ ] Festlegen: Speichern ist „ändernd“ nach Skill `ui-async`; Sperre und Ausnahme so bauen, dass IP-10 sie erweitert
 * [ ] Festlegen: „Export“ bleibt während des Speicherns nutzbar; „Neu“, „Öffnen“, „Speichern“, „Speichern unter“ und „Import“ nicht
 * [ ] Festlegen: eine neue Schließen-Anfrage des Nutzers wird während des Speicherns zurückgehalten; Annahme, mit dem Nutzer bestätigen
 * [ ] Festlegen: das Schließen, das „Ja“ der Abfrage nach dem eigenen Speichern fortsetzt, wird durchgelassen

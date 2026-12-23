@@ -1,0 +1,78 @@
+---
+name: ui-async
+description: Rules for operations of the Java FX UI that run in the background - which running operation blocks which other entry, how the state is held, shown and bound, and how the result gets back. Load before an operation is moved to a background thread, before an entry, menu item or button is disabled because something runs, and before a guard against a second start is written.
+---
+
+# UI Async
+
+## Classification
+
+* EVERY operation that runs in the background MUST be classified once, before it is written
+  * CHANGING - it changes the content of the project or writes the project file (import, save, load)
+  * NON-CHANGING - it only reads the project and writes somewhere else (export)
+* A synchronous operation that replaces the project (New) takes part in the rules like a changing one, as the one that
+  is blocked; it never runs at the same time as anything, because it is synchronous
+* The classification is part of the plan of the operation and of the KDoc of its start method
+
+## Locking
+
+* The lock follows the classification, NEVER "everything is blocked while something runs"
+* Every operation blocks its own second start
+* A CHANGING operation blocks every other CHANGING operation, and nothing that is NON-CHANGING
+* A NON-CHANGING operation blocks only itself
+  * Exception: a CHANGING operation that REPLACES or RELEASES what it reads is blocked while it runs; the project
+    replaced by New or Open takes the media store of the export with it
+  * A CHANGING operation that only ADDS to what the other reads (import) is not blocked
+* An operation that cannot share the window with anything else (load) does not use this matrix: it blocks the whole
+  window with a modal pop-up and needs no state per entry
+* This is a pessimistic lock, decided BEFORE the start: nothing is started that would clash, a clash is never found
+  and repaired afterwards, so there is no version check and no retry
+* The matrix of the application, to be extended with every new operation
+  * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
+  * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
+  * Export (non-changing): blocked by export; blocks Export, New and Open
+  * Export is NOT blocked by save or import, and neither of them is blocked by an export
+
+## State
+
+* The running state of every operation is a read-only property of the object that owns the operation, named after
+  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`)
+  * It is changed on the FX thread only, kept read-only from outside through a `ReadOnly...Wrapper`
+  * It is reset on EVERY end of the operation - success, error, exception - in a `finally`
+* What a view disables is a BINDING over these properties, never a flag a listener writes (`ui-styling`)
+  * One binding per kind of lock, for instance "a changing operation runs" and "a replacing entry is blocked"; menu
+    entry and toolbar button of the same action bind to the same one
+* The owner also refuses a start the matrix forbids, with a dedicated exception
+  * The user interface already prevents it; the exception is the second line of defence and means a programming error
+  * One exception type for every refusal, never a boolean result that is silently ignored
+
+## Work and result
+
+* The background part only PREPARES - it reads, checks, copies, writes outside of the project
+* The project and every FX model are changed in ONE step on the FX thread when the background part has ended
+  successfully; a half-changed project is never visible
+* A background thread MUST NOT call the owner of the FX models directly; it moves the call to the FX thread with
+  `runOnFxThread` and waits for the answer (`fx-model`, "Thread")
+* The result, success or error, arrives on the FX thread; a view shows an error through the existing error alert, there
+  is no second path
+* A secret of the operation (a password) is wiped after the background task has ended, not when the call returns
+* A failure of one part of an operation made of several parts (one file of many) does not stop the others; the
+  failures are reported together at the end
+
+## Display
+
+* A running operation shows an endless progress indicator with a text in the status bar of the main window, at the
+  place of the indicator of the other operations; operations that run at the same time stand next to each other
+* The status bar is a component bound from outside, it gets one property per operation like its other values
+* No progress value, no progress dialog and no cancelling, unless a plan asks for it explicitly
+* A close request of the user is held back while a changing operation runs; a close that the operation itself
+  continues (the question "save changes?") is let through
+
+## Testing
+
+* EVERY cell of the matrix MUST be proven: the blocked entry is disabled in menu AND toolbar, the allowed one stays
+  enabled, and the owner throws the exception for a forbidden start in code
+* The start returns at once, the property is true meanwhile and false afterwards, also after a failure
+* Two operations that are allowed at the same time (export and save) MUST be run together once, to prove that
+  they do not disturb each other
+* A test of a background operation waits for its end through the property or the result, NEVER with a fixed sleep
