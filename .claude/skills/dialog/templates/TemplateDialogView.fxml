@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.Pane?>
-<Pane xmlns="http://javafx.com/javafx"
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="org.pcsoft.app.hocal.app.ui.dialog.TemplateDialogView"
-      fx:id="pnlRoot" prefWidth="720.0" prefHeight="420.0">
-    <!-- dialog content goes here, fully defined in this file -->
-</Pane>
+      fx:id="pnlRoot" spacing="8.0" prefWidth="380.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <!-- dialog content goes here, fully defined in this file; a component is declared without any attribute for its model -->
+    <Label fx:id="lblData"/>
+    <Label text="%dialog.template.value" labelFor="$txtValue"/>
+    <TextField fx:id="txtValue"/>
+</VBox>

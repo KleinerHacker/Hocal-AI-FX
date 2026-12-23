@@ -72,7 +72,7 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
     nested object is then never picked up by `refresh()`
 * Registration MUST stand in `init`, in field declaration order
   * A model ends `init` with `fields.rebind(pojo)`, once; it has no rebinding listener
-  * The holder adds `addListener(InvalidationListener { fields.rebind(get()) })` followed by `fields.rebind(get())`
+  * The holder adds `addListener { fields.rebind(get()) }` followed by `fields.rebind(get())`
 * For every field expose
   * `val <field>Property` - the property itself, typed as the JavaFX interface (`StringProperty`,
     `ListProperty<T>`, ...)

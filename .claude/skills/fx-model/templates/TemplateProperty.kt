@@ -1,6 +1,5 @@
 package org.pcsoft.app.hocal.fx.model.template
 
-import javafx.beans.InvalidationListener
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
@@ -48,7 +47,7 @@ class TemplateProperty(template: Template) : SimpleObjectProperty<Template?>(tem
         fields.model(headerWrapper, "header", ::TemplatePartModel)
         fields.modelList(partList, "parts")
         // An invalidation listener: a change listener would miss the exchange against an equal object.
-        addListener(InvalidationListener { fields.rebind(get()) })
+        addListener { fields.rebind(get()) }
         fields.rebind(get())
     }
 

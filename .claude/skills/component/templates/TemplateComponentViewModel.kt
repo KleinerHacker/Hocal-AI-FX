@@ -1,26 +1,24 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
-import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.ReadOnlyObjectProperty
-import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.value.ObservableValue
+import org.pcsoft.app.hocal.fx.model.template.TemplatePartModel
 
-/** Holds the single data property bound from outside, and the selection the component reports back. */
+/**
+ * View model of the component.
+ *
+ * Holds the model written from outside. What the view shows is derived from it: an observable that follows the
+ * current model and moves along when the model is exchanged. It holds the model weakly, so nothing has to be
+ * registered or released along with the screen state; a component that registers itself at a long-lived model keeps
+ * that registration in here, see `fx-component-lifecycle`.
+ */
 class TemplateComponentViewModel : ViewModel {
-    private val selectionWrapper = ReadOnlyObjectWrapper<Any?>(this, "selection")
 
-    /** The model the component shows; the view of the caller binds it in `initialize`, nobody else writes it. */
-    val data: ObjectProperty<Any?> = SimpleObjectProperty(this, "data")
+    /** The model shown; writable from outside, `null` for none. */
+    val model: ObjectProperty<TemplatePartModel?> = SimpleObjectProperty(this, "model")
 
-    /** What the user selected, read-only from outside; a state set by an action, so it stays a property. */
-    val selection: ReadOnlyObjectProperty<Any?> = selectionWrapper.readOnlyProperty
-
-    /** `true` while something is selected; follows from [selection], so it is a binding and not a property. */
-    val hasSelection: BooleanBinding = selection.isNotNull
-
-    fun select(value: Any?) {
-        selectionWrapper.set(value)
-    }
+    /** The name of the current model; `null` if there is no model. It follows from [model], so it is no property. */
+    val name: ObservableValue<String> = model.flatMap<String> { it?.nameProperty }
 }

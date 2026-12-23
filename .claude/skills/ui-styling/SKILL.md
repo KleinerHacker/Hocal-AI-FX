@@ -18,6 +18,13 @@ description: Rules for the Java FX UI module app/ui - MVVM FX architecture patte
   * A plain value written from outside (a text, a number, a flag), or a state that an action of the user or an
     operation sets, kept read-only from outside through a `ReadOnly...Wrapper`
 * A listener whose only job is `other.set(f(this))` is the sign of a property that should be a binding
+* Properties are ALWAYS connected with the binding mechanism: `bind`, `bindBidirectional`, `flatMap { }` and `map { }`
+  * FORBIDDEN: copying a value from one property into another with a listener and `set`, or with a method that
+    writes it afterwards
+  * A listener is for what a binding cannot do: an action such as rebuilding content or registering at a model
+* NEVER an FX property (or any observable value) as the value of another FX property, e.g.
+  `ObjectProperty<ObjectProperty<T>>` or `ObjectProperty<ProjectProperty>`
+  * Unwrap it with `flatMap { }`; if that is impossible, the user MUST be asked before anything else is built
 
 # I18N
 

@@ -17,6 +17,13 @@ description: Basic architecture for a Java FX window component; required to crea
   * The window sets size, minimum size, icons and position itself; the icons come from `HocalIcons`
   * MVVM FX creates views and view models through their constructor without parameters; there is no injector and
     no registry, because the one shared object, the `ProjectManager`, is a singleton the view models use directly
+* The constructor of a window (the `Stage`) has NO required parameter (a dialog is the exception, see the `dialog`
+  skill)
+  * What the window needs from outside (a file, a start state) is a property or a method used before the window is
+    shown
+  * A parameter is allowed ONLY with a default value and ONLY so that a test can replace it; production code never
+    passes it, the default always applies (`MainWindow(statusFile = AppHome.statusFile)`)
+* The templates omit the license header; every real source file carries it
 * The package of every new window MUST be opened in `module-info.java` to `javafx.fxml` and `de.saxsys.mvvmfx`
 * A test of the window is an integration test (`...IT`) with `ApplicationExtension` that reads the properties
   from the real stage, see `MainWindowIT`

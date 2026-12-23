@@ -1,6 +1,5 @@
 package org.pcsoft.app.hocal.fx.model
 
-import javafx.beans.InvalidationListener
 import javafx.beans.Observable
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.StringBinding
@@ -11,9 +10,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
- * Test helper, existing once per module. Counts the changes a view would see, one counter per watched
- * property: every property gets a binding on the text form of its value, the way a bound control hangs on
- * it. The model objects are data classes, so the text form covers the nested objects as well.
+ * Counts the changes a view would see, one counter per watched property: every property gets a binding
+ * on the text form of its value, the way a bound control hangs on it. The model objects are data
+ * classes, so the text form covers the nested objects as well.
  */
 internal class ChangeRecorder {
 
@@ -93,7 +92,9 @@ internal class ChangeRecorder {
     }
 }
 
-/** Counts the invalidations of an observable. */
+/**
+ * Counts the invalidations of an observable.
+ */
 internal class Counter(observable: Observable) {
 
     /** Number of invalidations received. */
@@ -101,6 +102,6 @@ internal class Counter(observable: Observable) {
         private set
 
     init {
-        observable.addListener(InvalidationListener { count++ })
+        observable.addListener { count++ }
     }
 }

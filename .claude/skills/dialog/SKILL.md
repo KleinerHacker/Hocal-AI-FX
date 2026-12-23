@@ -12,10 +12,16 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
   `TemplateDialogView.fxml`; names and content are replaced for the new dialog
 * `Alert` fixes the result type to `ButtonType`; a dialog that returns data reads it from its view
   model after `showAndWait()`, as `TemplateDialog.showAndSelect()` does
+* `PasswordChoiceDialog`, `PasswordChoiceDialogView`, `PasswordChoiceDialogViewModel` and
+  `PasswordChoiceDialogView.fxml` are the built example the templates follow
+* The templates omit the license header; every real source file carries it
 
 ## Structure
 
 * The dialog is based on the `Alert` class; integration always happens through the `dialogPane`
+* A dialog is the EXCEPTION to the constructor rule of components and windows: its constructor MAY take parameters
+  (the owner window, the data it shows), because a dialog is stateful through its initialization
+  * The constructor hands them to the view model and sets owner and modality, as `PasswordChoiceDialog` does
 * A dialog that the plain `Alert` already covers MUST stay a plain `Alert`
   * This is the case when caption, message, icon and buttons are all it shows
   * FORBIDDEN: an FXML, a view, a view model or a dialog class of its own for such a dialog
@@ -37,7 +43,9 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
 
 ## Properties And Bindings
 
-* The rules of `ui-styling` apply; `TemplateDialogViewModel.okDisabled` (`result.isNull`) is the template
+* The rules of `ui-styling` apply; `TemplateDialogViewModel.okDisabled` (`Bindings.isEmpty(value)`) is the template
+* The view binds every control to the view model with `bind` or `bindBidirectional`; the result is read from the
+  view model, never from a control
 * Only the input handed in from outside and the result the user chooses are properties
   * A model that never changes is a binding without dependencies, not a property that holds it, see the `window` skill
 

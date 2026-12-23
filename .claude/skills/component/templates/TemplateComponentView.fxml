@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Control?>
-<fx:root type="javafx.scene.control.Control"
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+
+<fx:root type="javafx.scene.layout.StackPane"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
          fx:controller="org.pcsoft.app.hocal.app.ui.component.TemplateComponentView"
          fx:id="pnlRoot">
-    <!-- component content goes here, fully defined in this file -->
+    <!-- component content goes here, fully defined in this file; another component is declared without any attribute for its model -->
+    <Label fx:id="lblName" maxWidth="Infinity" maxHeight="-Infinity" StackPane.alignment="BOTTOM_LEFT"/>
 </fx:root>

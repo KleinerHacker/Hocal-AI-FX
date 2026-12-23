@@ -1,8 +1,6 @@
 package org.pcsoft.app.hocal.fx.model.template
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotSame
-import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.fx.model.ChangeRecorder
@@ -20,7 +18,9 @@ class TemplatePartModelTest {
     private val recorder = ChangeRecorder()
     private var parentEvents = 0
 
-    /** Sets up the parent stand-in and the bindings of a view. */
+    /**
+     * Sets up the parent stand-in and the bindings of a view.
+     */
     @BeforeEach
     fun setUp() {
         model.addListener { _ -> parentEvents++ }

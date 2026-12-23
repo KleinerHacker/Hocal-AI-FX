@@ -1,12 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.input.KeyCodeCombination?>
 <?import javafx.scene.layout.BorderPane?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+<?import org.pcsoft.app.hocal.app.ui.component.TemplateComponent?>
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.TemplateWindowView"
             fx:id="pnlRoot">
     <!--
-        window content goes here, fully defined in this file: menu and toolbar with text, icon, shortcut and enabled
-        state, and the components, declared without any attribute for their model, e.g. <ProjectTree fx:id="tree"/>
+        Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
+        enabled state. The components get their model and the selection by bindings, which the view sets up in
+        `initialize`; they are declared without any attribute for their model.
     -->
+    <top>
+        <MenuBar fx:id="mnuMain">
+            <Menu fx:id="mnuFile" text="%window.template.menu.file">
+                <MenuItem fx:id="mniExit" text="%window.template.action.exit" onAction="#onExit">
+                    <graphic>
+                        <HocalIcon name="exit"/>
+                    </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="F4" control="UP" shift="UP" alt="DOWN" meta="UP" shortcut="UP"/>
+                    </accelerator>
+                </MenuItem>
+            </Menu>
+        </MenuBar>
+    </top>
+    <center>
+        <TemplateComponent fx:id="component"/>
+    </center>
 </BorderPane>
