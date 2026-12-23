@@ -97,6 +97,9 @@ area; it does not build the finished editor:
       no way to change the image without an entry
     * filter: selecting it shows its settings (none for "Negative") and an "Apply" button below it; apply computes the
       filtered image from the current image and stores it as a new history entry
+    * a filter runs on the GPU as an OpenCL kernel and has a CPU version with the same result; without an OpenCL
+      platform the CPU version runs, split into stripes over all cores, and a warning with an icon appears in the
+      status bar of the main window
 * History
     * list entries newest first or oldest first (decided in IP-06), each with its thumbnail and its name; a selection
       is only marked; nothing else
@@ -125,6 +128,15 @@ area; it does not build the finished editor:
   dialog, the first version of a filter MAY run on the FX thread for the demo (see section 9)
 * A filter and a tool are registered through one place each (no `if` per kind in the window); adding one is the job
   of the two commands
+* Filters run on the GPU through LWJGL (core and OpenCL, natives per platform; approved by the user), with images as
+  float arrays
+    * EVERY filter has a kernel and a CPU version with the same result; the GPU always has precedence
+    * The filter interface declares both as abstract members without a default, so a filter cannot be built with
+      one of them missing; only the runtime chooses between them
+    * A test runs over ALL registered filters and compares the two results, so a further filter is covered at once
+    * Without an OpenCL platform or device the CPU version runs and a warning with an icon appears in the status bar
+      of the main window
+    * The CPU version splits the image into stripes and computes them in parallel on all available cores
 * A new `HistoryEntryData` kind needs the data class, its static mapping, the JSON schema, the FX model support
   and tests, exactly as `original` has them
 * Production code reads no wall clock directly (`AppClock`)
@@ -316,6 +328,9 @@ filter as demonstration.
   filter and an Apply button
 * In: `NegativeFilter` in group "General", no settings, alpha kept; Apply reports the result, its name and its
   `FilterEntryData` outward; the filter abstraction offers no way to apply without that entry data
+* In: the filter abstraction offers a kernel (GPU, LWJGL OpenCL) and a CPU version per filter; the GPU has
+  precedence; the CPU version runs in parallel on all cores; the state "GPU available" is a read-only property, the
+  warning with icon in the status bar of the main window is bound to it
 * In: demo, tests, icons, bundles
 * Out: filter preview, storing the result (IP-08), commands (IP-11)
 
@@ -334,7 +349,9 @@ IP-02.
 **Technical Considerations**
 
 * Filter settings are kept as strings, so they fit the history data
-* The first version may run on the FX thread (section 9)
+* Every filter runs on the GPU first (LWJGL, OpenCL), with a parallel CPU version as fallback and a status bar
+  warning with icon in the main window
+* The first version may call the GPU execution from the FX thread (section 9)
 
 ### IP-05: AI Panel Component
 
@@ -549,6 +566,8 @@ Commands that tell how a further tool and a further filter are added.
   the group and registration are declared, icon and bundle rules, skills to load, tests needed
 * In: both commands state the rule that every change of the image creates a history entry and how a tool or filter
   fulfils it
+* In: `image-filter.md` states the rule that every filter has a kernel for the GPU and a CPU version, both
+  required by the filter interface, and that the comparison test over all filters covers the new one
 * In: the two commands name the crop tool and the negative filter as examples; rules and skills that must name them
   are adjusted
 * Out: new tools or filters
@@ -621,6 +640,8 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
   to be solved and tested in IP-03
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
   feature has a progress concept
+* A CI machine has no GPU; the kernel test runs only where an OpenCL platform exists (software OpenCL on the CI
+  machine is a pipeline change, to be agreed)
 * New `HistoryEntryData` kinds and the field `name` extend the file format; the file version stays `1`, no old file is
   supported
 * The status file grows with every window type; keys must stay stable
