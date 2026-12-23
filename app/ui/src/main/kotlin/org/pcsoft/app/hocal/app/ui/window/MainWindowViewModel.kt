@@ -38,8 +38,8 @@ import java.util.ResourceBundle
  * [ProjectManager], see [changingRunning] and [replaceBlocked].
  *
  * Holds what the controls of the main window are bound to: the window title, the selected container and the selected
- * media, and offers what the menu entries that work do. The project itself belongs to the
- * [ProjectManager]; this view model reaches it directly. Menu and toolbar themselves, with their texts, shortcuts and
+ * media, and offers what the buttons that work do. The project itself belongs to the
+ * [ProjectManager]; this view model reaches it directly. The ribbon, the caption bar and the backstage themselves, with their texts and
  * enabled states, are defined in `MainWindowView.fxml`.
  *
  * "New", "Open", "Save", "Save As" and "Export" are carried out by the view of the window, see [MainWindowView]; the view
@@ -93,7 +93,7 @@ class MainWindowViewModel : ViewModel {
 
     /**
      * `true` while a CHANGING operation (save, import, load) runs, which disables "Save", "Save As" and "Import"; one binding
-     * for menu entry and toolbar button alike, derived from the states of the [ProjectManager].
+     * for the buttons of ribbon, caption bar and backstage alike, derived from the states of the [ProjectManager].
      */
     val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), loading)
 

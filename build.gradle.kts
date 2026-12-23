@@ -43,6 +43,29 @@ allprojects {
 
     repositories {
         mavenCentral()
+
+        // PaneliumFX (window frame and ribbon) is published on GitHub Packages only, which wants an authenticated request
+        // even for a public package: a user name and a token with the scope `read:packages`. Locally they come from
+        // `gpr.user` and `gpr.key` in ~/.gradle/gradle.properties, on a runner from PANELIUM_PACKAGES_USER and
+        // PANELIUM_PACKAGES_TOKEN (a secret of the repository), with GITHUB_ACTOR and GITHUB_TOKEN as the last fallback.
+        // The credentials are sent to this repository only, never to Maven Central (see `content`).
+        maven {
+            name = "PaneliumFX"
+            url = uri("https://maven.pkg.github.com/KleinerHacker/panelium-fx")
+            credentials {
+                username = providers.gradleProperty("gpr.user")
+                    .orElse(providers.environmentVariable("PANELIUM_PACKAGES_USER").filter { it.isNotBlank() })
+                    .orElse(providers.environmentVariable("GITHUB_ACTOR"))
+                    .orNull
+                password = providers.gradleProperty("gpr.key")
+                    .orElse(providers.environmentVariable("PANELIUM_PACKAGES_TOKEN").filter { it.isNotBlank() })
+                    .orElse(providers.environmentVariable("GITHUB_TOKEN"))
+                    .orNull
+            }
+            content {
+                includeGroup("org.pcsoft.framework")
+            }
+        }
     }
 }
 

@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-* Main window with a menu bar ("File" and "Content"), a toolbar, the folder tree of the project on the left, the
+* Main window with its own frame (caption bar with "Open", "Save" and the title, ribbon with the tab "Start" and the
+  "File" page), the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media
   in the selected folder; "New" starts an empty project and "Exit" closes the application
 * "Open", "Save" and "Save As" work on project files (`*.hai`): "Open" asks for the password of an encrypted file,
@@ -20,7 +21,7 @@
   cut at the edges, the name lies in white on a half transparent black background over its lower edge, the tiles have
   a thin shadow and some space between them, and the tile under the mouse grows by a quarter
 * The gallery tiles can be selected: click, Ctrl+click and Shift+click select, a click on empty space clears the
-  selection, and a coloured frame marks the selected tiles; the new menu "Selection" has "Select All" (Ctrl+A), "Select
+  selection, and a coloured frame marks the selected tiles; the ribbon group "Selection" has "Select All" (Ctrl+A), "Select
   None" and "Invert Selection"
 * "Export..." writes the selected media out of the project: one medium into a file you choose, several into a folder
   you choose, each under its name and extension; if files of these names exist already, you decide whether the new files
@@ -28,7 +29,7 @@
 * A project with unsaved changes shows an asterisk behind its name in the window title and in the project tree, and "Save"
   is available only while there are unsaved changes
 * Selected gallery tiles have a context menu (right click) with "Edit" (no function yet), "Export..." and "Delete"; the
-  menu "Content" has "Delete" too, with the Delete key as shortcut. Deleting removes the selected media from the project
+  Delete key deletes the selection too. Deleting removes the selected media from the project
   after you confirmed a question, and the project then counts as changed
 * Saving, opening, importing and exporting run in the background, so the window stays usable: the status bar shows a
   turning indicator with the name of each running operation, names one and counts the others (for example "Saving +1")

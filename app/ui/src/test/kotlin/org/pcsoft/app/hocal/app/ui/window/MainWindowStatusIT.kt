@@ -179,14 +179,14 @@ class MainWindowStatusIT {
         assertFalse(written.maximized)
     }
 
-    /** Closing through the "Exit" entry of the menu writes the state as well. */
+    /** Closing through the "Exit" button of the backstage writes the state as well. */
     @Test
     fun exitWritesTheState() {
         StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.25))
         val window = open()
         fx {
             window.width = 1234.0
-            (window.scene.lookup("#mnuMain") as javafx.scene.control.MenuBar).menus.flatMap { it.items }.first { it.id == "mniExit" }.fire()
+            RibbonSupport.button(window.scene, "btnFileExit").fire()
         }
         assertEquals(1234.0, stored().width)
     }

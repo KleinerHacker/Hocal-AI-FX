@@ -1,166 +1,157 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Menu?>
-<?import javafx.scene.control.MenuBar?>
-<?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.control.Separator?>
-<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.SplitPane?>
-<?import javafx.scene.control.ToolBar?>
 <?import javafx.scene.control.Tooltip?>
-<?import javafx.scene.input.KeyCodeCombination?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
 <?import org.pcsoft.app.hocal.app.ui.component.Gallery?>
 <?import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.ProjectTree?>
-<BorderPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
-            fx:id="pnlRoot">
+<?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
+<?import org.pcsoft.framework.panelium.menupane.FXBackstageMenuItem?>
+<?import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuGroup?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuGroupSmallBox?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuPane?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuTab?>
+<MenuChromePane xmlns="http://javafx.com/javafx"
+                xmlns:fx="http://javafx.com/fxml"
+                fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
+                fx:id="pnlRoot" captionTitlePosition="AFTER_LEFT_ITEMS">
     <!--
-        Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
-        enabled state. The components get their model and the selection by bindings, which the view sets up in
-        `initialize`.
-        The entries without a handler are disabled until the features that give them a function exist. "Export" is
-        disabled while no medium is selected, which the view binds.
+        The frame of the window (caption bar, ribbon) and the components are defined here; of every ribbon entry the
+        text, icon and enabled state, the shortcuts are registered by the view, because the ribbon knows none. The
+        components get their model and the selection by bindings, which the view sets up in `initialize`.
+        "Open" and "Save" are offered in the caption bar and in the backstage of the "File" tab as well; the buttons of
+        one action are bound to the same binding of the view model. The title of the window follows them in the caption
+        bar. "Export" is disabled while no medium is selected, which the view binds. Deleting media has no ribbon
+        button: it is done through the context menu of the tiles and the Delete key.
     -->
-    <top>
-        <VBox>
-            <MenuBar fx:id="mnuMain">
-                <Menu fx:id="mnuFile" text="%window.main.menu.file">
-                    <MenuItem fx:id="mniNew" text="%window.main.action.new" onAction="#newProject">
-                        <graphic>
-                            <HocalIcon name="new"/>
-                        </graphic>
-                    </MenuItem>
-                    <MenuItem fx:id="mniOpen" text="%window.main.action.open" onAction="#open">
-                        <graphic>
-                            <HocalIcon name="open"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="O" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <SeparatorMenuItem/>
-                    <MenuItem fx:id="mniSave" text="%window.main.action.save" onAction="#save">
-                        <graphic>
-                            <HocalIcon name="save"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="S" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <MenuItem fx:id="mniSaveAs" text="%window.main.action.saveAs" onAction="#saveAs">
-                        <graphic>
-                            <HocalIcon name="save-as"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="S" control="DOWN" shift="DOWN" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <SeparatorMenuItem/>
-                    <MenuItem fx:id="mniExit" text="%window.main.action.exit" onAction="#onExit">
-                        <graphic>
-                            <HocalIcon name="exit"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="F4" control="UP" shift="UP" alt="DOWN" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                </Menu>
-                <Menu fx:id="mnuContent" text="%window.main.menu.content">
-                    <MenuItem fx:id="mniExport" text="%window.main.action.export" onAction="#export">
-                        <graphic>
-                            <HocalIcon name="export"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="E" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <MenuItem fx:id="mniImport" text="%window.main.action.import" onAction="#import">
-                        <graphic>
-                            <HocalIcon name="import"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="I" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <SeparatorMenuItem/>
-                    <MenuItem fx:id="mniDelete" text="%window.main.action.delete" onAction="#delete">
-                        <graphic>
-                            <HocalIcon name="delete"/>
-                        </graphic>
-                        <accelerator>
-                            <KeyCodeCombination code="DELETE" control="UP" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                </Menu>
-                <Menu fx:id="mnuSelection" text="%window.main.menu.selection">
-                    <MenuItem fx:id="mniSelectAll" text="%window.main.action.selectAll" onAction="#selectAll">
-                        <accelerator>
-                            <KeyCodeCombination code="A" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
-                        </accelerator>
-                    </MenuItem>
-                    <MenuItem fx:id="mniSelectNone" text="%window.main.action.selectNone" onAction="#selectNone"/>
-                    <MenuItem fx:id="mniSelectInvert" text="%window.main.action.selectInvert" onAction="#invertSelection"/>
-                </Menu>
-            </MenuBar>
-            <ToolBar fx:id="tlbMain">
-                <Button fx:id="btnOpen" onAction="#open">
-                    <graphic>
-                        <HocalIcon name="open"/>
-                    </graphic>
-                    <tooltip>
-                        <Tooltip text="%window.main.action.open"/>
-                    </tooltip>
-                </Button>
-                <Button fx:id="btnSave" onAction="#save">
-                    <graphic>
-                        <HocalIcon name="save"/>
-                    </graphic>
-                    <tooltip>
-                        <Tooltip text="%window.main.action.save"/>
-                    </tooltip>
-                </Button>
-                <Button fx:id="btnSaveAs" onAction="#saveAs">
-                    <graphic>
-                        <HocalIcon name="save-as"/>
-                    </graphic>
-                    <tooltip>
-                        <Tooltip text="%window.main.action.saveAs"/>
-                    </tooltip>
-                </Button>
-                <Separator/>
-                <Button fx:id="btnExport" onAction="#export">
-                    <graphic>
-                        <HocalIcon name="export"/>
-                    </graphic>
-                    <tooltip>
-                        <Tooltip text="%window.main.action.export"/>
-                    </tooltip>
-                </Button>
-                <Button fx:id="btnImport" onAction="#import">
-                    <graphic>
-                        <HocalIcon name="import"/>
-                    </graphic>
-                    <tooltip>
-                        <Tooltip text="%window.main.action.import"/>
-                    </tooltip>
-                </Button>
-            </ToolBar>
-        </VBox>
-    </top>
-    <center>
-        <SplitPane fx:id="splMain" dividerPositions="0.25">
-            <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false"/>
-            <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
-            <Gallery fx:id="gallery" onExport="#export" onDelete="#delete"/>
-        </SplitPane>
-    </center>
-    <bottom>
-        <ProjectStatusBar fx:id="statusBar"/>
-    </bottom>
-</BorderPane>
+    <captionLeftItems>
+        <Button fx:id="btnOpen" onAction="#open">
+            <graphic>
+                <HocalIcon name="open"/>
+            </graphic>
+            <tooltip>
+                <Tooltip text="%window.main.action.open"/>
+            </tooltip>
+        </Button>
+        <Button fx:id="btnSave" onAction="#save">
+            <graphic>
+                <HocalIcon name="save"/>
+            </graphic>
+            <tooltip>
+                <Tooltip text="%window.main.action.save"/>
+            </tooltip>
+        </Button>
+    </captionLeftItems>
+    <menuPane>
+        <FXMenuPane fx:id="menuPane" collapsible="false">
+            <fileTab>
+                <FXMenuTab id="file" title="%window.main.ribbon.file"/>
+            </fileTab>
+            <backstageContent>
+                <FXBackstageMenuPane fx:id="backstage">
+                    <items>
+                        <FXBackstageMenuItem fx:id="itemProject" text="%window.main.ribbon.project">
+                            <content>
+                                <VBox spacing="8">
+                                    <padding>
+                                        <Insets top="16" right="16" bottom="16" left="16"/>
+                                    </padding>
+                                    <Button fx:id="btnFileNew" onAction="#newProjectFromBackstage"
+                                            text="%window.main.action.new" maxWidth="Infinity">
+                                        <graphic>
+                                            <HocalIcon name="new"/>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="btnFileOpen" onAction="#openFromBackstage"
+                                            text="%window.main.action.open" maxWidth="Infinity">
+                                        <graphic>
+                                            <HocalIcon name="open"/>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="btnFileSave" onAction="#saveFromBackstage"
+                                            text="%window.main.action.save" maxWidth="Infinity">
+                                        <graphic>
+                                            <HocalIcon name="save"/>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="btnFileSaveAs" onAction="#saveAsFromBackstage"
+                                            text="%window.main.action.saveAs" maxWidth="Infinity">
+                                        <graphic>
+                                            <HocalIcon name="save-as"/>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="btnFileExit" onAction="#exitFromBackstage"
+                                            text="%window.main.action.exit" maxWidth="Infinity">
+                                        <graphic>
+                                            <HocalIcon name="exit"/>
+                                        </graphic>
+                                    </Button>
+                                </VBox>
+                            </content>
+                        </FXBackstageMenuItem>
+                    </items>
+                </FXBackstageMenuPane>
+            </backstageContent>
+            <tabs>
+                <FXMenuTab fx:id="tabStart" id="start" title="%window.main.ribbon.tab.start">
+                    <groups>
+                        <FXMenuGroup title="%window.main.ribbon.group.media">
+                            <content>
+                                <FXMenuGroupSmallBox fx:id="boxMedia">
+                                    <Button fx:id="btnImport" onAction="#import" text="%window.main.action.import">
+                                        <graphic>
+                                            <HocalIcon name="import"/>
+                                        </graphic>
+                                    </Button>
+                                    <Button fx:id="btnExport" onAction="#export" text="%window.main.action.export">
+                                        <graphic>
+                                            <HocalIcon name="export"/>
+                                        </graphic>
+                                    </Button>
+                                </FXMenuGroupSmallBox>
+                            </content>
+                            <anchor>
+                                <fx:reference source="boxMedia"/>
+                            </anchor>
+                        </FXMenuGroup>
+                        <FXMenuGroup title="%window.main.ribbon.group.selection">
+                            <content>
+                                <FXMenuGroupSmallBox fx:id="boxSelection">
+                                    <Button fx:id="btnSelectAll" onAction="#selectAll"
+                                            text="%window.main.action.selectAll"/>
+                                    <Button fx:id="btnSelectNone" onAction="#selectNone"
+                                            text="%window.main.action.selectNone"/>
+                                    <Button fx:id="btnSelectInvert" onAction="#invertSelection"
+                                            text="%window.main.action.selectInvert"/>
+                                </FXMenuGroupSmallBox>
+                            </content>
+                            <anchor>
+                                <fx:reference source="boxSelection"/>
+                            </anchor>
+                        </FXMenuGroup>
+                    </groups>
+                </FXMenuTab>
+            </tabs>
+        </FXMenuPane>
+    </menuPane>
+    <body>
+        <BorderPane fx:id="pnlBody">
+            <center>
+                <SplitPane fx:id="splMain" dividerPositions="0.25">
+                    <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false"/>
+                    <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
+                    <Gallery fx:id="gallery" onExport="#export" onDelete="#delete"/>
+                </SplitPane>
+            </center>
+            <bottom>
+                <ProjectStatusBar fx:id="statusBar"/>
+            </bottom>
+        </BorderPane>
+    </body>
+</MenuChromePane>

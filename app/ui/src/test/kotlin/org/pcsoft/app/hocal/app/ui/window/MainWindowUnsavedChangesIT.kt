@@ -12,9 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import javafx.scene.control.MenuBar
+import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
-import javafx.scene.control.MenuItem
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.junit.jupiter.api.AfterEach
@@ -60,11 +59,9 @@ class MainWindowUnsavedChangesIT {
         fx { ProjectManager.reset() }
     }
 
-    private fun exitItem(): MenuItem =
-        (window.scene.lookup("#mnuMain") as MenuBar).menus.flatMap { it.items }.first { it.id == "mniExit" }
+    private fun exitItem(): Button = RibbonSupport.button(window.scene, "btnFileExit")
 
-    private fun newItem(): MenuItem =
-        (window.scene.lookup("#mnuMain") as MenuBar).menus.flatMap { it.items }.first { it.id == "mniNew" }
+    private fun newItem(): Button = RibbonSupport.button(window.scene, "btnFileNew")
 
     /**
      * Use case: the project has no unsaved changes. "New" runs without any question and starts the empty project.

@@ -16,7 +16,6 @@ import javafx.event.Event
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.ContextMenu
-import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.MouseButton
@@ -49,7 +48,7 @@ import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 /**
- * Integration test of the main window while a background operation runs: which entry of the menu, the toolbar and the context
+ * Integration test of the main window while a background operation runs: which button of the backstage, the ribbon, the caption bar and the context
  * menu of the tiles is disabled, and what closing the window does. The operation is started on the FX thread and the state is
  * read in the same step, so the result of the operation cannot have arrived yet; no test waits for a fixed time. The
  * choosers of the system and the pop-up of loading cannot be operated, so loading is covered by the states only.
@@ -114,10 +113,7 @@ class MainWindowBusyIT {
         return file
     }
 
-    private fun item(id: String): MenuItem =
-        (window.scene.lookup("#mnuMain") as MenuBar).menus.flatMap { it.items }.first { it.id == id }
-
-    private fun button(id: String): Button = window.scene.lookup("#$id") as Button
+    private fun button(id: String): Button = RibbonSupport.button(window.scene, id)
 
     private fun tile(): GalleryItem = (window.scene.lookup("#flwMedia") as FlowPane).children.filterIsInstance<GalleryItem>().first()
 
@@ -141,18 +137,16 @@ class MainWindowBusyIT {
     /** Which entries are disabled right now, by name; read on the FX thread. */
     private fun disabled(menu: List<MenuItem>): Set<String> {
         val states = mapOf(
-            "new" to item("mniNew").isDisable,
-            "open" to item("mniOpen").isDisable,
+            "new" to button("btnFileNew").isDisable,
+            "open" to button("btnFileOpen").isDisable,
             "openButton" to button("btnOpen").isDisable,
-            "save" to item("mniSave").isDisable,
+            "save" to button("btnFileSave").isDisable,
             "saveButton" to button("btnSave").isDisable,
-            "saveAs" to item("mniSaveAs").isDisable,
-            "saveAsButton" to button("btnSaveAs").isDisable,
-            "import" to item("mniImport").isDisable,
+            "saveAs" to button("btnFileSaveAs").isDisable,
+            "import" to button("btnImport").isDisable,
             "importButton" to button("btnImport").isDisable,
-            "export" to item("mniExport").isDisable,
+            "export" to button("btnExport").isDisable,
             "exportButton" to button("btnExport").isDisable,
-            "delete" to item("mniDelete").isDisable,
             "tileExport" to menu.first { it.id == "mniExport" }.isDisable,
             "tileDelete" to menu.first { it.id == "mniDelete" }.isDisable,
         )
@@ -174,8 +168,8 @@ class MainWindowBusyIT {
         return result
     }
 
-    private val replacing = setOf("new", "open", "openButton", "delete", "tileDelete")
-    private val changing = setOf("save", "saveButton", "saveAs", "saveAsButton", "import", "importButton")
+    private val replacing = setOf("new", "open", "openButton", "tileDelete")
+    private val changing = setOf("save", "saveButton", "saveAs", "import", "importButton")
 
     /**
      * Use case: nothing runs and the project has unsaved changes and a selected medium. Every entry is enabled.
@@ -186,7 +180,7 @@ class MainWindowBusyIT {
     }
 
     /**
-     * Use case: a save runs. "New", "Open", "Save", "Save As", "Import" and "Delete" are disabled in the menu, the toolbar
+     * Use case: a save runs. "New", "Open", "Save", "Save As", "Import" and "Delete" are disabled in the backstage, the ribbon, the caption bar
      * and the context menu of the tiles; "Export" stays enabled.
      */
     @Test
@@ -232,18 +226,18 @@ class MainWindowBusyIT {
     }
 
     /**
-     * Use case: "Export" is disabled without a selected medium although nothing else runs, in the menu and the toolbar; with
+     * Use case: "Export" is disabled without a selected medium although nothing else runs, in the backstage, the ribbon and the caption bar; with
      * a selected medium it is enabled.
      */
     @Test
     fun exportIsDisabledWithoutASelection() {
         selectTile()
-        assertFalse(item("mniExport").isDisable)
+        assertFalse(button("btnExport").isDisable)
         assertFalse(button("btnExport").isDisable)
 
-        fx { item("mniSelectNone").fire() }
+        fx { button("btnSelectNone").fire() }
 
-        assertTrue(item("mniExport").isDisable)
+        assertTrue(button("btnExport").isDisable)
         assertTrue(button("btnExport").isDisable)
     }
 

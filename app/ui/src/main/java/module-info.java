@@ -20,6 +20,8 @@ module org.pcsoft.app.hocal.ui {
     // MVVM FX names itself in the manifest of its JAR; jlink merges it with typetools into one module.
     requires de.saxsys.mvvmfx;
     requires org.controlsfx.controls;
+    // PaneliumFX: the window frame (ChromePane) and the ribbon (FXMenuPane) of the main window.
+    requires org.pcsoft.framework.panelium.fx;
     requires org.slf4j;
     // ImageIO reads the image types of the media previews.
     requires java.desktop;

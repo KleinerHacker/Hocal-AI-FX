@@ -47,6 +47,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Check licences
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew licensee --stacktrace
 
   # JavaFX resolves to the classifier of the building host, so every host family produces its own
@@ -63,7 +67,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        # macos-latest is left out for now: its runner did not pick up the job in time.
+        # Add it again to the list below once the macOS runners are available.
+        os: [ ubuntu-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v7
@@ -79,6 +85,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build and package
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         shell: bash
         run: |
           ./gradlew build -x test -x integrationTest packageDist \
@@ -104,7 +114,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        # macos-latest is left out for now: its runner did not pick up the job in time.
+        # Add it again to the list below once the macOS runners are available.
+        os: [ ubuntu-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v7
@@ -120,6 +132,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run developer tests
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew test --stacktrace
 
   # Integration tests ("...IT") cover a complete feature or aim at performance, per the `testing`
@@ -135,7 +151,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        # macos-latest is left out for now: its runner did not pick up the job in time.
+        # Add it again to the list below once the macOS runners are available.
+        os: [ ubuntu-latest, windows-latest ]
 
     steps:
       - uses: actions/checkout@v7
@@ -151,6 +169,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run integration tests
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew integrationTest --stacktrace
 
   # Build the docs as a generation test (mkdocs --strict) before they get deployed.
@@ -184,6 +206,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build docs
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew buildDocs --stacktrace --info
 
   # Publish the docs to gh-pages (mike). A deployment failure must not fail the release.
@@ -225,10 +251,18 @@ jobs:
 
       - name: Deploy docs
         continue-on-error: true
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew deployDocs -PdocsVersion="${{ github.ref_name }}" --stacktrace --info
 
       - name: Set default docs version
         continue-on-error: true
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew setDefaultDocs --stacktrace --info
 
   release:

@@ -41,8 +41,8 @@ description: Rules for operations of the Java FX UI that run in the background -
   * It is changed on the FX thread only, kept read-only from outside through a `ReadOnly...Wrapper`
   * It is reset on EVERY end of the operation - success, error, exception - in a `finally`
 * What a view disables is a BINDING over these properties, never a flag a listener writes (`ui-styling`)
-  * One binding per kind of lock, for instance "a changing operation runs" and "a replacing entry is blocked"; menu
-    entry and toolbar button of the same action bind to the same one
+  * One binding per kind of lock, for instance "a changing operation runs" and "a replacing entry is blocked"; buttons
+    of the same action (ribbon, caption bar, backstage) bind to the same one
 * The owner also refuses a start the matrix forbids, with a dedicated exception
   * The user interface already prevents it; the exception is the second line of defence and means a programming error
   * One exception type for every refusal, never a boolean result that is silently ignored
@@ -85,7 +85,7 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 ## Testing
 
-* EVERY cell of the matrix MUST be proven: the blocked entry is disabled in menu AND toolbar, the allowed one stays
+* EVERY cell of the matrix MUST be proven: the blocked entry is disabled in EVERY place it is offered (ribbon, caption bar, backstage), the allowed one stays
   enabled, and the owner throws the exception for a forbidden start in code
 * The start returns at once, the property is true meanwhile and false afterwards, also after a failure
 * Two operations that are allowed at the same time (export and save) MUST be run together once, to prove that

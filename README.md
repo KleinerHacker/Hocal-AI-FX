@@ -20,7 +20,7 @@ runs without building a ComfyUI graph.
 
 ## State of implementation
 
-The application opens the main window with a menu, a toolbar, the folder tree, the gallery of the media of the
+The application opens the main window with its own frame and a ribbon, the folder tree, the gallery of the media of the
 selected folder and a status bar. "New", "Open", "Save", "Save As", "Import" and "Exit" work, so projects can be created,
 opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
 
@@ -31,7 +31,7 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Temporary media files encrypted with a one time password     | Implemented (library)      |
 | Observable Java FX models of a project                       | Implemented (library)      |
 | Main window with application icon, English and German texts  | Implemented                |
-| Menu, toolbar, project tree, gallery and status bar          | Implemented (no content)   |
+| Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
 | Importing image files into a project                         | Implemented                |
@@ -54,6 +54,9 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 
 * JDK 25 (the Gradle toolchain downloads one if none is installed)
 * Git
+* A GitHub account with a token of the scope `read:packages`: the window library PaneliumFX is published on GitHub
+  Packages, which wants a login even for a public package. Put your user name and the token into
+  `~/.gradle/gradle.properties` as `gpr.user=<user>` and `gpr.key=<token>`; never into the project
 
 ## Check out
 
@@ -77,8 +80,8 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 ./gradlew run
 ```
 
-This starts the application and opens the main window titled "Hocal AI" with its menu, toolbar, tree, gallery and
-status bar. "File > New" starts an empty project and "File > Exit" closes the application; the other entries are
+This starts the application and opens the main window titled "Hocal AI" with its ribbon, tree, gallery and
+status bar. "File tab > Project > New" starts an empty project and "File tab > Project > Exit" closes the application; the other entries are
 disabled until their features exist. The texts follow the language of the system; English and German exist.
 
 ### Component demos
@@ -104,8 +107,8 @@ double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same
   host. It holds all JARs below `libs`; the start scripts are not part of it yet.
 * `./gradlew :app:hocal-ui:jlink` builds a self-contained runtime image under `app/ui/build/image`
   that carries its own Java runtime.
-* The release workflow builds the archive on Linux, Windows and macOS and attaches them to the
-  GitHub release of each tag.
+* The release workflow builds the archive on Linux and Windows and attaches them to the
+  GitHub release of each tag (macOS is left out for now).
 
 ## Licence
 

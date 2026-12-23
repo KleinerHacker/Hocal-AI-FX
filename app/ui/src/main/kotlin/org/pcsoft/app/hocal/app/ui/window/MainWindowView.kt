@@ -21,10 +21,12 @@ import javafx.beans.binding.Bindings
 import javafx.beans.property.DoubleProperty
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.Scene
 import javafx.scene.control.Button
-import javafx.scene.control.MenuItem
 import javafx.scene.control.SplitPane
-import javafx.scene.layout.BorderPane
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
@@ -44,6 +46,11 @@ import org.pcsoft.app.hocal.model.storage.NewerProjectFileException
 import org.pcsoft.app.hocal.model.storage.ProjectPasswordRequiredException
 import org.pcsoft.app.hocal.model.storage.TamperedProjectFileException
 import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
+import org.pcsoft.framework.panelium.chrome.MenuChromePane
+import org.pcsoft.framework.panelium.menupane.FXBackstageMenuItem
+import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
+import org.pcsoft.framework.panelium.menupane.FXMenuPane
+import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.io.IOException
 import java.net.URL
 import java.nio.file.Path
@@ -53,11 +60,17 @@ import java.util.ResourceBundle
 /**
  * View of the main window content; connects the components with the view model.
  *
- * Menu, toolbar (icons included) and all components are defined in the FXML. The components get their model and the
- * selection by bindings that this view sets up in [initialize]; the model is the one project of the [ProjectManager],
- * the selection starts at its root.
+ * The root is the [MenuChromePane] of PaneliumFX: the frame of the window with its caption bar, the ribbon below it and
+ * the body with the components. The ribbon (tab "Start" with the groups "Media" and "Selection"), the buttons "Open" and
+ * "Save" of the caption bar, which shows the title behind them, and the backstage of the "File" tab (icons included) and all components are defined in the FXML. The
+ * components get their model and the selection by bindings that this view sets up in [initialize]; the model is the
+ * one project of the [ProjectManager], the selection starts at its root.
  *
- * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete". Saving, loading, importing and
+ * The ribbon knows no shortcuts, so the view registers them at the scene, see [registerShortcuts]; a shortcut presses
+ * the button of its action and so follows its enabled state.
+ *
+ * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the context
+ * menu of the tiles and the Delete key). Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
  * file is loaded a pop-up blocks the window. Before a project is discarded the user is asked what happens with unsaved
@@ -66,7 +79,20 @@ import java.util.ResourceBundle
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
-    private lateinit var pnlRoot: BorderPane
+    private lateinit var pnlRoot: MenuChromePane
+
+    @FXML
+    private lateinit var menuPane: FXMenuPane
+
+    // The tab that is shown from the start, and the entry of the backstage that is selected from the start.
+    @FXML
+    private lateinit var tabStart: FXMenuTab
+
+    @FXML
+    private lateinit var backstage: FXBackstageMenuPane
+
+    @FXML
+    private lateinit var itemProject: FXBackstageMenuItem
 
     @FXML
     private lateinit var tree: ProjectTree
@@ -80,41 +106,35 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private lateinit var splMain: SplitPane
 
-    @FXML
-    private lateinit var mniNew: MenuItem
-
-    @FXML
-    private lateinit var mniOpen: MenuItem
-
+    // The buttons of the caption bar.
     @FXML
     private lateinit var btnOpen: Button
 
     @FXML
-    private lateinit var mniSave: MenuItem
-
-    @FXML
     private lateinit var btnSave: Button
 
+    // The buttons of the backstage of the "File" tab.
     @FXML
-    private lateinit var mniSaveAs: MenuItem
+    private lateinit var btnFileNew: Button
 
     @FXML
-    private lateinit var btnSaveAs: Button
+    private lateinit var btnFileOpen: Button
 
     @FXML
-    private lateinit var mniImport: MenuItem
+    private lateinit var btnFileSave: Button
 
+    @FXML
+    private lateinit var btnFileSaveAs: Button
+
+    // The buttons of the tab "Start".
     @FXML
     private lateinit var btnImport: Button
-
-    @FXML
-    private lateinit var mniExport: MenuItem
 
     @FXML
     private lateinit var btnExport: Button
 
     @FXML
-    private lateinit var mniDelete: MenuItem
+    private lateinit var btnSelectAll: Button
 
     @InjectViewModel
     private lateinit var viewModel: MainWindowViewModel
@@ -156,20 +176,39 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
         gallery.exportDisabledProperty().bind(viewModel.exporting)
         gallery.deleteDisabledProperty().bind(viewModel.replaceBlocked)
-        // Menu entry and toolbar button of an action bind to the same binding of the view model.
-        mniNew.disableProperty().bind(viewModel.replaceBlocked)
-        mniOpen.disableProperty().bind(viewModel.replaceBlocked)
+        // Every button of an action binds to the same binding of the view model.
+        btnFileNew.disableProperty().bind(viewModel.replaceBlocked)
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
-        mniSave.disableProperty().bind(viewModel.saveDisabled)
+        btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnSave.disableProperty().bind(viewModel.saveDisabled)
-        mniSaveAs.disableProperty().bind(viewModel.changingRunning)
-        btnSaveAs.disableProperty().bind(viewModel.changingRunning)
-        mniImport.disableProperty().bind(viewModel.changingRunning)
+        btnFileSave.disableProperty().bind(viewModel.saveDisabled)
+        btnFileSaveAs.disableProperty().bind(viewModel.changingRunning)
         btnImport.disableProperty().bind(viewModel.changingRunning)
-        mniExport.disableProperty().bind(viewModel.exportDisabled)
         btnExport.disableProperty().bind(viewModel.exportDisabled)
-        mniDelete.disableProperty().bind(viewModel.deleteDisabled)
         statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)
+        // The ribbon shows the groups of its active tab and the backstage the content of its selected entry only.
+        menuPane.activate(tabStart)
+        backstage.selectedItem = itemProject
+    }
+
+    /**
+     * Registers the shortcuts of the actions at [scene]: Ctrl+O "Open", Ctrl+S "Save", Ctrl+Shift+S "Save As", Ctrl+E
+     * "Export", Ctrl+I "Import", Delete "Delete" and Ctrl+A "Select All". A shortcut presses the button of its action, so
+     * an action that is disabled stays without effect; "Delete" has no button and asks the state of the view model. Alt+F4 is not registered: the system turns it into the close request
+     * of the window, which [requestClose] handles.
+     */
+    internal fun registerShortcuts(scene: Scene) {
+        fun combination(code: KeyCode, vararg modifiers: KeyCombination.Modifier) = KeyCodeCombination(code, *modifiers)
+
+        mapOf(
+            combination(KeyCode.O, KeyCombination.CONTROL_DOWN) to btnOpen,
+            combination(KeyCode.S, KeyCombination.CONTROL_DOWN) to btnSave,
+            combination(KeyCode.S, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN) to btnFileSaveAs,
+            combination(KeyCode.E, KeyCombination.CONTROL_DOWN) to btnExport,
+            combination(KeyCode.I, KeyCombination.CONTROL_DOWN) to btnImport,
+            combination(KeyCode.A, KeyCombination.CONTROL_DOWN) to btnSelectAll,
+        ).forEach { (combination, button) -> scene.accelerators[combination] = Runnable { button.fire() } }
+        scene.accelerators[combination(KeyCode.DELETE)] = Runnable { if (!viewModel.deleteDisabled.value) delete() }
     }
 
     /**
@@ -230,10 +269,15 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         pnlRoot.window?.hide()
     }
 
+    // The backstage covers the window; an action chosen in it closes it first, so its result is not hidden behind it.
+    private fun closeBackstage() {
+        menuPane.isFileTabActive = false
+    }
+
     /**
      * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
      * project root is selected. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel.
-     * Called by the menu entry.
+     * Called by the entry of the backstage.
      */
     @FXML
     fun newProject() {
@@ -247,8 +291,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * Opens a project file: the user chooses it, is asked for the password if the file needs one, and the file replaces
      * the open project. Cancelling either question leaves the project as it is; a file that cannot be read shows an
      * error and leaves it as it is as well. While the file is read a pop-up blocks the window. The project root is
-     * selected afterwards. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel. Called by the
-     * menu entry and the toolbar button.
+     * selected afterwards. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel. Called by
+     * the button of the caption bar and the entry of the backstage.
      */
     @FXML
     fun open() {
@@ -278,7 +322,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Saves the project into the file it is held in, encrypted again if that file is; a project without a file is
      * saved like "Save As". The writing runs in the background, the status bar shows it, and an error is shown when it
-     * ends. Called by the menu entry and the toolbar button.
+     * ends. Called by the button of the caption bar and the entry of the backstage.
      */
     @FXML
     fun save() {
@@ -288,7 +332,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Saves the project into a file the user chooses, after asking whether it is protected by a password. Cancelling
      * either question saves nothing; a project that cannot be written shows an error and keeps the file it was held in.
-     * The name of the file is the name of the project. Called by the menu entry and the toolbar button.
+     * The name of the file is the name of the project. Called by the entry of the backstage and Ctrl+Shift+S.
      */
     @FXML
     fun saveAs() {
@@ -323,7 +367,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * Lets the user choose image files and imports them as new media into the folder selected in the project tree, or
      * into the project root if none is selected. Cancelling the choice imports nothing. The import runs in the background;
      * files that cannot be imported are listed in one error when it has ended, after the others were imported. Called by
-     * the menu entry and the toolbar button.
+     * the ribbon button.
      */
     @FXML
     fun import() {
@@ -341,7 +385,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * under its stored name and extension. If files of these names exist in the folder already, the user is asked once
      * what happens with them. Cancelling a choice exports nothing. The files are written in the background; media that
      * cannot be written are listed in one error when it has ended, after the others were written. The project does not
-     * change. Called by the menu entry, the entry of the context menu of the tiles and the toolbar button.
+     * change. Called by the ribbon button and the entry of the context menu of the tiles.
      */
     @FXML
     fun export() {
@@ -365,8 +409,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     /**
      * Deletes the selected media from the project, but only after the user confirmed the question; cancelling leaves the
-     * project as it is. Afterwards the project has unsaved changes. Called by the menu entry, the entry of the context menu of
-     * the tiles and the Delete key.
+     * project as it is. Afterwards the project has unsaved changes. Called by the entry of the context menu of the tiles
+     * and the Delete key.
      */
     @FXML
     fun delete() {
@@ -375,19 +419,19 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         viewModel.deleteSelected()
     }
 
-    /** Selects all media of the selected folder. Called by the menu entry. */
+    /** Selects all media of the selected folder. Called by the ribbon button. */
     @FXML
     fun selectAll() {
         viewModel.selectAll()
     }
 
-    /** Clears the selection of media. Called by the menu entry. */
+    /** Clears the selection of media. Called by the ribbon button. */
     @FXML
     fun selectNone() {
         viewModel.selectNone()
     }
 
-    /** Selects the media of the selected folder that are not selected, and no longer the others. Called by the menu entry. */
+    /** Selects the media of the selected folder that are not selected, and no longer the others. Called by the ribbon button. */
     @FXML
     fun invertSelection() {
         viewModel.invertSelection()
@@ -423,7 +467,32 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     @FXML
-    private fun onExit() {
+    private fun newProjectFromBackstage() {
+        closeBackstage()
+        newProject()
+    }
+
+    @FXML
+    private fun openFromBackstage() {
+        closeBackstage()
+        open()
+    }
+
+    @FXML
+    private fun saveFromBackstage() {
+        closeBackstage()
+        save()
+    }
+
+    @FXML
+    private fun saveAsFromBackstage() {
+        closeBackstage()
+        saveAs()
+    }
+
+    @FXML
+    private fun exitFromBackstage() {
+        closeBackstage()
         viewModel.exit()
     }
 }

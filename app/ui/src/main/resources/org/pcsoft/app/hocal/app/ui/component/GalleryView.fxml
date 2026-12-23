@@ -18,7 +18,7 @@
          fx:id="pnlRoot">
     <fx:define>
         <!-- The menu of the selected tiles; the view opens it on a right click. "Edit" has no function yet. "Delete" shows
-             the shortcut, which the menu bar of the main window carries, so it works without the menu being open. -->
+             the shortcut, which the main window registers at its scene, so it works without the menu being open. -->
         <ContextMenu fx:id="mnuTile">
             <items>
                 <MenuItem fx:id="mniEdit" text="%component.gallery.menu.edit" disable="true">

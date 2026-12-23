@@ -36,3 +36,13 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
     * a change of ONLY such files reports no check at all, so a branch protection MUST NOT require checks
       for such a change
 * A new top-level path MUST be placed in this table when it is added
+
+## Package Token
+
+* PaneliumFX is read from GitHub Packages of another repository; the secret `PANELIUM_PACKAGES_TOKEN` (a token with
+  the scope `read:packages` ONLY, with an expiry date) provides the login
+* ONLY the steps that run Gradle get it, as `env` of the STEP together with `PANELIUM_PACKAGES_USER`; NEVER as `env`
+  of a job or the workflow, because every action of the job would see it
+* The workflows run on `pull_request`, never on `pull_request_target`, so a pull request from a fork gets no secret
+* The token is never printed, written to a file or passed as an argument; Gradle sends it to the PaneliumFX repository
+  only

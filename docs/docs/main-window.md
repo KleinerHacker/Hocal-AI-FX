@@ -4,8 +4,9 @@ The main window shows your project and is the starting point for everything you 
 
 ```text
 +--------------------------------------------------------------+
-| File  Content  Selection                                     |
-| [Open] [Save] [Save As] | [Export] [Import]                  |
+| [Open] [Save]  Hocal AI                         _  [ ]  X    |
+| File  Start                                                  |
+| Media: [Import] [Export]   Selection: [All] [None] [Invert]  |
 +--------------------+-----------------------------------------+
 | Project tree       | Gallery                                 |
 |  (folders)         |  tiles of the selected folder           |
@@ -34,9 +35,9 @@ whose content cannot be read, shows an icon saying that the content cannot be di
 Click a tile to select it; a coloured frame marks selected tiles. Ctrl+click adds a tile to the selection or
 takes it out again, Shift+click selects all tiles from the one you clicked last without Shift to the one you click now,
 and Ctrl+Shift+click adds that range. A click on empty space in the gallery clears the selection, and so does
-choosing another node in the tree. The menu **Selection** has the same effect from the keyboard and the menu: **Select
+choosing another node in the tree. The group **Selection** of the ribbon has the same effect with the mouse: **Select
 All** (Ctrl+A) selects every tile of the gallery, **Select None** clears the selection and **Invert Selection**
-selects the tiles that are not selected and no longer the others. The selection has no toolbar buttons.
+selects the tiles that are not selected and no longer the others.
 
 A right click on a tile opens a context menu for the selected tiles; a tile that is not selected becomes the selection
 first. It offers **Edit** (no function yet), **Export...** and, below a separator, **Delete** with its shortcut, the
@@ -72,23 +73,29 @@ home directory. The application keeps further data in the same folder later on.
 If the file is missing or cannot be read, the defaults are used and the file is written anew. You can delete it at any
 time to get the original window back.
 
-## Menus and toolbar
+## Window frame, ribbon and caption bar
 
-The toolbar below the menu bar repeats the most used entries. Hold the mouse over a button to see its name.
+The window has its own frame with a caption bar: on its left the buttons **Open** and **Save**, followed by the title
+of the window, and on its right the buttons to minimize, maximize and close it. Hold the mouse over **Open** or **Save**
+to see its name. Below the caption bar the ribbon shows the tab **Start** with the groups **Media** (**Import...**,
+**Export...**) and **Selection** (**Select All**, **Select None**, **Invert Selection**); the ribbon cannot be
+collapsed. The tab **File** opens a full page with the entry **Project**, which offers **New**, **Open**, **Save**,
+**Save As** and **Exit**; choosing one closes the page and carries the action out. **Delete** has no button: use the
+Delete key or the context menu of the tiles.
 
-| Menu    | Entry         | Shortcut         | Toolbar | State                     |
-|---------|---------------|------------------|---------|---------------------------|
-| File    | New           | -                | -       | Available                 |
-| File    | Open          | Ctrl+O           | Yes     | Available                 |
-| File    | Save          | Ctrl+S           | Yes     | Available with unsaved changes |
-| File    | Save As       | Ctrl+Shift+S     | Yes     | Available                 |
-| File    | Exit          | Alt+F4           | -       | Available                 |
-| Content | Export...     | Ctrl+E           | Yes     | Available with a selection |
-| Content | Import...     | Ctrl+I           | Yes     | Available                 |
-| Content | Delete        | Delete           | -       | Available with a selection |
-| Selection | Select All  | Ctrl+A           | -       | Available                 |
-| Selection | Select None | -                | -       | Available                 |
-| Selection | Invert Selection | -           | -       | Available                 |
+| Place               | Entry            | Shortcut     | State                          |
+|---------------------|------------------|--------------|--------------------------------|
+| File tab            | New              | -            | Available                      |
+| Caption bar, File tab | Open           | Ctrl+O       | Available                      |
+| Caption bar, File tab | Save           | Ctrl+S       | Available with unsaved changes |
+| File tab            | Save As          | Ctrl+Shift+S | Available                      |
+| File tab            | Exit             | -            | Available                      |
+| Ribbon              | Export...        | Ctrl+E       | Available with a selection     |
+| Ribbon              | Import...        | Ctrl+I       | Available                      |
+| Delete key, tile menu | Delete         | Delete       | Available with a selection     |
+| Ribbon              | Select All       | Ctrl+A       | Available                      |
+| Ribbon              | Select None      | -            | Available                      |
+| Ribbon              | Invert Selection | -            | Available                      |
 
 * **New** starts an empty project: the tree, the gallery and both numbers show the empty project, and the project
   itself is selected. If the current project has unsaved changes, you are asked first whether to save them (see
@@ -127,7 +134,7 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
 ## Operations in the background
 
 Saving, importing, exporting and loading run in the background, so the window stays usable while they work. Entries that
-would collide with a running operation are disabled in the menu, the toolbar and the context menu of the tiles, and
+would collide with a running operation are disabled in the ribbon, the caption bar, the File tab and the context menu of the tiles, and
 become available again when the operation has ended:
 
 | Running operation | Disabled                                                  |

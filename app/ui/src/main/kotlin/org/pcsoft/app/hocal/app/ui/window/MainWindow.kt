@@ -16,18 +16,24 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
 import javafx.scene.Scene
+import javafx.scene.paint.Color
 import javafx.stage.Screen
 import javafx.stage.Stage
+import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.framework.panelium.chrome.MenuChromePane
 import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
  * The main window of Hocal AI (Component, View, ViewModel).
+ *
+ * The window is drawn by PaneliumFX: a transparent, undecorated stage whose scene root is a `MenuChromePane` (caption
+ * bar with the window buttons, ribbon below it, body with the components).
  *
  * Resizable and not modal, with a minimum of 900 x 600. Position, size, maximized state and the position of the
  * divider between tree and gallery are remembered between two runs, see [MainWindowStatus]: the window reads them from
@@ -55,7 +61,13 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
         val viewModel = tuple.viewModel
         val view = tuple.codeBehind
-        scene = Scene(tuple.view)
+        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow), so the stage is transparent and
+        // undecorated; this has to happen before the window is shown.
+        initStyle(StageStyle.TRANSPARENT)
+        val chrome = tuple.view as MenuChromePane
+        scene = Scene(chrome).apply { fill = Color.TRANSPARENT }
+        chrome.attachStage(this)
+        view.registerShortcuts(scene)
         dividerPosition = view.dividerPosition
 
         titleProperty().bind(viewModel.title)

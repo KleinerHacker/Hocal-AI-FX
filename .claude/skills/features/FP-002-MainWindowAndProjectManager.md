@@ -94,3 +94,10 @@ menu, toolbar, project tree, gallery of media tiles and status bar, every part a
 * [x] Every text exists in English and German; every icon is reachable only through `HocalIcons`
 * [x] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and
   `component` are up to date
+
+## Later change
+
+* The menu bar and the toolbar of the main window were replaced by the window frame and the ribbon of PaneliumFX
+  (plan `MainWindow-PaneliumChrome`): the caption bar offers "Open" and "Save", the "File" page "New", "Open", "Save",
+  "Save As" and "Exit", the tab "Start" "Import...", "Export..." and the selection; "Delete" works through the Delete
+  key and the context menu of the tiles; the shortcuts are registered at the scene

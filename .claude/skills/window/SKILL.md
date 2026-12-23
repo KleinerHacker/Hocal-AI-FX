@@ -45,7 +45,21 @@ description: Basic architecture for a Java FX window component; required to crea
   * Fix the window size?
   * Is an icon required, and if so, which one or should a new one be generated?
 
-## Menu And Toolbar
+## Ribbon And Caption Bar (main window)
+
+* The main window is a `Stage` with the `MenuChromePane` of PaneliumFX as its content: `MainWindow` sets
+  `StageStyle.TRANSPARENT`, a transparent scene and calls `chrome.attachStage(this)`
+  * The caption bar (`captionLeftItems`, `captionTitlePosition`), the ribbon (`FXMenuPane`: tab, group, small box,
+    `collapsible`, `fileTab`, `backstageContent`) and the body are defined completely in the FXML
+  * The ribbon builds the groups of its ACTIVE tab and the backstage the content of its SELECTED entry only; the view
+    activates the tab and selects the entry in `initialize`
+  * The ribbon knows no shortcuts: the view registers them at the scene (`registerShortcuts`); a shortcut presses the
+    button of its action, so a disabled action stays inert
+  * A test finds the buttons by `fx:id`; the backstage buttons only exist while the "File" tab is open, `RibbonSupport`
+    (test) opens it
+  * The rules below apply to every entry of the ribbon as well, with `Button` instead of `MenuItem`
+
+## Menu And Toolbar (other windows)
 
 * Menu and toolbar are defined completely in the FXML of the window, as `MenuBar`, `Menu`, `MenuItem` and `ToolBar`
   with `Button` entries
@@ -61,7 +75,7 @@ description: Basic architecture for a Java FX window component; required to crea
   presented by menu and toolbar; the FXML is the one definition
   * Icon: `<graphic><HocalIcon name="open"/></graphic>`; the helper `HocalIcon` (`ui-tooling`) resolves the name
     through `HocalIcons`, so no file name stands in the FXML
-* `MainWindowView.fxml` is the built example
+* `MainWindowView.fxml` is the built example of the ribbon, the templates are the example of menu and toolbar
 
 ## Properties And Bindings
 

@@ -111,6 +111,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Check licences
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew licensee --stacktrace --info
 
   # Compiling only needs the platform independent JavaFX API, so one runner is enough here.
@@ -137,6 +141,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew build -x test --stacktrace --info
 
   # Developer tests (plain, unsuffixed test classes) run on every host family, since they exercise
@@ -173,6 +181,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run developer tests
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew test --stacktrace --info
 
   # Integration tests ("...IT") cover a complete feature or aim at performance, per the `testing`
@@ -209,6 +221,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run integration tests
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew integrationTest --stacktrace --info
 
   # Build the docs as a generation test (mkdocs --strict) on every push and PR. No deployment here.
@@ -243,4 +259,8 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build docs
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew buildDocs --stacktrace --info
