@@ -32,6 +32,7 @@ import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.testfx.framework.junit5.ApplicationExtension
@@ -67,7 +68,7 @@ class MediaPreviewContentIT {
         MediaPreviewContentIT::class.java.getResourceAsStream("/fixtures/images.hai")!!.use {
             Files.copy(it, file, StandardCopyOption.REPLACE_EXISTING)
         }
-        ProjectManager.load(file)
+        ProjectManagerSupport.load(file)
         Files.delete(file)
         picture = ProjectManager.projectProperty.mediaModels.first { it.nameProperty.get() == "Picture" }
         broken = ProjectManager.projectProperty.mediaModels.first { it.nameProperty.get() == "Broken" }

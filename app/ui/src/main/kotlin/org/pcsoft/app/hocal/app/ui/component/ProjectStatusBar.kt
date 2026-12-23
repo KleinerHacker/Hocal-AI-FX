@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import org.controlsfx.control.StatusBar
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
@@ -21,8 +22,10 @@ import java.util.ResourceBundle
 
 /**
  * The status bar of the main window (Component, View, ViewModel), built on the ControlsFX `StatusBar`: the number
- * of all media of the project in its left items and the number of media directly in the selected container in its
- * right items. Its own text and progress stay unused.
+ * of all media of the project and, behind a separator, the number of media directly in the selected container in its
+ * left items. A running save, import or export shows an endless progress indicator with a text in its right items; if
+ * several run, the first is named and the others are counted, and a click lists them all in a popup. Its own text and
+ * progress stay unused.
  *
  * The caller binds the model of the project to [projectProperty] and the selection to [selectedFolderProperty], for
  * instance the selection of the tree. The component owns no state of its own, calculates both numbers itself and
@@ -56,4 +59,19 @@ class ProjectStatusBar : StatusBar() {
      * counts 0. The caller binds it to the owner of the selection.
      */
     fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+
+    /**
+     * Whether a save runs; written from outside, the caller binds it. While it is `true` the bar shows an endless
+     * progress indicator with the text "Saving".
+     */
+    fun savingProperty(): BooleanProperty = viewModel.saving
+
+    /** Whether an import runs, shown like [savingProperty] with the text "Importing". */
+    fun importingProperty(): BooleanProperty = viewModel.importing
+
+    /**
+     * Whether an export runs, shown like [savingProperty] with the text "Exporting". Several running operations show
+     * their indicators side by side.
+     */
+    fun exportingProperty(): BooleanProperty = viewModel.exporting
 }

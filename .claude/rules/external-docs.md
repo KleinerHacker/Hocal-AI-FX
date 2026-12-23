@@ -23,3 +23,8 @@ name: external-docs
 
 * Documentation: `https://controlsfx.github.io/`
   * Contains the controls the application uses beyond standard Java FX, for instance `SegmentedButton`
+
+## PaneliumFX
+
+* Documentation: `https://kleinerhacker.github.io/panelium-fx/latest/`
+* GitHub Repository: `https://github.com/KleinerHacker/panelium-fx`

@@ -13,18 +13,18 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
-import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 
 /**
- * Writes the content of media of the project into files: the work behind "Export" of the main window, which asks the user
- * for the destination and calls this.
+ * Plans an export of media of the project: which medium is written to which file. The work behind "Export" of the main
+ * window asks the user for the destination, lets this decide the file names and hands the plan to the
+ * [org.pcsoft.app.hocal.fx.model.ProjectManager], which writes the files in the background.
  *
- * Nothing here changes the project. Everything has to be called on the FX thread, because the content is read through
- * the [ProjectManager].
+ * Nothing here changes the project or writes a file. Everything has to be called on the FX thread, because it reads the
+ * models.
  */
 internal object MediaExport {
     /**
@@ -37,31 +37,23 @@ internal object MediaExport {
         return if (extension.isNullOrEmpty()) name else "$name.$extension"
     }
 
-    /**
-     * Writes the current content of [medium] into [target], replacing a file that exists; the system file chooser has
-     * asked about that. Does not mark the project as modified, because the project does not change. Has to be called on
-     * the FX thread.
-     *
-     * @return the failure, empty if the medium was written; a half written file is removed again
-     */
-    fun toFile(medium: ProjectMediaModel, target: Path): List<ExportFailure> = listOfNotNull(write(medium, target))
+    /** The plan for [medium] into [target], which replaces a file that exists; the system file chooser has asked about that. */
+    fun toFile(medium: ProjectMediaModel, target: Path): List<ExportItem> = listOf(ExportItem(medium, target))
 
     /**
-     * Writes the current content of every medium of [media] into [folder] under its stored name and extension, see
-     * [fileName]. If files of these names exist in the folder already, [onCollision] is asked ONCE with the names
-     * of all of them: [ExportCollision.RENAME] gives the exported file another name, [ExportCollision.OVERWRITE]
-     * replaces the file, [ExportCollision.SKIP] does not write that medium, [ExportCollision.CANCEL] writes nothing.
-     * A medium that cannot be written does not stop the others. Does not mark the project as modified. Has to be called on
-     * the FX thread.
+     * The plan for every medium of [media] into [folder] under its stored name and extension, see [fileName]. If files of
+     * these names exist in the folder already, [onCollision] is asked ONCE with the names of all of them:
+     * [ExportCollision.RENAME] gives the exported file another name, [ExportCollision.OVERWRITE] replaces the file,
+     * [ExportCollision.SKIP] leaves that medium out.
      *
-     * @return the media that could not be written, empty if all were written or skipped
+     * @return the plan, `null` if the user chose [ExportCollision.CANCEL] and nothing is exported
      */
-    fun toFolder(media: List<ProjectMediaModel>, folder: Path, onCollision: (List<String>) -> ExportCollision): List<ExportFailure> {
+    fun toFolder(media: List<ProjectMediaModel>, folder: Path, onCollision: (List<String>) -> ExportCollision): List<ExportItem>? {
         val existing = media.map(::fileName).filter { Files.exists(folder.resolve(it)) }
         val policy = if (existing.isEmpty()) ExportCollision.RENAME else onCollision(existing)
-        if (policy == ExportCollision.CANCEL) return emptyList()
+        if (policy == ExportCollision.CANCEL) return null
         val used = HashSet<String>()
-        val failures = ArrayList<ExportFailure>()
+        val items = ArrayList<ExportItem>()
         for (medium in media) {
             val file = fileName(medium)
             val taken = Files.exists(folder.resolve(file)) || file.lowercase() in used
@@ -71,9 +63,9 @@ internal object MediaExport {
                 else -> folder.resolve(freeName(folder, medium, used))
             }
             used.add(target.fileName.toString().lowercase())
-            write(medium, target)?.let(failures::add)
+            items += ExportItem(medium, target)
         }
-        return failures
+        return items
     }
 
     // The name with ` (2)`, ` (3)` and so on in front of the extension, the first that neither exists nor was used.
@@ -84,21 +76,4 @@ internal object MediaExport {
             .map { "${medium.name ?: ""} ($it)$suffix" }
             .first { !Files.exists(folder.resolve(it)) && it.lowercase() !in used }
     }
-
-    // Copies the content of the current version; a file that failed half way is deleted, so no broken file stays.
-    private fun write(medium: ProjectMediaModel, target: Path): ExportFailure? =
-        try {
-            val entry = medium.historyModels.lastOrNull() ?: throw NoSuchElementException("The medium has no version")
-            // Resolved before anything is written, so a medium without content leaves an existing file untouched.
-            val content = ProjectManager.resolveContent(entry)
-            try {
-                content.use { Files.copy(it, target, StandardCopyOption.REPLACE_EXISTING) }
-            } catch (e: Exception) {
-                runCatching { Files.deleteIfExists(target) }
-                throw e
-            }
-            null
-        } catch (e: Exception) {
-            ExportFailure(medium.name ?: "", e)
-        }
 }

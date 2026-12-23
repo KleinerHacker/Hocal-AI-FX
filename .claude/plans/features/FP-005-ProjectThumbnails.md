@@ -84,7 +84,8 @@ thumbnails again at every opening. This feature also builds the missing module `
 * Time comes from `AppClock`; no wall clock in production code
 * Every public `ProjectManager` call stays on the FX thread; the creation of thumbnails runs on a background thread
   owned by the `ProjectManager` and hands each result over on the FX thread (`Platform` only, as the rule for
-  `lib/fx-model` allows); FP-003 itself adds no background thread, this feature is the first
+  `lib/fx-model` allows); FP-003 already runs save, load, import and export on background threads that hop to the FX
+  thread the same way, and made the media store safe for reading while it is written
 * The media store is read from the background thread: it must allow that, or the content is copied on the FX
   thread first (decided in the first plan that needs it, section 9)
 * Skills to load: `features`, `fx-model`, `ui-styling`, `ui-tooling`, `testing`, `ci-pipeline`, `project-docs`

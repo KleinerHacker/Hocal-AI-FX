@@ -90,7 +90,7 @@ class ProjectManagerImportTest {
     fun `import of one file adds a medium with an original entry`() {
         val file = image("Sunset.PNG")
 
-        val result = ProjectManager.import(root, listOf(file))
+        val result = ProjectManager.importAndWait(root, listOf(file))
 
         assertTrue(result.failed.isEmpty())
         assertEquals(1, result.imported.size)
@@ -111,7 +111,7 @@ class ProjectManagerImportTest {
     fun `import of several files adds one medium per file`() {
         val files = listOf(image("one.png"), image("two.jpg", "jpg"), image("three.gif", "gif"))
 
-        val result = ProjectManager.import(root, files)
+        val result = ProjectManager.importAndWait(root, files)
 
         assertTrue(result.failed.isEmpty())
         assertEquals(listOf("one", "two", "three"), mediaNames())
@@ -126,13 +126,13 @@ class ProjectManagerImportTest {
     fun `import marks the project as modified only if something was imported`() {
         val text = directory.resolve("text.png").also { it.writeText("no picture") }
 
-        ProjectManager.import(root, listOf(text))
+        ProjectManager.importAndWait(root, listOf(text))
         assertFalse(ProjectManager.hasUnsavedChanges)
 
-        ProjectManager.import(root, emptyList())
+        ProjectManager.importAndWait(root, emptyList())
         assertFalse(ProjectManager.hasUnsavedChanges)
 
-        ProjectManager.import(root, listOf(image("picture.png")))
+        ProjectManager.importAndWait(root, listOf(image("picture.png")))
         assertTrue(ProjectManager.hasUnsavedChanges)
     }
 
@@ -151,7 +151,7 @@ class ProjectManagerImportTest {
         RandomAccessFile(huge.toFile(), "rw").use { it.setLength(512L * 1024 * 1024 + 1) }
         val good = image("good.png")
 
-        val result = ProjectManager.import(root, listOf(broken, good, noExtension, missing, folder, huge))
+        val result = ProjectManager.importAndWait(root, listOf(broken, good, noExtension, missing, folder, huge))
 
         assertEquals(listOf("good"), mediaNames())
         assertEquals(
@@ -178,7 +178,7 @@ class ProjectManagerImportTest {
         root.foldersProperty.add(ProjectFolder(name = "Other"))
         val folder = root.folderModels[0]
 
-        val result = ProjectManager.import(folder, listOf(image("inside.png")))
+        val result = ProjectManager.importAndWait(folder, listOf(image("inside.png")))
 
         assertEquals(listOf("inside"), mediaNames(folder))
         assertSame(folder.mediaModels[0], result.imported[0])
@@ -196,9 +196,9 @@ class ProjectManagerImportTest {
         val one = image("Photo.png")
         val two = image("PHOTO.jpg", "jpg")
 
-        ProjectManager.import(root, listOf(one, two))
-        ProjectManager.import(root, listOf(one))
-        ProjectManager.import(root.folderModels[0], listOf(one))
+        ProjectManager.importAndWait(root, listOf(one, two))
+        ProjectManager.importAndWait(root, listOf(one))
+        ProjectManager.importAndWait(root.folderModels[0], listOf(one))
 
         assertEquals(listOf("Photo", "PHOTO (2)", "Photo (3)"), mediaNames())
         assertEquals(listOf("Photo"), mediaNames(root.folderModels[0]))
@@ -213,7 +213,7 @@ class ProjectManagerImportTest {
     fun `import turns the file name into a valid name`() {
         val files = listOf(image("a\u2028b.png"), image(" c .png"), image(".png"), image(" .png"))
 
-        ProjectManager.import(root, files)
+        ProjectManager.importAndWait(root, files)
 
         assertEquals(listOf("a_b", "c", ".png", "_"), mediaNames())
     }
@@ -226,7 +226,7 @@ class ProjectManagerImportTest {
     fun `import keeps a numbered name within the length limit`() {
         val file = image("a".repeat(253) + ".p")
 
-        ProjectManager.import(root, listOf(file, file))
+        ProjectManager.importAndWait(root, listOf(file, file))
 
         assertEquals(listOf("a".repeat(253), "a".repeat(251) + " (2)"), mediaNames())
         assertEquals(255, root.mediaModels[1].name!!.length)
@@ -238,12 +238,12 @@ class ProjectManagerImportTest {
     @Test
     fun `an imported medium survives saving and loading`() {
         val file = image("Picture.png")
-        ProjectManager.import(root, listOf(file))
+        ProjectManager.importAndWait(root, listOf(file))
         ProjectManager.projectProperty.info!!.modified = java.time.Instant.parse("2026-01-01T10:00:00Z")
         val saved = directory.resolve("imported.hai")
 
-        ProjectManager.save(saved)
-        ProjectManager.load(saved)
+        ProjectManager.saveAndWait(saved)
+        ProjectManager.loadAndWait(saved)
 
         assertEquals(listOf("Picture"), mediaNames())
         assertArrayEquals(Files.readAllBytes(file), content(root.mediaModels[0]))
@@ -256,7 +256,7 @@ class ProjectManagerImportTest {
      */
     @Test
     fun `import leaves no cache file of the image reader behind`() {
-        ProjectManager.import(root, listOf(image("Picture.png", size = 64)))
+        ProjectManager.importAndWait(root, listOf(image("Picture.png", size = 64)))
 
         val entries = tempFolder.listDirectoryEntries().map { it.name }
         assertEquals(1, entries.size)
@@ -269,11 +269,11 @@ class ProjectManagerImportTest {
      */
     @Test
     fun `a file whose content cannot be stored is reported`() {
-        ProjectManager.import(root, listOf(image("first.png")))
+        ProjectManager.importAndWait(root, listOf(image("first.png")))
         tempFolder.listDirectoryEntries("hocal-media-*").forEach { it.toFile().deleteRecursively() }
         val second = image("second.png")
 
-        val result = ProjectManager.import(root, listOf(second))
+        val result = ProjectManager.importAndWait(root, listOf(second))
 
         assertEquals(listOf(ImportFailure(second, ImportFailureReason.UNREADABLE)), result.failed)
         assertEquals(listOf("first"), mediaNames())
@@ -287,7 +287,7 @@ class ProjectManagerImportTest {
         val file = image("picture.png")
         ProjectManager.threadCheck = { false }
 
-        assertThrows(IllegalStateException::class.java) { ProjectManager.import(root, listOf(file)) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.importAndWait(root, listOf(file)) }
 
         ProjectManager.threadCheck = { true }
         assertTrue(mediaNames().isEmpty())

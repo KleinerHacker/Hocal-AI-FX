@@ -13,11 +13,19 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Group
+import javafx.event.Event
 import javafx.scene.Scene
 import javafx.scene.control.Label
+import javafx.scene.control.ProgressIndicator
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
+import javafx.scene.layout.HBox
 import javafx.stage.Stage
+import javafx.stage.Window
+import org.controlsfx.control.PopOver
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -306,27 +314,69 @@ class ProjectStatusBarIT {
         }
     }
 
+    private fun bounds(node: javafx.scene.Node) = node.localToScene(node.boundsInLocal)
+
     /**
-     * Use case: the left label stays at its side and the right label at the other when the bar becomes wider and
-     * narrower. Measured against the first layout, so the insets of the status bar need not be known: the left
-     * label does not move, the right label moves exactly with the right edge, and both stay inside the bar without
-     * touching each other.
+     * Use case: both counts stand on the left, the count of all media first, then a separator, then the count of the media
+     * of the folder; they do not move when the bar becomes wider and narrower, and none of them touches the next.
      */
     @Test
-    fun labelsStayAtTheirSide() {
+    fun countsStandOnTheLeftSeparatedByALine() {
         resize(400.0)
-        val leftStart = label("lblTotal").let { it.localToScene(it.boundsInLocal) }.minX
-        val rightGap = 400.0 - label("lblFolder").let { it.localToScene(it.boundsInLocal) }.maxX
-        assertTrue(leftStart in 0.0..40.0, "left label near the left edge: $leftStart")
-        assertTrue(rightGap in 0.0..40.0, "right label near the right edge: $rightGap")
+        val separator = bar.lookup("#sepCounts") as javafx.scene.control.Separator
+        val leftStart = bounds(label("lblTotal")).minX
+        assertTrue(leftStart in 0.0..40.0, "count of all media near the left edge: $leftStart")
+        assertEquals(javafx.geometry.Orientation.VERTICAL, separator.orientation)
         for (width in listOf(600.0, 300.0, 500.0)) {
             resize(width)
-            val left = label("lblTotal").let { it.localToScene(it.boundsInLocal) }
-            val right = label("lblFolder").let { it.localToScene(it.boundsInLocal) }
-            assertEquals(leftStart, left.minX, 0.5)
-            assertEquals(width - rightGap, right.maxX, 0.5)
-            assertTrue(left.maxX < right.minX, "labels do not touch at width $width")
+            val total = bounds(label("lblTotal"))
+            val line = bounds(separator)
+            val folder = bounds(label("lblFolder"))
+            assertEquals(leftStart, total.minX, 0.5)
+            assertTrue(total.maxX <= line.minX, "separator after the count of all media at width $width")
+            assertTrue(line.maxX <= folder.minX, "count of the folder after the separator at width $width")
+            assertTrue(folder.maxX < width / 2, "both counts stay on the left at width $width")
         }
+    }
+
+    /**
+     * Use case: the counts are never cut off. Each label has the width its whole text needs, also in a narrow bar and
+     * with the operations on the right, and the layout reaches the label without a transform that moves it behind the
+     * back of the layout.
+     */
+    @Test
+    fun countsAreNotCutOff() {
+        fx { bar.savingProperty().set(true); bar.importingProperty().set(true) }
+        for (width in listOf(400.0, 260.0)) {
+            resize(width)
+            for (id in listOf("lblTotal", "lblFolder")) {
+                val label = label(id)
+                assertTrue(label.width >= label.prefWidth(-1.0) - 0.5, "$id has its full width at width $width: ${label.width} of ${label.prefWidth(-1.0)}")
+                assertTrue(label.transforms.isEmpty(), "$id carries no transform")
+                assertEquals(0.0, label.translateX)
+                assertEquals(0.0, label.translateY)
+            }
+        }
+        fx { bar.savingProperty().set(false); bar.importingProperty().set(false) }
+    }
+
+    /**
+     * Use case: the running operations stand at the right edge of the bar, whatever its width, and the counts stay on the
+     * left side of them.
+     */
+    @Test
+    fun runningOperationsStandOnTheRight() {
+        fx { bar.savingProperty().set(true) }
+        resize(400.0)
+        val gap = 400.0 - bounds(box("boxJobs")).maxX
+        assertTrue(gap in 0.0..40.0, "operations near the right edge: $gap")
+        for (width in listOf(600.0, 300.0, 500.0)) {
+            resize(width)
+            val jobs = bounds(box("boxJobs"))
+            assertEquals(width - gap, jobs.maxX, 0.5)
+            assertTrue(bounds(label("lblFolder")).maxX < jobs.minX, "counts stay left of the operations at width $width")
+        }
+        fx { bar.savingProperty().set(false) }
     }
 
     // Shows a second bar in a stage of its own; the test hides it again with the returned function.
@@ -414,5 +464,148 @@ class ProjectStatusBarIT {
         } finally {
             Locale.setDefault(before)
         }
+    }
+
+    private fun box(id: String): HBox = bar.lookup("#$id") as HBox
+
+    private fun shown(node: javafx.scene.Node): Boolean = node.isVisible && node.isManaged
+
+    private fun current(): String = label("lblCurrent").text
+
+    private fun more(): Label = label("lblMore")
+
+    // The popup is a window of its own while it shows; TestFX reaches it by the id of the FXML.
+    private fun popup(): PopOver = Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popJobs" && it.isShowing }
+
+    private fun popupRow(id: String): HBox = (Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popJobs" }.contentNode.lookup("#$id") as HBox)
+
+    private fun clickJobs() = fx {
+        Event.fireEvent(
+            box("boxJobs"),
+            MouseEvent(
+                MouseEvent.MOUSE_CLICKED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, false, false, false,
+                true, false, false, true, false, true, null,
+            ),
+        )
+    }
+
+    /**
+     * Use case: while no operation runs the bar shows no indicator and takes no room for one; a running operation shows
+     * its endless indicator and its text, set from outside as the main window does it, and no count of others.
+     */
+    @Test
+    fun oneRunningOperationShowsIndicatorAndText() {
+        assertFalse(shown(box("boxJobs")))
+
+        fx { bar.savingProperty().set(true) }
+        assertTrue(shown(box("boxJobs")))
+        assertEquals("Saving", current())
+        assertFalse(shown(more()))
+        assertTrue((box("boxJobs").children[0] as ProgressIndicator).isIndeterminate)
+
+        fx { bar.savingProperty().set(false) }
+        fx { bar.importingProperty().set(true) }
+        assertEquals("Importing", current())
+
+        fx { bar.importingProperty().set(false) }
+        fx { bar.exportingProperty().set(true) }
+        assertEquals("Exporting", current())
+
+        fx { bar.exportingProperty().set(false) }
+        assertFalse(shown(box("boxJobs")))
+    }
+
+    /**
+     * Use case: several operations run at the same time. The bar names the first of them in the order saving, importing,
+     * exporting and counts the others like IntelliJ does (`+1`, `+2`); the count of all media stays in front of them.
+     */
+    @Test
+    fun severalRunningOperationsAreCounted() {
+        fx { bar.exportingProperty().set(true) }
+        assertEquals("Exporting", current())
+        assertFalse(shown(more()))
+
+        fx { bar.importingProperty().set(true) }
+        assertEquals("Importing", current())
+        assertTrue(shown(more()))
+        assertEquals("+1", more().text)
+
+        fx { bar.savingProperty().set(true) }
+        assertEquals("Saving", current())
+        assertEquals("+2", more().text)
+        assertEquals("All media: 9", total())
+
+        fx { bar.savingProperty().set(false) }
+        assertEquals("Importing", current())
+        assertEquals("+1", more().text)
+        fx {
+            bar.importingProperty().set(false)
+            bar.exportingProperty().set(false)
+        }
+        assertFalse(shown(box("boxJobs")))
+    }
+
+    /**
+     * Use case: a click on the running operation opens a popup with the list of ALL running operations, one row with an
+     * endless indicator and its text each, and no row for an operation that does not run; a second click closes it.
+     */
+    @Test
+    fun clickOpensThePopupWithAllRunningOperations() {
+        fx {
+            bar.savingProperty().set(true)
+            bar.exportingProperty().set(true)
+        }
+
+        clickJobs()
+        val popup = popup()
+
+        assertTrue(popup.isShowing)
+        assertTrue(shown(popupRow("rowSaving")))
+        assertFalse(shown(popupRow("rowImporting")))
+        assertTrue(shown(popupRow("rowExporting")))
+        assertEquals("Saving", (popupRow("rowSaving").children[1] as Label).text)
+        assertEquals("Exporting", (popupRow("rowExporting").children[1] as Label).text)
+        assertTrue((popupRow("rowSaving").children[0] as ProgressIndicator).isIndeterminate)
+
+        fx { bar.importingProperty().set(true) }
+        assertTrue(shown(popupRow("rowImporting")))
+
+        clickJobs()
+        assertFalse(popup.isShowing)
+        fx {
+            bar.savingProperty().set(false)
+            bar.importingProperty().set(false)
+            bar.exportingProperty().set(false)
+        }
+    }
+
+    /**
+     * Use case: the popup closes by itself when the last running operation ends, because it would be empty.
+     */
+    @Test
+    fun popupClosesWhenNoOperationRunsAnyMore() {
+        fx { bar.savingProperty().set(true) }
+        clickJobs()
+        val popup = popup()
+
+        fx { bar.savingProperty().set(false) }
+
+        assertFalse(popup.isShowing)
+    }
+
+    /**
+     * Use case: the property of an operation follows a property the caller binds it to, in the direction caller to bar.
+     */
+    @Test
+    fun operationPropertiesFollowTheBoundProperty() {
+        val running = SimpleBooleanProperty(false)
+        fx { bar.savingProperty().bind(running) }
+
+        fx { running.set(true) }
+        assertEquals("Saving", current())
+
+        fx { running.set(false) }
+        assertFalse(shown(box("boxJobs")))
+        fx { bar.savingProperty().unbind() }
     }
 }

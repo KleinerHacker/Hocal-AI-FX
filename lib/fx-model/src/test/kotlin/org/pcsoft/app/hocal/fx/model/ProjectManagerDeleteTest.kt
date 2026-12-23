@@ -68,14 +68,14 @@ class ProjectManagerDeleteTest {
         val files = names.map { name ->
             directory.resolve("$name.png").also { check(ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", it.toFile())) }
         }
-        val imported = ProjectManager.import(target, files).imported
+        val imported = ProjectManager.importAndWait(target, files).imported
         assertEquals(names.size, imported.size)
         return imported
     }
 
     private fun markSaved() {
         val file = directory.resolve("saved.hai")
-        ProjectManager.save(file)
+        ProjectManager.saveAndWait(file)
         assertFalse(ProjectManager.hasUnsavedChanges)
     }
 

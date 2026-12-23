@@ -62,12 +62,26 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 ## Display
 
-* A running operation shows an endless progress indicator with a text in the status bar of the main window, at the
-  place of the indicator of the other operations; operations that run at the same time stand next to each other
+* A running operation shows an endless progress indicator with a text in the status bar of the main window
+  * Several operations at the same time: the bar names the first (order saving, importing, exporting) and counts the
+    others like IntelliJ does (`+1`); a click opens a popup (`PopOver`) that lists ALL running operations, one row each
+    with its indicator, and the popup closes with the last operation
+  * A new operation adds its row to the popup in the FXML and its property to the status bar; the order of the rows is
+    the order of naming
 * The status bar is a component bound from outside, it gets one property per operation like its other values
 * No progress value, no progress dialog and no cancelling, unless a plan asks for it explicitly
-* A close request of the user is held back while a changing operation runs; a close that the operation itself
-  continues (the question "save changes?") is let through
+* A close request of the user while ANY operation (save, import, export, load) runs is never ignored and never carried
+  out blindly: the user is asked what happens
+  * "Wait and exit": a modal pop-up blocks the window until no operation runs any more, then the normal close follows
+    (with the question about unsaved changes); it does NOT follow behind an operation that ended with an error, because
+    its error is what the user has to read
+  * "Exit now": every operation is aborted (threads interrupted, results never applied) and the window closes; a save
+    is split in two steps for that: writing the temporary file runs on a daemon thread and stops at once, replacing the
+    project file by it runs on a thread that is NOT a daemon thread and is never interrupted, so a project file is
+    never cut off while it is replaced; every other background thread is a daemon thread
+  * "Cancel": nothing happens, the operations run on
+* A close that the operation itself continues (the question "save changes?" answered with "Yes") is not a close request
+  and is let through; the window closes itself after the save has ended, it never closes on the request itself
 
 ## Testing
 

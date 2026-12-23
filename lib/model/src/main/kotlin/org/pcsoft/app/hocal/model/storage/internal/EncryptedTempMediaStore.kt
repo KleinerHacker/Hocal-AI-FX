@@ -20,6 +20,7 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.CRC32
 
 /**
@@ -41,7 +42,9 @@ class EncryptedTempMediaStore(
     internal val directory: Path = Files.createTempDirectory(parent, "hocal-media-")
 
     private val cipher = RecordCipher.newKey().let { key -> RecordCipher(key).also { key.fill(0) } }
-    private val entries = HashMap<UUID, Entry>()
+    // Read by several threads at once: a save or an export reads while an import writes.
+    private val entries = ConcurrentHashMap<UUID, Entry>()
+    @Volatile
     private var closed = false
 
     override fun write(id: UUID, content: ByteArray) {
@@ -64,7 +67,7 @@ class EncryptedTempMediaStore(
 
     override fun contains(id: UUID): Boolean {
         checkOpen()
-        return id in entries
+        return entries.containsKey(id)
     }
 
     override fun size(id: UUID): Long = entry(id).size

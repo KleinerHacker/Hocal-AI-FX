@@ -44,8 +44,13 @@ Delete key.
 
 ## Status bar
 
-The status bar at the bottom shows two numbers: on the left all media of the project, on the right the media in the
-selected node, sub folders not counted.
+The status bar at the bottom shows two numbers on the left, divided by a line: all media of the project, then the media in
+the selected node, sub folders not counted.
+
+While the project is saved, media are imported or exported, the status bar also shows on the right a turning indicator with the name
+of the operation (**Saving**, **Importing** or **Exporting**). If several operations run at the same time, the bar names
+one of them and counts the others, for example **Saving +1**. A click on it opens a list of all running operations; the
+list closes by itself when the last operation has ended.
 
 ## Position and size are remembered
 
@@ -118,6 +123,29 @@ The toolbar below the menu bar repeats the most used entries. Hold the mouse ove
   replaces them, **Skip** does not write those media, and **Cancel** writes nothing. A medium that cannot be written
   is listed in an error message, and the others are written anyway. The exported files are plain files at the place
   you chose. Exporting does not change the project, so it has no unsaved changes afterwards.
+
+## Operations in the background
+
+Saving, importing, exporting and loading run in the background, so the window stays usable while they work. Entries that
+would collide with a running operation are disabled in the menu, the toolbar and the context menu of the tiles, and
+become available again when the operation has ended:
+
+| Running operation | Disabled                                                  |
+|-------------------|-----------------------------------------------------------|
+| Save, Import      | New, Open, Save, Save As, Import, Delete                  |
+| Export            | Export, New, Open, Delete                                 |
+
+Opening a project file blocks the whole window with a pop-up until the file is loaded; the project you see is replaced
+only when loading has succeeded.
+
+If you close the window while an operation runs, you are asked what to do:
+
+* **Wait and exit** blocks the window with a pop-up until the operation has ended and then closes it, with the usual
+  question about unsaved changes. If the operation ended with an error, the window stays open so that you can read the
+  message.
+* **Exit now** aborts the running operations and closes the window at once, without the question about unsaved changes.
+  A project file that is just being replaced is finished in the background, so it is never left half written.
+* **Cancel** keeps the window open and the operations running.
 
 ## Unsaved changes
 

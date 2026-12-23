@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
@@ -32,6 +33,9 @@ import java.util.ResourceBundle
 
 /**
  * View model of the main window.
+ *
+ * The enabled state of the entries that depend on a running operation are bindings over the state properties of the
+ * [ProjectManager], see [changingRunning] and [replaceBlocked].
  *
  * Holds what the controls of the main window are bound to: the window title, the selected container and the selected
  * media, and offers what the menu entries that work do. The project itself belongs to the
@@ -59,7 +63,7 @@ class MainWindowViewModel : ViewModel {
         SimpleListProperty(this, "selectedMedia", FXCollections.observableArrayList())
 
     /** `true` while no medium is selected, which disables "Export" and "Delete"; derived from [selectedMedia]. */
-    val selectionEmpty: ObservableValue<Boolean> = selectedMedia.emptyProperty()
+    val selectionEmpty: ReadOnlyBooleanProperty = selectedMedia.emptyProperty()
 
     /**
      * The file of the project; the view binds it to the file state of the [ProjectManager], the title follows it.
@@ -75,8 +79,38 @@ class MainWindowViewModel : ViewModel {
     /** Whether the project has unsaved changes; the state of the [ProjectManager], shown by an asterisk in the title and the tree. */
     val modified: ReadOnlyBooleanProperty = ProjectManager.hasUnsavedChangesProperty
 
-    /** `true` while the project has no unsaved changes, which disables "Save"; derived from [modified]. */
-    val saveDisabled: ObservableValue<Boolean> = modified.not()
+    /** `true` while a save runs; the state of the [ProjectManager], shown in the status bar. */
+    val saving: ReadOnlyBooleanProperty = ProjectManager.savingProperty
+
+    /** `true` while an import runs; the state of the [ProjectManager], shown in the status bar. */
+    val importing: ReadOnlyBooleanProperty = ProjectManager.importingProperty
+
+    /** `true` while an export runs; the state of the [ProjectManager], shown in the status bar. */
+    val exporting: ReadOnlyBooleanProperty = ProjectManager.exportingProperty
+
+    /** `true` while a project file is loaded; the state of the [ProjectManager], which the pop-up of the view shows. */
+    val loading: ReadOnlyBooleanProperty = ProjectManager.loadingProperty
+
+    /**
+     * `true` while a CHANGING operation (save, import, load) runs, which disables "Save", "Save As" and "Import"; one binding
+     * for menu entry and toolbar button alike, derived from the states of the [ProjectManager].
+     */
+    val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), loading)
+
+    /**
+     * `true` while an entry that replaces the project or removes media from it must not be used - a changing operation or
+     * an export runs, which reads the media the entry would take away; it disables "New", "Open" and "Delete".
+     */
+    val replaceBlocked: BooleanBinding = Bindings.or(changingRunning, exporting)
+
+    /** `true` while "Save" must not be used: without unsaved changes or while a changing operation runs. */
+    val saveDisabled: BooleanBinding = Bindings.or(modified.not(), changingRunning)
+
+    /** `true` while "Export" must not be used: without a selected medium or while an export runs. */
+    val exportDisabled: BooleanBinding = Bindings.or(selectionEmpty, exporting)
+
+    /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
+    val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,

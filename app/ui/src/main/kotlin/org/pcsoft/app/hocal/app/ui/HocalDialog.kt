@@ -14,12 +14,15 @@ package org.pcsoft.app.hocal.app.ui
 
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
+import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
 import javafx.scene.image.ImageView
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
+import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollisionDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
@@ -92,6 +95,44 @@ object HocalDialog {
             else -> UnsavedChoice.CANCEL
         }
     }
+
+    /**
+     * Asks what happens when the window is closed while an operation (save, import, export) runs, with a question alert
+     * that offers "Wait and exit" (the default), "Exit now" and the standard button Cancel, and waits until it is closed. ESC and
+     * the close button of the window answer Cancel. It shows the icon `question` of the application as its symbol and
+     * as the icon of its window.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @return the choice of the user
+     */
+    fun confirmCloseWhileBusy(owner: Window?): CloseBusyChoice {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val wait = ButtonType(bundle.getString("dialog.closeBusy.wait"), ButtonBar.ButtonData.YES)
+        val now = ButtonType(bundle.getString("dialog.closeBusy.now"), ButtonBar.ButtonData.NO)
+        val alert = Alert(Alert.AlertType.CONFIRMATION, bundle.getString("dialog.closeBusy.message"), wait, now, ButtonType.CANCEL)
+        alert.title = bundle.getString("dialog.closeBusy.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        (alert.dialogPane.lookupButton(wait) as Button).isDefaultButton = true
+        (alert.dialogPane.lookupButton(now) as Button).isDefaultButton = false
+        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = false
+        if (owner != null) alert.initOwner(owner)
+        return when (alert.showAndWait().orElse(ButtonType.CANCEL)) {
+            wait -> CloseBusyChoice.WAIT
+            now -> CloseBusyChoice.EXIT_NOW
+            else -> CloseBusyChoice.CANCEL
+        }
+    }
+
+    /**
+     * Shows the pop-up [BusyDialog] that blocks [owner] while the application waits, and returns at once; the caller ends it
+     * with [BusyDialog.finish]. Has to be called on the FX thread.
+     *
+     * @param owner the window the pop-up is modal to, `null` for application modal
+     * @param messageKey the bundle key of the text of the pop-up
+     */
+    fun showBusy(owner: Window?, messageKey: String): BusyDialog = BusyDialog(owner, messageKey).also { it.show() }
 
     /**
      * Asks whether the selected media are deleted, with a question alert that offers Yes and the standard button Cancel

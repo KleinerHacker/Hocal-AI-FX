@@ -23,6 +23,7 @@ import javafx.scene.Node
 import javafx.event.ActionEvent
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.MenuItem
 import javafx.scene.control.ScrollBar
 import javafx.scene.control.ScrollPane
 import javafx.scene.input.ContextMenuEvent
@@ -62,6 +63,12 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
     private lateinit var mnuTile: ContextMenu
 
+    @FXML
+    private lateinit var mniExport: MenuItem
+
+    @FXML
+    private lateinit var mniDelete: MenuItem
+
     @InjectViewModel
     private lateinit var viewModel: GalleryViewModel
 
@@ -74,6 +81,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         // The list belongs to the view model, so this listener needs no screen state.
         viewModel.items.addListener(ListChangeListener { syncTiles() })
+
+        mniExport.disableProperty().bind(viewModel.exportDisabled)
+        mniDelete.disableProperty().bind(viewModel.deleteDisabled)
 
         scrMedia.visibleProperty().bind(viewModel.empty.not())
         scrMedia.managedProperty().bind(scrMedia.visibleProperty())

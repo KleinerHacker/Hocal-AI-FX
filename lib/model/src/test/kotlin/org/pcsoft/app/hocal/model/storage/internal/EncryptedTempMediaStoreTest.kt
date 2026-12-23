@@ -144,6 +144,44 @@ class EncryptedTempMediaStoreTest {
     }
 
     /**
+     * Use case: a save or an export reads the store while an import writes it. Several threads write content of their own
+     * and read content that is there already, all at once; every read returns the complete content and nothing is lost.
+     */
+    @Test
+    fun `reading while writing returns complete content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val existing = (0 until 20).associate { UUID.randomUUID() to ByteArray(2_000) { index -> (index % 251).toByte() } }
+            existing.forEach { (key, bytes) -> store.write(key, bytes) }
+            val added = (0 until 40).associate { UUID.randomUUID() to ByteArray(3_000) { index -> (index % 241).toByte() } }
+            val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+            val start = java.util.concurrent.CountDownLatch(1)
+
+            val writers = added.entries.chunked(10).map { part ->
+                Thread {
+                    start.await()
+                    runCatching { part.forEach { (key, bytes) -> store.write(key, bytes) } }.onFailure(failures::add)
+                }
+            }
+            val readers = (0 until 4).map {
+                Thread {
+                    start.await()
+                    runCatching {
+                        repeat(10) {
+                            existing.forEach { (key, bytes) -> assertArrayEquals(bytes, store.read(key)) }
+                        }
+                    }.onFailure(failures::add)
+                }
+            }
+            (writers + readers).forEach(Thread::start)
+            start.countDown()
+            (writers + readers).forEach { it.join(30_000) }
+
+            assertTrue(failures.isEmpty(), failures.joinToString { it.toString() })
+            added.forEach { (key, bytes) -> assertArrayEquals(bytes, store.read(key)) }
+        }
+    }
+
+    /**
      * Use case: without a given directory the store lives in the temporary directory of the system.
      */
     @Test

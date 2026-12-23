@@ -55,6 +55,7 @@ import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
+import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -200,11 +201,11 @@ class MainWindowIT {
         val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(defaultText, tree().root.value.label.get())
 
-        fx { ProjectManager.save(directory.resolve("sample.hai")) }
+        ProjectManagerSupport.save(directory.resolve("sample.hai"))
         assertEquals("sample - Hocal AI", window.title)
         assertEquals("sample", tree().root.value.label.get())
 
-        fx { ProjectManager.save(directory.resolve("renamed.hai")) }
+        ProjectManagerSupport.save(directory.resolve("renamed.hai"))
         assertEquals("renamed - Hocal AI", window.title)
         assertEquals("renamed", tree().root.value.label.get())
 
@@ -227,7 +228,7 @@ class MainWindowIT {
         assertFalse(item("mniSave").isDisable)
         assertFalse(button("btnSave").isDisable)
 
-        fx { ProjectManager.save(directory.resolve("sample.hai")) }
+        ProjectManagerSupport.save(directory.resolve("sample.hai"))
         assertEquals("sample - Hocal AI", window.title)
         assertEquals("sample", tree().root.value.label.get())
         assertTrue(item("mniSave").isDisable)

@@ -16,8 +16,10 @@ import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
@@ -50,6 +52,12 @@ class GalleryViewModel : ViewModel {
 
     /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
     val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
+
+    /** `true` while "Export" of the context menu of the tiles must not be used; handed in from outside. */
+    val exportDisabled: BooleanProperty = SimpleBooleanProperty(this, "exportDisabled")
+
+    /** `true` while "Delete" of the context menu of the tiles must not be used; handed in from outside. */
+    val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
 
     /** The media shown, one tile each, in the order of the container. */
     val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()

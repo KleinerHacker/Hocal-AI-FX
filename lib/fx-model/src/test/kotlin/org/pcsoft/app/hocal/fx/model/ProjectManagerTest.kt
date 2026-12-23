@@ -208,7 +208,7 @@ class ProjectManagerTest {
     fun `load of a valid file replaces project, file and content`() {
         val file = projectFile("Loaded")
 
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
 
         assertEquals(stamp("Loaded"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(1, ProjectManager.projectProperty.mediaModels.size)
@@ -225,13 +225,13 @@ class ProjectManagerTest {
     fun `load of an invalid file keeps project, file and content`() {
         redirectTempFiles()
         val good = projectFile("Good")
-        ProjectManager.load(good)
+        ProjectManager.loadAndWait(good)
         val broken = directory.resolve("broken.hai")
         Files.write(broken, "this is no project file".toByteArray())
         val project = ProjectManager.projectProperty.get()
         val directories = storeDirectories()
 
-        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.load(broken) }
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.loadAndWait(broken) }
 
         assertSame(project, ProjectManager.projectProperty.get())
         assertEquals(stamp("Good"), ProjectManager.projectProperty.info!!.modified)
@@ -247,7 +247,7 @@ class ProjectManagerTest {
     fun `load of a missing file fails and keeps the project`() {
         ProjectManager.projectProperty.set(changedProject())
 
-        assertThrows(java.io.IOException::class.java) { ProjectManager.load(directory.resolve("missing.hai")) }
+        assertThrows(java.io.IOException::class.java) { ProjectManager.loadAndWait(directory.resolve("missing.hai")) }
 
         assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertNull(ProjectManager.projectFile)
@@ -263,9 +263,9 @@ class ProjectManagerTest {
         val first = projectFile("First")
         val second = projectFile("Second")
 
-        ProjectManager.load(first)
+        ProjectManager.loadAndWait(first)
         assertEquals(1, storeDirectories())
-        ProjectManager.load(second)
+        ProjectManager.loadAndWait(second)
 
         assertEquals(1, storeDirectories())
         assertEquals(stamp("Second"), ProjectManager.projectProperty.info!!.modified)
@@ -280,7 +280,7 @@ class ProjectManagerTest {
     fun `save without a held file is rejected and writes nothing`() {
         ProjectManager.projectProperty.set(changedProject())
 
-        assertThrows(IllegalStateException::class.java) { ProjectManager.save() }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.saveAndWait() }
 
         assertNull(ProjectManager.projectFile)
         assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
@@ -296,12 +296,12 @@ class ProjectManagerTest {
         ProjectManager.projectProperty.set(changedProject())
         val target = directory.resolve("target.hai")
 
-        ProjectManager.save(target)
+        ProjectManager.saveAndWait(target)
 
         assertEquals(target, ProjectManager.projectFile)
         assertTrue(target.exists())
         ProjectManager.reset()
-        ProjectManager.load(target)
+        ProjectManager.loadAndWait(target)
         assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
         assertEquals("Old folder", ProjectManager.projectProperty.folderModels[0].name)
     }
@@ -313,13 +313,13 @@ class ProjectManagerTest {
     @Test
     fun `save writes the changed project into the held file`() {
         val file = projectFile("Loaded")
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
         ProjectManager.projectProperty.info!!.modified = renamedTime
 
-        ProjectManager.save()
+        ProjectManager.saveAndWait()
 
         ProjectManager.reset()
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
         assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
@@ -331,11 +331,11 @@ class ProjectManagerTest {
     @Test
     fun `failed save keeps the held file`() {
         val file = projectFile("Loaded")
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
         ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
         val target = directory.resolve("target.hai")
 
-        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(target) }
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.saveAndWait(target) }
 
         assertEquals(file, ProjectManager.projectFile)
         assertFalse(target.exists())
@@ -349,7 +349,7 @@ class ProjectManagerTest {
     fun `failed first save leaves no held file`() {
         ProjectManager.projectProperty.set(mediaProject("No content"))
 
-        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("target.hai")) }
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.saveAndWait(directory.resolve("target.hai")) }
 
         assertNull(ProjectManager.projectFile)
     }
@@ -361,7 +361,7 @@ class ProjectManagerTest {
     @Test
     fun `reset clears the held file and the media store`() {
         redirectTempFiles()
-        ProjectManager.load(projectFile("Loaded"))
+        ProjectManager.loadAndWait(projectFile("Loaded"))
         val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
         assertEquals(1, storeDirectories())
 
@@ -379,7 +379,7 @@ class ProjectManagerTest {
      */
     @Test
     fun `resolveContent gives the content of a loaded entry`() {
-        ProjectManager.load(projectFile("Loaded"))
+        ProjectManager.loadAndWait(projectFile("Loaded"))
 
         assertArrayEquals(content, currentContent())
     }
@@ -402,14 +402,14 @@ class ProjectManagerTest {
     @Test
     fun `file operations are rejected outside of the FX thread`() {
         val file = projectFile("Loaded")
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
         val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
         val target = directory.resolve("target.hai")
         ProjectManager.threadCheck = { false }
 
-        assertThrows(IllegalStateException::class.java) { ProjectManager.load(projectFile("Other")) }
-        assertThrows(IllegalStateException::class.java) { ProjectManager.save() }
-        assertThrows(IllegalStateException::class.java) { ProjectManager.save(target) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.loadAndWait(projectFile("Other")) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.saveAndWait() }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.saveAndWait(target) }
         assertThrows(IllegalStateException::class.java) { ProjectManager.resolveContent(entry) }
 
         assertEquals(stamp("Loaded"), ProjectManager.projectProperty.info!!.modified)
@@ -453,7 +453,7 @@ class ProjectManagerTest {
         val file = projectFile("Secret", password = "secret")
         val password = "secret".toCharArray()
 
-        ProjectManager.load(file, password)
+        ProjectManager.loadAndWait(file, password)
 
         assertEquals(stamp("Secret"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(file, ProjectManager.projectFile)
@@ -469,12 +469,12 @@ class ProjectManagerTest {
     fun `load with a wrong password keeps project, file and content`() {
         redirectTempFiles()
         val good = projectFile("Good")
-        ProjectManager.load(good)
+        ProjectManager.loadAndWait(good)
         val secret = projectFile("Secret", password = "secret")
         val password = "wrong".toCharArray()
         val directories = storeDirectories()
 
-        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.load(secret, password) }
+        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.loadAndWait(secret, password) }
 
         assertEquals(stamp("Good"), ProjectManager.projectProperty.info!!.modified)
         assertEquals(good, ProjectManager.projectFile)
@@ -491,7 +491,7 @@ class ProjectManagerTest {
         ProjectManager.projectProperty.set(changedProject())
 
         assertThrows(ProjectPasswordRequiredException::class.java) {
-            ProjectManager.load(projectFile("Secret", password = "secret"))
+            ProjectManager.loadAndWait(projectFile("Secret", password = "secret"))
         }
 
         assertEquals(oldTime, ProjectManager.projectProperty.info!!.modified)
@@ -505,7 +505,7 @@ class ProjectManagerTest {
     fun `load of a plain file ignores a given password`() {
         val password = "unused".toCharArray()
 
-        ProjectManager.load(projectFile("Plain"), password)
+        ProjectManager.loadAndWait(projectFile("Plain"), password)
 
         assertEquals(stamp("Plain"), ProjectManager.projectProperty.info!!.modified)
         assertTrue(password.all { it == '\u0000' })
@@ -517,17 +517,17 @@ class ProjectManagerTest {
      */
     @Test
     fun `save with a password round trips`() {
-        ProjectManager.load(projectFile("Plain"))
+        ProjectManager.loadAndWait(projectFile("Plain"))
         val target = directory.resolve("secret.hai")
         val password = "secret".toCharArray()
 
-        ProjectManager.save(target, password)
+        ProjectManager.saveAndWait(target, password)
 
         assertTrue(password.all { it == '\u0000' })
         assertEquals(target, ProjectManager.projectFile)
         assertTrue(ProjectManager.requiresPassword(target))
         ProjectManager.reset()
-        ProjectManager.load(target, "secret".toCharArray())
+        ProjectManager.loadAndWait(target, "secret".toCharArray())
         assertEquals(stamp("Plain"), ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
@@ -539,14 +539,14 @@ class ProjectManagerTest {
     @Test
     fun `save into the held file keeps an encrypted file encrypted`() {
         val file = projectFile("Secret", password = "secret")
-        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.loadAndWait(file, "secret".toCharArray())
         assertTrue(ProjectManager.isFileEncrypted)
         ProjectManager.projectProperty.info!!.modified = renamedTime
 
-        ProjectManager.save()
+        ProjectManager.saveAndWait()
 
         assertTrue(ProjectManager.requiresPassword(file))
-        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.loadAndWait(file, "secret".toCharArray())
         assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
         assertArrayEquals(content, currentContent())
     }
@@ -559,14 +559,14 @@ class ProjectManagerTest {
     fun `save after save to a file with a password stays encrypted`() {
         val target = directory.resolve("secret.hai")
         ProjectManager.projectProperty.set(changedProject())
-        ProjectManager.save(target, "secret".toCharArray())
+        ProjectManager.saveAndWait(target, "secret".toCharArray())
         ProjectManager.projectProperty.info!!.modified = renamedTime
 
-        ProjectManager.save()
+        ProjectManager.saveAndWait()
 
         assertTrue(ProjectManager.isFileEncrypted)
         ProjectManager.reset()
-        ProjectManager.load(target, "secret".toCharArray())
+        ProjectManager.loadAndWait(target, "secret".toCharArray())
         assertEquals(renamedTime, ProjectManager.projectProperty.info!!.modified)
     }
 
@@ -577,10 +577,10 @@ class ProjectManagerTest {
     @Test
     fun `save into a plain file stays plain`() {
         val file = projectFile("Plain")
-        ProjectManager.load(file, "unused".toCharArray())
+        ProjectManager.loadAndWait(file, "unused".toCharArray())
         assertFalse(ProjectManager.isFileEncrypted)
 
-        ProjectManager.save()
+        ProjectManager.saveAndWait()
 
         assertFalse(ProjectManager.requiresPassword(file))
     }
@@ -590,11 +590,11 @@ class ProjectManagerTest {
      */
     @Test
     fun `save to a file without a password forgets the remembered password`() {
-        ProjectManager.load(projectFile("Secret", password = "secret"), "secret".toCharArray())
+        ProjectManager.loadAndWait(projectFile("Secret", password = "secret"), "secret".toCharArray())
         val target = directory.resolve("plain.hai")
 
-        ProjectManager.save(target)
-        ProjectManager.save()
+        ProjectManager.saveAndWait(target)
+        ProjectManager.saveAndWait()
 
         assertFalse(ProjectManager.isFileEncrypted)
         assertFalse(ProjectManager.requiresPassword(target))
@@ -605,7 +605,7 @@ class ProjectManagerTest {
      */
     @Test
     fun `reset forgets the remembered password`() {
-        ProjectManager.load(projectFile("Secret", password = "secret"), "secret".toCharArray())
+        ProjectManager.loadAndWait(projectFile("Secret", password = "secret"), "secret".toCharArray())
 
         ProjectManager.reset()
 
@@ -620,15 +620,15 @@ class ProjectManagerTest {
     @Test
     fun `failed load keeps the remembered password`() {
         val file = projectFile("Secret", password = "secret")
-        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.loadAndWait(file, "secret".toCharArray())
         val other = projectFile("Other", password = "other")
 
-        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.load(other, "wrong".toCharArray()) }
-        ProjectManager.save()
+        assertThrows(WrongProjectPasswordException::class.java) { ProjectManager.loadAndWait(other, "wrong".toCharArray()) }
+        ProjectManager.saveAndWait()
 
         assertEquals(file, ProjectManager.projectFile)
         assertTrue(ProjectManager.isFileEncrypted)
-        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.loadAndWait(file, "secret".toCharArray())
         assertEquals(stamp("Secret"), ProjectManager.projectProperty.info!!.modified)
     }
 
@@ -638,11 +638,11 @@ class ProjectManagerTest {
     @Test
     fun `failed save to a file keeps the remembered password`() {
         val file = projectFile("Secret", password = "secret")
-        ProjectManager.load(file, "secret".toCharArray())
+        ProjectManager.loadAndWait(file, "secret".toCharArray())
         ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
 
         assertThrows(InvalidProjectFileException::class.java) {
-            ProjectManager.save(directory.resolve("target.hai"), "other".toCharArray())
+            ProjectManager.saveAndWait(directory.resolve("target.hai"), "other".toCharArray())
         }
 
         assertEquals(file, ProjectManager.projectFile)
@@ -655,11 +655,11 @@ class ProjectManagerTest {
     @Test
     fun `failed save with a password wipes it`() {
         val file = projectFile("Loaded")
-        ProjectManager.load(file)
+        ProjectManager.loadAndWait(file)
         ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
         val password = "secret".toCharArray()
 
-        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("target.hai"), password) }
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.saveAndWait(directory.resolve("target.hai"), password) }
 
         assertTrue(password.all { it == '\u0000' })
         assertEquals(file, ProjectManager.projectFile)
@@ -676,8 +676,8 @@ class ProjectManagerTest {
         val savePassword = "secret".toCharArray()
 
         assertThrows(IllegalStateException::class.java) { ProjectManager.requiresPassword(file) }
-        assertThrows(IllegalStateException::class.java) { ProjectManager.load(file, loadPassword) }
-        assertThrows(IllegalStateException::class.java) { ProjectManager.save(directory.resolve("t.hai"), savePassword) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.loadAndWait(file, loadPassword) }
+        assertThrows(IllegalStateException::class.java) { ProjectManager.saveAndWait(directory.resolve("t.hai"), savePassword) }
 
         assertTrue(loadPassword.all { it == '\u0000' })
         assertTrue(savePassword.all { it == '\u0000' })
@@ -723,10 +723,10 @@ class ProjectManagerTest {
         val broken = directory.resolve("broken.hai")
         Files.writeString(broken, "this is not a project file")
 
-        assertThrows(java.io.IOException::class.java) { ProjectManager.load(broken) }
+        assertThrows(java.io.IOException::class.java) { ProjectManager.loadAndWait(broken) }
         assertTrue(ProjectManager.hasUnsavedChanges)
 
-        ProjectManager.load(projectFile("Plain"))
+        ProjectManager.loadAndWait(projectFile("Plain"))
         assertFalse(ProjectManager.hasUnsavedChanges)
     }
 
@@ -736,18 +736,18 @@ class ProjectManagerTest {
      */
     @Test
     fun `save clears the unsaved changes and a failed save keeps them`() {
-        ProjectManager.load(projectFile("Loaded"))
+        ProjectManager.loadAndWait(projectFile("Loaded"))
         ProjectManager.markModified()
-        ProjectManager.save()
+        ProjectManager.saveAndWait()
         assertFalse(ProjectManager.hasUnsavedChanges)
 
         ProjectManager.markModified()
-        ProjectManager.save(directory.resolve("target.hai"))
+        ProjectManager.saveAndWait(directory.resolve("target.hai"))
         assertFalse(ProjectManager.hasUnsavedChanges)
 
         ProjectManager.projectProperty.set(mediaProject("No content", UUID.fromString("00000000-0000-4000-8000-000000000003")))
         ProjectManager.markModified()
-        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.save(directory.resolve("other.hai")) }
+        assertThrows(InvalidProjectFileException::class.java) { ProjectManager.saveAndWait(directory.resolve("other.hai")) }
         assertTrue(ProjectManager.hasUnsavedChanges)
     }
 

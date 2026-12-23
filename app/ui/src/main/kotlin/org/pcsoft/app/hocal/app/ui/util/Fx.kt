@@ -12,8 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.util
 
-import org.pcsoft.app.hocal.app.ui.window.ExportFailure
 import org.pcsoft.app.hocal.app.util.displayName
+import org.pcsoft.app.hocal.fx.model.ExportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
 import java.text.MessageFormat

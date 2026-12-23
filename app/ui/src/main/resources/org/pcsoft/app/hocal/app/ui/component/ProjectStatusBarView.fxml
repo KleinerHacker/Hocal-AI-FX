@@ -1,26 +1,70 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Cursor?>
 <?import javafx.scene.control.Label?>
-
-<?import javafx.scene.transform.Translate?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import org.controlsfx.control.PopOver?>
 <fx:root type="org.controlsfx.control.StatusBar"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
          fx:controller="org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarView"
          fx:id="pnlRoot"
          text="">
+    <fx:define>
+        <!-- The list of all running operations, one row per operation; the view shows the rows of the running ones. -->
+        <PopOver fx:id="popJobs" id="popJobs" detachable="false" animated="false" arrowLocation="BOTTOM_LEFT">
+            <contentNode>
+                <VBox fx:id="boxList" spacing="8.0">
+                    <padding>
+                        <Insets top="10.0" right="12.0" bottom="10.0" left="12.0"/>
+                    </padding>
+                    <HBox fx:id="rowSaving" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false">
+                        <ProgressIndicator prefWidth="16.0" prefHeight="16.0"/>
+                        <Label text="%component.projectStatusBar.saving"/>
+                    </HBox>
+                    <HBox fx:id="rowImporting" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false">
+                        <ProgressIndicator prefWidth="16.0" prefHeight="16.0"/>
+                        <Label text="%component.projectStatusBar.importing"/>
+                    </HBox>
+                    <HBox fx:id="rowExporting" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false">
+                        <ProgressIndicator prefWidth="16.0" prefHeight="16.0"/>
+                        <Label text="%component.projectStatusBar.exporting"/>
+                    </HBox>
+                </VBox>
+            </contentNode>
+        </PopOver>
+    </fx:define>
     <leftItems>
-        <Label fx:id="lblTotal">
-            <transforms>
-                <Translate x="3" y="3"/>
-            </transforms>
+        <!-- The space around the text is padding, not a transform: a transform moves a node without the layout knowing it. -->
+        <Label fx:id="lblTotal" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator fx:id="sepCounts" orientation="VERTICAL"/>
+        <Label fx:id="lblFolder" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0"/>
+            </padding>
         </Label>
     </leftItems>
     <rightItems>
-        <Label fx:id="lblFolder">
-            <transforms>
-                <Translate x="-3" y="3"/>
-            </transforms>
-        </Label>
+        <!-- The first running operation and the count of the others; a click opens the popup with the list of all of them. -->
+        <HBox fx:id="boxJobs" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false"
+              onMouseClicked="#onJobsClicked">
+            <cursor>
+                <Cursor fx:constant="HAND"/>
+            </cursor>
+            <padding>
+                <Insets right="3.0"/>
+            </padding>
+            <ProgressIndicator prefWidth="16.0" prefHeight="16.0"/>
+            <Label fx:id="lblCurrent"/>
+            <Label fx:id="lblMore" visible="false" managed="false" style="-fx-font-weight: bold;"/>
+        </HBox>
     </rightItems>
 </fx:root>

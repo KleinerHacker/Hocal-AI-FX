@@ -14,9 +14,10 @@ area; it does not build the finished editor:
 
 ## 2. Current State
 
-* FP-001 and FP-002 are completed (see `.claude/skills/features/`), FP-003 is IN PROGRESS
-    * FP-003 adds `ProjectManager.resolveContent(historyEntry)` (decrypted content as a stream), the real image in
-      gallery tile and preview, and the gallery selection; this feature builds on those
+* FP-001, FP-002 and FP-003 are completed (see `.claude/skills/features/`)
+    * FP-003 added `ProjectManager.resolveContent(historyEntry)` (decrypted content as a stream), the real image in
+      gallery tile and preview, the gallery selection and the background operations (save, load, import, export with
+      indicators in the status bar); this feature builds on those
 * `Gallery` / `GalleryItem` (`app/ui`, `ui.component`) show one tile per medium; no activation (double click) event
 * `HistoryEntry` carries `id`, `extension`, `created` and `data`; the only `HistoryEntryData` kind is `original`
   (static `@JsonTypeInfo` mapping, `manifest.schema.json` describes it); there is no name and no other kind
@@ -124,7 +125,7 @@ area; it does not build the finished editor:
   state of its own
 * The edited image is held by the window (its view model) as a Java FX `Image`; the content is read through
   `ProjectManager.resolveContent`, never through a path
-* Every image calculation stays out of the FX thread if it takes noticeable time; as long as FP-003 has no progress
+* Every image calculation stays out of the FX thread if it takes noticeable time; as long as the application has no progress
   dialog, the first version of a filter MAY run on the FX thread for the demo (see section 9)
 * A filter and a tool are registered through one place each (no `if` per kind in the window); adding one is the job
   of the two commands

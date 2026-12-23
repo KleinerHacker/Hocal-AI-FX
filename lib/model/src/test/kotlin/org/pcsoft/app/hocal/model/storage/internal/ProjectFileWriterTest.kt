@@ -220,4 +220,83 @@ class ProjectFileWriterTest {
         assertEquals("previous", Files.readString(path))
         assertEquals(listOf(path), Files.list(directory).use { it.toList() })
     }
+
+    /**
+     * Use case: the writing alone does not touch the target. After `prepare` the previous file is as it was and a temporary
+     * file lies beside it; the password array is overwritten.
+     */
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
+    @Test
+    fun `prepare leaves the target untouched`() {
+        val path = Files.writeString(directory.resolve("project.hai"), "previous")
+        val password = "secret".toCharArray()
+
+        ProjectFileWriter().prepare(TestProjects.project(), TestProjects.store(), path, password)
+
+        assertEquals("previous", Files.readString(path))
+        assertEquals(2, Files.list(directory).use { it.count() })
+        assertArrayEquals(CharArray(6), password)
+    }
+
+    /**
+     * Use case: the replacing is the second step. After `commit` the target holds the new project and no temporary file
+     * is left.
+     */
+    @Test
+    fun `commit replaces the target and removes the temporary file`() {
+        val path = Files.writeString(directory.resolve("project.hai"), "previous")
+        val prepared = ProjectFileWriter().prepare(TestProjects.project(), TestProjects.store(), path)
+
+        prepared.commit()
+
+        assertEquals("HOCALPRJ", String(Files.readAllBytes(path), 0, 8))
+        assertEquals(listOf(path), Files.list(directory).use { it.toList() })
+    }
+
+    /**
+     * Use case: a prepared file that is not wanted any more is dropped; the target keeps its previous content and
+     * no temporary file is left, also if it is dropped twice.
+     */
+    @Test
+    fun `discard keeps the target and removes the temporary file`() {
+        val path = Files.writeString(directory.resolve("project.hai"), "previous")
+        val prepared = ProjectFileWriter().prepare(TestProjects.project(), TestProjects.store(), path)
+
+        prepared.discard()
+        prepared.discard()
+
+        assertEquals("previous", Files.readString(path))
+        assertEquals(listOf(path), Files.list(directory).use { it.toList() })
+    }
+
+    /**
+     * Use case: a thread that is interrupted while the project is written ends the writing with an error and leaves no
+     * temporary file and the previous target; this is how an abort stops a save before the replacing begins.
+     */
+    @Test
+    fun `an interrupted writing leaves no temporary file`() {
+        val path = Files.writeString(directory.resolve("project.hai"), "previous")
+        val base = TestProjects.store()
+        val interrupting = object : MediaStore by base {
+            override fun read(id: UUID): ByteArray {
+                Thread.currentThread().interrupt()
+                return base.read(id)
+            }
+        }
+        var failure: Throwable? = null
+        val thread = Thread {
+            try {
+                ProjectFileWriter().prepare(TestProjects.project(), interrupting, path)
+            } catch (e: Throwable) {
+                failure = e
+            }
+        }
+
+        thread.start()
+        thread.join()
+
+        assertTrue(failure is IOException, "Expected an IOException but was $failure")
+        assertEquals("previous", Files.readString(path))
+        assertEquals(listOf(path), Files.list(directory).use { it.toList() })
+    }
 }

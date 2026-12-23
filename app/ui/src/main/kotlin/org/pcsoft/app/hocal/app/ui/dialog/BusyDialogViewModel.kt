@@ -10,13 +10,15 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui.window
+package org.pcsoft.app.hocal.app.ui.dialog
 
-/**
- * A medium an export could not write; it never stops the export of the others.
- *
- * @property name the name of the medium as stored
- * @property cause what went wrong: a [java.util.NoSuchElementException] if the medium has no content, otherwise the
- * error of the file system
- */
-data class ExportFailure(val name: String, val cause: Exception)
+import de.saxsys.mvvmfx.ViewModel
+import javafx.beans.property.SimpleStringProperty
+import javafx.beans.property.StringProperty
+
+/** Holds the text of the busy pop-up; handed in from outside before the pop-up is shown. */
+class BusyDialogViewModel : ViewModel {
+
+    /** The text next to the endless progress indicator. */
+    val message: StringProperty = SimpleStringProperty(this, "message", "")
+}

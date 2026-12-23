@@ -59,9 +59,13 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         dividerPosition = view.dividerPosition
 
         titleProperty().bind(viewModel.title)
-        // "Exit", the close button and Alt+F4 all end in the close request, which asks about unsaved changes.
+        // "Exit", the close button and Alt+F4 all end in the close request. The view decides: it asks about unsaved changes and
+        // about a running operation, and closes the window itself, so the request is always consumed.
         viewModel.onExit = { fireEvent(WindowEvent(this, WindowEvent.WINDOW_CLOSE_REQUEST)) }
-        setOnCloseRequest { event -> if (!view.confirmDiscard()) event.consume() }
+        setOnCloseRequest { event ->
+            event.consume()
+            view.requestClose()
+        }
         minWidth = MainWindowStatus.MIN_WIDTH
         minHeight = MainWindowStatus.MIN_HEIGHT
         isResizable = true

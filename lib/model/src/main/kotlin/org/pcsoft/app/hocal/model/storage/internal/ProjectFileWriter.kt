@@ -24,7 +24,6 @@ import java.nio.channels.FileChannel
 import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.time.LocalDateTime
 import java.util.UUID
@@ -49,6 +48,18 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
      * @throws InvalidProjectFileException if the project must not be written.
      */
     fun write(project: Project, store: MediaStore, path: Path, password: CharArray? = null) {
+        prepare(project, store, path, password).commit()
+    }
+
+    /**
+     * Writes [project] completely into a temporary file beside [path] and returns it, without touching [path]. The
+     * writing is interruptible: if the thread is interrupted, the channel closes, the temporary file is deleted and
+     * the call fails. The caller replaces the target with [PreparedProjectFile.commit] or drops the file with
+     * [PreparedProjectFile.discard].
+     *
+     * @throws InvalidProjectFileException if the project must not be written.
+     */
+    fun prepare(project: Project, store: MediaStore, path: Path, password: CharArray? = null): PreparedProjectFile {
         try {
             val target = path.toAbsolutePath()
             val temporary = target.resolveSibling(".${target.fileName}.${UUID.randomUUID()}.tmp")
@@ -57,10 +68,15 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
                     write(project, store, channel, password)
                     channel.force(true)
                 }
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } finally {
-                Files.deleteIfExists(temporary)
+            } catch (e: Throwable) {
+                try {
+                    Files.deleteIfExists(temporary)
+                } catch (suppressed: Exception) {
+                    e.addSuppressed(suppressed)
+                }
+                throw e
             }
+            return PreparedProjectFile(temporary, target)
         } finally {
             password?.fill('\u0000')
         }

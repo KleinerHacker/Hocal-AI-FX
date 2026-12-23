@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.animation.PauseTransition
 import javafx.application.Application
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
@@ -24,6 +25,7 @@ import javafx.scene.control.Separator
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
+import javafx.util.Duration
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
@@ -44,6 +46,10 @@ import java.util.UUID
  * Folders are looked up by name when they are selected, so the buttons also work after folders were removed; the
  * button "Exchange the Project inside the model" brings the sample folders back.
  *
+ * The three check boxes start and end an operation by hand; the buttons below them run scenarios with several operations
+ * that start and end at different times, so the popup of the running operations can be watched while it grows, shrinks
+ * and the named operation changes.
+ *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
 class ProjectStatusBarDemoApplication : Application() {
@@ -58,10 +64,39 @@ class ProjectStatusBarDemoApplication : Application() {
     }
     private val current = Label()
     private val visible = CheckBox("Bar visible (off: the bar releases the model)")
+    private val saving = CheckBox("Save runs")
+    private val importing = CheckBox("Import runs")
+    private val exporting = CheckBox("Export runs")
+
+    // An operation of the scenarios: the check box is ticked after [startSeconds] and cleared after [endSeconds].
+    private class Run(val box: CheckBox, val startSeconds: Double, val endSeconds: Double)
+
+    // The timers of the running scenario; a new scenario stops them first.
+    private val timers = mutableListOf<PauseTransition>()
+
+    private fun run(scenario: List<Run>) {
+        timers.forEach(PauseTransition::stop)
+        timers.clear()
+        listOf(saving, importing, exporting).forEach { it.isSelected = false }
+        for (item in scenario) {
+            schedule(item.startSeconds) { item.box.isSelected = true }
+            schedule(item.endSeconds) { item.box.isSelected = false }
+        }
+    }
+
+    private fun schedule(seconds: Double, action: () -> Unit) {
+        val timer = PauseTransition(Duration.seconds(seconds))
+        timer.setOnFinished { action() }
+        timers.add(timer)
+        timer.play()
+    }
 
     override fun start(stage: Stage) {
         visible.isSelected = true
         bar.visibleProperty().bind(visible.selectedProperty())
+        bar.savingProperty().bind(saving.selectedProperty())
+        bar.importingProperty().bind(importing.selectedProperty())
+        bar.exportingProperty().bind(exporting.selectedProperty())
         select(project, "project root")
 
         val controls = VBox(
@@ -93,6 +128,20 @@ class ProjectStatusBarDemoApplication : Application() {
             },
             Separator(),
             visible,
+            Separator(),
+            saving,
+            importing,
+            exporting,
+            Separator(),
+            button("Run all three, ending one after the other") {
+                // Importing ends first, then saving, then exporting: the named operation changes while the popup is open.
+                run(listOf(Run(importing, 0.0, 3.0), Run(saving, 0.0, 6.0), Run(exporting, 0.0, 9.0)))
+            },
+            button("Run all three, starting one after the other") {
+                // Each operation starts 2 s after the previous one and runs 5 s; the popup grows and shrinks while it is open.
+                run(listOf(Run(saving, 0.0, 5.0), Run(importing, 2.0, 7.0), Run(exporting, 4.0, 9.0)))
+            },
+            button("Stop all operations") { run(emptyList()) },
         )
         controls.padding = Insets(12.0)
 

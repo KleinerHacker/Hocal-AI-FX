@@ -30,6 +30,11 @@
 * Selected gallery tiles have a context menu (right click) with "Edit" (no function yet), "Export..." and "Delete"; the
   menu "Content" has "Delete" too, with the Delete key as shortcut. Deleting removes the selected media from the project
   after you confirmed a question, and the project then counts as changed
+* Saving, opening, importing and exporting run in the background, so the window stays usable: the status bar shows a
+  turning indicator with the name of each running operation, names one and counts the others (for example "Saving +1")
+  when several run, and a click on it lists them all; entries that would collide with a running operation (for instance
+  "Open" while a file is saved) are disabled; opening a file blocks the window with a pop-up until it is loaded; closing the
+  window while an operation runs asks whether to wait and exit, to exit now or to cancel
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
   `.hocal-ai/status.properties` in the home directory of the user

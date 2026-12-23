@@ -14,15 +14,17 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
+import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.testfx.framework.junit5.ApplicationExtension
@@ -34,12 +36,11 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.Callable
 
 /**
- * Tests of [MediaExport], the work behind "Export" of the main window: the content of media of a loaded project is
- * written into files. The project is the file `fixtures/images.hai` of the test resources with the media "Picture" and
- * "Broken", both with stored content and the extension `png`; further media are added in memory, without stored content,
- * where a test needs a medium that cannot be written. The choosers of the window are dialogs of the system that a test
- * cannot operate, so the window is not part of this test and the answer of the question about a collision is passed in
- * as a value.
+ * Tests of [MediaExport], the plan behind "Export" of the main window: which medium goes into which file. The files
+ * themselves are written by the [ProjectManager] in the background, which its own tests cover. The project is the file
+ * `fixtures/images.hai` of the test resources with the media "Picture" and "Broken", both with the extension `png`. The
+ * choosers of the window are dialogs of the system that a test cannot operate, so the window is not part of this test and
+ * the answer of the question about a collision is passed in as a value.
  */
 @ExtendWith(ApplicationExtension::class)
 class MediaExportTest {
@@ -61,7 +62,7 @@ class MediaExportTest {
         MediaExportTest::class.java.getResourceAsStream("/fixtures/images.hai")!!.use {
             Files.copy(it, file, StandardCopyOption.REPLACE_EXISTING)
         }
-        ProjectManager.load(file)
+        ProjectManagerSupport.load(file)
         Files.delete(file)
         picture = ProjectManager.projectProperty.mediaModels.first { it.name == "Picture" }
         broken = ProjectManager.projectProperty.mediaModels.first { it.name == "Broken" }
@@ -75,16 +76,13 @@ class MediaExportTest {
         folder.toFile().deleteRecursively()
     }
 
-    // The project manager belongs to the FX thread, so everything that reads content or exports runs there.
+    // The models belong to the FX thread, so everything that reads them runs there.
     private fun <T> onFx(action: () -> T): T = WaitForAsyncUtils.asyncFx(Callable { action() }).get()
 
-    private fun contentOf(medium: ProjectMediaModel): ByteArray =
-        onFx { ProjectManager.resolveContent(medium.historyModels.last()).use { it.readAllBytes() } }
-
-    private fun names(): List<String> = Files.list(folder).use { stream -> stream.map { it.fileName.toString() }.sorted().toList() }
-
-    private fun exportToFolder(vararg media: ProjectMediaModel, answer: ExportCollision, asked: MutableList<List<String>> = ArrayList()) =
+    private fun planFolder(vararg media: ProjectMediaModel, answer: ExportCollision, asked: MutableList<List<String>> = ArrayList()): List<ExportItem>? =
         onFx { MediaExport.toFolder(media.toList(), folder) { asked.add(it); answer } }
+
+    private fun names(plan: List<ExportItem>?): List<String> = plan!!.map { it.target.fileName.toString() }
 
     /**
      * Use case: the file name an export proposes is the stored name plus the extension of the current version, which is
@@ -100,140 +98,103 @@ class MediaExportTest {
     }
 
     /**
-     * Use case: one medium is exported into a chosen file; the file holds exactly the stored content, and the project
-     * is not marked as having unsaved changes.
+     * Use case: one medium is exported into a chosen file; the plan names exactly that file for that medium, and planning
+     * writes nothing and does not mark the project as having unsaved changes.
      */
     @Test
-    fun oneMediumIsWrittenIntoTheChosenFile() {
+    fun oneMediumIsPlannedIntoTheChosenFile() {
         val target = folder.resolve("chosen.dat")
-        val failures = onFx { MediaExport.toFile(picture, target) }
 
-        assertTrue(failures.isEmpty())
-        assertArrayEquals(contentOf(picture), Files.readAllBytes(target))
+        val plan = MediaExport.toFile(picture, target)
+
+        assertEquals(1, plan.size)
+        assertSame(picture, plan[0].medium)
+        assertEquals(target, plan[0].target)
+        assertFalse(Files.exists(target))
         assertFalse(ProjectManager.hasUnsavedChanges)
-    }
-
-    /**
-     * Use case: the user chose an existing file in the chooser, which asked before replacing it; the export replaces
-     * its content completely.
-     */
-    @Test
-    fun existingChosenFileIsReplaced() {
-        val target = folder.resolve("chosen.dat")
-        Files.writeString(target, "old content that is longer than nothing")
-        onFx { MediaExport.toFile(picture, target) }
-
-        assertArrayEquals(contentOf(picture), Files.readAllBytes(target))
     }
 
     /**
      * Use case: several media are exported into a folder, each under its stored name and extension; nothing is asked
-     * without a collision and the project stays unmodified.
+     * without a collision.
      */
     @Test
-    fun severalMediaAreWrittenUnderTheirNames() {
+    fun severalMediaAreFilesUnderTheirNames() {
         val asked = ArrayList<List<String>>()
-        val failures = exportToFolder(picture, broken, answer = ExportCollision.CANCEL, asked = asked)
+        val plan = planFolder(picture, broken, answer = ExportCollision.CANCEL, asked = asked)
 
-        assertTrue(failures.isEmpty())
-        assertTrue(asked.isEmpty())
-        assertEquals(listOf("Broken.png", "Picture.png"), names())
-        assertArrayEquals(contentOf(picture), Files.readAllBytes(folder.resolve("Picture.png")))
-        assertArrayEquals(contentOf(broken), Files.readAllBytes(folder.resolve("Broken.png")))
-        assertFalse(ProjectManager.hasUnsavedChanges)
+        assertEquals(listOf("Picture.png", "Broken.png"), names(plan))
+        assertSame(picture, plan!![0].medium)
+        assertSame(broken, plan[1].medium)
+        assertEquals(folder, plan[0].target.parent)
+        assertEquals(emptyList<List<String>>(), asked)
     }
 
     /**
      * Use case: a file of the name exists already and the user chooses "Rename": the question is asked ONCE with the
-     * name of the file, the existing file stays as it is and the exported one gets ` (2)` in front of the extension.
+     * name of the file, and the exported file gets the lowest number in brackets in front of the extension that neither
+     * exists nor is used.
      */
     @Test
-    fun collisionRenameKeepsTheExistingFile() {
+    fun collisionRenameChoosesAFreeName() {
         Files.writeString(folder.resolve("Picture.png"), "old")
         Files.writeString(folder.resolve("Picture (2).png"), "older")
         val asked = ArrayList<List<String>>()
-        val failures = exportToFolder(picture, broken, answer = ExportCollision.RENAME, asked = asked)
 
-        assertTrue(failures.isEmpty())
+        val plan = planFolder(picture, broken, answer = ExportCollision.RENAME, asked = asked)
+
         assertEquals(listOf(listOf("Picture.png")), asked)
-        assertEquals(listOf("Broken.png", "Picture (2).png", "Picture (3).png", "Picture.png"), names())
-        assertEquals("old", Files.readString(folder.resolve("Picture.png")))
-        assertEquals("older", Files.readString(folder.resolve("Picture (2).png")))
-        assertArrayEquals(contentOf(picture), Files.readAllBytes(folder.resolve("Picture (3).png")))
+        assertEquals(listOf("Picture (3).png", "Broken.png"), names(plan))
     }
 
     /**
-     * Use case: a file of the name exists already and the user chooses "Overwrite": the file gets the exported content.
+     * Use case: a file of the name exists already and the user chooses "Overwrite": the plan names the existing file.
      */
     @Test
-    fun collisionOverwriteReplacesTheExistingFile() {
+    fun collisionOverwriteNamesTheExistingFile() {
         Files.writeString(folder.resolve("Picture.png"), "old")
-        val failures = exportToFolder(picture, broken, answer = ExportCollision.OVERWRITE)
 
-        assertTrue(failures.isEmpty())
-        assertEquals(listOf("Broken.png", "Picture.png"), names())
-        assertArrayEquals(contentOf(picture), Files.readAllBytes(folder.resolve("Picture.png")))
+        val plan = planFolder(picture, broken, answer = ExportCollision.OVERWRITE)
+
+        assertEquals(listOf("Picture.png", "Broken.png"), names(plan))
     }
 
     /**
-     * Use case: a file of the name exists already and the user chooses "Skip": that file stays, the medium is not
-     * written, and the other media are.
+     * Use case: a file of the name exists already and the user chooses "Skip": that medium is left out of the plan, the
+     * others stay in it.
      */
     @Test
-    fun collisionSkipKeepsTheExistingFileAndWritesTheOthers() {
+    fun collisionSkipLeavesTheMediumOut() {
         Files.writeString(folder.resolve("Picture.png"), "old")
-        val failures = exportToFolder(picture, broken, answer = ExportCollision.SKIP)
 
-        assertTrue(failures.isEmpty())
-        assertEquals(listOf("Broken.png", "Picture.png"), names())
-        assertEquals("old", Files.readString(folder.resolve("Picture.png")))
-        assertArrayEquals(contentOf(broken), Files.readAllBytes(folder.resolve("Broken.png")))
+        val plan = planFolder(picture, broken, answer = ExportCollision.SKIP)
+
+        assertEquals(listOf("Broken.png"), names(plan))
     }
 
     /**
-     * Use case: a file of the name exists already and the user cancels: nothing is written, not even the media
-     * without a collision.
+     * Use case: a file of the name exists already and the user cancels: there is no plan at all, so not even the media
+     * without a collision are written.
      */
     @Test
-    fun collisionCancelWritesNothing() {
+    fun collisionCancelGivesNoPlan() {
         Files.writeString(folder.resolve("Picture.png"), "old")
-        val failures = exportToFolder(picture, broken, answer = ExportCollision.CANCEL)
 
-        assertTrue(failures.isEmpty())
-        assertEquals(listOf("Picture.png"), names())
-        assertEquals("old", Files.readString(folder.resolve("Picture.png")))
+        assertNull(planFolder(picture, broken, answer = ExportCollision.CANCEL))
     }
 
     /**
-     * Use case: a medium without stored content cannot be written; it is reported with its name, the others are
-     * written, and an existing file of its name is not touched even though the user chose to overwrite.
+     * Use case: two media of the same name (without regard to case) in one export cannot share a file; the second gets a
+     * number even though no file of that name exists yet.
      */
     @Test
-    fun mediumWithoutContentIsReportedAndStopsNoOther() {
+    fun mediaOfTheSameNameGetDifferentFiles() {
         val project = ProjectManager.projectProperty
-        fx { project.media = project.media + medium(710, "Hollow", "png") + medium(711, "Bare") }
-        val hollow = project.mediaModels.first { it.name == "Hollow" }
-        val bare = project.mediaModels.first { it.name == "Bare" }
-        Files.writeString(folder.resolve("Hollow.png"), "keep")
+        fx { project.media = project.media + medium(720, "picture", "png") }
+        val other = project.mediaModels.first { it.name == "picture" }
 
-        val failures = exportToFolder(hollow, bare, picture, answer = ExportCollision.OVERWRITE)
+        val plan = planFolder(picture, other, answer = ExportCollision.RENAME)
 
-        assertEquals(listOf("Hollow", "Bare"), failures.map { it.name })
-        assertTrue(failures.all { it.cause is NoSuchElementException })
-        assertEquals(listOf("Hollow.png", "Picture.png"), names())
-        assertEquals("keep", Files.readString(folder.resolve("Hollow.png")))
-    }
-
-    /**
-     * Use case: the target cannot be written because its folder does not exist; the error of the file system is
-     * reported with the name of the medium, and no file is left behind.
-     */
-    @Test
-    fun unwritableTargetIsReported() {
-        val failures = onFx { MediaExport.toFile(picture, folder.resolve("missing").resolve("Picture.png")) }
-
-        assertEquals(listOf("Picture"), failures.map { it.name })
-        assertTrue(failures[0].cause is java.io.IOException)
-        assertTrue(names().isEmpty())
+        assertEquals(listOf("Picture.png", "picture (2).png"), names(plan))
     }
 }

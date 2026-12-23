@@ -16,3 +16,7 @@ description: Index of the completed Feature Plans - what was built, decisions, k
 * FP-002 Main Window And Project Manager - `.claude/skills/features/FP-002-MainWindowAndProjectManager.md`
   * main window, menu and toolbar, project tree, gallery, media preview, status bar (`app/ui`), `ProjectManager`
     (`lib/fx-model`), window title
+* FP-003 Project File Operations - `.claude/skills/features/FP-003-ProjectFileOperations.md`
+  * open, save and save as (plain or password protected), unsaved changes, real pictures in gallery and preview,
+    import, export, delete, selection, background operations (status bar, busy pop-up, close question),
+    `ProjectManager` (`lib/fx-model`)

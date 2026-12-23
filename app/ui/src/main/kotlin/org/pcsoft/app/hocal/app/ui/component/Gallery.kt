@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
 import javafx.event.ActionEvent
@@ -69,6 +70,12 @@ class Gallery : BorderPane() {
     var onExport: EventHandler<ActionEvent>?
         get() = viewModel.onExport.get()
         set(value) = viewModel.onExport.set(value)
+
+    /** Whether "Export" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    fun exportDisabledProperty(): BooleanProperty = viewModel.exportDisabled
+
+    /** Whether "Delete" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    fun deleteDisabledProperty(): BooleanProperty = viewModel.deleteDisabled
 
     /** What happens when the user chooses "Delete" in the context menu of the tiles; written like [onExportProperty]. */
     fun onDeleteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDelete

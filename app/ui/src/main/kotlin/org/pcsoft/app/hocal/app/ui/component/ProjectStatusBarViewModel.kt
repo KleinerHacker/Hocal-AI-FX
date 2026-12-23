@@ -17,10 +17,14 @@ import de.saxsys.mvvmfx.ViewModel
 import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.IntegerBinding
 import javafx.beans.binding.StringBinding
+import javafx.beans.property.BooleanProperty
+import javafx.beans.value.ObservableNumberValue
 import javafx.beans.property.IntegerProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
@@ -57,6 +61,49 @@ class ProjectStatusBarViewModel : ViewModel {
      * from outside, the caller binds it to the owner of the selection, and it is no state of its own.
      */
     val selectedFolder: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(this, "selectedFolder")
+
+    /** `true` while a save runs; written from outside, the caller binds it. The bar shows an endless indicator with the text. */
+    val saving: BooleanProperty = SimpleBooleanProperty(this, "saving")
+
+    /** `true` while an import runs; written from outside, the caller binds it. */
+    val importing: BooleanProperty = SimpleBooleanProperty(this, "importing")
+
+    /** `true` while an export runs; written from outside, the caller binds it. */
+    val exporting: BooleanProperty = SimpleBooleanProperty(this, "exporting")
+
+    /** How many of the three operations run; derived from [saving], [importing] and [exporting]. */
+    val runningCount: IntegerBinding =
+        Bindings.createIntegerBinding({ listOf(saving, importing, exporting).count { it.get() } }, saving, importing, exporting)
+
+    /** `true` while at least one operation runs, which shows the indicator in the bar. */
+    val anyRunning: BooleanBinding = runningCount.greaterThan(0)
+
+    /** `true` while more than one operation runs, which shows the number of the others next to the first one. */
+    val moreVisible: BooleanBinding = runningCount.greaterThan(1)
+
+    /**
+     * The text of the operation the bar names itself: the first that runs in the order saving, importing, exporting;
+     * empty while none runs. The others are counted by [moreText] and listed in the popup.
+     */
+    val currentText: StringBinding by lazy {
+        Bindings.createStringBinding(
+            {
+                val key = when {
+                    saving.get() -> "saving"
+                    importing.get() -> "importing"
+                    exporting.get() -> "exporting"
+                    else -> return@createStringBinding ""
+                }
+                resources.getString("component.projectStatusBar.$key")
+            },
+            saving,
+            importing,
+            exporting,
+        )
+    }
+
+    /** The number of the operations besides [currentText] with a plus sign, for instance `+1`; derived from [runningCount]. */
+    val moreText: StringBinding by lazy { textOf("component.projectStatusBar.more", runningCount.subtract(1)) }
 
     private val revision: IntegerProperty = SimpleIntegerProperty(this, "revision", 0)
 
@@ -136,12 +183,12 @@ class ProjectStatusBarViewModel : ViewModel {
     private fun countAll(container: ProjectContainerModel): Int =
         container.mediaModels.size + container.folderModels.sumOf { countAll(it) }
 
-    private fun textOf(key: String, count: IntegerBinding): StringBinding =
+    private fun textOf(key: String, count: ObservableNumberValue): StringBinding =
         Bindings.createStringBinding(
             {
                 // The bundle injected by the view loader may report no locale at all; the default one is used then.
                 val locale: Locale = resources.locale ?: Locale.getDefault()
-                MessageFormat(resources.getString(key), locale).format(arrayOf<Any>(count.get()))
+                MessageFormat(resources.getString(key), locale).format(arrayOf<Any>(count.intValue()))
             },
             count,
         )
