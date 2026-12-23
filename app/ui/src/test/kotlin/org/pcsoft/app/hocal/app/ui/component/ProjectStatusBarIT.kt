@@ -327,6 +327,8 @@ class ProjectStatusBarIT {
         val leftStart = bounds(label("lblTotal")).minX
         assertTrue(leftStart in 0.0..40.0, "count of all media near the left edge: $leftStart")
         assertEquals(javafx.geometry.Orientation.VERTICAL, separator.orientation)
+        // How wide the counts are depends on the font of the machine, so they are compared with their first place.
+        val folderStart = bounds(label("lblFolder")).minX
         for (width in listOf(600.0, 300.0, 500.0)) {
             resize(width)
             val total = bounds(label("lblTotal"))
@@ -335,7 +337,7 @@ class ProjectStatusBarIT {
             assertEquals(leftStart, total.minX, 0.5)
             assertTrue(total.maxX <= line.minX, "separator after the count of all media at width $width")
             assertTrue(line.maxX <= folder.minX, "count of the folder after the separator at width $width")
-            assertTrue(folder.maxX < width / 2, "both counts stay on the left at width $width")
+            assertEquals(folderStart, folder.minX, 0.5, "both counts stay on the left at width $width")
         }
     }
 

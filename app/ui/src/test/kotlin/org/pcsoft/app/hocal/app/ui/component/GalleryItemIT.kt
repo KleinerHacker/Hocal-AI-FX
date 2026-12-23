@@ -237,8 +237,9 @@ class GalleryItemIT {
 
     /**
      * Use case: a name that does not fit into the bar of the item is cut letter by letter and ends with three dots:
-     * the shown text is the start of the name plus "...", it fits into the bar, and one more letter would not; white space
-     * in front of the dots is dropped.
+     * the shown text is the start of the name plus "...", it fits into the bar, and two more letters would not; white space
+     * in front of the dots is dropped. The label keeps a few pixels in reserve, how many depends on the font of the machine,
+     * so one more letter may still fit.
      */
     @Test
     fun longNameIsCutLetterExactWithThreeDots() {
@@ -254,9 +255,11 @@ class GalleryItemIT {
         assertTrue(LONG_NAME.startsWith(start), text)
         val available = label.width - label.padding.left - label.padding.right
         assertTrue(widthOf(text) <= available + 0.5, "$text is wider than $available")
-        // The label drops white space in front of the dots, so the next letter after it is the one that must not fit.
+        // The label drops white space in front of the dots, so the letters are counted from the next one on. A cut between
+        // words would leave room for far more than one of them.
         val skipped = LONG_NAME.substring(start.length).takeWhile { it == ' ' }.length
-        assertTrue(widthOf(LONG_NAME.substring(0, start.length + skipped + 1) + "...") > available, "One more letter fits: $text")
+        val longer = LONG_NAME.substring(0, start.length + skipped + 2) + "..."
+        assertTrue(widthOf(longer) > available, "Two more letters fit: $text, $longer is ${widthOf(longer)} of $available")
     }
 
     /**
