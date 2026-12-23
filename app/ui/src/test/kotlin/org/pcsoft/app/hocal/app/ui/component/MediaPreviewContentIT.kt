@@ -19,13 +19,17 @@ import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
+import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -118,11 +122,93 @@ class MediaPreviewContentIT {
     }
 
     /**
-     * Use case: the picture is fitted to the space of the preview and keeps its proportions: it is as wide as the
-     * pane it lies in, and twice as wide as high.
+     * Use case: the preview is limited to the given size, so its space is narrow and high, or wide and low, and the
+     * picture has to be laid into it.
+     */
+    private fun limitSpace(width: Double, height: Double) = fx { component.setMaxSize(width, height) }
+
+    /**
+     * Use case: by default the picture fills the whole space. The space is narrow and high, so the picture of 4 x 2
+     * pixels is cut at its sides: the part shown has the proportions of the space, lies in the middle and is as high
+     * as the picture, and the picture is stretched over the pane without keeping the proportions of the whole.
+     */
+    @Test
+    fun pictureFillsANarrowSpaceByDefault() {
+        limitSpace(100.0, 200.0)
+        val view = imageOf(component.center)
+        val pane = component.center as StackPane
+
+        assertEquals(PreviewFit.COVER, component.fitProperty().get())
+        assertEquals(pane.width, view.fitWidth)
+        assertEquals(pane.height, view.fitHeight)
+        assertFalse(view.isPreserveRatio)
+        val part = view.viewport
+        assertNotNull(part)
+        assertEquals(pane.width / pane.height, part.width / part.height, 0.001)
+        assertEquals(2.0, part.height, 0.001)
+        assertEquals(4.0 / 2, part.minX + part.width / 2, 0.001)
+        assertEquals(0.0, part.minY, 0.001)
+    }
+
+    /**
+     * Use case: by default the picture fills the whole space, here a wide and low one: the picture is cut at its upper
+     * and lower edge, the part shown is as wide as the picture and lies in the middle.
+     */
+    @Test
+    fun pictureFillsAWideSpaceByDefault() {
+        limitSpace(200.0, 50.0)
+        val view = imageOf(component.center)
+        val pane = component.center as StackPane
+
+        val part = view.viewport
+        assertNotNull(part)
+        assertEquals(pane.width / pane.height, part.width / part.height, 0.001)
+        assertEquals(4.0, part.width, 0.001)
+        assertEquals(0.0, part.minX, 0.001)
+        assertEquals(1.0, part.minY + part.height / 2, 0.001)
+    }
+
+    /**
+     * Use case: the gallery tile fills its space by default as well, so every tile looks the same whatever the
+     * proportions of the picture.
+     */
+    @Test
+    fun tileFillsItsSpaceByDefault() {
+        val view = imageOf(preview(tile).center)
+
+        assertFalse(view.isPreserveRatio)
+        assertNotNull(view.viewport)
+    }
+
+    /**
+     * Use case: the fit is changed to "contain" while the picture is shown: the whole picture is shown with its
+     * proportions in the same node, without decoding it again; changing back cuts it again.
+     */
+    @Test
+    fun containShowsTheWholePictureInTheSameNode() {
+        limitSpace(100.0, 200.0)
+        val node = component.center
+
+        fx { component.fitProperty().set(PreviewFit.CONTAIN) }
+        val view = imageOf(component.center)
+        assertSame(node, component.center)
+        assertNull(view.viewport)
+        assertTrue(view.isPreserveRatio)
+        assertEquals(view.boundsInLocal.width, view.boundsInLocal.height * 2, 0.5)
+
+        fx { component.fitProperty().set(PreviewFit.COVER) }
+        assertSame(node, component.center)
+        assertNotNull(view.viewport)
+        assertFalse(view.isPreserveRatio)
+    }
+
+    /**
+     * Use case: with the fit "contain" the picture is fitted to the space of the preview and keeps its proportions:
+     * it is as wide as the pane it lies in, and twice as wide as high.
      */
     @Test
     fun pictureFitsTheSpaceWithItsProportions() {
+        fx { component.fitProperty().set(PreviewFit.CONTAIN) }
         val view = imageOf(component.center)
         val pane = component.center as StackPane
 

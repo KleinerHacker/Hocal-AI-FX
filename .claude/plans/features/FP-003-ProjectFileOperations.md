@@ -556,6 +556,12 @@ IP-01.
   media store itself; the test "imported image" is not written, because the import only comes with IP-06, which writes
   into the same store the loaded one uses
 * No demo shows real pictures: the demos of the source set `demo` cannot create content in a media store
+* Added after the plan: the tiles of the gallery look alike. `MediaPreview` got the property `fit` (`PreviewFit`
+  `COVER`, the default, fills the space and cuts the picture in the middle; `CONTAIN` is the former fitting), which the
+  provider follows without decoding again; no setting and no user interface exists for it yet. The name lies on a
+  black background at half opacity in white; the tiles have a shadow of 5 pixels, a gap of 10 pixels (padding 23: 5 pixels of shadow plus the 17.75 pixels the tile grows over its place) and
+  grow to 1.25 times under the mouse (`GalleryItemView`, drawn above the neighbours by `viewOrder`, inside the gallery,
+  no popup). The tests use the one fixture and limit the space of the preview instead of a second, upright picture
 
 ### IP-06: Image Import (COMPLETED)
 

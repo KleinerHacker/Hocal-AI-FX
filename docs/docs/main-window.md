@@ -23,7 +23,10 @@ ones that lie directly in the project, outside of every folder. Choose a node to
 
 The gallery in the middle shows the media of the selected node as tiles, each with a preview and its name. Media that
 lie in sub folders are not shown. A node without media shows a short hint instead. An image medium of an opened
-project shows its real picture, scaled to the tile with its proportions kept. A medium of another type, and an image
+project shows its real picture, which fills the whole tile: what does not fit the proportions of the tile is cut off
+at the edges, so all tiles look alike. The name lies over the lower edge of the picture on a half transparent black
+background, in white. The tiles have a little space between them and cast a thin black shadow. While the mouse is over
+a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type, and an image
 whose content cannot be read, shows an icon saying that the content cannot be displayed.
 
 ## Status bar

@@ -41,7 +41,7 @@ class MediaPreviewView : FxmlView<MediaPreviewViewModel>, Initializable {
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle) {
         viewModel.selection.addListener { _, _, selection ->
-            pnlRoot.center = selection?.provider?.createNode(resources, selection.entry)
+            pnlRoot.center = selection?.provider?.createNode(resources, selection.entry, viewModel.fit)
         }
 
         showing = pnlRoot.showingBinding()

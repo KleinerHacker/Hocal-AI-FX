@@ -19,6 +19,7 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
+import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -37,6 +38,9 @@ class MediaPreviewViewModel : ViewModel {
 
     /** The medium shown; writable from outside, `null` for none. */
     val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
+
+    /** How a picture is laid into the space of the preview; written from outside, [PreviewFit.COVER] by default. */
+    val fit: ObjectProperty<PreviewFit> = SimpleObjectProperty(this, "fit", PreviewFit.COVER)
 
     private val providerWrapper = ReadOnlyObjectWrapper<MediaPreviewProvider?>(this, "provider")
 

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.paint.Color?>
 <?import javafx.scene.layout.StackPane?>
 <?import org.pcsoft.app.hocal.app.ui.component.MediaPreview?>
 
@@ -9,7 +12,20 @@
          xmlns:fx="http://javafx.com/fxml"
          fx:controller="org.pcsoft.app.hocal.app.ui.component.GalleryItemView"
          fx:id="pnlRoot">
+    <effect>
+        <DropShadow radius="5.0" offsetX="0.0" offsetY="0.0">
+            <color>
+                <Color fx:constant="BLACK"/>
+            </color>
+        </DropShadow>
+    </effect>
     <MediaPreview fx:id="prvMedia" maxWidth="Infinity" maxHeight="Infinity"/>
+    <!-- Fixed colours: the name lies over a picture, so it must read the same in the light and the dark scheme. -->
     <Label fx:id="lblName" maxWidth="Infinity" maxHeight="-Infinity"
-           StackPane.alignment="BOTTOM_LEFT"/>
+           style="-fx-background-color: rgba(0, 0, 0, 0.5); -fx-text-fill: white;"
+           StackPane.alignment="BOTTOM_LEFT">
+        <padding>
+            <Insets top="3.0" right="6.0" bottom="3.0" left="6.0"/>
+        </padding>
+    </Label>
 </fx:root>

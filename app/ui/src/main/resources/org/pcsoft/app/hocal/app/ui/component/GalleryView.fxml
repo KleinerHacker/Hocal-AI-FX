@@ -15,9 +15,9 @@
         <StackPane>
             <ScrollPane fx:id="scrMedia" fitToWidth="true" hbarPolicy="NEVER"
                         styleClass="edge-to-edge">
-                <FlowPane fx:id="flwMedia" hgap="8.0" vgap="8.0">
+                <FlowPane fx:id="flwMedia" hgap="10.0" vgap="10.0">
                     <padding>
-                        <Insets top="8.0" right="8.0" bottom="8.0" left="8.0"/>
+                        <Insets top="23.0" right="23.0" bottom="23.0" left="23.0"/>
                     </padding>
                 </FlowPane>
             </ScrollPane>

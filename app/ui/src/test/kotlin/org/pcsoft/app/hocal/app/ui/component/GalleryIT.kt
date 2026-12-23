@@ -278,6 +278,24 @@ class GalleryIT {
     }
 
     /**
+     * Use case: the tiles do not touch: a tile and its shadow of five pixels have five pixels of air to the next
+     * tile, so the gap is ten pixels in both directions, and the padding leaves room for the shadow and for the
+     * tile growing under the mouse at the edge of the gallery.
+     */
+    @Test
+    fun tilesKeepTheirDistanceForTheShadow() {
+        addMedia(3)
+        fx { stage.width = 330.0 }
+        layoutPass()
+        val row = tiles().groupBy { it.layoutY }.values.first { it.size > 1 }
+
+        assertEquals(10.0, flow().hgap)
+        assertEquals(10.0, flow().vgap)
+        assertEquals(javafx.geometry.Insets(23.0), flow().padding)
+        assertEquals(132.0 + 10.0, row[1].layoutX - row[0].layoutX, 0.5)
+    }
+
+    /**
      * Use case: the scroll pane never shows a horizontal bar and the content never gets wider than the viewport; the
      * vertical bar shows only when the content is taller than the viewport.
      */

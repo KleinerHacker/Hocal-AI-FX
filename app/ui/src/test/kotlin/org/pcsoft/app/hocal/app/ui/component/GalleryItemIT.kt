@@ -17,6 +17,9 @@ import javafx.scene.control.ContentDisplay
 import javafx.scene.control.OverrunStyle
 import javafx.geometry.Pos
 import javafx.stage.Stage
+import javafx.scene.effect.DropShadow
+import javafx.scene.paint.Color
+import javafx.scene.layout.BackgroundFill
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -34,7 +37,10 @@ import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.util.concurrent.TimeUnit
 
 /**
  * Integration test of the gallery item: shown in a real stage on the headless toolkit, checked on the real label
@@ -68,6 +74,62 @@ class GalleryItemIT {
         item.setMaxSize(132.0, 142.0)
         stage.scene = Scene(javafx.scene.Group(item), 132.0, 142.0)
         stage.show()
+    }
+
+    /**
+     * Use case: the tile casts a black shadow of at most five pixels without an offset, which the gallery leaves
+     * room for between the tiles.
+     */
+    @Test
+    fun tileCastsABlackShadow() {
+        val shadow = item.effect as DropShadow
+
+        assertEquals(Color.BLACK, shadow.color)
+        assertTrue(shadow.radius <= 5.0)
+        assertEquals(0.0, shadow.offsetX)
+        assertEquals(0.0, shadow.offsetY)
+    }
+
+    /**
+     * Use case: the name lies over the picture, so its area is black at half opacity and its text is white, which
+     * reads on every picture in the light and in the dark scheme.
+     */
+    @Test
+    fun nameHasAHalfTransparentBlackBackgroundAndWhiteText() {
+        fx { item.applyCss() }
+        val label = nameLabel(item)
+
+        assertEquals(Color.WHITE, label.textFill)
+        val fill: BackgroundFill = label.background.fills.single()
+        assertEquals(Color(0.0, 0.0, 0.0, 0.5), fill.fill)
+    }
+
+    /**
+     * Use case: the mouse moves over the tile. It grows around its center to the hover factor and is drawn above its
+     * neighbours without leaving its place; when the mouse leaves it shrinks back to its size and its place in the
+     * drawing order.
+     *
+     * @param robot the robot that moves the mouse
+     */
+    @Test
+    fun tileGrowsWhileTheMouseIsOverIt(robot: FxRobot) {
+        robot.moveTo(item)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleX, 0.001)
+        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleY, 0.001)
+        assertEquals(-1.0, item.viewOrder)
+        assertEquals(132.0, item.width, 0.5)
+        assertEquals(142.0, item.height, 0.5)
+
+        robot.moveBy(300.0, 0.0)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals(1.0, item.scaleX, 0.001)
+        assertEquals(1.0, item.scaleY, 0.001)
+        assertEquals(0.0, item.viewOrder)
     }
 
     /**

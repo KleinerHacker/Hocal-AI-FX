@@ -16,7 +16,10 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.animation.ScaleTransition
 import javafx.scene.control.Label
+import javafx.scene.layout.StackPane
+import javafx.util.Duration
 import java.net.URL
 import java.util.ResourceBundle
 
@@ -25,8 +28,14 @@ import java.util.ResourceBundle
  *
  * Hands the medium to the preview and shows the name of the view model in the label laid over the preview. Both follow weak bindings, so nothing is
  * registered at the long-lived model that would have to be released.
+ *
+ * While the mouse is over the tile it is scaled up around its center by [HOVER_SCALE] and drawn above its
+ * neighbours, without changing its place in the flow layout; it shrinks back when the mouse leaves.
  */
 class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
+    @FXML
+    private lateinit var pnlRoot: StackPane
+
     @FXML
     private lateinit var prvMedia: MediaPreview
 
@@ -40,5 +49,29 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         prvMedia.mediaProperty().bind(viewModel.media)
         lblName.textProperty().bind(viewModel.name)
+
+        initializeZoom()
+    }
+
+    private fun initializeZoom() {
+        val zoom = ScaleTransition(Duration.millis(ZOOM_MILLIS), pnlRoot)
+        // Drawn above the neighbours while it is larger than its place; `viewOrder` leaves the order of the flow layout alone.
+        zoom.setOnFinished { if (!pnlRoot.isHover) pnlRoot.viewOrder = 0.0 }
+        pnlRoot.hoverProperty().addListener { _, _, hover ->
+            val scale = if (hover) HOVER_SCALE else 1.0
+            if (hover) pnlRoot.viewOrder = -1.0
+            zoom.stop()
+            zoom.toX = scale
+            zoom.toY = scale
+            zoom.playFromStart()
+        }
+    }
+
+    internal companion object {
+        /** The factor a tile is scaled to while the mouse is over it. */
+        const val HOVER_SCALE = 1.25
+
+        /** Duration of the scaling in milliseconds. */
+        const val ZOOM_MILLIS = 120.0
     }
 }

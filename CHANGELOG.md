@@ -16,6 +16,9 @@
   file, in the folder selected in the tree or in the project; a name that is taken gets a number in brackets; files
   that are no readable image are listed in an error message while the others are imported; the project then counts as
   changed, so "New", "Open" and closing the window ask before they discard it
+* The gallery tiles look alike whatever the size or the proportions of the picture: the picture fills the tile and is
+  cut at the edges, the name lies in white on a half transparent black background over its lower edge, the tiles have
+  a thin shadow and some space between them, and the tile under the mouse grows by a quarter
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
   `.hocal-ai/status.properties` in the home directory of the user

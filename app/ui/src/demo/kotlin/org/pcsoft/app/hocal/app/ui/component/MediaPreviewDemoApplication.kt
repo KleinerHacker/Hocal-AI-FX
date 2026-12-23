@@ -26,6 +26,7 @@ import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
+import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
@@ -79,6 +80,10 @@ class MediaPreviewDemoApplication : Application() {
             button("Append a version 'mp4' to the medium") { medium()?.let { it.history = it.history + entry("mp4") } },
             button("Change the last extension to 'gif' past the model, then refresh()") { changePastModel() },
             button("Set no medium") { preview.mediaProperty().set(null) },
+            button("Switch the fit of a picture between cover and contain") {
+                val fit = preview.fitProperty()
+                fit.set(if (fit.get() == PreviewFit.COVER) PreviewFit.CONTAIN else PreviewFit.COVER)
+            },
             button("Put a provider for 'txt' before the others") {
                 show(MediaPreview(listOf(TextProvider()) + MediaPreviewProvider.standard()), medium())
             },
