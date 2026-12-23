@@ -285,7 +285,8 @@ class GalleryIT {
     @Test
     fun tilesKeepTheirDistanceForTheShadow() {
         addMedia(3)
-        fx { stage.width = 330.0 }
+        // Wide enough for two tiles, the gap, the padding of both sides and a vertical scroll bar.
+        fx { stage.width = 500.0 }
         layoutPass()
         val row = tiles().groupBy { it.layoutY }.values.first { it.size > 1 }
 
