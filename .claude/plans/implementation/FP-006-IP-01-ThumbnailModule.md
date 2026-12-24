@@ -1,4 +1,4 @@
-# FP-005 IP-01: Thumbnail Module
+# FP-006 IP-01: Thumbnail Module
 
 ## Aufgabe 1: Vorbereitung
 

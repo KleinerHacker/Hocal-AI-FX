@@ -1,4 +1,4 @@
-# FP-005 IP-03: Project Manager Thumbnail Access
+# FP-006 IP-03: Project Manager Thumbnail Access
 
 ## Aufgabe 1: Vorbereitung
 

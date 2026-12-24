@@ -1,4 +1,4 @@
-# FP-004 IP-05: AI Panel Component
+# FP-005 IP-05: AI Panel Component
 
 ## Aufgabe 1: Vorbereitung
 

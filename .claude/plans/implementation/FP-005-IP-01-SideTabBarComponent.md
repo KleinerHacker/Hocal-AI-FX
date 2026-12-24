@@ -1,4 +1,4 @@
-# FP-004 IP-01: Side Tab Bar Component
+# FP-005 IP-01: Side Tab Bar Component
 
 ## Aufgabe 1: Vorbereitung
 

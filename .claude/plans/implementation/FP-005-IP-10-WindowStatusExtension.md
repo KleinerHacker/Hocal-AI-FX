@@ -1,4 +1,4 @@
-# FP-004 IP-10: Window Status Extension
+# FP-005 IP-10: Window Status Extension
 
 ## Aufgabe 1: Vorbereitung
 

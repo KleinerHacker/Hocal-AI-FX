@@ -1,4 +1,4 @@
-# FP-005 IP-02: Thumbnail Storage In Project File
+# FP-006 IP-02: Thumbnail Storage In Project File
 
 ## Aufgabe 1: Vorbereitung
 

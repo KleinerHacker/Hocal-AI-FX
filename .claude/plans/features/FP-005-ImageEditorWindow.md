@@ -21,7 +21,7 @@ area; it does not build the finished editor:
 * `Gallery` / `GalleryItem` (`app/ui`, `ui.component`) show one tile per medium; no activation (double click) event
 * `HistoryEntry` carries `id`, `extension`, `created` and `data`; the only `HistoryEntryData` kind is `original`
   (static `@JsonTypeInfo` mapping, `manifest.schema.json` describes it); there is no name and no other kind
-* FP-005 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`
+* FP-006 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`
 * `MainWindow` is the only window; its state (bounds, maximized, divider position) is kept by `StatusStore` and
   `MainWindowStatus` in `app/ui` (`data`), a properties file with keys `window.main.*`; both classes are written
   for the main window only
@@ -106,7 +106,7 @@ area; it does not build the finished editor:
       is only marked; nothing else
     * the name is a stored field of the history entry; the creator of the entry sets it (the filter name, the tool
       name); an empty name shows the localized name of the data kind (`original` -> "Original")
-    * the thumbnail is the stored one of the entry, taken from the `ProjectManager` (FP-005); this feature scales
+    * the thumbnail is the stored one of the entry, taken from the `ProjectManager` (FP-006); this feature scales
       nothing itself
     * edited versions are written as PNG
 * Window state
@@ -190,7 +190,7 @@ area; it does not build the finished editor:
 * Filter: selection in the filter panel -> settings node of the filter and "Apply" -> `ImageFilter.apply(image,
   settings)` -> result encoded -> `ProjectManager.addHistoryEntry` -> the history list and the shown image follow
 * History: the history of the medium is a list of entry models -> the history panel shows the stored thumbnail
-  (`ProjectManager`, FP-005) and the stored name
+  (`ProjectManager`, FP-006) and the stored name
 * State: window close -> view reads bounds, dividers, selected tabs, zoom, expanded group -> `StatusStore` writes the
   status of the editor window type
 
@@ -203,7 +203,7 @@ area; it does not build the finished editor:
 | IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
-| IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-005             |
+| IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-006             |
 | IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
@@ -392,7 +392,7 @@ The list of the history entries with the view of the History tab.
 
 * In: `ImageHistoryPanel` with a `ListView`, a cell of thumbnail and name, a selectable list; the name is the stored
   name of the entry, an empty name shows the localized name of its data kind
-* In: the thumbnail is the stored one from `ProjectManager.thumbnail` (FP-005); an entry without thumbnail shows the
+* In: the thumbnail is the stored one from `ProjectManager.thumbnail` (FP-006); an entry without thumbnail shows the
   icon of the type until it is created
 * In: demo, tests, bundles
 * Out: restoring, deleting, renaming, further entry values
@@ -403,7 +403,7 @@ The list of the history entries with the view of the History tab.
 
 **Dependencies**
 
-IP-02, FP-005 (access to the stored thumbnail and their automatic creation).
+IP-02, FP-006 (access to the stored thumbnail and their automatic creation).
 
 **Expected Result**
 
@@ -600,7 +600,7 @@ FP-003
 └── IP-02 Edit History Entries
     ├── IP-03 Tool Panel Component
     ├── IP-04 Filter Panel Component
-    └── IP-06 History Panel Component         (also needs FP-005)
+    └── IP-06 History Panel Component         (also needs FP-006)
 
 IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
 IP-08 ──> IP-10 Window Status Extension
@@ -608,7 +608,7 @@ IP-08 + FP-003 ──> IP-09 Gallery Double Click And Opening
 IP-03 + IP-04 ──> IP-11 Project Commands For Tools And Filters
 ```
 
-IP-01, IP-02, IP-05 and IP-07 start in parallel; IP-03, IP-04 and IP-06 follow IP-02 (IP-06 also needs FP-005);
+IP-01, IP-02, IP-05 and IP-07 start in parallel; IP-03, IP-04 and IP-06 follow IP-02 (IP-06 also needs FP-006);
 IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-04 are done.
 
 ## 9. Risks and Open Questions
@@ -619,7 +619,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * Every operation that changes the image creates a history entry, always
 * Selecting a history entry only marks it
 * The name of a history entry is a stored field of `HistoryEntry`
-* The history list uses the stored thumbnails of FP-005, no scaling in this feature
+* The history list uses the stored thumbnails of FP-006, no scaling in this feature
 * Apply of a filter and the crop set the unsaved-changes flag
 * A medium that is already open in an editor window is never opened a second time; its window comes to the front
 * "New" and "Open" close every open editor window, after a warning in which the user chooses to go on or to cancel
@@ -635,8 +635,8 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 
 ### Risks
 
-* FP-003 and FP-005 are not finished; IP-02 cannot start before `resolveContent`, the modified flag and the media
-  store write path exist, IP-06 not before the thumbnail access of FP-005
+* FP-003 and FP-006 are not finished; IP-02 cannot start before `resolveContent`, the modified flag and the media
+  store write path exist, IP-06 not before the thumbnail access of FP-006
 * Zoom and centring inside a `ScrollPane` are known to be fiddly (viewport size bindings, scroll bars flicker);
   to be solved and tested in IP-03
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
