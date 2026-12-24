@@ -110,7 +110,7 @@ class MainWindowIT {
         ProjectManager.reset()
         // A status file of its own, so the test never touches the status file in the home directory of the user.
         directory = Files.createTempDirectory("hocal-window-it")
-        window = MainWindow(directory.resolve("status.properties"))
+        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
         window.show()
     }
 

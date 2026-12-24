@@ -27,6 +27,7 @@ import javafx.scene.control.SplitPane
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
+import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
@@ -75,6 +76,8 @@ import java.util.ResourceBundle
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
  * file is loaded a pop-up blocks the window. Before a project is discarded the user is asked what happens with unsaved
  * changes, see [confirmDiscard]; closing the window while an operation runs is asked about as well, see [requestClose].
+ * A project file that was opened or saved successfully is remembered in [AppSettings], and the size and the zoom of
+ * the tiles of the gallery follow the settings.
  * The dialogs are those of [HocalDialog], with the window of the view as parent.
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
@@ -176,6 +179,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
         gallery.exportDisabledProperty().bind(viewModel.exporting)
         gallery.deleteDisabledProperty().bind(viewModel.replaceBlocked)
+        gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
+        gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
         btnFileNew.disableProperty().bind(viewModel.replaceBlocked)
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
@@ -314,7 +319,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         ProjectManager.load(file, password) { result ->
             popup.finish()
             result
-                .onSuccess { viewModel.selectedFolder.set(ProjectManager.projectProperty) }
+                .onSuccess {
+                    AppSettings.recordOpened(file)
+                    viewModel.selectedFolder.set(ProjectManager.projectProperty)
+                }
                 .onFailure { showFileError(it, "window.main.error.open", file, saving = false) }
         }
     }
@@ -344,7 +352,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val file = ProjectManager.projectFile ?: return saveAsThen(onSaved)
         ProjectManager.save { result ->
             result
-                .onSuccess { onSaved() }
+                .onSuccess {
+                    AppSettings.recordSaved(file)
+                    onSaved()
+                }
                 .onFailure { showFileError(it, "window.main.error.save", file, saving = true) }
         }
     }
@@ -358,7 +369,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         }
         ProjectManager.save(file, password) { result ->
             result
-                .onSuccess { onSaved() }
+                .onSuccess {
+                    AppSettings.recordSaved(file)
+                    onSaved()
+                }
                 .onFailure { showFileError(it, "window.main.error.save", file, saving = true) }
         }
     }

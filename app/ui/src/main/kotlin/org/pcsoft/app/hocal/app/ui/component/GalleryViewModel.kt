@@ -17,15 +17,18 @@ import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.BooleanProperty
+import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import javafx.event.ActionEvent
 import javafx.event.EventHandler
+import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -52,6 +55,12 @@ class GalleryViewModel : ViewModel {
 
     /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
     val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
+
+    /** Factor the layout size of every tile is scaled by; handed in from outside. */
+    val tileScale: DoubleProperty = SimpleDoubleProperty(this, "tileScale", AppearanceSettings.DEFAULT_TILE_SCALE)
+
+    /** Factor a tile is zoomed by while the mouse is over it; handed in from outside. */
+    val hoverZoom: DoubleProperty = SimpleDoubleProperty(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
 
     /** `true` while "Export" of the context menu of the tiles must not be used; handed in from outside. */
     val exportDisabled: BooleanProperty = SimpleBooleanProperty(this, "exportDisabled")

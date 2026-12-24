@@ -96,7 +96,7 @@ class MainWindowBusyIT {
         projectFile = directory.resolve("project.hai")
         ProjectManagerSupport.save(projectFile)
         ProjectManager.markModified()
-        window = MainWindow(directory.resolve("status.properties"))
+        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
         window.show()
     }
 

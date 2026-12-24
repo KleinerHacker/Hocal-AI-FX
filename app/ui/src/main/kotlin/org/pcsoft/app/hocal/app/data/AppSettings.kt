@@ -1,0 +1,156 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.data
+
+import javafx.beans.property.ReadOnlyDoubleProperty
+import javafx.beans.property.ReadOnlyDoubleWrapper
+import javafx.beans.property.ReadOnlyIntegerProperty
+import javafx.beans.property.ReadOnlyIntegerWrapper
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import org.slf4j.LoggerFactory
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
+
+/**
+ * The one observable state of the settings, shared by the whole application: every consumer binds to its properties,
+ * so a change is visible at once. It belongs to the FX thread.
+ *
+ * [load] chooses the settings file and reads it; from then on every change is written into that file. Before the first
+ * [load] the values are the defaults and nothing is written, so nothing reaches a file that nobody chose.
+ *
+ * The files of the lists are absolute and normalized, newest first, without duplicates and never more than
+ * [maxOpenRecentProperty].
+ */
+object AppSettings {
+    private val logger = LoggerFactory.getLogger(AppSettings::class.java)
+
+    private var store: SettingsStore? = null
+
+    private val openRecentFiles = FXCollections.observableArrayList<Path>()
+    private val recentlySavedFiles = FXCollections.observableArrayList<Path>()
+    private val maxOpenRecentValue =
+        ReadOnlyIntegerWrapper(this, "maxOpenRecent", GeneralSettings.DEFAULT_MAX_OPEN_RECENT)
+    private val tileScaleValue = ReadOnlyDoubleWrapper(this, "tileScale", AppearanceSettings.DEFAULT_TILE_SCALE)
+    private val hoverZoomValue = ReadOnlyDoubleWrapper(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
+
+    /** The opened and the saved project files, newest first; read only. */
+    val openRecent: ObservableList<Path> = FXCollections.unmodifiableObservableList(openRecentFiles)
+
+    /** The saved project files, newest first; read only. */
+    val recentlySaved: ObservableList<Path> = FXCollections.unmodifiableObservableList(recentlySavedFiles)
+
+    /** Largest number of remembered files per list. */
+    val maxOpenRecentProperty: ReadOnlyIntegerProperty = maxOpenRecentValue.readOnlyProperty
+
+    /** Scale factor of a tile of the gallery. */
+    val tileScaleProperty: ReadOnlyDoubleProperty = tileScaleValue.readOnlyProperty
+
+    /** Zoom factor of the tile under the mouse. */
+    val hoverZoomProperty: ReadOnlyDoubleProperty = hoverZoomValue.readOnlyProperty
+
+    /**
+     * Reads the settings of [file], which is the file every later change is written into.
+     *
+     * @param file the settings file
+     */
+    fun load(file: Path) {
+        val settingsStore = SettingsStore(file)
+        val settings = settingsStore.load()
+        store = settingsStore
+        val maximum = settings.general.maxOpenRecent
+        maxOpenRecentValue.set(maximum)
+        openRecentFiles.setAll(files(settings.general.openRecent, maximum))
+        recentlySavedFiles.setAll(files(settings.general.recentlySaved, maximum))
+        tileScaleValue.set(settings.appearance.tileScale)
+        hoverZoomValue.set(settings.appearance.hoverZoom)
+    }
+
+    /** Remembers that [file] was opened: it goes to the front of [openRecent]. */
+    fun recordOpened(file: Path) {
+        putFirst(openRecentFiles, file)
+        save()
+    }
+
+    /** Remembers that [file] was saved: it goes to the front of [recentlySaved] and of [openRecent]. */
+    fun recordSaved(file: Path) {
+        putFirst(recentlySavedFiles, file)
+        putFirst(openRecentFiles, file)
+        save()
+    }
+
+    /** Takes [file] out of both lists. */
+    fun removeRecent(file: Path) {
+        val entry = normalized(file)
+        openRecentFiles.remove(entry)
+        recentlySavedFiles.remove(entry)
+        save()
+    }
+
+    /**
+     * Takes over several values with one write. A value outside of its limits is limited; a smaller maximum shortens
+     * both lists at once.
+     *
+     * @param maxOpenRecent largest number of remembered files per list
+     * @param tileScale scale factor of a tile of the gallery
+     * @param hoverZoom zoom factor of the tile under the mouse
+     */
+    fun apply(
+        maxOpenRecent: Int = maxOpenRecentValue.get(),
+        tileScale: Double = tileScaleValue.get(),
+        hoverZoom: Double = hoverZoomValue.get(),
+    ) {
+        val maximum = maxOpenRecent.coerceAtLeast(GeneralSettings.MIN_MAX_OPEN_RECENT)
+        maxOpenRecentValue.set(maximum)
+        shorten(openRecentFiles, maximum)
+        shorten(recentlySavedFiles, maximum)
+        tileScaleValue.set(tileScale.coerceIn(AppearanceSettings.MIN_TILE_SCALE, AppearanceSettings.MAX_TILE_SCALE))
+        hoverZoomValue.set(hoverZoom.coerceIn(AppearanceSettings.MIN_HOVER_ZOOM, AppearanceSettings.MAX_HOVER_ZOOM))
+        save()
+    }
+
+    private fun normalized(file: Path): Path = file.toAbsolutePath().normalize()
+
+    private fun putFirst(files: ObservableList<Path>, file: Path) {
+        val entry = normalized(file)
+        files.setAll((listOf(entry) + files.filter { it != entry }).take(maxOpenRecentValue.get()))
+    }
+
+    private fun shorten(files: ObservableList<Path>, maximum: Int) {
+        if (files.size > maximum) files.remove(maximum, files.size)
+    }
+
+    // The entries of the file may be written by hand: a text that is no path is left out, a duplicate is taken once.
+    private fun files(entries: List<String>, maximum: Int): List<Path> =
+        entries.mapNotNull {
+            try {
+                normalized(Path.of(it))
+            } catch (e: InvalidPathException) {
+                logger.warn("Recent file '{}' is no path and is left out", it, e)
+                null
+            }
+        }.distinct().take(maximum)
+
+    private fun save() {
+        store?.save(
+            Settings(
+                GeneralSettings(
+                    openRecentFiles.map(Path::toString),
+                    recentlySavedFiles.map(Path::toString),
+                    maxOpenRecentValue.get(),
+                ),
+                AppearanceSettings(tileScaleValue.get(), hoverZoomValue.get()),
+            ),
+        )
+    }
+}

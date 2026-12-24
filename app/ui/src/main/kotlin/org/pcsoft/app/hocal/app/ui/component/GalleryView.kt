@@ -16,6 +16,7 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
+import javafx.beans.binding.DoubleBinding
 import javafx.collections.ListChangeListener
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
@@ -42,7 +43,8 @@ import java.util.ResourceBundle
  *
  * Shows one [GalleryItem] per medium of the view model in a flow layout that wraps at the width of a vertically
  * scrolling pane, or the hint while there is nothing to show. Every medium keeps its item as long as it is in the
- * list. The registration at the model follows the screen state of the component.
+ * list. The registration at the model follows the screen state of the component. The layout size of a tile is
+ * [ITEM_WIDTH] x [ITEM_HEIGHT] times the tile scale of the view model.
  *
  * A click on a tile selects it (Ctrl toggles it, Shift selects the range), a click on empty space clears the
  * selection, and a right click on a tile opens the context menu of the FXML for the selection; every tile shows whether it is in the selection of the view model through a binding.
@@ -77,8 +79,15 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
 
     private val tiles = HashMap<ProjectMediaModel, GalleryItem>()
 
+    // The layout size of every tile, following the scale of the view model.
+    private lateinit var tileWidth: DoubleBinding
+    private lateinit var tileHeight: DoubleBinding
+
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
+        tileWidth = viewModel.tileScale.multiply(ITEM_WIDTH)
+        tileHeight = viewModel.tileScale.multiply(ITEM_HEIGHT)
+
         // The list belongs to the view model, so this listener needs no screen state.
         viewModel.items.addListener(ListChangeListener { syncTiles() })
 
@@ -126,9 +135,13 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         val wanted = items.map { medium ->
             tiles.getOrPut(medium) {
                 GalleryItem().also {
-                    it.setPrefSize(ITEM_WIDTH, ITEM_HEIGHT)
-                    it.setMinSize(ITEM_WIDTH, ITEM_HEIGHT)
-                    it.setMaxSize(ITEM_WIDTH, ITEM_HEIGHT)
+                    it.prefWidthProperty().bind(tileWidth)
+                    it.prefHeightProperty().bind(tileHeight)
+                    it.minWidthProperty().bind(tileWidth)
+                    it.minHeightProperty().bind(tileHeight)
+                    it.maxWidthProperty().bind(tileWidth)
+                    it.maxHeightProperty().bind(tileHeight)
+                    it.hoverZoomProperty().bind(viewModel.hoverZoom)
                     it.mediaProperty().set(medium)
                     it.selectedProperty().bind(Bindings.createBooleanBinding({ medium in viewModel.selection }, viewModel.selection))
                     it.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event -> showContextMenu(it, medium, event) }
@@ -164,10 +177,10 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     }
 
     internal companion object {
-        /** Width of every tile. */
+        /** Width of a tile at the scale 1.0. */
         const val ITEM_WIDTH = 132.0
 
-        /** Height of every tile. */
+        /** Height of a tile at the scale 1.0. */
         const val ITEM_HEIGHT = 142.0
     }
 }

@@ -49,7 +49,8 @@ class MainWindowUnsavedChangesIT {
     fun start(stage: Stage) {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
-        window = MainWindow(Files.createTempDirectory("hocal-window-unsaved-it").resolve("status.properties"))
+        val directory = Files.createTempDirectory("hocal-window-unsaved-it")
+        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
         window.show()
     }
 

@@ -1,12 +1,12 @@
 # Feature Status: Application Settings
 
-Status: NOT_STARTED
+Status: IN_PROGRESS
 
 ## Implementation Plans
 
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
-| IP-01 | Settings Storage And Usage | NOT_STARTED |
+| IP-01 | Settings Storage And Usage | IN_PROGRESS |
 | IP-02 | Settings Window | NOT_STARTED |
 | IP-03 | File Menu | NOT_STARTED |
 
@@ -16,4 +16,4 @@ Status: NOT_STARTED
 
 ## Notes
 
-Feature Plan created. No implementation plan has been started yet.
+IP-01 is being implemented.

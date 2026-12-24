@@ -23,8 +23,8 @@ area; it does not build the finished editor:
   (static `@JsonTypeInfo` mapping, `manifest.schema.json` describes it); there is no name and no other kind
 * FP-006 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`
 * `MainWindow` is the only window; its state (bounds, maximized, divider position) is kept by `StatusStore` and
-  `MainWindowStatus` in `app/ui` (`data`), a properties file with keys `window.main.*`; both classes are written
-  for the main window only
+  `MainWindowStatus` in `app/ui` (`data`), the YAML file `status.yaml` with the entry `mainWindow`, described by
+  `status.schema.json`; both classes are written for the main window only
 * `Stage` of the main window has no owner and is not modal; no second window exists yet, no tab bar, no accordion,
   no zoomable view
 * ControlsFX is available (`SegmentedButton`, `StatusBar` used)
@@ -110,7 +110,7 @@ area; it does not build the finished editor:
       nothing itself
     * edited versions are written as PNG
 * Window state
-    * all values above are written to the status file under keys `window.image-editor.*`; reading and writing follow
+    * all values above are written to the status file under the entry `imageEditorWindow`; reading and writing follow
       the rules of `MainWindowStatus` (missing or broken key -> default, logged)
     * the state is written when a window closes; with several windows open the last write wins, which is the
       intended behaviour
@@ -163,7 +163,7 @@ area; it does not build the finished editor:
     * `HistoryEntryModel` follows the new data kind
 * `app/ui` (`hocal-ui`), root package `org.pcsoft.app.hocal.app`
     * `data` - the status handling is generalized: a status class per window type behind one `StatusStore`
-      (`ImageEditorWindowStatus`, keys `window.image-editor.*`), the main window status stays as it is
+      (`ImageEditorWindowStatus`, entry `imageEditorWindow`), the main window status stays as it is
     * `ui.window` - `ImageEditorWindow`, `ImageEditorWindowView`, `ImageEditorWindowViewModel`, FXML
     * `ui.component` - `ZoomImageView` (scroll pane, centring, zoom), `SideTabBar` (vertical icon tabs, one always
       selected), `ImageToolPanel`, `ImageFilterPanel`, `ImageHistoryPanel`; `Gallery` gains the activation event
@@ -533,7 +533,7 @@ Save and restore the state of the editor window once per window type.
 
 **Scope**
 
-* In: `StatusStore` handles several window types; `ImageEditorWindowStatus` with keys `window.image-editor.*`: bounds,
+* In: `StatusStore` handles several window types; `ImageEditorWindowStatus` under the entry `imageEditorWindow`: bounds,
   maximized, divider positions of the three splitters, selected tab per bar, zoom, expanded accordion groups
 * In: written on close, read on open; the last closed window wins; tolerant reading as `MainWindowStatus`
 * In: tests of reading, writing, broken values, keys of other windows untouched, last-writer-wins with two windows

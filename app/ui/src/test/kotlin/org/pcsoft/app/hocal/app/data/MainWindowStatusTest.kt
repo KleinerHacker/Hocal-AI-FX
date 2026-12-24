@@ -17,131 +17,101 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.Properties
+import tools.jackson.dataformat.yaml.YAMLMapper
 
 /**
- * Tests of [MainWindowStatus]: the default values, reading from properties and writing back.
+ * Tests of [MainWindowStatus]: its defaults and reading it value by value from the entry of the main window.
  */
 class MainWindowStatusTest {
 
-    private fun properties(vararg entries: Pair<String, String>) = Properties().apply {
-        entries.forEach { (key, value) -> setProperty(key, value) }
-    }
+    private val problems = mutableListOf<String>()
+
+    private fun read(yaml: String): MainWindowStatus =
+        MainWindowStatus.read(YamlSection(YAMLMapper().readTree(yaml), "mainWindow", problems))
 
     /** The default status is the size the window always had: 1280 x 800, centered, not maximized, divider at 0.25. */
     @Test
     fun defaultsMatchTheFormerFixedValues() {
         val status = MainWindowStatus.DEFAULT
-        assertNull(status.x)
-        assertNull(status.y)
-        assertEquals(1280.0, status.width)
-        assertEquals(800.0, status.height)
+        assertNull(status.bounds.x)
+        assertNull(status.bounds.y)
+        assertEquals(1280.0, status.bounds.width)
+        assertEquals(800.0, status.bounds.height)
         assertFalse(status.maximized)
-        assertEquals(0.25, status.treeGalleryDividerPosition)
+        assertEquals(0.25, status.dividers.treeGallery)
     }
 
-    /** Empty properties give the default status and no problem: a missing key is the normal first start. */
+    /** An empty entry gives the default status and no problem: a missing value is nothing to report. */
     @Test
-    fun missingKeysGiveDefaultsWithoutProblems() {
-        val result = MainWindowStatus.readFrom(Properties())
-        assertEquals(MainWindowStatus.DEFAULT, result.status)
-        assertTrue(result.problems.isEmpty())
+    fun missingValuesGiveDefaultsWithoutProblems() {
+        assertEquals(MainWindowStatus.DEFAULT, read("{}"))
+        assertTrue(problems.isEmpty())
     }
 
-    /** Every key is read from its own entry. */
+    /** Every value is read from its own key. */
     @Test
     fun validValuesAreRead() {
-        val result = MainWindowStatus.readFrom(
-            properties(
-                MainWindowStatus.KEY_X to "10.5",
-                MainWindowStatus.KEY_Y to "20",
-                MainWindowStatus.KEY_WIDTH to "1000",
-                MainWindowStatus.KEY_HEIGHT to "700.5",
-                MainWindowStatus.KEY_MAXIMIZED to "true",
-                MainWindowStatus.KEY_TREE_GALLERY_DIVIDER_POSITION to "0.4",
-            ),
+        val status = read(
+            """
+            bounds: {x: 10.5, y: 20, width: 1000, height: 700.5}
+            maximized: true
+            dividers: {treeGallery: 0.4}
+            """.trimIndent(),
         )
-        assertEquals(MainWindowStatus(10.5, 20.0, 1000.0, 700.5, true, 0.4), result.status)
-        assertTrue(result.problems.isEmpty())
+        assertEquals(
+            MainWindowStatus(WindowBounds(10.5, 20.0, 1000.0, 700.5), true, MainWindowDividers(0.4)),
+            status,
+        )
+        assertTrue(problems.isEmpty())
     }
 
-    /** A value that is no number gets the default of its key and is reported; the other keys stay valid. */
+    /** A value of the wrong type gets the default of its key and is reported; the other values stay valid. */
     @Test
-    fun invalidNumbersGiveDefaultsAndProblems() {
-        val result = MainWindowStatus.readFrom(
-            properties(
-                MainWindowStatus.KEY_WIDTH to "wide",
-                MainWindowStatus.KEY_HEIGHT to "NaN",
-                MainWindowStatus.KEY_TREE_GALLERY_DIVIDER_POSITION to "",
-                MainWindowStatus.KEY_MAXIMIZED to "maybe",
-            ),
+    fun wrongTypesGiveDefaultsAndProblems() {
+        val status = read(
+            """
+            bounds: {width: wide, height: "700"}
+            maximized: maybe
+            dividers: {treeGallery: .nan}
+            """.trimIndent(),
         )
-        assertEquals(MainWindowStatus.DEFAULT, result.status)
-        assertEquals(4, result.problems.size)
+        assertEquals(MainWindowStatus.DEFAULT, status)
+        assertEquals(4, problems.size)
+        assertTrue(problems.first().contains("mainWindow.bounds.width"))
     }
 
-    /** A divider position outside of 0 to 1 is limited to that range. */
+    /** A group that is no mapping is reported once and all of its values have their defaults. */
+    @Test
+    fun groupThatIsNoMappingGivesDefaults() {
+        assertEquals(MainWindowStatus.DEFAULT, read("bounds: 5\ndividers: []"))
+        assertEquals(2, problems.size)
+    }
+
+    /** A divider position outside of 0 to 1 is limited to that range and reported. */
     @Test
     fun dividerPositionIsLimitedToZeroToOne() {
-        fun read(value: String) = MainWindowStatus.readFrom(
-            properties(MainWindowStatus.KEY_TREE_GALLERY_DIVIDER_POSITION to value),
-        ).status.treeGalleryDividerPosition
-        assertEquals(1.0, read("7"))
-        assertEquals(0.0, read("-3"))
+        assertEquals(1.0, read("dividers: {treeGallery: 7}").dividers.treeGallery)
+        assertEquals(0.0, read("dividers: {treeGallery: -3}").dividers.treeGallery)
+        assertEquals(2, problems.size)
     }
 
-    /** A size below the minimum of the window is raised to it. */
+    /** A size below the minimum of the window is raised to it and reported. */
     @Test
     fun tooSmallSizeIsRaisedToTheMinimum() {
-        val status = MainWindowStatus.readFrom(
-            properties(MainWindowStatus.KEY_WIDTH to "100", MainWindowStatus.KEY_HEIGHT to "50"),
-        ).status
-        assertEquals(MainWindowStatus.MIN_WIDTH, status.width)
-        assertEquals(MainWindowStatus.MIN_HEIGHT, status.height)
+        val status = read("bounds: {width: 100, height: 50}")
+        assertEquals(MainWindowStatus.MIN_WIDTH, status.bounds.width)
+        assertEquals(MainWindowStatus.MIN_HEIGHT, status.bounds.height)
+        assertEquals(2, problems.size)
     }
 
     /** A position needs both coordinates: with only one of them the window stays centered and a problem is reported. */
     @Test
     fun halfAPositionIsIgnored() {
-        val result = MainWindowStatus.readFrom(properties(MainWindowStatus.KEY_X to "10"))
-        assertNull(result.status.x)
-        assertNull(result.status.y)
-        assertEquals(1, result.problems.size)
-    }
-
-    /** Writing and reading again gives the same status; the position keys disappear when there is no position. */
-    @Test
-    fun writeAndReadRoundTrip() {
-        val status = MainWindowStatus(-5.0, 30.0, 1111.0, 777.0, true, 0.6)
-        val properties = Properties()
-        MainWindowStatus.writeTo(properties, status)
-        assertEquals(status, MainWindowStatus.readFrom(properties).status)
-
-        MainWindowStatus.writeTo(properties, MainWindowStatus.DEFAULT)
-        assertNull(properties.getProperty(MainWindowStatus.KEY_X))
-        assertNull(properties.getProperty(MainWindowStatus.KEY_Y))
-    }
-
-    /** Writing leaves the entries of other data alone. */
-    @Test
-    fun foreignEntriesStayWhenWriting() {
-        val properties = properties("other.key" to "value")
-        MainWindowStatus.writeTo(properties, MainWindowStatus.DEFAULT)
-        assertEquals("value", properties.getProperty("other.key"))
-    }
-
-    /** Every key of the main window starts with `window.main.`, so other windows can get their own prefix. */
-    @Test
-    fun allKeysCarryTheMainWindowPrefix() {
-        val keys = listOf(
-            MainWindowStatus.KEY_X,
-            MainWindowStatus.KEY_Y,
-            MainWindowStatus.KEY_WIDTH,
-            MainWindowStatus.KEY_HEIGHT,
-            MainWindowStatus.KEY_MAXIMIZED,
-            MainWindowStatus.KEY_TREE_GALLERY_DIVIDER_POSITION,
-        )
-        assertTrue(keys.all { it.startsWith("window.main.") })
-        assertEquals(keys.size, keys.toSet().size)
+        listOf("bounds: {x: 10}", "bounds: {y: 10}").forEach {
+            val bounds = read(it).bounds
+            assertNull(bounds.x)
+            assertNull(bounds.y)
+        }
+        assertEquals(2, problems.size)
     }
 }
