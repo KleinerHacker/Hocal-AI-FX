@@ -26,4 +26,4 @@ Status: NOT_STARTED
 
 Feature Plan created. No implementation plan has been started yet. This feature depends on FP-003 (Project File
 Operations, IN PROGRESS) for the content of history entries, the modified flag and the media store write path, and
-on FP-005 (Project Thumbnails) for the history list.
+on FP-006 (Project Thumbnails) for the history list.

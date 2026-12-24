@@ -8,7 +8,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 ## 2. Current State
 
-* FP-001 (file format) and FP-002 (main window) are completed, FP-003 (file operations) and FP-004 (image editor
+* FP-001 (file format) and FP-002 (main window) are completed, FP-003 (file operations) and FP-005 (image editor
   window) are planned and not completed
 * The project file is a plain header followed by a ZIP; every medium is a directory `<uuid>` with one file
   `<uuid>.<extension>` per history version; `manifest.yaml` lists folders, media and history entries but no file names
@@ -18,7 +18,7 @@ thumbnails again at every opening. This feature also builds the missing module `
   a ZIP file, conversion of images, encryption of that file through `lib/crypto`); there is no module, no code, no
   thumbnail anywhere in the repository
 * The gallery tile and the media preview show an icon per medium type (FP-002); FP-003 plans the real image there and
-  leaves "scaling, caching or thumbnailing" to a later thumbnail feature; FP-004 plans a history list with
+  leaves "scaling, caching or thumbnailing" to a later thumbnail feature; FP-005 plans a history list with
   thumbnails made inside `app/ui`
 * The architecture rule allows `lib/thumbnail` a Java FX exception (`javafx.scene.image`, "to convert images to pixels
   and back"); nothing in the repository uses it yet, and `ImageIO` (`java.desktop`) is already used for images
@@ -35,7 +35,7 @@ thumbnails again at every opening. This feature also builds the missing module `
   written before this feature, imported content or a version that an edit has just added; an entry that has one is
   never created again
 * A file written before this feature simply has entries without thumbnails; the file version stays `1`
-* Gallery tiles show the stored thumbnails; the history list of FP-004 takes its thumbnails from the `ProjectManager`
+* Gallery tiles show the stored thumbnails; the history list of FP-005 takes its thumbnails from the `ProjectManager`
   too; the media preview keeps showing the real image
 * The architecture rule no longer names the ZIP file cache of `lib/thumbnail`
 
@@ -61,7 +61,7 @@ thumbnails again at every opening. This feature also builds the missing module `
       decoded stays without a thumbnail and shows the icon
     * creating a thumbnail never sets the unsaved-changes flag
 * Use
-    * gallery tile (and every later consumer, such as the history list of FP-004) reads the thumbnail through the
+    * gallery tile (and every later consumer, such as the history list of FP-005) reads the thumbnail through the
       `ProjectManager`; the memory cache of
       `lib/thumbnail` avoids decoding twice during a run
     * the media preview is unchanged
@@ -316,7 +316,7 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 ### Risks
 
 * FP-003 is not completed; IP-02 builds on its media store, IP-05 on its real image tile
-* The history list of FP-004 depends on this feature, not the other way round
+* The history list of FP-005 depends on this feature, not the other way round
 * The `ProjectManager` gets its first background thread; the FX-thread rule of `lib/fx-model` must stay true
 * Creating thumbnails of a large project takes time; done in the background, not measured yet
 * The file grows by the thumbnails; small by design, to be measured

@@ -1,4 +1,4 @@
-# FP-005 IP-05: Thumbnails In Gallery
+# FP-006 IP-05: Thumbnails In Gallery
 
 ## Aufgabe 1: Vorbereitung
 

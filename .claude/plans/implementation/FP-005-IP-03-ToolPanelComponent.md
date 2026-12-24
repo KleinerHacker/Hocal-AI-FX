@@ -1,4 +1,4 @@
-# FP-004 IP-03: Tool Panel Component
+# FP-005 IP-03: Tool Panel Component
 
 ## Aufgabe 1: Vorbereitung
 

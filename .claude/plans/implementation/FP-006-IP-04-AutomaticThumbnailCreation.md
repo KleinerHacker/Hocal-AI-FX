@@ -1,4 +1,4 @@
-# FP-005 IP-04: Automatic Thumbnail Creation
+# FP-006 IP-04: Automatic Thumbnail Creation
 
 ## Aufgabe 1: Vorbereitung
 

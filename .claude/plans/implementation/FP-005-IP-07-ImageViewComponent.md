@@ -1,4 +1,4 @@
-# FP-004 IP-07: Image View Component
+# FP-005 IP-07: Image View Component
 
 ## Aufgabe 1: Vorbereitung
 

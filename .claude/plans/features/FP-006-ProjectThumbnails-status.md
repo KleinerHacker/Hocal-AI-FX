@@ -19,4 +19,4 @@ Status: NOT_STARTED
 ## Notes
 
 Feature Plan created. No implementation plan has been started yet. This feature depends on FP-003 (Project File
-Operations), not completed. The history list of FP-004 depends on this feature.
+Operations), not completed. The history list of FP-005 depends on this feature.

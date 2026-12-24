@@ -1,4 +1,4 @@
-# FP-004 IP-04: Filter Panel Component
+# FP-005 IP-04: Filter Panel Component
 
 ## Aufgabe 1: Vorbereitung
 

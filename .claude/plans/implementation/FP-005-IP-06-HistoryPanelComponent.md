@@ -1,10 +1,10 @@
-# FP-004 IP-06: History Panel Component
+# FP-005 IP-06: History Panel Component
 
 ## Aufgabe 1: Vorbereitung
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-06 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-02 und FP-005 mit Thumbnail-Zugriff und automatischer Erzeugung abgeschlossen sind
+* [ ] Prüfen, dass IP-02 und FP-006 mit Thumbnail-Zugriff und automatischer Erzeugung abgeschlossen sind
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
@@ -12,7 +12,7 @@
 * [ ] Agent `component-explore` starten; Galerie-Kachel und Vorschau als Vorlage untersuchen
 * [ ] Festlegen: Panel bindet von außen an die History-Liste eines Mediums; es hält keinen Projektzustand
 * [ ] Festlegen: Name ist das gespeicherte Feld des Eintrags; ein leerer Name zeigt den Namen der Datenart, `original` als „Original“
-* [ ] Festlegen: Thumbnail kommt aus `ProjectManager.thumbnail` (FP-005); in `app/ui` wird nichts skaliert
+* [ ] Festlegen: Thumbnail kommt aus `ProjectManager.thumbnail` (FP-006); in `app/ui` wird nichts skaliert
 * [ ] Festlegen: Auswahl wird nur angezeigt; keine weitere Funktion und keine weiteren Werte der Einträge
 
 ## Aufgabe 3: Komponente
