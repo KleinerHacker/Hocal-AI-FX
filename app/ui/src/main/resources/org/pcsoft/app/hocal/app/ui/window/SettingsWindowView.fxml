@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.SettingsWindowView"
+            fx:id="pnlRoot">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <left>
+        <ListView fx:id="lstCategory" prefWidth="160.0">
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <Label text="%window.settings.category.general"/>
+                    <Label text="%window.settings.category.appearance"/>
+                </FXCollections>
+            </items>
+        </ListView>
+    </left>
+    <center>
+        <StackPane fx:id="pnlContent">
+            <padding>
+                <Insets left="12.0"/>
+            </padding>
+            <VBox fx:id="pnlGeneral" spacing="12.0">
+                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                    <Label text="%window.settings.general.maxOpenRecent" labelFor="$txtMaxOpenRecent"/>
+                    <TextField fx:id="txtMaxOpenRecent" prefColumnCount="5"/>
+                </HBox>
+                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                    <Button fx:id="btnClearRecent" text="%window.settings.general.clearRecent" minWidth="-Infinity"
+                            onAction="#onClearRecent"/>
+                    <Label fx:id="lblClearRecentHint" text="%window.settings.general.clearRecentHint" wrapText="true"/>
+                </HBox>
+            </VBox>
+            <VBox fx:id="pnlAppearance" spacing="8.0">
+                <Label text="%window.settings.appearance.tileScale" labelFor="$sldTileScale"/>
+                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                    <Slider fx:id="sldTileScale" min="75.0" max="125.0" blockIncrement="5.0" majorTickUnit="5.0"
+                            minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblTileScale" minWidth="48.0" alignment="CENTER_RIGHT"/>
+                </HBox>
+                <Label text="%window.settings.appearance.hoverZoom" labelFor="$sldHoverZoom"/>
+                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                    <Slider fx:id="sldHoverZoom" min="100.0" max="150.0" blockIncrement="5.0" majorTickUnit="5.0"
+                            minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblHoverZoom" minWidth="48.0" alignment="CENTER_RIGHT"/>
+                </HBox>
+            </VBox>
+        </StackPane>
+    </center>
+    <bottom>
+        <HBox spacing="8.0" alignment="CENTER_RIGHT">
+            <padding>
+                <Insets top="12.0"/>
+            </padding>
+            <Button fx:id="btnOk" text="%window.settings.action.ok" defaultButton="true" prefWidth="90.0"
+                    onAction="#onOk"/>
+            <Button fx:id="btnCancel" text="%window.settings.action.cancel" cancelButton="true" prefWidth="90.0"
+                    onAction="#onCancel"/>
+        </HBox>
+    </bottom>
+</BorderPane>

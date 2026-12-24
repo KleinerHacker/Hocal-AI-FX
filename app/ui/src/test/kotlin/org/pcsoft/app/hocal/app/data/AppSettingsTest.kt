@@ -120,6 +120,18 @@ class AppSettingsTest {
         assertEquals(emptyList<String>(), stored().general.recentlySaved)
     }
 
+    /** Clearing empties both lists with the same write; the other values stay. */
+    @Test
+    fun applyClearsBothListsOfRecentFiles() {
+        AppSettings.recordSaved(project("one"))
+
+        AppSettings.apply(clearRecent = true)
+
+        assertEquals(emptyList<Path>(), open())
+        assertEquals(emptyList<Path>(), saved())
+        assertEquals(GeneralSettings(), stored().general)
+    }
+
     /** A removed file leaves both lists. */
     @Test
     fun removedFileLeavesBothLists() {
