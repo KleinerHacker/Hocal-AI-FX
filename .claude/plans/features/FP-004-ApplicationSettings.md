@@ -146,13 +146,13 @@ The application gets persistent settings, a window to change them, and a "File" 
 
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
-| IP-01 | Settings Storage And Usage | YAML file, JSON Schema, data classes and store; recent files recorded, gallery bound to the settings | FP-003 |
+| IP-01 | Settings Storage And Usage (COMPLETED) | YAML file, JSON Schema, data classes and store; recent files recorded, gallery bound to the settings | FP-003 |
 | IP-02 | Settings Window | Fully working window with categories, writing the settings back, with demo | IP-01 |
 | IP-03 | File Menu | "File" page with "New", "Open", "Save" and the direct actions "Settings" and "Exit" | IP-01, IP-02 |
 
 ## 7. Implementation Plans
 
-### IP-01: Settings Storage And Usage
+### IP-01: Settings Storage And Usage (COMPLETED)
 
 **Objective**
 
@@ -275,7 +275,7 @@ IP-01 (recent files), IP-02 (target of "Settings").
 
 ```
 FP-003 (completed)
-└── IP-01 Settings Storage And Usage
+└── IP-01 Settings Storage And Usage (COMPLETED)
     ├── IP-02 Settings Window
     │   └── IP-03 File Menu
     └── IP-03 File Menu
