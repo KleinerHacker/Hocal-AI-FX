@@ -62,7 +62,7 @@ The application gets persistent settings, a window to change them, and a "File" 
   |-----|---------|---------|-------|
   | `general.openRecent` | fully qualified names of the opened files, newest first | empty | up to `maxOpenRecent` |
   | `general.recentlySaved` | fully qualified names of the saved files, newest first | empty | up to `maxOpenRecent` |
-  | `general.maxOpenRecent` | largest number of remembered files | 10 | 1 to 50 |
+  | `general.maxOpenRecent` | largest number of remembered files per list; 0 remembers none | 10 | 0 or more, no upper limit |
   | `appearance.tileScale` | scale factor of a gallery tile | 1.0 | 0.75 to 1.25 |
   | `appearance.hoverZoom` | zoom factor of the tile under the mouse | 1.25 | 1.0 to 1.5 |
 
@@ -77,14 +77,15 @@ The application gets persistent settings, a window to change them, and a "File" 
 * Settings window
     * tool window: only a close button (X), no minimize and no maximize; buttons "OK" and "Cancel"
     * left: list of the categories; right: content of the selected category; "General" is selected at first
-    * "General": the maximum number of recent files, and a button that clears the recent files; the lists themselves are
-      NOT shown
+    * "General": the maximum number of recent files as a text field that accepts whole numbers from 0 on only, without an
+      upper limit, and a button that clears the recent files; the lists themselves are NOT shown
     * "Appearance": one slider for the tile size and one for the hover zoom, each showing its value
 * "File" page, entry "New"
     * list of templates; an entry is 150 px high with an icon of 128 px, beside it the name in bold and larger type and
       below it a detailed description in normal type that says what is special about the template
     * template "Empty project": what "New" does today
-    * template "Structured by media type": the project root holds one folder per media type
+    * template "Structured by media type": the project root holds one folder per media type, "Images" and
+      "Videos", named in the language of the user interface
 * "File" page, entry "Open"
     * top: button "Browse", 128 px large with an icon of 64 px, opens the file chooser
     * separator, below it the list of `openRecent`; an entry is 64 px high with an icon of 48 px, beside it the name in
@@ -101,8 +102,7 @@ The application gets persistent settings, a window to change them, and a "File" 
 ### Technical Requirements
 
 * Kotlin, Gradle and MVVM FX only; the settings live in `app/ui`, package `data`, beside the status
-* New dependencies of `app/ui`, both already used by `lib/model` in the same version; the user is asked before they are
-  added (rule `dependencies.md`)
+* New dependencies of `app/ui`, both already used by `lib/model` in the same version and approved by the user
     * `tools.jackson.dataformat:jackson-dataformat-yaml`
     * `com.networknt:json-schema-validator`, tests only
 * The store follows `StatusStore`: it never throws to its caller; a missing file gives the defaults; a missing, unusable
@@ -170,7 +170,7 @@ Store the settings and connect them with everything in the application that alre
 
 **Dependencies**
 
-FP-003 (completed). The approval of the two dependencies in section 4.
+FP-003 (completed).
 
 **Expected Result**
 
@@ -215,6 +215,7 @@ IP-01.
 * The `window` skill demands that the user is asked about the properties of the window; the proposal is: title
   "Settings", modal to the main window, `StageStyle.UTILITY`, fixed size, centered over the main window
 * The recent files are cleared with "OK" like every other change, so "Cancel" really discards everything
+* The text field must not hand over an empty or unusable input: "OK" is disabled while it holds no valid number
 * A further category must need only a list entry and a content, no change of the window
 
 ### IP-03: File Menu
@@ -274,12 +275,8 @@ The plans run one after the other.
 
 ### Open Questions
 
-* Which media types get a folder in the template "Structured by media type"? The code knows images only, the documentation
-  names images and videos. Proposal: "Images" and "Videos", in the language of the user interface
 * Is the page "Open" to show files that were only saved, never opened? As requested it shows `openRecent` only, so a new
   project that was just saved is missing there until it is opened once
-* Are the default (10) and the range (1 to 50) of the maximum number of recent files right?
-* May the two dependencies of section 4 be added to `app/ui`?
 
 ### Risks
 
