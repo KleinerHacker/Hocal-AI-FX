@@ -60,7 +60,7 @@ The application gets persistent settings, a window to change them, and a "File" 
 
   | Key | Meaning | Default | Range |
   |-----|---------|---------|-------|
-  | `general.openRecent` | fully qualified names of the opened files, newest first | empty | up to `maxOpenRecent` |
+  | `general.openRecent` | fully qualified names of the opened and the saved files, newest first | empty | up to `maxOpenRecent` |
   | `general.recentlySaved` | fully qualified names of the saved files, newest first | empty | up to `maxOpenRecent` |
   | `general.maxOpenRecent` | largest number of remembered files per list; 0 remembers none | 10 | 0 or more, no upper limit |
   | `appearance.tileScale` | scale factor of a gallery tile | 1.0 | 0.75 to 1.25 |
@@ -68,7 +68,9 @@ The application gets persistent settings, a window to change them, and a "File" 
 
 * Recent files
     * a successful "Open" puts the file at the front of `openRecent`, a successful "Save" or "Save As" at the front of
-      `recentlySaved`; a file is listed once per list; a failed or cancelled operation changes nothing
+      `recentlySaved` AND of `openRecent`, so a project that was only saved is offered by the page "Open" as well
+    * the path is compared with the entries of the list: a file that is listed already moves to the front and is never
+      listed twice; a failed or cancelled operation changes nothing
     * a lower maximum shortens both lists at once
 * Gallery
     * the layout size of a tile is its base size multiplied by `tileScale`
@@ -135,7 +137,7 @@ The application gets persistent settings, a window to change them, and a "File" 
 
 * Start: `SettingsStore` reads `settings.yaml` -> `AppSettings` holds the values as properties
 * Use: gallery and pages are bound to `AppSettings`
-* Open / Save: success in `MainWindowView` -> `AppSettings` updates the list -> `SettingsStore` writes the file
+* Open / Save: success in `MainWindowView` -> `AppSettings` updates the lists -> `SettingsStore` writes the file
 * Settings window: copy of the values -> user edits the copy -> "OK" hands it to `AppSettings` -> `SettingsStore`
   writes the file; "Cancel" drops the copy
 * New: template -> names of the root folders (from the bundle) -> `ProjectManager` -> new project
@@ -275,8 +277,7 @@ The plans run one after the other.
 
 ### Open Questions
 
-* Is the page "Open" to show files that were only saved, never opened? As requested it shows `openRecent` only, so a new
-  project that was just saved is missing there until it is opened once
+* None; the decisions of the user are part of the requirements
 
 ### Risks
 
