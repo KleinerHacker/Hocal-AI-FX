@@ -23,8 +23,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.testfx.api.FxToolkit
 import org.testfx.framework.junit5.ApplicationExtension
@@ -62,7 +64,7 @@ class MainWindowStatusIT {
     }
 
     private val folder: Path = Files.createTempDirectory("hocal-status-it")
-    private val file: Path = folder.resolve("status.properties")
+    private val file: Path = folder.resolve("status.yaml")
     private var window: MainWindow? = null
 
     /** Closes a window the test left open, so the next test starts on its own. */
@@ -87,7 +89,7 @@ class MainWindowStatusIT {
     private fun open(): MainWindow = fx {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
-        MainWindow(file).also {
+        MainWindow(file, folder.resolve("settings.yaml")).also {
             it.show()
             window = it
         }
@@ -96,6 +98,15 @@ class MainWindowStatusIT {
     private fun splitter(window: MainWindow): SplitPane = window.scene.lookup("#splMain") as SplitPane
 
     private fun stored(): MainWindowStatus = StatusStore(file).load()
+
+    private fun status(
+        x: Double,
+        y: Double,
+        width: Double,
+        height: Double,
+        maximized: Boolean,
+        divider: Double,
+    ) = MainWindowStatus(WindowBounds(x, y, width, height), maximized, MainWindowDividers(divider))
 
     /**
      * Without a status file the window has the former fixed values: 1280 x 800 (within the screen), not maximized, the
@@ -115,7 +126,7 @@ class MainWindowStatusIT {
     /** Size, position and divider of the file are the ones of the real stage and the real split pane. */
     @Test
     fun valuesOfTheFileReachTheStage() {
-        StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.4))
+        StatusStore(file).save(status(30.0, 40.0, 1000.0, 700.0, false, 0.4))
         val window = open()
         assertEquals(30.0, window.x)
         assertEquals(40.0, window.y)
@@ -128,14 +139,14 @@ class MainWindowStatusIT {
     /** The maximized state of the file reaches the stage. */
     @Test
     fun maximizedStateOfTheFileReachesTheStage() {
-        StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, true, 0.25))
+        StatusStore(file).save(status(30.0, 40.0, 1000.0, 700.0, true, 0.25))
         assertTrue(open().isMaximized)
     }
 
     /** A position that lies on no screen is not used: the window is centered on the screen instead. */
     @Test
     fun positionOutsideAllScreensCentersTheWindow() {
-        StatusStore(file).save(MainWindowStatus(99999.0, 99999.0, 1000.0, 700.0, false, 0.25))
+        StatusStore(file).save(status(99999.0, 99999.0, 1000.0, 700.0, false, 0.25))
         val window = open()
         val screen = Screen.getPrimary().visualBounds
         assertTrue(window.x < screen.maxX && window.y < screen.maxY)
@@ -145,7 +156,7 @@ class MainWindowStatusIT {
     /** A size that is too small is raised to the minimum of the window. */
     @Test
     fun tooSmallSizeInTheFileIsRaisedToTheMinimum() {
-        file.toFile().writeText("${MainWindowStatus.KEY_WIDTH}=100\n${MainWindowStatus.KEY_HEIGHT}=100\n")
+        file.toFile().writeText("mainWindow:\n  bounds:\n    width: 100\n    height: 100\n")
         val window = open()
         assertEquals(MainWindowStatus.MIN_WIDTH, window.width)
         assertEquals(MainWindowStatus.MIN_HEIGHT, window.height)
@@ -157,7 +168,7 @@ class MainWindowStatusIT {
      */
     @Test
     fun changesAreWrittenWhenTheWindowIsClosed() {
-        StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.25))
+        StatusStore(file).save(status(30.0, 40.0, 1000.0, 700.0, false, 0.25))
         val window = open()
         fx {
             window.x = 50.0
@@ -167,53 +178,53 @@ class MainWindowStatusIT {
         }
         // The divider is dragged once the window has its new size: resizing moves it, as the tree keeps its width.
         fx { splitter(window).setDividerPositions(0.35) }
-        assertEquals(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.25), stored())
+        assertEquals(status(30.0, 40.0, 1000.0, 700.0, false, 0.25), stored())
 
         fx { window.close() }
         val written = stored()
-        assertEquals(50.0, written.x)
-        assertEquals(60.0, written.y)
-        assertEquals(1100.0, written.width)
-        assertEquals(750.0, written.height)
-        assertEquals(0.35, written.treeGalleryDividerPosition, 0.02)
+        assertEquals(50.0, written.bounds.x)
+        assertEquals(60.0, written.bounds.y)
+        assertEquals(1100.0, written.bounds.width)
+        assertEquals(750.0, written.bounds.height)
+        assertEquals(0.35, written.dividers.treeGallery, 0.02)
         assertFalse(written.maximized)
     }
 
     /** Closing through the "Exit" button of the backstage writes the state as well. */
     @Test
     fun exitWritesTheState() {
-        StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.25))
+        StatusStore(file).save(status(30.0, 40.0, 1000.0, 700.0, false, 0.25))
         val window = open()
         fx {
             window.width = 1234.0
             RibbonSupport.button(window.scene, "btnFileExit").fire()
         }
-        assertEquals(1234.0, stored().width)
+        assertEquals(1234.0, stored().bounds.width)
     }
 
     /** Maximizing keeps the normal size in the file and stores the maximized state. */
     @Test
     fun maximizedWindowKeepsItsNormalBounds() {
-        StatusStore(file).save(MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.25))
+        StatusStore(file).save(status(30.0, 40.0, 1000.0, 700.0, false, 0.25))
         val window = open()
         fx { window.isMaximized = true }
         fx { window.close() }
         val written = stored()
         assertTrue(written.maximized)
-        assertEquals(1000.0, written.width)
-        assertEquals(700.0, written.height)
+        assertEquals(1000.0, written.bounds.width)
+        assertEquals(700.0, written.bounds.height)
     }
 
     /** A window that was opened with a file of values and closed untouched writes the same values back. */
     @Test
     fun untouchedWindowWritesTheSameValues() {
-        val status = MainWindowStatus(30.0, 40.0, 1000.0, 700.0, false, 0.3)
+        val status = status(30.0, 40.0, 1000.0, 700.0, false, 0.3)
         StatusStore(file).save(status)
         val window = open()
         fx { window.close() }
         val written = stored()
-        assertEquals(status.copy(treeGalleryDividerPosition = written.treeGalleryDividerPosition), written)
-        assertEquals(0.3, written.treeGalleryDividerPosition, 0.02)
+        assertEquals(status.copy(dividers = written.dividers), written)
+        assertEquals(0.3, written.dividers.treeGallery, 0.02)
     }
 
     /** Releases the toolkit resources of the test framework. */

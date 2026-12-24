@@ -146,13 +146,13 @@ The application gets persistent settings, a window to change them, and a "File" 
 
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
-| IP-01 | Settings Storage And Usage | YAML file, JSON Schema, data classes and store; recent files recorded, gallery bound to the settings | FP-003 |
+| IP-01 | Settings Storage And Usage (COMPLETED) | YAML file, JSON Schema, data classes and store; recent files recorded, gallery bound to the settings | FP-003 |
 | IP-02 | Settings Window | Fully working window with categories, writing the settings back, with demo | IP-01 |
 | IP-03 | File Menu | "File" page with "New", "Open", "Save" and the direct actions "Settings" and "Exit" | IP-01, IP-02 |
 
 ## 7. Implementation Plans
 
-### IP-01: Settings Storage And Usage
+### IP-01: Settings Storage And Usage (COMPLETED)
 
 **Objective**
 
@@ -178,6 +178,16 @@ FP-003 (completed).
 
 * The file is created with the defaults; values changed in it by hand take effect at the next start
 * Opening and saving projects fills the two lists
+
+**Built in addition and differently**
+
+* The window status is YAML as well: `status.yaml` with the one entry `mainWindow` (`bounds`, `maximized`,
+  `dividers.treeGallery`), `status.schema.json`, data classes `ApplicationStatus`, `MainWindowStatus`, `WindowBounds`,
+  `MainWindowDividers`; the former `status.properties` is ignored
+* `StatusStore` writes the file as a whole; unknown keys are not kept
+* Both stores share `YamlFile` (tree reading, atomic writing) and `YamlSection` (value by value reading); the data
+  classes are bound with `@JsonProperty` for writing only, there is no `@JsonCreator`
+* `AppSettings` writes nothing before `load(file)` chose a file; `MainWindow` takes `settingsFile` beside `statusFile`
 
 **Technical Considerations**
 
@@ -265,7 +275,7 @@ IP-01 (recent files), IP-02 (target of "Settings").
 
 ```
 FP-003 (completed)
-└── IP-01 Settings Storage And Usage
+└── IP-01 Settings Storage And Usage (COMPLETED)
     ├── IP-02 Settings Window
     │   └── IP-03 File Menu
     └── IP-03 File Menu

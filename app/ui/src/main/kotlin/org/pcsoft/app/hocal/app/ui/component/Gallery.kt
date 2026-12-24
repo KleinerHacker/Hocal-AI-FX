@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.BooleanProperty
+import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
 import javafx.event.ActionEvent
@@ -30,7 +31,9 @@ import java.util.ResourceBundle
  * The component owns no project state: [folderProperty] is written from outside with the project root or a folder,
  * and it shows one tile per medium that lies directly in that container; media of sub folders are not shown. The user
  * selects tiles with the mouse (click, Ctrl+click, Shift+click for a range, click on empty space clears); the
- * selection is [selectedMediaProperty]. Its content lives in `GalleryView.fxml`; the integration happens via the component as a node.
+ * selection is [selectedMediaProperty]. The size of the tiles and their zoom under the mouse are written from outside,
+ * see [tileScaleProperty] and [hoverZoomProperty]. Its content lives in `GalleryView.fxml`; the integration happens via
+ * the component as a node.
  */
 class Gallery : BorderPane() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
@@ -70,6 +73,12 @@ class Gallery : BorderPane() {
     var onExport: EventHandler<ActionEvent>?
         get() = viewModel.onExport.get()
         set(value) = viewModel.onExport.set(value)
+
+    /** Factor the layout size of every tile is scaled by; written from outside, 1.0 at first. */
+    fun tileScaleProperty(): DoubleProperty = viewModel.tileScale
+
+    /** Factor a tile is zoomed by while the mouse is over it; written from outside, 1.25 at first. */
+    fun hoverZoomProperty(): DoubleProperty = viewModel.hoverZoom
 
     /** Whether "Export" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
     fun exportDisabledProperty(): BooleanProperty = viewModel.exportDisabled

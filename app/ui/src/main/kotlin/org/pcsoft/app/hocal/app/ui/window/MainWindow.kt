@@ -23,8 +23,11 @@ import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
+import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.framework.panelium.chrome.MenuChromePane
 import java.nio.file.Path
 import java.util.ResourceBundle
@@ -40,11 +43,13 @@ import java.util.ResourceBundle
  * the status file before it is shown and writes them back when it is closed; nothing is written while it is in use.
  * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
  * at one quarter.
+ * The window loads the settings into [AppSettings] when it is built.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
+ * @param settingsFile the file of the settings; tests give a file of their own
  */
-class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
+class MainWindow(statusFile: Path = AppHome.statusFile, settingsFile: Path = AppHome.settingsFile) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
 
@@ -57,6 +62,7 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     private var normalHeight = MainWindowStatus.DEFAULT_HEIGHT
 
     init {
+        AppSettings.load(settingsFile)
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
         val viewModel = tuple.viewModel
@@ -89,7 +95,7 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
-        setOnShown { Platform.runLater { dividerPosition.set(status.treeGalleryDividerPosition) } }
+        setOnShown { Platform.runLater { dividerPosition.set(status.dividers.treeGallery) } }
         setOnHidden { statusStore.save(currentStatus()) }
     }
 
@@ -97,8 +103,8 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     private fun applyStatus(status: MainWindowStatus) {
         val screens = Screen.getScreens().map { it.visualBounds }
         val (limitedWidth, limitedHeight) = WindowPlacement.limitSize(
-            status.width,
-            status.height,
+            status.bounds.width,
+            status.bounds.height,
             MainWindowStatus.MIN_WIDTH,
             MainWindowStatus.MIN_HEIGHT,
             screens,
@@ -106,8 +112,8 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         width = limitedWidth
         height = limitedHeight
 
-        val left = status.x
-        val top = status.y
+        val left = status.bounds.x
+        val top = status.bounds.y
         if (left != null && top != null && WindowPlacement.isReachable(left, top, limitedWidth, screens)) {
             x = left
             y = top
@@ -135,11 +141,8 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     }
 
     private fun currentStatus() = MainWindowStatus(
-        x = normalX,
-        y = normalY,
-        width = normalWidth,
-        height = normalHeight,
+        bounds = WindowBounds(x = normalX, y = normalY, width = normalWidth, height = normalHeight),
         maximized = isMaximized,
-        treeGalleryDividerPosition = dividerPosition.get(),
+        dividers = MainWindowDividers(treeGallery = dividerPosition.get()),
     )
 }

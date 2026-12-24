@@ -38,4 +38,7 @@
   window while an operation runs asks whether to wait and exit, to exit now or to cancel
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
-  `.hocal-ai/status.properties` in the home directory of the user
+  `.hocal-ai/status.yaml` in the home directory of the user
+* The settings are kept in the file `.hocal-ai/settings.yaml` in the home directory of the user: the recently opened and
+  saved project files, the size of the gallery tiles (0.75 to 1.25) and how much the tile under the mouse grows (1.0 to
+  1.5); values changed by hand apply at the next start

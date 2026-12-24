@@ -314,7 +314,13 @@ class ProjectStatusBarIT {
         }
     }
 
-    private fun bounds(node: javafx.scene.Node) = node.localToScene(node.boundsInLocal)
+    // Computing bounds updates the caches of the scene graph, which a pulse does as well while the indicator of an
+    // operation turns; so it runs on the FX thread, from the test thread the two collide.
+    private fun bounds(node: javafx.scene.Node): javafx.geometry.Bounds {
+        lateinit var result: javafx.geometry.Bounds
+        fx { result = node.localToScene(node.boundsInLocal) }
+        return result
+    }
 
     /**
      * Use case: both counts stand on the left, the count of all media first, then a separator, then the count of the media

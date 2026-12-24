@@ -39,6 +39,9 @@ dependencies {
     // The property models of the project and the ProjectManager; the plain model comes along as an API dependency.
     implementation(project(":lib:hocal-fx-model"))
 
+    // YAML reading and writing of the status file and the settings file; Jackson itself comes with the model.
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
+
     implementation("org.apache.commons:commons-lang3:3.21.0")
 
     implementation("org.controlsfx:controlsfx:11.2.5")
@@ -52,6 +55,8 @@ dependencies {
     runtimeOnly("org.apache.logging.log4j:log4j-core:${log4jVersion}")
     runtimeOnly("org.apache.logging.log4j:log4j-slf4j2-impl:${log4jVersion}")
 
+    // JSON Schema validation of the written YAML files against their schemas in the tests.
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
     testImplementation("org.testfx:testfx-core:${testFxVersion}")
     // TestFX still pulls the JUnit artifacts of its own generation, which collide with the platform used here.
     testImplementation("org.testfx:testfx-junit5:${testFxVersion}") {

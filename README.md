@@ -37,6 +37,7 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Importing image files into a project                         | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
+| Settings file with recent files, tile size and hover zoom    | Implemented (no window)    |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |

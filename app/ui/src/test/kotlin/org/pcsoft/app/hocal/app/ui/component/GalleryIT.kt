@@ -43,8 +43,11 @@ import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.util.concurrent.TimeUnit
 import java.util.ResourceBundle
 
 /**
@@ -133,6 +136,67 @@ class GalleryIT {
         assertEquals(container.mediaModels.size, tiles().size)
         container.mediaModels.forEachIndexed { i, model -> assertSame(model, tiles()[i].mediaProperty().get()) }
         assertEquals(container.mediaModels.map { it.name }, names())
+    }
+
+    private fun assertTileSizes(width: Double, height: Double) {
+        layoutPass()
+        tiles().forEach {
+            // The layout snaps a size to whole pixels.
+            assertEquals(width, it.width, 1.0)
+            assertEquals(height, it.height, 1.0)
+        }
+    }
+
+    /** Use case: without a scale from outside every tile has the size 132 x 142. */
+    @Test
+    fun tilesHaveTheirBaseSizeAtFirst() {
+        assertTileSizes(132.0, 142.0)
+    }
+
+    /**
+     * Use case: the tile scale is written from outside while the gallery is shown. The tiles that are on screen and the
+     * ones added later get the base size times the scale.
+     */
+    @Test
+    fun tileScaleChangesTheSizeOfShownAndNewTiles() {
+        fx { component.tileScaleProperty().set(0.75) }
+        assertTileSizes(99.0, 106.5)
+
+        addMedia(1)
+        assertTileSizes(99.0, 106.5)
+
+        fx { component.tileScaleProperty().set(1.25) }
+        assertTileSizes(165.0, 177.5)
+    }
+
+    /**
+     * Use case: tile scale and hover zoom are given. The tile under the mouse is zoomed by the hover zoom alone on top
+     * of its scaled layout size, at the smallest and at the largest scale; the zoom reaches tiles that are shown already.
+     *
+     * @param robot the robot that moves the mouse
+     */
+    @Test
+    fun hoverZoomIsRelativeToTheScaledTile(robot: FxRobot) {
+        listOf(0.75, 1.25).forEach { scale ->
+            fx {
+                component.tileScaleProperty().set(scale)
+                component.hoverZoomProperty().set(1.5)
+            }
+            layoutPass()
+            val tile = tiles()[0]
+
+            robot.moveTo(tile)
+            WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+            WaitForAsyncUtils.waitForFxEvents()
+
+            assertEquals(1.5, tile.scaleX, 0.001)
+            assertEquals(132.0 * scale, tile.width, 1.0)
+
+            robot.moveBy(0.0, 400.0)
+            WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertEquals(1.0, tile.scaleX, 0.001)
+        }
     }
 
     /**

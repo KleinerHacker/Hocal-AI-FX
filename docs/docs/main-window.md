@@ -60,18 +60,59 @@ divider between the project tree and the gallery where you left it. A maximized 
 when you restore it. A window minimized when you close it is remembered as a normal window. If the remembered position
 is no longer on a screen, for example because a monitor was removed, the window opens centered.
 
-The values are written when the window is closed, into the file `status.properties` in the folder `.hocal-ai` of your
-home directory. The application keeps further data in the same folder later on.
+The values are written when the window is closed, into the file `status.yaml` in the folder `.hocal-ai` of your
+home directory. Everything of the main window lies under the key `mainWindow`:
 
-| Key                                       | Meaning                                               | Default    |
-|-------------------------------------------|-------------------------------------------------------|------------|
-| `window.main.bounds.x`, `.y`              | Position of the window; without them it is centered   | none       |
-| `window.main.bounds.width`, `.height`     | Size of the window in the normal state                | 1280 x 800 |
-| `window.main.state.maximized`             | `true` if the window is maximized                     | `false`    |
-| `window.main.split.tree-gallery.position` | Divider between tree and gallery, from `0.0` to `1.0` | `0.25`     |
+```yaml
+mainWindow:
+  bounds:
+    x: 30.0
+    y: 40.0
+    width: 1280.0
+    height: 800.0
+  maximized: false
+  dividers:
+    treeGallery: 0.25
+```
 
-If the file is missing or cannot be read, the defaults are used and the file is written anew. You can delete it at any
-time to get the original window back.
+| Key below `mainWindow`      | Meaning                                               | Default    |
+|-----------------------------|-------------------------------------------------------|------------|
+| `bounds.x`, `bounds.y`      | Position of the window; without them it is centered   | none       |
+| `bounds.width`, `.height`   | Size of the window in the normal state                | 1280 x 800 |
+| `maximized`                 | `true` if the window is maximized                     | `false`    |
+| `dividers.treeGallery`      | Divider between tree and gallery, from `0.0` to `1.0` | `0.25`     |
+
+If the file is missing or cannot be read, the defaults are used and the file is written anew. A single value that is
+unusable is replaced by its default. You can delete the file at any time to get the original window back. The former
+file `status.properties` is no longer read and can be deleted.
+
+## Settings
+
+The settings are kept in the file `settings.yaml` in the same folder, ordered by category. There is no window for them
+yet; you can edit the file while the application is closed, and your values apply at the next start.
+
+```yaml
+general:
+  openRecent:
+    - /home/user/projects/holiday.hai
+  recentlySaved:
+    - /home/user/projects/holiday.hai
+  maxOpenRecent: 10
+appearance:
+  tileScale: 1.0
+  hoverZoom: 1.25
+```
+
+| Key                     | Meaning                                                          | Default | Range        |
+|-------------------------|------------------------------------------------------------------|---------|--------------|
+| `general.openRecent`    | Opened and saved project files, newest first                     | empty   | -            |
+| `general.recentlySaved` | Saved project files, newest first                                | empty   | -            |
+| `general.maxOpenRecent` | Largest number of files per list; `0` remembers none             | `10`    | `0` or more  |
+| `appearance.tileScale`  | Size of the gallery tiles                                        | `1.0`   | `0.75`-`1.25`|
+| `appearance.hoverZoom`  | Growth of the tile under the mouse, relative to the tile's size  | `1.25`  | `1.0`-`1.5`  |
+
+The two lists are filled whenever you open or save a project. A missing or unusable value gets its default, a value
+outside of its range is limited to it.
 
 ## Window frame, ribbon and caption bar
 

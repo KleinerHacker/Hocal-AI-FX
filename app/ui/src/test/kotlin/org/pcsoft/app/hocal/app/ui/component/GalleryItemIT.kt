@@ -118,8 +118,8 @@ class GalleryItemIT {
         WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
 
-        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleX, 0.001)
-        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleY, 0.001)
+        assertEquals(1.25, item.scaleX, 0.001)
+        assertEquals(1.25, item.scaleY, 0.001)
         assertEquals(-1.0, item.viewOrder)
         assertEquals(132.0, item.width, 0.5)
         assertEquals(142.0, item.height, 0.5)
@@ -131,6 +131,30 @@ class GalleryItemIT {
         assertEquals(1.0, item.scaleX, 0.001)
         assertEquals(1.0, item.scaleY, 0.001)
         assertEquals(0.0, item.viewOrder)
+    }
+
+    /**
+     * Use case: the hover zoom is written from outside. The tile grows by that factor the next time the mouse is over
+     * it and keeps its layout size.
+     *
+     * @param robot the robot that moves the mouse
+     */
+    @Test
+    fun tileGrowsByTheGivenHoverZoom(robot: FxRobot) {
+        fx { item.hoverZoomProperty().set(1.5) }
+
+        robot.moveTo(item)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals(1.5, item.scaleX, 0.001)
+        assertEquals(1.5, item.scaleY, 0.001)
+        assertEquals(132.0, item.width, 0.5)
+
+        robot.moveBy(300.0, 0.0)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(1.0, item.scaleX, 0.001)
     }
 
     /**

@@ -26,9 +26,16 @@ module org.pcsoft.app.hocal.ui {
     // ImageIO reads the image types of the media previews.
     requires java.desktop;
     requires org.pcsoft.app.hocal.fx.model;
+    // The YAML files of the application data.
+    requires tools.jackson.databind;
+    requires tools.jackson.dataformat.yaml;
+    requires com.fasterxml.jackson.annotation;
 
     // The Java FX launcher creates the application class by reflection.
     opens org.pcsoft.app.hocal.app to javafx.graphics;
+
+    // Jackson reads the getters of the data classes it writes.
+    opens org.pcsoft.app.hocal.app.data to tools.jackson.databind;
 
     // The FXML loader creates the icon node of the helper package.
     opens org.pcsoft.app.hocal.app.ui to javafx.fxml;
