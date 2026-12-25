@@ -104,11 +104,13 @@ object AppSettings {
      * @param maxOpenRecent largest number of remembered files per list
      * @param tileScale scale factor of a tile of the gallery
      * @param hoverZoom zoom factor of the tile under the mouse
+     * @param clearRecent whether both lists of recent files are emptied, with the same write
      */
     fun apply(
         maxOpenRecent: Int = maxOpenRecentValue.get(),
         tileScale: Double = tileScaleValue.get(),
         hoverZoom: Double = hoverZoomValue.get(),
+        clearRecent: Boolean = false,
     ) {
         val maximum = maxOpenRecent.coerceAtLeast(GeneralSettings.MIN_MAX_OPEN_RECENT)
         maxOpenRecentValue.set(maximum)
@@ -116,6 +118,10 @@ object AppSettings {
         shorten(recentlySavedFiles, maximum)
         tileScaleValue.set(tileScale.coerceIn(AppearanceSettings.MIN_TILE_SCALE, AppearanceSettings.MAX_TILE_SCALE))
         hoverZoomValue.set(hoverZoom.coerceIn(AppearanceSettings.MIN_HOVER_ZOOM, AppearanceSettings.MAX_HOVER_ZOOM))
+        if (clearRecent) {
+            openRecentFiles.clear()
+            recentlySavedFiles.clear()
+        }
         save()
     }
 

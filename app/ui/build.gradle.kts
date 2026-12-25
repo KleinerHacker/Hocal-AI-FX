@@ -112,8 +112,12 @@ configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly
 
 // A demo opens a window, so it is started by hand only. It runs on the class path like the tests, so the module
 // descriptor does not apply to it.
-// The packages of the demo source set, one per kind of demo: the components and the dialogs.
-val demoPackages = listOf("org.pcsoft.app.hocal.app.ui.component", "org.pcsoft.app.hocal.app.ui.dialog")
+// The packages of the demo source set, one per kind of demo: the components, the dialogs and the windows.
+val demoPackages = listOf(
+    "org.pcsoft.app.hocal.app.ui.component",
+    "org.pcsoft.app.hocal.app.ui.dialog",
+    "org.pcsoft.app.hocal.app.ui.window",
+)
 
 fun demoDirectory(demoPackage: String): File = file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
 
@@ -145,10 +149,10 @@ demos.forEach { (demo, demoPackage) ->
 }
 
 // The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree (component) or
-// -Pdemo=PasswordPromptDialog (dialog); the package follows from the file `<Name>Demo.kt`.
+// -Pdemo=PasswordPromptDialog (dialog) or -Pdemo=SettingsWindow (window); the package follows from the file `<Name>Demo.kt`.
 tasks.register<JavaExec>("runDemo") {
     group = "demo"
-    description = "Starts a demo of a component or a dialog: -Pdemo=<Name>, for example -Pdemo=ProjectTree"
+    description = "Starts a demo of a component, dialog or window: -Pdemo=<Name>, for example -Pdemo=ProjectTree"
     classpath = demoSourceSet.runtimeClasspath
     mainClass.set(
         providers.gradleProperty("demo")

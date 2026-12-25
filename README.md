@@ -37,7 +37,8 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Importing image files into a project                         | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
-| Settings file with recent files, tile size and hover zoom    | Implemented (no window)    |
+| Settings file with recent files, tile size and hover zoom    | Implemented                |
+| Settings window for these values                             | Implemented (demo only)    |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -85,10 +86,10 @@ This starts the application and opens the main window titled "Hocal AI" with its
 status bar. "File tab > Project > New" starts an empty project and "File tab > Project > Exit" closes the application; the other entries are
 disabled until their features exist. The texts follow the language of the system; English and German exist.
 
-### Component demos
+### Demos
 
-Every user interface component has a small demo that shows it on its own, with buttons that change its
-model. The demos live in the source set `app/ui/src/demo`. Start one by naming the component:
+Every user interface component, dialog and window of its own has a small demo that shows it without the main window,
+with buttons that change what it shows. The demos live in the source set `app/ui/src/demo`. Start one by naming it:
 
 ```shell
 ./gradlew :app:hocal-ui:runDemoProjectTree
@@ -96,10 +97,11 @@ model. The demos live in the source set `app/ui/src/demo`. Start one by naming t
 ./gradlew :app:hocal-ui:runDemoGalleryItem
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
+./gradlew :app:hocal-ui:runDemoSettingsWindow
 ```
 
 Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a
-double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same by name.
+double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by name.
 
 ## Consume the artifacts
 

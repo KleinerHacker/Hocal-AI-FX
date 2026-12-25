@@ -147,7 +147,7 @@ The application gets persistent settings, a window to change them, and a "File" 
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
 | IP-01 | Settings Storage And Usage (COMPLETED) | YAML file, JSON Schema, data classes and store; recent files recorded, gallery bound to the settings | FP-003 |
-| IP-02 | Settings Window | Fully working window with categories, writing the settings back, with demo | IP-01 |
+| IP-02 | Settings Window (COMPLETED) | Fully working window with categories, writing the settings back, with demo | IP-01 |
 | IP-03 | File Menu | "File" page with "New", "Open", "Save" and the direct actions "Settings" and "Exit" | IP-01, IP-02 |
 
 ## 7. Implementation Plans
@@ -196,7 +196,7 @@ FP-003 (completed).
 * The components are bound from outside, as today: the gallery gets both factors as properties and does not reach for
   `AppSettings` itself
 
-### IP-02: Settings Window
+### IP-02: Settings Window (COMPLETED)
 
 **Objective**
 
@@ -229,6 +229,15 @@ IP-01.
 * The recent files are cleared with "OK" like every other change, so "Cancel" really discards everything
 * The text field must not hand over an empty or unusable input: "OK" is disabled while it holds no valid number
 * A further category must need only a list entry and a content, no change of the window
+
+**Built in addition and differently**
+
+* The entries of the category list are declared in the FXML; an entry and its content belong together by their order
+* `AppSettings.apply` takes `clearRecent`, so "OK" writes all changes at once
+* The list of the categories swallows Escape and Enter, so the view forwards both to "Cancel" and "OK"
+* The window takes its copy of the values when it is created: it is built anew for every use, and the caller sets the
+  owner with `initOwner` before `show()`
+* No entry in the CHANGELOG, because the user cannot reach the window before IP-03
 
 ### IP-03: File Menu
 
@@ -276,7 +285,7 @@ IP-01 (recent files), IP-02 (target of "Settings").
 ```
 FP-003 (completed)
 └── IP-01 Settings Storage And Usage (COMPLETED)
-    ├── IP-02 Settings Window
+    ├── IP-02 Settings Window (COMPLETED)
     │   └── IP-03 File Menu
     └── IP-03 File Menu
 ```
