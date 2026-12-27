@@ -13,14 +13,46 @@
 package org.pcsoft.app.hocal.app.ui
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * Tests of the parts of [HocalDialog] that need no window: the system file choosers cannot be operated headless, so
- * only the rule for the file name is tested.
+ * only the rules for the file name and the start folder are tested.
  */
 class HocalDialogTest {
+
+    /** Folder of the test, in which the existing folders lie. */
+    @TempDir
+    lateinit var directory: Path
+
+    /**
+     * Use case: "Save As" is started from a chosen folder; the chooser starts there and not in the folder of the file
+     * of the project.
+     */
+    @Test
+    fun chosenFolderWinsOverFolderOfFile() {
+        val chosen = Files.createDirectory(directory.resolve("chosen"))
+        val current = directory.resolve("sample.hai")
+
+        assertEquals(chosen.toFile(), HocalDialog.saveStartDirectory(current, chosen))
+    }
+
+    /**
+     * Use case: no folder is chosen, or the chosen one does not exist any more; the chooser starts in the folder of the
+     * file of the project, and without such a folder nothing is given to it.
+     */
+    @Test
+    fun missingFolderFallsBackToFolderOfFile() {
+        val current = directory.resolve("sample.hai")
+
+        assertEquals(directory.toFile(), HocalDialog.saveStartDirectory(current, null))
+        assertEquals(directory.toFile(), HocalDialog.saveStartDirectory(current, directory.resolve("missing")))
+        assertNull(HocalDialog.saveStartDirectory(null, directory.resolve("missing")))
+    }
 
     /**
      * Use case: the user types a name without the extension in the "Save As" chooser. The extension `.hai` is appended

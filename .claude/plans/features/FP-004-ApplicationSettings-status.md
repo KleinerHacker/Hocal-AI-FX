@@ -8,7 +8,7 @@ Status: IN_PROGRESS
 |----|---------------------|--------|
 | IP-01 | Settings Storage And Usage | COMPLETED |
 | IP-02 | Settings Window | COMPLETED |
-| IP-03 | File Menu | NOT_STARTED |
+| IP-03 | File Menu | IN_PROGRESS |
 
 ## Overall Progress
 

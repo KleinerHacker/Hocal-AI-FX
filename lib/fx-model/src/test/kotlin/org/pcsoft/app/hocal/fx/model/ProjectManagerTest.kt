@@ -189,6 +189,42 @@ class ProjectManagerTest {
     }
 
     /**
+     * Use case: "New" from a template starts a project that holds one empty folder per name in the given order; the
+     * folders belong to the new project, so it has no unsaved changes.
+     */
+    @Test
+    fun `reset with folder names creates the root folders without unsaved changes`() {
+        ProjectManager.markModified()
+
+        ProjectManager.reset(listOf("Images", "Videos"))
+
+        val project = ProjectManager.projectProperty.get()!!
+        assertEquals(listOf("Images", "Videos"), project.folders.map { it.name })
+        assertEquals(listOf("Images", "Videos"), ProjectManager.projectProperty.folderModels.map { it.name })
+        assertTrue(project.folders.all { it.folders.isEmpty() && it.media.isEmpty() })
+        assertTrue(project.media.isEmpty())
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: a folder name that is invalid, or used twice without regard to case, is refused before anything is
+     * changed; the open project and its unsaved changes stay.
+     */
+    @Test
+    fun `reset refuses invalid or duplicate folder names and keeps the project`() {
+        ProjectManager.projectProperty.set(changedProject())
+        ProjectManager.markModified()
+        val project = ProjectManager.projectProperty.get()
+
+        listOf(listOf(""), listOf("Images", "a/b"), listOf(" Images"), listOf("Images", "images")).forEach {
+            assertThrows(IllegalArgumentException::class.java, { ProjectManager.reset(it) }, "Names $it")
+        }
+
+        assertSame(project, ProjectManager.projectProperty.get())
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
      * Use case: a call from a thread that is no FX thread is rejected and does not touch the project.
      */
     @Test

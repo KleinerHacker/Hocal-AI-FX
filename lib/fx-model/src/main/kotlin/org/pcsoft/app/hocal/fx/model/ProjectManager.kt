@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
@@ -182,19 +183,30 @@ object ProjectManager {
         get() = filePassword != null
 
     /**
-     * Discards the open project and starts a new, empty one: an empty name and the current time as creation and
-     * modification time. The [projectProperty] stays the same object and reports the change. The held file is
-     * cleared, its remembered password is overwritten and the media content of the discarded project is deleted.
+     * Discards the open project and starts a new one without media: an empty name, the current time as creation and
+     * modification time and one empty folder per entry of [rootFolderNames] in the project root. The folders are part
+     * of the new project from the start, so it has no unsaved changes. The [projectProperty] stays the same object and
+     * reports the change. The held file is cleared, its remembered password is overwritten and the media content of
+     * the discarded project is deleted.
      *
+     * @param rootFolderNames the names of the folders of the project root, in their order; none by default. Each has to
+     * be valid and unique without regard to case, see [ProjectNameRules].
+     * @throws IllegalArgumentException if a name is invalid or used twice; nothing is changed then.
      * @throws IllegalStateException if the caller is not on the FX thread.
      * @throws OperationInProgressException if an operation runs.
      */
-    fun reset() {
+    fun reset(rootFolderNames: List<String> = emptyList()) {
         checkThread()
         checkReplaceAllowed("reset")
+        val invalid = rootFolderNames.firstOrNull { !ProjectNameRules.isValidName(it) }
+        require(invalid == null) { "Invalid folder name: '$invalid'" }
+        require(rootFolderNames.distinctBy(ProjectNameRules::comparisonKey).size == rootFolderNames.size) {
+            "Folder names are used twice: $rootFolderNames"
+        }
+        val folders = rootFolderNames.mapTo(mutableListOf()) { ProjectFolder(name = it) }
         val old = mediaStore
         mediaStore = null
-        projectProperty.set(Project())
+        projectProperty.set(Project(folders = folders))
         projectFileWrapper.set(null)
         unsavedChangesWrapper.set(false)
         holdPassword(null)
