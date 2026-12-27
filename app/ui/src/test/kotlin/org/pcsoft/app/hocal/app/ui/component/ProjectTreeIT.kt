@@ -13,6 +13,13 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.collections.ListChangeListener
+import javafx.event.Event
+import javafx.event.EventHandler
+import javafx.scene.control.ContextMenu
+import javafx.scene.control.MenuItem
+import javafx.scene.control.SelectionMode
+import javafx.scene.input.ContextMenuEvent
+import javafx.stage.Window
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeView
@@ -22,6 +29,7 @@ import javafx.scene.Scene
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -442,5 +450,120 @@ class ProjectTreeIT {
         fx { root.isExpanded = false }
         assertNotNull(cellOf(root))
         assertEquals("folder", iconOf(root))
+    }
+
+    private fun rightClick(cell: TreeCell<*>) = fx {
+        Event.fireEvent(
+            cell,
+            ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, 100.0, 100.0, false, null),
+        )
+    }
+
+    // The context menu is a window of its own while it shows; TestFX reaches it by the id of the FXML.
+    private fun menu(): ContextMenu? =
+        Window.getWindows().filterIsInstance<ContextMenu>().firstOrNull { it.id == "mnuFolder" && it.isShowing }
+
+    private fun entry(id: String): MenuItem = menu()!!.items.first { it.id == id }
+
+    private fun disabledEntries(): Set<String> = menu()!!.items.filter { it.isDisable }.mapNotNull { it.id }.toSet()
+
+    private fun openMenuOn(model: ProjectContainerModel) = rightClick(cellOf(find(model)!!)!!)
+
+    /**
+     * Use case: a right click on a folder selects it and opens the menu with its entries in their order; every entry of
+     * a folder is enabled.
+     */
+    @Test
+    fun rightClickSelectsAndOpensTheMenu() {
+        val branchB = project.folderModels[1]
+
+        openMenuOn(branchB)
+
+        assertSame(branchB, component.selectedFolderProperty().get())
+        assertEquals(
+            listOf("mniNew", "mniRename", null, "mniCut", "mniCopy", "mniPaste", null, "mniDelete", null, "mniProperties"),
+            menu()!!.items.map { it.id },
+        )
+        assertEquals(emptySet<String>(), disabledEntries())
+        fx { menu()!!.hide() }
+    }
+
+    /**
+     * Use case: the project root can neither be renamed, cut, copied nor deleted.
+     */
+    @Test
+    fun projectRootDisablesItsEntries() {
+        openMenuOn(project)
+
+        assertEquals(setOf("mniRename", "mniCut", "mniCopy", "mniDelete"), disabledEntries())
+        fx { menu()!!.hide() }
+    }
+
+    /**
+     * Use case: the caller disables changing, pasting and deleting; the entries follow.
+     */
+    @Test
+    fun entriesFollowTheDisabledProperties() {
+        openMenuOn(project.folderModels[0])
+
+        fx { component.changeDisabledProperty().set(true) }
+        assertEquals(setOf("mniNew", "mniRename"), disabledEntries())
+
+        fx {
+            component.changeDisabledProperty().set(false)
+            component.pasteDisabledProperty().set(true)
+            component.deleteDisabledProperty().set(true)
+        }
+        assertEquals(setOf("mniPaste", "mniDelete"), disabledEntries())
+        fx { menu()!!.hide() }
+    }
+
+    /**
+     * Use case: every entry hands over to the handler the caller wrote for it.
+     */
+    @Test
+    fun entriesCallTheirHandlers() {
+        val calls = mutableListOf<String>()
+        fx {
+            component.onNewFolder = EventHandler { calls.add("new") }
+            component.onRenameFolder = EventHandler { calls.add("rename") }
+            component.onCutFolder = EventHandler { calls.add("cut") }
+            component.onCopyFolder = EventHandler { calls.add("copy") }
+            component.onPasteFolder = EventHandler { calls.add("paste") }
+            component.onDeleteFolder = EventHandler { calls.add("delete") }
+            component.onShowProperties = EventHandler { calls.add("properties") }
+        }
+        openMenuOn(project.folderModels[0])
+
+        val ids = listOf("mniNew", "mniRename", "mniCut", "mniCopy", "mniPaste", "mniDelete", "mniProperties")
+        fx { ids.map(::entry).forEach { it.fire() } }
+
+        assertEquals(listOf("new", "rename", "cut", "copy", "paste", "delete", "properties"), calls)
+    }
+
+    /**
+     * Use case: a right click beside the nodes opens no menu and keeps the selection.
+     */
+    @Test
+    fun emptySpaceOpensNoMenu() {
+        val empty = tree().lookupAll(".tree-cell").filterIsInstance<TreeCell<*>>().first { it.isEmpty }
+
+        rightClick(empty)
+
+        assertNull(menu())
+        assertSame(project, component.selectedFolderProperty().get())
+    }
+
+    /**
+     * Use case: only one node of the tree can be selected at a time.
+     */
+    @Test
+    fun onlyOneNodeCanBeSelected() {
+        assertEquals(SelectionMode.SINGLE, tree().selectionModel.selectionMode)
+        fx {
+            tree().selectionModel.select(1)
+            tree().selectionModel.select(2)
+        }
+        assertEquals(1, tree().selectionModel.selectedItems.size)
     }
 }

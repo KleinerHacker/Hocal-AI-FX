@@ -52,4 +52,14 @@ class HocalIconsTest {
         assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("sample-missing", 32) }
         assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("app", 7) }
     }
+
+    /**
+     * Use case: the context menu of the folder tree has an icon for every entry.
+     */
+    @Test
+    fun folderMenuIconsExist() {
+        listOf("folder-new", "rename", "cut", "copy", "paste", "delete", "properties").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
 }
