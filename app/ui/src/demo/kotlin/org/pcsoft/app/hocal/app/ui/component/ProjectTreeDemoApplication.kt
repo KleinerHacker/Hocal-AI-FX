@@ -13,6 +13,8 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.application.Application
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -33,7 +35,8 @@ import java.util.UUID
 
 /**
  * Demo of [ProjectTree]: the tree on the left, bound to a sample project the way the main window binds it, and
- * buttons on the right that change the model in every way the component has to follow.
+ * buttons on the right that change the model in every way the component has to follow. A right click on a node opens the
+ * context menu; a label tells the chosen entry, and check boxes disable the entries the way the main window does.
  *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
@@ -63,9 +66,30 @@ class ProjectTreeDemoApplication : Application() {
         visible.isSelected = true
         tree.visibleProperty().bind(visible.selectedProperty())
 
+        val entry = Label("No menu entry chosen yet")
+        fun chosen(name: String) = EventHandler<ActionEvent> { entry.text = "Chosen: $name" }
+        tree.onNewFolder = chosen("New")
+        tree.onRenameFolder = chosen("Rename")
+        tree.onCutFolder = chosen("Cut")
+        tree.onCopyFolder = chosen("Copy")
+        tree.onPasteFolder = chosen("Paste")
+        tree.onDeleteFolder = chosen("Delete")
+        tree.onShowProperties = chosen("Properties")
+
+        val changeDisabled = CheckBox("Changing runs (New and Rename off)")
+        tree.changeDisabledProperty().bind(changeDisabled.selectedProperty())
+        val pasteDisabled = CheckBox("Nothing to paste (Paste off)")
+        tree.pasteDisabledProperty().bind(pasteDisabled.selectedProperty())
+        val deleteDisabled = CheckBox("Export runs (Delete off)")
+        tree.deleteDisabledProperty().bind(deleteDisabled.selectedProperty())
+
         val controls = VBox(
             8.0,
             selection,
+            entry,
+            changeDisabled,
+            pasteDisabled,
+            deleteDisabled,
             Separator(),
             button("Add folder below the selection") { addFolder(tree) },
             button("Remove selected folder") { removeSelected(tree) },
@@ -84,7 +108,7 @@ class ProjectTreeDemoApplication : Application() {
         stage.scene = Scene(BorderPane().also {
             it.left = tree
             it.center = controls
-        }, 760.0, 520.0)
+        }, 760.0, 640.0)
         stage.show()
     }
 

@@ -18,7 +18,40 @@ The main window shows your project and is the starting point for everything you 
 ## Project tree
 
 The tree on the left shows the folders of the project. The top node stands for the project itself; its media are the
-ones that lie directly in the project, outside of every folder. Choose a node to select it.
+ones that lie directly in the project, outside of every folder. Choose a node to select it; only one node is selected
+at a time.
+
+### Folder context menu
+
+A right click on a node selects it and opens its menu:
+
+| Entry          | What it does                                                                 | On the project node |
+|----------------|------------------------------------------------------------------------------|---------------------|
+| **New...**     | Asks for a name and creates a folder below the selected node                 | Available           |
+| **Rename...**  | Asks for the new name of the folder; the field holds the current one         | Disabled            |
+| **Cut**        | Remembers the folder so that **Paste** moves it                              | Disabled            |
+| **Copy**       | Remembers the folder so that **Paste** duplicates it                         | Disabled            |
+| **Paste**      | Puts the remembered folder below the selected node                           | Available           |
+| **Delete...**  | Removes the folder after a question                                          | Disabled            |
+| **Properties** | Opens a window with the counts and sizes of what the node holds              | Available           |
+
+* A folder name must not be empty, must not start or end with a space, must not contain characters that are not allowed
+  in a file name, may have at most 255 characters and must differ from the names of the folders beside it (capitals do
+  not matter). **OK** is available only for such a name.
+* **Cut** moves nothing by itself; the folder moves with **Paste**, once. A folder that was copied can be pasted as often
+  as you like. A cut folder cannot be pasted into itself or one of its sub folders. If the name is taken in the new
+  place, the pasted folder gets a number in brackets, for example "Images (2)". The remembered folder is forgotten when
+  you start or open another project.
+* **Delete** removes the folder, all its sub folders and all media in them with every version. You are always asked
+  first; **Cancel** is the default. There is no undo, but not saving the project keeps the saved file as it is.
+* Creating, renaming, pasting and deleting are unsaved changes of the project.
+
+### Folder properties
+
+**Properties** shows the number of sub folders and media of the node, everything below it included. The tab **Current
+version** counts only the newest version of every medium: its rough size and, for each file type, the number and size.
+The tab **All versions** does the same for all versions kept in the history. The window changes nothing; **Close**, ESC
+or its close button close it.
 
 ## Gallery
 
@@ -194,13 +227,13 @@ What the actions do:
 ## Operations in the background
 
 Saving, importing, exporting and loading run in the background, so the window stays usable while they work. Entries that
-would collide with a running operation are disabled in the ribbon, the caption bar, the File tab and the context menu of the tiles, and
-become available again when the operation has ended:
+would collide with a running operation are disabled in the ribbon, the caption bar, the File tab and the context menus of the tiles and the
+folders, and become available again when the operation has ended:
 
-| Running operation | Disabled                                                  |
-|-------------------|-----------------------------------------------------------|
-| Save, Import      | New, Open, Save, Save As, recent entries, Import, Delete  |
-| Export            | Export, New, Open, recent files, Delete                   |
+| Running operation | Disabled                                                                                |
+|-------------------|-----------------------------------------------------------------------------------------|
+| Save, Import      | New, Open, Save, Save As, recent entries, Import, Delete; folders: New, Rename, Paste, Delete |
+| Export            | Export, New, Open, recent files, Delete; folders: Delete                                |
 
 Opening a project file blocks the whole window with a pop-up until the file is loaded; the project you see is replaced
 only when loading has succeeded.

@@ -33,6 +33,9 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Export (non-changing): blocked by export; blocks Export, New and Open
   * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
+  * New folder, Rename folder, Paste folder (changing, synchronous): blocked by save, import, load; block nothing
+  * Delete folder: locked like Delete
+  * Cut and Copy of a folder and its properties only read or remember and are never blocked
 
 ## State
 

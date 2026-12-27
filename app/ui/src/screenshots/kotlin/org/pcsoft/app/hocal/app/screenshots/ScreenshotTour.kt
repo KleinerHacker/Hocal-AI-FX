@@ -15,22 +15,27 @@ package org.pcsoft.app.hocal.app.screenshots
 import javafx.event.Event
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
+import javafx.scene.control.TabPane
+import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeView
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.Pane
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import java.text.MessageFormat
 import java.util.ResourceBundle
 
 /**
- * Walks through the application the way a user does and takes a picture of every view: the main window, the pages of the
- * "File" tab, the settings window and the dialogs.
+ * Walks through the application the way a user does and takes a picture of every view: the main window, the context menu
+ * of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -42,8 +47,10 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     fun run() {
         data.create(fx)
         mainWindow()
+        folderMenu()
         filePages()
         settingsWindow()
+        folderProperties()
         dialogs()
         fx.run { main.hide() }
     }
@@ -75,6 +82,45 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
                 true, false, false, true, false, true, null,
             ),
         )
+    }
+
+    // The context menu of the folder "Images", a window of its own.
+    private fun folderMenu() {
+        val tree = fx.node(main.scene, "treProject") as TreeView<*>
+        val cell = fx.run {
+            tree.lookupAll(".tree-cell").filterIsInstance<TreeCell<*>>().first { it.treeItem === tree.getTreeItem(1) }
+        }
+        val menu = fx.openWindow {
+            val position = cell.localToScreen(cell.width / 2, cell.height)
+            Event.fireEvent(
+                cell,
+                ContextMenuEvent(
+                    ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, position.x, position.y, false, null,
+                ),
+            )
+        }
+        fx.picture(menu, "folder-menu")
+        fx.run { menu.hide() }
+        fx.settle()
+    }
+
+    // The properties of the folder "Images", one picture per tab.
+    private fun folderProperties() {
+        val window = fx.openWindow {
+            val images = ProjectManager.projectProperty.folderModels[0]
+            FolderPropertiesWindow().apply {
+                initOwner(main)
+                nameProperty().set(images.name)
+                statisticsProperty().set(ProjectManager.folderStatistics(images))
+            }.show()
+        }
+        val tabs = fx.node(window.scene, "pnlTabs") as TabPane
+        listOf("folder-properties-current", "folder-properties-versions").forEachIndexed { index, name ->
+            fx.run { tabs.selectionModel.select(index) }
+            fx.picture(window, name)
+        }
+        val close = fx.node(window.scene, "btnClose") as Button
+        fx.run { close.fire() }
     }
 
     private fun filePages() {
@@ -113,6 +159,9 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-unsaved-changes") { HocalDialog.confirmUnsavedChanges(main) }
         dialog("dialog-close-while-busy") { HocalDialog.confirmCloseWhileBusy(main) }
         dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3) }
+        dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
+        dialog("dialog-folder-rename") { HocalDialog.renameFolderName(main, "Images", listOf("Videos")) }
+        dialog("dialog-delete-folder") { HocalDialog.confirmDeleteFolder(main, "Images", 2, 6) }
         val error = MessageFormat.format(
             bundle.getString("window.main.error.open"),
             "holiday.hai",

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+* The folder tree has a context menu (right click) with "New...", "Rename...", "Cut", "Copy", "Paste", "Delete..." and
+  "Properties": folders are created and renamed through a dialog that accepts only usable, free names; cut and copied
+  folders are pasted below another folder with a number in brackets if the name is taken; deleting removes the folder
+  with everything in it after you confirmed a question; "Properties" shows the number of sub folders and media and
+  their rough size by file type, for the current versions and for all versions
 * Main window with its own frame (caption bar with "Open", "Save" and the title, ribbon with the tab "Start" and the
   "File" page), the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media
