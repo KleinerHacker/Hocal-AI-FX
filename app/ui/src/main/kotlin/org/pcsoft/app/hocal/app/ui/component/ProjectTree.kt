@@ -17,6 +17,8 @@ import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.StringProperty
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.util.ResourceBundle
@@ -28,6 +30,11 @@ import java.util.ResourceBundle
  * owns no data: it presents the model of the project that the caller binds to [projectProperty] (the model
  * itself is never exchanged, only the project inside it), and [selectedFolderProperty] carries the selected node in
  * both directions. Its content lives in `ProjectTreeView.fxml`; the integration happens via the component as a node.
+ *
+ * A right click on a node selects it and opens the context menu of the folders; a click beside the nodes opens none.
+ * The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
+ * project root can neither be renamed, cut, copied nor deleted, so these entries are disabled for it; "New", "Paste"
+ * and "Delete" follow [changeDisabledProperty], [pasteDisabledProperty] and [deleteDisabledProperty] as well.
  */
 class ProjectTree : BorderPane() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
@@ -69,4 +76,69 @@ class ProjectTree : BorderPane() {
      * outside selects the node.
      */
     fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+
+    /** Whether "New" and "Rename" of the context menu are disabled; written from outside, the caller binds it. */
+    fun changeDisabledProperty(): BooleanProperty = viewModel.changeDisabled
+
+    /** Whether "Paste" of the context menu is disabled; written from outside, the caller binds it. */
+    fun pasteDisabledProperty(): BooleanProperty = viewModel.pasteDisabled
+
+    /** Whether "Delete" of the context menu is disabled; written from outside, the caller binds it. */
+    fun deleteDisabledProperty(): BooleanProperty = viewModel.deleteDisabled
+
+    /** What happens when the user chooses "New" in the context menu of the folders; written from outside. */
+    fun onNewFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onNewFolder
+
+    /** Value of [onNewFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onNewFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onNewFolder.get()
+        set(value) = viewModel.onNewFolder.set(value)
+
+    /** What happens when the user chooses "Rename" in the context menu of the folders; written from outside. */
+    fun onRenameFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onRenameFolder
+
+    /** Value of [onRenameFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onRenameFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onRenameFolder.get()
+        set(value) = viewModel.onRenameFolder.set(value)
+
+    /** What happens when the user chooses "Cut" in the context menu of the folders; written from outside. */
+    fun onCutFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCutFolder
+
+    /** Value of [onCutFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onCutFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onCutFolder.get()
+        set(value) = viewModel.onCutFolder.set(value)
+
+    /** What happens when the user chooses "Copy" in the context menu of the folders; written from outside. */
+    fun onCopyFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCopyFolder
+
+    /** Value of [onCopyFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onCopyFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onCopyFolder.get()
+        set(value) = viewModel.onCopyFolder.set(value)
+
+    /** What happens when the user chooses "Paste" in the context menu of the folders; written from outside. */
+    fun onPasteFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onPasteFolder
+
+    /** Value of [onPasteFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onPasteFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onPasteFolder.get()
+        set(value) = viewModel.onPasteFolder.set(value)
+
+    /** What happens when the user chooses "Delete" in the context menu of the folders; written from outside. */
+    fun onDeleteFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDeleteFolder
+
+    /** Value of [onDeleteFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onDeleteFolder: EventHandler<ActionEvent>?
+        get() = viewModel.onDeleteFolder.get()
+        set(value) = viewModel.onDeleteFolder.set(value)
+
+    /** What happens when the user chooses "Properties" in the context menu of the folders; written from outside. */
+    fun onShowPropertiesProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onShowProperties
+
+    /** Value of [onShowPropertiesProperty]; the setter is the way an FXML file reaches the property. */
+    var onShowProperties: EventHandler<ActionEvent>?
+        get() = viewModel.onShowProperties.get()
+        set(value) = viewModel.onShowProperties.set(value)
 }

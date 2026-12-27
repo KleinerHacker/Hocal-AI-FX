@@ -15,6 +15,8 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
+import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -25,10 +27,13 @@ import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.scene.control.TreeItem
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import java.util.HashMap
 import java.util.ResourceBundle
 
@@ -93,6 +98,46 @@ class ProjectTreeViewModel : ViewModel {
 
     /** Whether the project has unsaved changes, which the project root shows by an asterisk; written from outside, the caller binds it. */
     val modified: BooleanProperty = SimpleBooleanProperty(this, "modified")
+
+    /** Whether "New" and "Rename" of the context menu must not be used; written from outside. */
+    val changeDisabled: BooleanProperty = SimpleBooleanProperty(this, "changeDisabled")
+
+    /** Whether "Paste" of the context menu must not be used; written from outside. */
+    val pasteDisabled: BooleanProperty = SimpleBooleanProperty(this, "pasteDisabled")
+
+    /** Whether "Delete" of the context menu must not be used; written from outside. */
+    val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
+
+    /** `true` while no folder is selected: the project root can neither be renamed, cut, copied nor deleted. */
+    val noFolderSelected: BooleanBinding =
+        Bindings.createBooleanBinding({ selectedFolder.get() !is ProjectFolderModel }, selectedFolder)
+
+    /** `true` while "Rename" is disabled. */
+    val renameEntryDisabled: BooleanBinding = changeDisabled.or(noFolderSelected)
+
+    /** `true` while "Delete" is disabled. */
+    val deleteEntryDisabled: BooleanBinding = deleteDisabled.or(noFolderSelected)
+
+    /** What the caller does on "New" of the context menu. */
+    val onNewFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onNewFolder")
+
+    /** What the caller does on "Rename" of the context menu. */
+    val onRenameFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onRenameFolder")
+
+    /** What the caller does on "Cut" of the context menu. */
+    val onCutFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCutFolder")
+
+    /** What the caller does on "Copy" of the context menu. */
+    val onCopyFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCopyFolder")
+
+    /** What the caller does on "Paste" of the context menu. */
+    val onPasteFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPasteFolder")
+
+    /** What the caller does on "Delete" of the context menu. */
+    val onDeleteFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDeleteFolder")
+
+    /** What the caller does on "Properties" of the context menu. */
+    val onShowProperties: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onShowProperties")
 
     private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
     private lateinit var project: ProjectContainerModel

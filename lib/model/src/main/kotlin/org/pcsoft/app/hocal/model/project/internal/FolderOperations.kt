@@ -41,13 +41,6 @@ fun ProjectContainer.allFolders(): List<ProjectFolder> = folders.flatMap { listO
 /** Every medium of this container and of every folder below it. */
 fun ProjectContainer.allMedia(): List<ProjectMedia> = media + folders.flatMap { it.allMedia() }
 
-/**
- * The container that holds [folder] directly, this one or a folder below it; `null` if [folder] does not lie below this
- * container. The folder is matched by identity, never by value.
- */
-fun ProjectContainer.parentOf(folder: ProjectFolder): ProjectContainer? =
-    if (folders.any { it === folder }) this else folders.firstNotNullOfOrNull { it.parentOf(folder) }
-
 private fun ProjectFolder.copyInto(contentIds: MutableMap<UUID, UUID>): ProjectFolder = ProjectFolder(
     name = name,
     folders = folders.mapTo(mutableListOf()) { it.copyInto(contentIds) },

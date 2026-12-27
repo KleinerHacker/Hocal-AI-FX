@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindowView"
+            fx:id="pnlRoot">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <top>
+        <GridPane hgap="12.0" vgap="4.0">
+            <padding>
+                <Insets bottom="12.0"/>
+            </padding>
+            <Label text="%window.folderProperties.folders" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <Label fx:id="lblFolders" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <Label text="%window.folderProperties.media" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <Label fx:id="lblMedia" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        </GridPane>
+    </top>
+    <center>
+        <TabPane fx:id="pnlTabs" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab fx:id="tabCurrent" text="%window.folderProperties.tab.current">
+                    <VBox spacing="8.0">
+                        <padding>
+                            <Insets top="8.0"/>
+                        </padding>
+                        <HBox spacing="8.0">
+                            <Label text="%window.folderProperties.size"/>
+                            <Label fx:id="lblCurrentSize"/>
+                        </HBox>
+                        <TableView fx:id="tblCurrent" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colCurrentType" text="%window.folderProperties.column.type"
+                                             prefWidth="130.0" reorderable="false"/>
+                                <TableColumn fx:id="colCurrentCount" text="%window.folderProperties.column.count"
+                                             prefWidth="100.0" reorderable="false"/>
+                                <TableColumn fx:id="colCurrentSize" text="%window.folderProperties.column.size"
+                                             prefWidth="140.0" reorderable="false"/>
+                            </columns>
+                            <placeholder>
+                                <Label text="%window.folderProperties.empty"/>
+                            </placeholder>
+                        </TableView>
+                    </VBox>
+                </Tab>
+                <Tab fx:id="tabVersions" text="%window.folderProperties.tab.all">
+                    <VBox spacing="8.0">
+                        <padding>
+                            <Insets top="8.0"/>
+                        </padding>
+                        <HBox spacing="8.0">
+                            <Label text="%window.folderProperties.versions"/>
+                            <Label fx:id="lblVersions"/>
+                        </HBox>
+                        <HBox spacing="8.0">
+                            <Label text="%window.folderProperties.size"/>
+                            <Label fx:id="lblTotalSize"/>
+                        </HBox>
+                        <TableView fx:id="tblVersions" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colVersionType" text="%window.folderProperties.column.type"
+                                             prefWidth="130.0" reorderable="false"/>
+                                <TableColumn fx:id="colVersionCount" text="%window.folderProperties.column.count"
+                                             prefWidth="100.0" reorderable="false"/>
+                                <TableColumn fx:id="colVersionSize" text="%window.folderProperties.column.size"
+                                             prefWidth="140.0" reorderable="false"/>
+                            </columns>
+                            <placeholder>
+                                <Label text="%window.folderProperties.empty"/>
+                            </placeholder>
+                        </TableView>
+                    </VBox>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+    <bottom>
+        <HBox alignment="CENTER_RIGHT">
+            <padding>
+                <Insets top="12.0"/>
+            </padding>
+            <Button fx:id="btnClose" text="%window.folderProperties.close" cancelButton="true" defaultButton="true"
+                    prefWidth="90.0" onAction="#onClose"/>
+        </HBox>
+    </bottom>
+</BorderPane>

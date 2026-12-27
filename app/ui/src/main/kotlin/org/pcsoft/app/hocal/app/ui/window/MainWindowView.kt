@@ -48,6 +48,7 @@ import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.util.displayName
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 import org.pcsoft.app.hocal.model.storage.NewerProjectFileException
@@ -220,6 +221,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
         tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)
+        // The context menu of the folders: it hands its entries over to the window, see the FXML.
+        tree.changeDisabledProperty().bind(viewModel.changingRunning)
+        tree.pasteDisabledProperty().bind(viewModel.pasteDisabled)
+        tree.deleteDisabledProperty().bind(viewModel.replaceBlocked)
         gallery.folderProperty().bind(viewModel.selectedFolder)
         // The gallery clears the selection when the folder changes and the view model writes it for "Select All"; both ways.
         gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
@@ -638,6 +643,70 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private fun openFromBackstage() {
         closeBackstage()
         open()
+    }
+
+    // The entries of the context menu of the folders; each acts on the selected node of the tree.
+    @FXML
+    private fun onNewFolder() {
+        val parent = viewModel.selectedFolder.get() ?: return
+        val siblings = parent.folderModels.map { it.name.orEmpty() }
+        val name = HocalDialog.newFolderName(pnlRoot.window, siblings) ?: return
+        viewModel.createFolder(name)
+    }
+
+    @FXML
+    private fun onRenameFolder() {
+        val folder = viewModel.selectedFolder.get() as? ProjectFolderModel ?: return
+        val parent = ProjectManager.parentOf(folder) ?: return
+        val siblings = parent.folderModels.filter { it !== folder }.map { it.name.orEmpty() }
+        val name = HocalDialog.renameFolderName(pnlRoot.window, folder.name.orEmpty(), siblings) ?: return
+        viewModel.renameFolder(folder, name)
+    }
+
+    @FXML
+    private fun onCutFolder() {
+        viewModel.cutFolder()
+    }
+
+    @FXML
+    private fun onCopyFolder() {
+        viewModel.copyFolder()
+    }
+
+    // Copying the content writes files, which can fail; nothing is added to the project then.
+    @FXML
+    private fun onPasteFolder() {
+        try {
+            viewModel.pasteFolder()
+        } catch (e: IOException) {
+            showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
+        }
+    }
+
+    @FXML
+    private fun onDeleteFolder() {
+        val folder = viewModel.selectedFolder.get() as? ProjectFolderModel ?: return
+        val statistics = viewModel.folderStatistics(folder)
+        val confirmed = HocalDialog.confirmDeleteFolder(
+            pnlRoot.window,
+            folder.name.orEmpty(),
+            statistics.folderCount,
+            statistics.mediaCount,
+        )
+        if (confirmed) viewModel.deleteFolder(folder)
+    }
+
+    @FXML
+    private fun onShowFolderProperties() {
+        val container = viewModel.selectedFolder.get() ?: return
+        val name = (container as? ProjectFolderModel)?.name
+            ?: viewModel.projectName.value
+            ?: bundle.getString("component.projectTree.root")
+        FolderPropertiesWindow().apply {
+            initOwner(pnlRoot.window)
+            nameProperty().set(name)
+            statisticsProperty().set(viewModel.folderStatistics(container))
+        }.show()
     }
 
     @FXML

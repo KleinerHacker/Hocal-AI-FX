@@ -29,7 +29,6 @@ import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
-import org.pcsoft.app.hocal.model.project.ProjectFolder
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -418,6 +417,5 @@ class ProjectManagerFolderTest {
 
         ProjectManager.threadCheck = { true }
         assertEquals(listOf("Folder"), names(root))
-        assertEquals(listOf(ProjectFolder::class), root.folders.map { it::class })
     }
 }

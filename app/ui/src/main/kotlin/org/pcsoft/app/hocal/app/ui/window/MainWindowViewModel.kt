@@ -30,8 +30,10 @@ import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
+import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.nio.file.Path
 import java.util.ResourceBundle
@@ -46,6 +48,9 @@ import java.util.ResourceBundle
  * media and the recent files and folders of the backstage, and offers what the buttons that work do. The project itself belongs to the
  * [ProjectManager]; this view model reaches it directly. The ribbon, the caption bar and the backstage themselves, with their texts and
  * enabled states, are defined in `MainWindowView.fxml`.
+ *
+ * The entries of the context menu of the folders act on [selectedFolder]; the view asks for names and before a folder
+ * is deleted.
  *
  * "New", "Open", "Save", "Save As" and "Export" are carried out by the view of the window, see [MainWindowView]; the view
  * asks before media are deleted and the view model removes them, see [deleteSelected].
@@ -116,6 +121,54 @@ class MainWindowViewModel : ViewModel {
 
     /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
+
+    /**
+     * `true` while "Paste" of the folders must not be used: while a changing operation runs, or the clipboard holds
+     * nothing the selected folder can take.
+     */
+    val pasteDisabled: BooleanBinding = Bindings.createBooleanBinding(
+        { changingRunning.get() || selectedFolder.get()?.let { !ProjectManager.canPaste(it) } != false },
+        changingRunning,
+        selectedFolder,
+        ProjectManager.folderClipboardProperty,
+    )
+
+    /** Creates a folder of the given name below the selected container and selects it. */
+    fun createFolder(name: String) {
+        val parent = selectedFolder.get() ?: return
+        selectedFolder.set(ProjectManager.createFolder(parent, name))
+    }
+
+    /** Renames [folder]. */
+    fun renameFolder(folder: ProjectFolderModel, name: String) {
+        ProjectManager.renameFolder(folder, name)
+    }
+
+    /** Puts the selected folder into the clipboard to be moved. */
+    fun cutFolder() {
+        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::cutFolder)
+    }
+
+    /** Puts the selected folder into the clipboard to be copied. */
+    fun copyFolder() {
+        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::copyFolder)
+    }
+
+    /** Pastes the folder of the clipboard into the selected container and selects it. */
+    fun pasteFolder() {
+        val target = selectedFolder.get() ?: return
+        selectedFolder.set(ProjectManager.pasteFolder(target))
+    }
+
+    /** Deletes [folder] with everything in it and selects the container it lay in. The user was asked before. */
+    fun deleteFolder(folder: ProjectFolderModel) {
+        val parent = ProjectManager.parentOf(folder) ?: return
+        ProjectManager.deleteFolder(folder)
+        selectedFolder.set(parent)
+    }
+
+    /** What lies in [container], everything below it included. */
+    fun folderStatistics(container: ProjectContainerModel): FolderStatistics = ProjectManager.folderStatistics(container)
 
     private var templateStore = ProjectTemplateStore()
 

@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollisionDialog
+import org.pcsoft.app.hocal.app.ui.dialog.FolderNameDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
@@ -153,6 +154,53 @@ object HocalDialog {
         }
         val alert = Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.YES, ButtonType.CANCEL)
         alert.title = bundle.getString("dialog.deleteMedia.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).isDefaultButton = false
+        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = true
+        if (owner != null) alert.initOwner(owner)
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES
+    }
+
+    /**
+     * Asks for the name of a new folder, with the dialog [FolderNameDialog]; the field is empty at first.
+     *
+     * @param owner the window the dialog is modal to, `null` for application modal
+     * @param siblingNames the names of the folders the new one will lie beside, which it must differ from
+     * @return the name, `null` if cancelled
+     */
+    fun newFolderName(owner: Window?, siblingNames: List<String>): String? =
+        FolderNameDialog(owner, "dialog.folderName.new.title", "folder-new", "", siblingNames).showAndSelect()
+
+    /**
+     * Asks for the new name of a folder, with the dialog [FolderNameDialog]; the field holds the current name.
+     *
+     * @param owner the window the dialog is modal to, `null` for application modal
+     * @param currentName the name of the folder
+     * @param siblingNames the names of the other folders beside it, which the new name must differ from
+     * @return the name, `null` if cancelled
+     */
+    fun renameFolderName(owner: Window?, currentName: String, siblingNames: List<String>): String? =
+        FolderNameDialog(owner, "dialog.folderName.rename.title", "rename", currentName, siblingNames).showAndSelect()
+
+    /**
+     * Asks whether a folder is deleted with everything in it, with a question alert that offers Yes and the standard
+     * button Cancel and waits until it is closed. Cancel is the default button; ESC and the close button of the window
+     * answer Cancel. It shows the icon `question` as its symbol and as the icon of its window. A folder is never deleted
+     * without this question.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param name the name of the folder
+     * @param folderCount how many folders lie below it
+     * @param mediaCount how many media lie in it and below it
+     * @return `true` only if the user chose Yes
+     */
+    fun confirmDeleteFolder(owner: Window?, name: String, folderCount: Int, mediaCount: Int): Boolean {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val message = MessageFormat.format(bundle.getString("dialog.deleteFolder.message"), name, folderCount, mediaCount)
+        val alert = Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.YES, ButtonType.CANCEL)
+        alert.title = bundle.getString("dialog.deleteFolder.title")
         alert.headerText = null
         alert.graphic = ImageView(HocalIcons.image("question", 32))
         alert.useIcon("question")

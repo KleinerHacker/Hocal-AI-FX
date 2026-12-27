@@ -235,7 +235,11 @@
         <BorderPane fx:id="pnlBody">
             <center>
                 <SplitPane fx:id="splMain" dividerPositions="0.25">
-                    <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false"/>
+                    <!-- The context menu of the folders lives in the tree; it hands its entries over to the window. -->
+                    <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false" onNewFolder="#onNewFolder"
+                                 onRenameFolder="#onRenameFolder" onCutFolder="#onCutFolder"
+                                 onCopyFolder="#onCopyFolder" onPasteFolder="#onPasteFolder"
+                                 onDeleteFolder="#onDeleteFolder" onShowProperties="#onShowFolderProperties"/>
                     <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
                     <Gallery fx:id="gallery" onExport="#export" onDelete="#delete"/>
                 </SplitPane>

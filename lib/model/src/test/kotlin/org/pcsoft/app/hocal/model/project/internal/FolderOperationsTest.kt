@@ -14,8 +14,6 @@ package org.pcsoft.app.hocal.model.project.internal
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -91,16 +89,5 @@ class FolderOperationsTest {
         assertEquals(listOf("Folder", "Nested"), project.allFolders().map { it.name })
         assertEquals(listOf("root", "top", "deep"), project.allMedia().map { it.name })
         assertEquals(listOf("Nested"), folder.allFolders().map { it.name })
-    }
-
-    /**
-     * Use case: the parent of a folder is found at any depth; a folder that is only equal by value is not.
-     */
-    @Test
-    fun `parent is found by identity`() {
-        assertSame(project, project.parentOf(folder))
-        assertSame(folder, project.parentOf(nested))
-        assertNull(project.parentOf(nested.copy()))
-        assertNull(nested.parentOf(folder))
     }
 }

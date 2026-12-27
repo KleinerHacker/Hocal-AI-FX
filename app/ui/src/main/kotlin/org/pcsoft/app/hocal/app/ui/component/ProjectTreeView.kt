@@ -16,12 +16,17 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.BooleanBinding
+import javafx.event.ActionEvent
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.ContextMenu
+import javafx.scene.control.MenuItem
+import javafx.scene.control.SelectionMode
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeView
 import javafx.scene.image.ImageView
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.layout.BorderPane
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
@@ -34,7 +39,7 @@ import java.util.ResourceBundle
  *
  * Shows the items of the view model in the tree, reports the choice of the user to the view model and applies the
  * selected item of the view model to the tree. The registration at the project model follows the screen state of the
- * component.
+ * component. A right click on a node selects it and opens the context menu of the FXML for it.
  */
 class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
     @FXML
@@ -42,6 +47,27 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
     @FXML
     private lateinit var treProject: TreeView<ProjectTreeNode>
+
+    @FXML
+    private lateinit var mnuFolder: ContextMenu
+
+    @FXML
+    private lateinit var mniNew: MenuItem
+
+    @FXML
+    private lateinit var mniRename: MenuItem
+
+    @FXML
+    private lateinit var mniCut: MenuItem
+
+    @FXML
+    private lateinit var mniCopy: MenuItem
+
+    @FXML
+    private lateinit var mniPaste: MenuItem
+
+    @FXML
+    private lateinit var mniDelete: MenuItem
 
     @InjectViewModel
     private lateinit var viewModel: ProjectTreeViewModel
@@ -57,7 +83,14 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
     /** Called by the FXML loader; wires the tree to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
+        treProject.selectionModel.selectionMode = SelectionMode.SINGLE
         treProject.setCellFactory { Cell() }
+        mniNew.disableProperty().bind(viewModel.changeDisabled)
+        mniRename.disableProperty().bind(viewModel.renameEntryDisabled)
+        mniCut.disableProperty().bind(viewModel.noFolderSelected)
+        mniCopy.disableProperty().bind(viewModel.noFolderSelected)
+        mniPaste.disableProperty().bind(viewModel.pasteDisabled)
+        mniDelete.disableProperty().bind(viewModel.deleteEntryDisabled)
         treProject.rootProperty().bind(viewModel.rootItem)
 
         treProject.selectionModel.selectedItemProperty().addListener { _, _, item ->
@@ -67,6 +100,52 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }
+    }
+
+    /** The entry "New" of the context menu; hands over to the handler the caller wrote, like the entries below. */
+    @FXML
+    private fun onNewEntry(event: ActionEvent) {
+        viewModel.onNewFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onRenameEntry(event: ActionEvent) {
+        viewModel.onRenameFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onCutEntry(event: ActionEvent) {
+        viewModel.onCutFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onCopyEntry(event: ActionEvent) {
+        viewModel.onCopyFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onPasteEntry(event: ActionEvent) {
+        viewModel.onPasteFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onDeleteEntry(event: ActionEvent) {
+        viewModel.onDeleteFolder.get()?.handle(event)
+    }
+
+    @FXML
+    private fun onPropertiesEntry(event: ActionEvent) {
+        viewModel.onShowProperties.get()?.handle(event)
+    }
+
+    // The menu acts on the selection, so the node under the mouse becomes it first. It opens at the mouse.
+    private fun showContextMenu(cell: TreeCell<ProjectTreeNode>, event: ContextMenuEvent) {
+        val item = cell.treeItem
+        if (cell.isEmpty || item == null) return
+        treProject.selectionModel.select(item)
+        mnuFolder.hide()
+        mnuFolder.show(cell, event.screenX, event.screenY)
+        event.consume()
     }
 
     private fun applySelection() {
@@ -94,6 +173,10 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
     private inner class Cell : TreeCell<ProjectTreeNode>() {
         private var tracked: TreeItem<ProjectTreeNode>? = null
         private val expandedListener = InvalidationListener { updateIcon() }
+
+        init {
+            addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { showContextMenu(this, it) }
+        }
 
         override fun updateItem(item: ProjectTreeNode?, empty: Boolean) {
             super.updateItem(item, empty)
