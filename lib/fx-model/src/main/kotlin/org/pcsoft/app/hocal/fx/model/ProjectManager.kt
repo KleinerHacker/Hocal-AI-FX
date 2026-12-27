@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.fx.model
 
 import javafx.application.Platform
+import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
@@ -20,15 +21,20 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ObservableBooleanValue
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
+import org.pcsoft.app.hocal.model.project.ProjectContainer
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.internal.allFolders
+import org.pcsoft.app.hocal.model.project.internal.allMedia
+import org.pcsoft.app.hocal.model.project.internal.deepCopy
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.PreparedProjectFile
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileReader
@@ -41,6 +47,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
@@ -75,6 +82,9 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  *   runs, an export included, because the export reads the media content they would take away.
  * - [export] is NON-CHANGING: it is refused while an export or a load runs, and it never marks the project as modified.
  *   A save and an import run beside it.
+ * - The folder operations are synchronous. [createFolder], [renameFolder] and [pasteFolder] are CHANGING and refused
+ *   while a save, an import or a load runs; [deleteFolder] takes media away and is refused while ANY operation runs.
+ *   [cutFolder], [copyFolder] and [folderStatistics] change nothing and are always allowed.
  */
 object ProjectManager {
 
@@ -728,8 +738,12 @@ object ProjectManager {
     }
 
     // The name itself, or the name with the lowest number in brackets that no medium of the target has.
-    private fun uniqueName(target: ProjectContainerModel, name: String): String {
-        val taken = target.media.mapTo(HashSet()) { ProjectNameRules.comparisonKey(it.name) }
+    private fun uniqueName(target: ProjectContainerModel, name: String): String =
+        uniqueName(target.media.map { it.name }, name)
+
+    // The name itself, or the name with the lowest number in brackets that is not taken, without regard to case.
+    private fun uniqueName(takenNames: List<String>, name: String): String {
+        val taken = takenNames.mapTo(HashSet()) { ProjectNameRules.comparisonKey(it) }
         var candidate = name
         var number = 2
         while (ProjectNameRules.comparisonKey(candidate) in taken) {
@@ -739,6 +753,232 @@ object ProjectManager {
         }
         return candidate
     }
+
+    // Folders of the project tree.
+
+    private val folderClipboardWrapper = ReadOnlyObjectWrapper<FolderClipboard?>(this, "folderClipboard")
+
+    /**
+     * The folder that was cut or copied, `null` while the clipboard is empty. A folder that is no part of the open
+     * project any more - it was deleted, or another project was set - leaves the clipboard.
+     */
+    val folderClipboardProperty: ReadOnlyObjectProperty<FolderClipboard?> = folderClipboardWrapper.readOnlyProperty
+
+    init {
+        projectProperty.addListener(
+            InvalidationListener {
+                val held = folderClipboardWrapper.get() ?: return@InvalidationListener
+                if (projectProperty.get()?.allFolders()?.none { it === held.folder } != false) {
+                    folderClipboardWrapper.set(null)
+                }
+            },
+        )
+    }
+
+    /**
+     * The project root or the folder that holds [folder] directly; `null` if the folder is no part of the open project.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun parentOf(folder: ProjectFolderModel): ProjectContainerModel? {
+        checkThread()
+        return parentIn(projectProperty, folder)
+    }
+
+    /**
+     * Creates an empty folder at the end of [parent] and marks the project as modified.
+     *
+     * @param parent the project root or a folder of the open project
+     * @param name the name of the folder, valid and not used by a sibling without regard to case
+     * @return the model of the new folder
+     * @throws IllegalArgumentException if the parent is no part of the project or the name cannot be used.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import or a load runs.
+     */
+    fun createFolder(parent: ProjectContainerModel, name: String): ProjectFolderModel {
+        checkThread()
+        checkChangingAllowed("createFolder")
+        checkPartOfProject(parent)
+        checkFolderName(name, parent.folderModels.map { it.name.orEmpty() })
+        return addFolder(parent, ProjectFolder(name = name))
+    }
+
+    /**
+     * Renames [folder] and marks the project as modified; its own name changes nothing.
+     *
+     * @param name the new name, valid and not used by another sibling without regard to case
+     * @throws IllegalArgumentException if the folder is no part of the project or the name cannot be used.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import or a load runs.
+     */
+    fun renameFolder(folder: ProjectFolderModel, name: String) {
+        checkThread()
+        checkChangingAllowed("renameFolder")
+        val parent = requireNotNull(parentOf(folder)) { "The folder is no part of the project" }
+        if (folder.name == name) return
+        checkFolderName(name, parent.folderModels.filter { it !== folder }.map { it.name.orEmpty() })
+        folder.nameProperty.set(name)
+        markModified()
+    }
+
+    /**
+     * Removes [folder] with everything below it and the content of all versions of its media, and marks the project as
+     * modified. There is no undo.
+     *
+     * @return `false` if the folder is no part of the open project, so nothing happened
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if an operation runs.
+     */
+    fun deleteFolder(folder: ProjectFolderModel): Boolean {
+        checkThread()
+        checkReplaceAllowed("deleteFolder")
+        val parent = parentOf(folder) ?: return false
+        val versions = folder.pojo.allMedia().flatMap { it.history }
+        parent.foldersProperty.removeIf { it === folder.pojo }
+        mediaStore?.let { store -> versions.forEach { store.remove(it.id) } }
+        markModified()
+        return true
+    }
+
+    /**
+     * Puts [folder] into the clipboard to be moved by [pasteFolder]; the project is not changed.
+     *
+     * @throws IllegalArgumentException if the folder is no part of the project.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun cutFolder(folder: ProjectFolderModel) {
+        hold(folder, cut = true)
+    }
+
+    /**
+     * Puts [folder] into the clipboard to be copied by [pasteFolder]; the project is not changed. What is pasted is the
+     * folder as it is at the time of pasting.
+     *
+     * @throws IllegalArgumentException if the folder is no part of the project.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun copyFolder(folder: ProjectFolderModel) {
+        hold(folder, cut = false)
+    }
+
+    /**
+     * Tells whether [pasteFolder] can paste into [target]: the clipboard holds a folder, the target is part of the
+     * project and, for a cut folder, the target is neither that folder nor below it. Running operations are not
+     * considered.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun canPaste(target: ProjectContainerModel): Boolean {
+        checkThread()
+        val held = folderClipboardWrapper.get() ?: return false
+        if (!isPartOfProject(target)) return false
+        if (!held.isCut) return true
+        val pojo = pojoOf(target)
+        return pojo !== held.folder && held.folder.allFolders().none { it === pojo }
+    }
+
+    /**
+     * Pastes the folder of the clipboard at the end of [target]. A cut folder moves there and leaves the clipboard; a
+     * copied one stays in the clipboard, and the target gets a copy with new ids and its own content. A name a folder of
+     * the target already has - without regard to case - gets ` (2)`, ` (3)` and so on. A cut folder pasted where it
+     * lies already stays unchanged.
+     *
+     * @return the model of the pasted folder
+     * @throws IllegalArgumentException if [canPaste] is `false` for the target.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import or a load runs.
+     */
+    fun pasteFolder(target: ProjectContainerModel): ProjectFolderModel {
+        checkThread()
+        checkChangingAllowed("pasteFolder")
+        require(canPaste(target)) { "Nothing can be pasted into this folder" }
+        val held = checkNotNull(folderClipboardWrapper.get())
+        return if (held.isCut) moveFolder(held.folder, target) else pasteCopy(held.folder, target)
+    }
+
+    /**
+     * What lies in [container], everything below it included.
+     *
+     * @param container the project root or a folder of the open project
+     * @throws IllegalArgumentException if the container is no part of the project.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun folderStatistics(container: ProjectContainerModel): FolderStatistics {
+        checkThread()
+        checkPartOfProject(container)
+        val store = mediaStore
+        return FolderStatistics.of(pojoOf(container)) { id -> if (store != null && id in store) store.size(id) else 0L }
+    }
+
+    private fun hold(folder: ProjectFolderModel, cut: Boolean) {
+        checkThread()
+        checkPartOfProject(folder)
+        folderClipboardWrapper.set(FolderClipboard(folder.pojo, cut))
+    }
+
+    private fun moveFolder(folder: ProjectFolder, target: ProjectContainerModel): ProjectFolderModel {
+        val source = checkNotNull(modelOf(projectProperty, folder))
+        val parent = checkNotNull(parentIn(projectProperty, source))
+        folderClipboardWrapper.set(null)
+        if (parent === target) return source
+        val name = uniqueName(target.folderModels.map { it.name.orEmpty() }, folder.name)
+        parent.foldersProperty.removeIf { it === folder }
+        folder.name = name
+        return addFolder(target, folder)
+    }
+
+    private fun pasteCopy(folder: ProjectFolder, target: ProjectContainerModel): ProjectFolderModel {
+        val copy = folder.deepCopy()
+        copyStoredContent(copy.contentIds)
+        copy.folder.name = uniqueName(target.folderModels.map { it.name.orEmpty() }, folder.name)
+        return addFolder(target, copy.folder)
+    }
+
+    // Copies the content of every version; a failure removes what was copied so far.
+    private fun copyStoredContent(ids: Map<UUID, UUID>) {
+        val store = mediaStore ?: return
+        try {
+            ids.forEach { (source, target) -> if (source in store) store.copy(source, target) }
+        } catch (e: Throwable) {
+            ids.values.forEach { runCatching { store.remove(it) } }
+            throw e
+        }
+    }
+
+    private fun addFolder(parent: ProjectContainerModel, folder: ProjectFolder): ProjectFolderModel {
+        parent.foldersProperty.add(folder)
+        markModified()
+        return parent.folderModels.first { it.pojo === folder }
+    }
+
+    private fun checkFolderName(name: String, siblings: List<String>) {
+        require(ProjectNameRules.isValidName(name)) { "Invalid folder name: '$name'" }
+        val key = ProjectNameRules.comparisonKey(name)
+        require(siblings.none { ProjectNameRules.comparisonKey(it) == key }) { "The folder name '$name' is used already" }
+    }
+
+    private fun isPartOfProject(container: ProjectContainerModel): Boolean = when (container) {
+        is ProjectFolderModel -> parentIn(projectProperty, container) != null
+        is ProjectProperty -> container === projectProperty
+    }
+
+    private fun checkPartOfProject(container: ProjectContainerModel) =
+        require(isPartOfProject(container)) { "The folder is no part of the project" }
+
+    private fun pojoOf(container: ProjectContainerModel): ProjectContainer = when (container) {
+        is ProjectFolderModel -> container.pojo
+        is ProjectProperty -> checkNotNull(container.get()) { "The project holder is empty" }
+    }
+
+    private fun parentIn(container: ProjectContainerModel, folder: ProjectFolderModel): ProjectContainerModel? =
+        if (container.folderModels.any { it === folder }) {
+            container
+        } else {
+            container.folderModels.firstNotNullOfOrNull { parentIn(it, folder) }
+        }
+
+    private fun modelOf(container: ProjectContainerModel, folder: ProjectFolder): ProjectFolderModel? =
+        container.folderModels.firstNotNullOfOrNull { if (it.pojo === folder) it else modelOf(it, folder) }
 
     private class ImportException(val reason: ImportFailureReason) : Exception()
 
