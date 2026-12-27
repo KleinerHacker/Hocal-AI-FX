@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
@@ -182,24 +183,35 @@ object ProjectManager {
         get() = filePassword != null
 
     /**
-     * Discards the open project and starts a new, empty one: an empty name and the current time as creation and
-     * modification time. The [projectProperty] stays the same object and reports the change. The held file is
-     * cleared, its remembered password is overwritten and the media content of the discarded project is deleted.
+     * Discards the open project and starts a new one without media: an empty name, the current time as creation and
+     * modification time and the empty folders of [rootFolders], with everything inside of them. The folders are part
+     * of the new project from the start, so it has no unsaved changes. The [projectProperty] stays the same object and
+     * reports the change. The held file is cleared, its remembered password is overwritten and the media content of
+     * the discarded project is deleted.
      *
+     * @param rootFolders the folders of the project root, in their order; none by default. Each name has to be valid and
+     * unique among its siblings without regard to case, see [FolderStructure.problem].
+     * @throws IllegalArgumentException if a name is invalid or used twice; nothing is changed then.
      * @throws IllegalStateException if the caller is not on the FX thread.
      * @throws OperationInProgressException if an operation runs.
      */
-    fun reset() {
+    fun reset(rootFolders: List<FolderStructure> = emptyList()) {
         checkThread()
         checkReplaceAllowed("reset")
+        val problem = FolderStructure.problem(rootFolders)
+        require(problem == null) { problem.orEmpty() }
+        val folders = rootFolders.mapTo(mutableListOf(), ::newFolder)
         val old = mediaStore
         mediaStore = null
-        projectProperty.set(Project())
+        projectProperty.set(Project(folders = folders))
         projectFileWrapper.set(null)
         unsavedChangesWrapper.set(false)
         holdPassword(null)
         release(old)
     }
+
+    private fun newFolder(structure: FolderStructure): ProjectFolder =
+        ProjectFolder(name = structure.name, folders = structure.folders.mapTo(mutableListOf(), ::newFolder))
 
     /**
      * Marks the open project as having unsaved changes. An operation that changes the project calls it once the change

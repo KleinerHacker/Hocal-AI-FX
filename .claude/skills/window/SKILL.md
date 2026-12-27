@@ -55,8 +55,14 @@ description: Basic architecture for a Java FX window component; required to crea
     activates the tab and selects the entry in `initialize`
   * The ribbon knows no shortcuts: the view registers them at the scene (`registerShortcuts`); a shortcut presses the
     button of its action, so a disabled action stays inert
-  * A test finds the buttons by `fx:id`; the backstage buttons only exist while the "File" tab is open, `RibbonSupport`
-    (test) opens it
+  * The backstage (`FXBackstageMenuPane`) has the pages "New", "Open" and "Save" as `items`, each with its `content` in
+    the FXML, and the icon only actions "Settings" and "Exit" as `quickActions`; "New" is selected on every opening
+    * The `onAction` of a `FXBackstageQuickAction` is a Kotlin function, so the view sets it in `initialize`; its icon
+      and tooltip are declared in the FXML
+    * An action closes the backstage before it runs, the quick actions included
+    * The entries of the recent files and folders are `EntryButton`s, created by the view once per entry
+  * A test finds the buttons by `fx:id`; the elements of the backstage only exist while the "File" tab is open and their
+    page is selected, `RibbonSupport` (test) opens both
   * The rules below apply to every entry of the ribbon as well, with `Button` instead of `MenuItem`
 
 ## Menu And Toolbar (other windows)

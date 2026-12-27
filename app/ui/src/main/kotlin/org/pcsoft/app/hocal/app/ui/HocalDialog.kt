@@ -199,18 +199,25 @@ object HocalDialog {
      *
      * @param owner the window the chooser is modal to, `null` for none
      * @param current the file the project is held in; the chooser starts with its folder and name, `null` for none
+     * @param directory the folder the chooser starts in instead of the folder of [current], `null` for none; a folder
+     * that does not exist is ignored
      * @return the chosen file, `null` if cancelled
      */
-    fun saveProjectFile(owner: Window?, current: Path?): Path? {
+    fun saveProjectFile(owner: Window?, current: Path?, directory: Path? = null): Path? {
         val chooser = projectChooser("dialog.file.save.title")
-        current?.let {
-            it.parent?.toFile()?.takeIf(File::isDirectory)?.let { folder -> chooser.initialDirectory = folder }
-            it.fileName?.toString()?.let { name -> chooser.initialFileName = name }
-        }
+        saveStartDirectory(current, directory)?.let { chooser.initialDirectory = it }
+        current?.fileName?.toString()?.let { chooser.initialFileName = it }
         val file = chooser.showSaveDialog(owner) ?: return null
         lastDirectory = file.parentFile
         return withProjectExtension(file.toPath())
     }
+
+    /**
+     * The folder the chooser of [saveProjectFile] starts in: [directory] if it exists, otherwise the folder of
+     * [current]; `null` leaves the folder of the last chosen file.
+     */
+    internal fun saveStartDirectory(current: Path?, directory: Path?): File? =
+        sequenceOf(directory, current?.parent).mapNotNull { it?.toFile() }.firstOrNull(File::isDirectory)
 
     /**
      * Lets the user choose one or more image files to import with the file chooser of the system. The chooser offers

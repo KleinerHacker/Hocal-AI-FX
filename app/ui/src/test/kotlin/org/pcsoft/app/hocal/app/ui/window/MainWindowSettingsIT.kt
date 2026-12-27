@@ -90,7 +90,7 @@ class MainWindowSettingsIT {
         projectFile = directory.resolve("project.hai")
         ProjectManagerSupport.save(projectFile)
         ProjectManager.markModified()
-        window = MainWindow(directory.resolve("status.yaml"), settingsFile)
+        window = MainWindow(directory.resolve("status.yaml"), settingsFile, directory.resolve("templates"))
         window.show()
     }
 

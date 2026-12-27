@@ -89,7 +89,7 @@ class MainWindowStatusIT {
     private fun open(): MainWindow = fx {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
-        MainWindow(file, folder.resolve("settings.yaml")).also {
+        MainWindow(file, folder.resolve("settings.yaml"), folder.resolve("templates")).also {
             it.show()
             window = it
         }
@@ -197,7 +197,7 @@ class MainWindowStatusIT {
         val window = open()
         fx {
             window.width = 1234.0
-            RibbonSupport.button(window.scene, "btnFileExit").fire()
+            RibbonSupport.quickAction(window.scene, "icnExit").fire()
         }
         assertEquals(1234.0, stored().bounds.width)
     }

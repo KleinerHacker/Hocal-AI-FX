@@ -2,9 +2,13 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
 <?import org.pcsoft.app.hocal.app.ui.component.Gallery?>
@@ -13,7 +17,9 @@
 <?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
 <?import org.pcsoft.framework.panelium.menupane.FXBackstageMenuItem?>
 <?import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane?>
+<?import org.pcsoft.framework.panelium.menupane.FXBackstageQuickAction?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuGroup?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuGroupLargeBox?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuGroupSmallBox?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuPane?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuTab?>
@@ -26,10 +32,15 @@
         text, icon and enabled state, the shortcuts are registered by the view, because the ribbon knows none. The
         components get their model and the selection by bindings, which the view sets up in `initialize`.
         "Open" and "Save" are offered in the caption bar and in the backstage of the "File" tab as well; the buttons of
-        one action are bound to the same binding of the view model. The title of the window follows them in the caption
+        one action are bound to the same binding of the view model. The backstage has the pages "New", "Open" and "Save";
+        the entries of the recent files and folders are created by the view, one per entry of the settings. The title of the window follows them in the caption
         bar. "Export" is disabled while no medium is selected, which the view binds. Deleting media has no ribbon
         button: it is done through the context menu of the tiles and the Delete key.
     -->
+    <fx:define>
+        <Tooltip fx:id="tipSettings" text="%window.main.tooltip.settings"/>
+        <Tooltip fx:id="tipExit" text="%window.main.tooltip.exit"/>
+    </fx:define>
     <captionLeftItems>
         <Button fx:id="btnOpen" onAction="#open">
             <graphic>
@@ -56,46 +67,99 @@
             <backstageContent>
                 <FXBackstageMenuPane fx:id="backstage">
                     <items>
-                        <FXBackstageMenuItem fx:id="itemProject" text="%window.main.ribbon.project">
+                        <FXBackstageMenuItem fx:id="itemNew" text="%window.main.action.new">
                             <content>
-                                <VBox spacing="8">
+                                <VBox fx:id="pageNew" spacing="8">
                                     <padding>
                                         <Insets top="16" right="16" bottom="16" left="16"/>
                                     </padding>
-                                    <Button fx:id="btnFileNew" onAction="#newProjectFromBackstage"
-                                            text="%window.main.action.new" maxWidth="Infinity">
-                                        <graphic>
-                                            <HocalIcon name="new"/>
-                                        </graphic>
-                                    </Button>
+                                    <!-- One entry per project template; the view creates them. -->
+                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                                style="-fx-background-color: transparent;">
+                                        <VBox fx:id="boxTemplates" spacing="8"/>
+                                    </ScrollPane>
+                                </VBox>
+                            </content>
+                        </FXBackstageMenuItem>
+                        <FXBackstageMenuItem fx:id="itemOpen" text="%window.main.action.open">
+                            <content>
+                                <VBox fx:id="pageOpen" spacing="8">
+                                    <padding>
+                                        <Insets top="16" right="16" bottom="16" left="16"/>
+                                    </padding>
                                     <Button fx:id="btnFileOpen" onAction="#openFromBackstage"
-                                            text="%window.main.action.open" maxWidth="Infinity">
+                                            text="%window.main.action.browse" contentDisplay="TOP"
+                                            prefWidth="128.0" prefHeight="128.0"
+                                            minWidth="-Infinity" minHeight="-Infinity">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.browseOpen"/>
+                                        </tooltip>
                                         <graphic>
-                                            <HocalIcon name="open"/>
+                                            <HocalIcon size="64" name="browse"/>
                                         </graphic>
                                     </Button>
-                                    <Button fx:id="btnFileSave" onAction="#saveFromBackstage"
-                                            text="%window.main.action.save" maxWidth="Infinity">
-                                        <graphic>
-                                            <HocalIcon name="save"/>
-                                        </graphic>
-                                    </Button>
-                                    <Button fx:id="btnFileSaveAs" onAction="#saveAsFromBackstage"
-                                            text="%window.main.action.saveAs" maxWidth="Infinity">
-                                        <graphic>
-                                            <HocalIcon name="save-as"/>
-                                        </graphic>
-                                    </Button>
-                                    <Button fx:id="btnFileExit" onAction="#exitFromBackstage"
-                                            text="%window.main.action.exit" maxWidth="Infinity">
-                                        <graphic>
-                                            <HocalIcon name="exit"/>
-                                        </graphic>
-                                    </Button>
+                                    <Separator/>
+                                    <Label fx:id="lblNoRecentFiles" text="%window.main.recent.files.empty"/>
+                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                                style="-fx-background-color: transparent;">
+                                        <VBox fx:id="boxRecentFiles" spacing="4"/>
+                                    </ScrollPane>
+                                </VBox>
+                            </content>
+                        </FXBackstageMenuItem>
+                        <FXBackstageMenuItem fx:id="itemSave" text="%window.main.action.save">
+                            <content>
+                                <VBox fx:id="pageSave" spacing="8">
+                                    <padding>
+                                        <Insets top="16" right="16" bottom="16" left="16"/>
+                                    </padding>
+                                    <HBox spacing="8">
+                                        <Button fx:id="btnFileSave" onAction="#saveFromBackstage"
+                                                text="%window.main.action.save" contentDisplay="TOP"
+                                                prefWidth="128.0" prefHeight="128.0"
+                                                minWidth="-Infinity" minHeight="-Infinity">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.save"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon size="64" name="save"/>
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnFileSaveAs" onAction="#saveAsFromBackstage"
+                                                text="%window.main.action.browse" contentDisplay="TOP"
+                                                prefWidth="128.0" prefHeight="128.0"
+                                                minWidth="-Infinity" minHeight="-Infinity">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.saveAs"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon size="64" name="browse"/>
+                                            </graphic>
+                                        </Button>
+                                    </HBox>
+                                    <Separator/>
+                                    <Label fx:id="lblNoRecentFolders" text="%window.main.recent.folders.empty"/>
+                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                                style="-fx-background-color: transparent;">
+                                        <VBox fx:id="boxRecentFolders" spacing="4"/>
+                                    </ScrollPane>
                                 </VBox>
                             </content>
                         </FXBackstageMenuItem>
                     </items>
+                    <!-- Icon only actions below the entries; the view connects their actions and tooltips. -->
+                    <quickActions>
+                        <FXBackstageQuickAction fx:id="actSettings">
+                            <icon>
+                                <HocalIcon fx:id="icnSettings" name="settings"/>
+                            </icon>
+                        </FXBackstageQuickAction>
+                        <FXBackstageQuickAction fx:id="actExit">
+                            <icon>
+                                <HocalIcon fx:id="icnExit" name="exit"/>
+                            </icon>
+                        </FXBackstageQuickAction>
+                    </quickActions>
                 </FXBackstageMenuPane>
             </backstageContent>
             <tabs>
@@ -104,16 +168,29 @@
                         <FXMenuGroup title="%window.main.ribbon.group.media">
                             <content>
                                 <FXMenuGroupSmallBox fx:id="boxMedia">
-                                    <Button fx:id="btnImport" onAction="#import" text="%window.main.action.import">
-                                        <graphic>
-                                            <HocalIcon name="import"/>
-                                        </graphic>
-                                    </Button>
-                                    <Button fx:id="btnExport" onAction="#export" text="%window.main.action.export">
-                                        <graphic>
-                                            <HocalIcon name="export"/>
-                                        </graphic>
-                                    </Button>
+                                    <!-- Small square buttons side by side that show their icon only. -->
+                                    <HBox spacing="4.0" alignment="CENTER_LEFT">
+                                        <Button fx:id="btnImport" onAction="#import" contentDisplay="GRAPHIC_ONLY"
+                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
+                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.import"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="import"/>
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnExport" onAction="#export" contentDisplay="GRAPHIC_ONLY"
+                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
+                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.export"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="export"/>
+                                            </graphic>
+                                        </Button>
+                                    </HBox>
                                 </FXMenuGroupSmallBox>
                             </content>
                             <anchor>
@@ -122,17 +199,31 @@
                         </FXMenuGroup>
                         <FXMenuGroup title="%window.main.ribbon.group.selection">
                             <content>
-                                <FXMenuGroupSmallBox fx:id="boxSelection">
-                                    <Button fx:id="btnSelectAll" onAction="#selectAll"
-                                            text="%window.main.action.selectAll"/>
-                                    <Button fx:id="btnSelectNone" onAction="#selectNone"
-                                            text="%window.main.action.selectNone"/>
-                                    <Button fx:id="btnSelectInvert" onAction="#invertSelection"
-                                            text="%window.main.action.selectInvert"/>
-                                </FXMenuGroupSmallBox>
+                                <FXMenuGroupLargeBox fx:id="boxSelectAll">
+                                    <Button fx:id="btnSelectAll" onAction="#selectAll" contentDisplay="TOP"
+                                            text="%window.main.action.selectAll">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.selectAll"/>
+                                        </tooltip>
+                                        <graphic>
+                                            <HocalIcon name="select-all" fitWidth="32.0" fitHeight="32.0"/>
+                                        </graphic>
+                                    </Button>
+                                </FXMenuGroupLargeBox>
+                                <FXMenuGroupLargeBox fx:id="boxSelectNone">
+                                    <Button fx:id="btnSelectNone" onAction="#selectNone" contentDisplay="TOP"
+                                            text="%window.main.action.selectNone">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.selectNone"/>
+                                        </tooltip>
+                                        <graphic>
+                                            <HocalIcon name="select-none" fitWidth="32.0" fitHeight="32.0"/>
+                                        </graphic>
+                                    </Button>
+                                </FXMenuGroupLargeBox>
                             </content>
                             <anchor>
-                                <fx:reference source="boxSelection"/>
+                                <fx:reference source="boxSelectAll"/>
                             </anchor>
                         </FXMenuGroup>
                     </groups>

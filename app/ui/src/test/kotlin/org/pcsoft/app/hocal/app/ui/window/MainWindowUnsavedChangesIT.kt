@@ -50,7 +50,11 @@ class MainWindowUnsavedChangesIT {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
         val directory = Files.createTempDirectory("hocal-window-unsaved-it")
-        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -60,9 +64,11 @@ class MainWindowUnsavedChangesIT {
         fx { ProjectManager.reset() }
     }
 
-    private fun exitItem(): Button = RibbonSupport.button(window.scene, "btnFileExit")
+    private fun exitItem(): Button = RibbonSupport.quickAction(window.scene, "icnExit")
 
-    private fun newItem(): Button = RibbonSupport.button(window.scene, "btnFileNew")
+    private fun newItem(): Button = RibbonSupport.button(window.scene, "btnTemplate0")
+
+    private fun mediaTypesItem(): Button = RibbonSupport.button(window.scene, "btnTemplate1")
 
     /**
      * Use case: the project has no unsaved changes. "New" runs without any question and starts the empty project.
@@ -128,6 +134,20 @@ class MainWindowUnsavedChangesIT {
         answer({ newItem().fire() }, ButtonType.CANCEL)
 
         assertEquals(1, ProjectManager.projectProperty.folders.size)
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: the project has unsaved changes. The template with folders asks first as well; "Cancel" creates no
+     * folder and keeps the project.
+     */
+    @Test
+    fun templateWithFoldersAnsweredCancelKeepsTheProject() {
+        fx { ProjectManager.markModified() }
+
+        answer({ mediaTypesItem().fire() }, ButtonType.CANCEL)
+
+        assertTrue(ProjectManager.projectProperty.folders.isEmpty())
         assertTrue(ProjectManager.hasUnsavedChanges)
     }
 

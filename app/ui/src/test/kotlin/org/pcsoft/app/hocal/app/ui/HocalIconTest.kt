@@ -51,6 +51,21 @@ class HocalIconTest {
     }
 
     /**
+     * Use case: an FXML file names a large icon with its size before its name; the node loads the file of that size and
+     * shows it at that size, although the icon has no 32 px file.
+     */
+    @Test
+    fun sizedIconIsLoadedAndShownAtItsSize() {
+        val icon = HocalIcon().apply {
+            size = 64
+            name = "browse"
+        }
+        assertEquals(64.0, icon.image.width)
+        assertEquals(64.0, icon.fitWidth)
+        assertEquals(64.0, icon.fitHeight)
+    }
+
+    /**
      * Use case: a node without a name shows nothing, and clearing the name removes the image again.
      */
     @Test

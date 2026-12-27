@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:org.pcsoft.app.hocal:project-template-schema:1",
+  "title": "Hocal AI Project Template",
+  "description": "Normative structure of a project template file, as the application brings it along or as the user puts it into the folder .hocal-ai/templates of the home directory. A file that does not follow it is left out; an unknown key is ignored. Folder names have to be unique among their siblings without regard to case, in every language.",
+  "type": "object",
+  "required": ["name"],
+  "properties": {
+    "name": {
+      "$ref": "#/$defs/text",
+      "description": "Name of the template."
+    },
+    "description": {
+      "$ref": "#/$defs/text",
+      "description": "What the template is for."
+    },
+    "translations": {
+      "type": "object",
+      "description": "Texts per language code of the user interface, for instance \"de\".",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "description": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "folders": {
+      "$ref": "#/$defs/folders"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "folderName": {
+      "type": "string",
+      "description": "Name of a folder: no white space at the start or the end, no line break and none of / \\ : * ? \" < > |.",
+      "maxLength": 255,
+      "pattern": "^[^\\s/\\\\:*?\"<>|]([^/\\\\:*?\"<>|\\r\\n]*[^\\s/\\\\:*?\"<>|])?$"
+    },
+    "folders": {
+      "type": "array",
+      "description": "Folders that lie side by side, in their order.",
+      "items": {
+        "$ref": "#/$defs/folder"
+      }
+    },
+    "folder": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/folderName"
+        },
+        "translations": {
+          "type": "object",
+          "description": "Name of the folder per language code.",
+          "additionalProperties": {
+            "$ref": "#/$defs/folderName"
+          }
+        },
+        "folders": {
+          "$ref": "#/$defs/folders"
+        }
+      }
+    }
+  }
+}

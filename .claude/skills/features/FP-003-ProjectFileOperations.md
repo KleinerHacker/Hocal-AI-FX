@@ -87,8 +87,8 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
 * The status bar shows an endless indicator with the name of the first running operation (saving, importing,
   exporting) and `+n` for the others; a click opens a popup (`PopOver`) listing all running operations, which closes
   with the last one
-* The gallery selects with click, Ctrl+click, Shift+click and click on empty space; the menu "Selection" has "Select
-  All" (Ctrl+A), "Select None" and "Invert Selection"; the title and the project tree show an asterisk behind the
+* The gallery selects with click, Ctrl+click, Shift+click and click on empty space; the ribbon group "Selection" has "Select
+  All" (Ctrl+A) and "Select None"; the title and the project tree show an asterisk behind the
   name while there are unsaved changes
 
 ### Media preview and gallery tiles
