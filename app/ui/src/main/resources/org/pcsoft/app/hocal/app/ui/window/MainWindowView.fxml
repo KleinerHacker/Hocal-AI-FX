@@ -167,22 +167,29 @@
                         <FXMenuGroup title="%window.main.ribbon.group.media">
                             <content>
                                 <FXMenuGroupSmallBox fx:id="boxMedia">
-                                    <Button fx:id="btnImport" onAction="#import" text="%window.main.action.import">
-                                        <tooltip>
-                                            <Tooltip text="%window.main.tooltip.import"/>
-                                        </tooltip>
-                                        <graphic>
-                                            <HocalIcon name="import"/>
-                                        </graphic>
-                                    </Button>
-                                    <Button fx:id="btnExport" onAction="#export" text="%window.main.action.export">
-                                        <tooltip>
-                                            <Tooltip text="%window.main.tooltip.export"/>
-                                        </tooltip>
-                                        <graphic>
-                                            <HocalIcon name="export"/>
-                                        </graphic>
-                                    </Button>
+                                    <!-- Small square buttons side by side that show their icon only. -->
+                                    <HBox spacing="4.0" alignment="CENTER_LEFT">
+                                        <Button fx:id="btnImport" onAction="#import" contentDisplay="GRAPHIC_ONLY"
+                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
+                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.import"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="import"/>
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnExport" onAction="#export" contentDisplay="GRAPHIC_ONLY"
+                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
+                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.export"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="export"/>
+                                            </graphic>
+                                        </Button>
+                                    </HBox>
                                 </FXMenuGroupSmallBox>
                             </content>
                             <anchor>

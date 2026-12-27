@@ -123,8 +123,8 @@ outside of its range is limited to it.
 
 The window has its own frame with a caption bar: on its left the buttons **Open** and **Save**, followed by the title
 of the window, and on its right the buttons to minimize, maximize and close it. Hold the mouse over **Open** or **Save**
-to see its name. Below the caption bar the ribbon shows the tab **Start** with the groups **Media** (**Import...**,
-**Export...**) and **Selection** (**Select All**, **Select None**, **Invert Selection**); the ribbon cannot be
+to see its name. Below the caption bar the ribbon shows the tab **Start** with the groups **Media** (**Import** and
+**Export** as small icon buttons, each explaining itself in its tooltip) and **Selection** (**Select All**, **Select None**, **Invert Selection**); the ribbon cannot be
 collapsed. The tab **File** opens a full page, see "The File page". **Delete** has no button: use the Delete key or the
 context menu of the tiles.
 
@@ -150,8 +150,8 @@ mouse over one to see its name. Choosing an action closes the **File** page and 
 | Caption bar, File tab   | Save             | Ctrl+S       | Available with unsaved changes |
 | File tab, Save          | Browse (Save As) | Ctrl+Shift+S | Available                      |
 | File tab, bottom        | Settings, Exit   | -            | Available                      |
-| Ribbon                  | Export...        | Ctrl+E       | Available with a selection     |
-| Ribbon                  | Import...        | Ctrl+I       | Available                      |
+| Ribbon                  | Export           | Ctrl+E       | Available with a selection     |
+| Ribbon                  | Import           | Ctrl+I       | Available                      |
 | Delete key, tile menu   | Delete           | Delete       | Available with a selection     |
 | Ribbon                  | Select All       | Ctrl+A       | Available                      |
 | Ribbon                  | Select None      | -            | Available                      |

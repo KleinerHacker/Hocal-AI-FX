@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.scene.Node
+import javafx.scene.control.ContentDisplay
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
@@ -312,15 +313,21 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the user looks at the ribbon and finds the buttons of the tab "Start" with their texts: Import and Export
-     * in the group "Media", Select All, Select None and Invert Selection in the group "Selection".
+     * Use case: the user looks at the ribbon and finds the buttons of the tab "Start": Import and Export in the group
+     * "Media" as small square buttons side by side with their icon only, Select All, Select None and Invert Selection with
+     * their texts in the group "Selection".
      */
     @Test
     fun ribbonListsItsEntries() {
-        assertEquals(
-            listOf("Import...", "Export..."),
-            listOf("btnImport", "btnExport").map { button(it).text },
-        )
+        val media = listOf("btnImport", "btnExport").map { button(it) }
+        media.forEach {
+            assertEquals(ContentDisplay.GRAPHIC_ONLY, it.contentDisplay)
+            assertEquals(24.0, it.width, 1.0)
+            assertEquals(24.0, it.height, 1.0)
+        }
+        assertEquals(media[0].parent, media[1].parent)
+        assertEquals(media[0].layoutY, media[1].layoutY)
+        assertTrue(media[0].layoutX < media[1].layoutX)
         assertEquals(
             listOf("Select All", "Select None", "Invert Selection"),
             listOf("btnSelectAll", "btnSelectNone", "btnSelectInvert").map { button(it).text },
@@ -656,8 +663,8 @@ class MainWindowIT {
 
         assertEquals(
             listOf(
-                "Adds image files from your computer to the selected folder.",
-                "Saves copies of the selected media as files on your computer.",
+                "Import: Adds image files from your computer to the selected folder.",
+                "Export: Saves copies of the selected media as files on your computer.",
                 "Selects all media shown in the gallery.",
                 "Clears the selection.",
                 "Selects everything that is not selected and deselects the rest.",

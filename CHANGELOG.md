@@ -13,6 +13,7 @@
 * Your own project templates: YAML files in `.hocal-ai/templates` of the home directory, with nested folders and
   optional translations, are offered on the page "New" behind the built-in templates
 * Tooltips explain what the entries of the "File" page and the buttons of the ribbon do
+* "Import" and "Export" of the ribbon are small buttons that show their icon only
 * The icons "Settings" and "Exit" at the bottom of the "File" page open the settings window and close the application;
   in the settings window you change the number of remembered files, clear the recent files and set the tile size and
   hover zoom of the gallery
