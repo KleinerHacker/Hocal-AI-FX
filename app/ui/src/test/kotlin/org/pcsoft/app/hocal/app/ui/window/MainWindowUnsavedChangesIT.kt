@@ -50,7 +50,11 @@ class MainWindowUnsavedChangesIT {
         // The project manager is a singleton; every test starts on the empty project.
         ProjectManager.reset()
         val directory = Files.createTempDirectory("hocal-window-unsaved-it")
-        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -62,9 +66,9 @@ class MainWindowUnsavedChangesIT {
 
     private fun exitItem(): Button = RibbonSupport.quickAction(window.scene, "icnExit")
 
-    private fun newItem(): Button = RibbonSupport.button(window.scene, "btnTemplateEmpty")
+    private fun newItem(): Button = RibbonSupport.button(window.scene, "btnTemplate0")
 
-    private fun mediaTypesItem(): Button = RibbonSupport.button(window.scene, "btnTemplateMediaTypes")
+    private fun mediaTypesItem(): Button = RibbonSupport.button(window.scene, "btnTemplate1")
 
     /**
      * Use case: the project has no unsaved changes. "New" runs without any question and starts the empty project.

@@ -11,7 +11,6 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
-<?import org.pcsoft.app.hocal.app.ui.component.EntryButton?>
 <?import org.pcsoft.app.hocal.app.ui.component.Gallery?>
 <?import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.ProjectTree?>
@@ -73,16 +72,11 @@
                                     <padding>
                                         <Insets top="16" right="16" bottom="16" left="16"/>
                                     </padding>
-                                    <EntryButton fx:id="btnTemplateEmpty" onAction="#newEmptyProject"
-                                                 icon="template-empty" iconSize="128" entryHeight="150.0"
-                                                 titleSize="20.0" wrapDescription="true"
-                                                 title="%window.main.template.empty.title"
-                                                 description="%window.main.template.empty.description"/>
-                                    <EntryButton fx:id="btnTemplateMediaTypes" onAction="#newMediaTypeProject"
-                                                 icon="template-media-types" iconSize="128" entryHeight="150.0"
-                                                 titleSize="20.0" wrapDescription="true"
-                                                 title="%window.main.template.mediaTypes.title"
-                                                 description="%window.main.template.mediaTypes.description"/>
+                                    <!-- One entry per project template; the view creates them. -->
+                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS"
+                                                style="-fx-background-color: transparent;">
+                                        <VBox fx:id="boxTemplates" spacing="8"/>
+                                    </ScrollPane>
                                 </VBox>
                             </content>
                         </FXBackstageMenuItem>

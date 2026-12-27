@@ -102,7 +102,11 @@ class MainWindowBusyIT {
         // The project file is offered as a recent file, and its folder as a recent folder.
         val recent = listOf(projectFile.toString())
         SettingsStore(directory.resolve("settings.yaml")).save(Settings(GeneralSettings(recent, recent)))
-        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -143,8 +147,8 @@ class MainWindowBusyIT {
     /** Which entries are disabled right now, by name; read on the FX thread. */
     private fun disabled(menu: List<MenuItem>): Set<String> {
         val states = mapOf(
-            "new" to button("btnTemplateEmpty").isDisable,
-            "newMedia" to button("btnTemplateMediaTypes").isDisable,
+            "new" to button("btnTemplate0").isDisable,
+            "newMedia" to button("btnTemplate1").isDisable,
             "recentFile" to button("btnRecentFile0").isDisable,
             "recentFolder" to button("btnRecentFolder0").isDisable,
             "open" to button("btnFileOpen").isDisable,

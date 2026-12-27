@@ -109,7 +109,11 @@ class MainWindowIT {
         ProjectManager.reset()
         // A status file of its own, so the test never touches the status file in the home directory of the user.
         directory = Files.createTempDirectory("hocal-window-it")
-        window = MainWindow(directory.resolve("status.yaml"), directory.resolve("settings.yaml"))
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -207,7 +211,7 @@ class MainWindowIT {
         assertEquals("renamed - Hocal AI", window.title)
         assertEquals("renamed", tree().root.value.label.get())
 
-        fx { button("btnTemplateEmpty").fire() }
+        fx { button("btnTemplate0").fire() }
         assertEquals("Hocal AI", window.title)
         assertEquals(defaultText, tree().root.value.label.get())
     }
@@ -300,7 +304,7 @@ class MainWindowIT {
      */
     @Test
     fun backstageListsItsEntriesInOrder() {
-        button("btnTemplateEmpty")
+        button("btnTemplate0")
         val backstage = RibbonSupport.backstage(window.scene)
 
         assertEquals(listOf("New", "Open", "Save"), backstage.items.map { it.text })
@@ -411,7 +415,7 @@ class MainWindowIT {
      */
     @Test
     fun exportAndDeleteAreDisabledWithoutSelection() {
-        listOf("btnTemplateEmpty", "btnTemplateMediaTypes", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+        listOf("btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
             .forEach { assertFalse(button(it).isDisable, it) }
         assertTrue(button("btnExport").isDisable)
         assertTrue(button("btnFileSave").isDisable)
@@ -638,7 +642,7 @@ class MainWindowIT {
     @Test
     fun entriesHaveAnAction() {
         listOf(
-            "btnTemplateEmpty", "btnTemplateMediaTypes", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport",
+            "btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport",
             "btnExport", "btnSelectAll", "btnSelectNone", "btnSelectInvert",
         ).forEach { assertNotNull(button(it).onAction, it) }
         listOf("btnOpen", "btnSave", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
@@ -749,7 +753,7 @@ class MainWindowIT {
         selectInTree(0)
         assertEquals("In folder: 3", inFolder())
 
-        fx { button("btnTemplateEmpty").fire() }
+        fx { button("btnTemplate0").fire() }
 
         assertSame(before, project)
         assertTrue(project.folderModels.isEmpty())

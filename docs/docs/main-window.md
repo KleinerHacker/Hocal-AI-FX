@@ -135,7 +135,8 @@ beside them; **New** is chosen whenever you open it. At the bottom are the icons
 mouse over one to see its name. Choosing an action closes the **File** page and carries the action out.
 
 * **New** lists the project templates. **Empty project** starts without any folder. **Structured by media type** starts
-  with the folders **Images** and **Videos**, named in the language of the application.
+  with the folders **Images** and **Videos**, named in the language of the application. Behind them stand the templates
+  you added yourself as YAML files, see [Project Templates](project-templates.md).
 * **Open** has the button **Browse**, which lets you choose a project file, and below it the recently opened and saved
   files, newest first, each with its name and full path. A click opens the file. A file that no longer exists is
   reported in an error message and removed from the list.

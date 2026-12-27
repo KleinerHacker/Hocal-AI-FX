@@ -26,6 +26,8 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
+import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -114,6 +116,34 @@ class MainWindowViewModel : ViewModel {
 
     /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
+
+    private var templateStore = ProjectTemplateStore()
+
+    private val templateList = FXCollections.observableArrayList<ProjectTemplate>()
+
+    /** The project templates the page "New" offers; read only. */
+    val templates: ObservableList<ProjectTemplate> = FXCollections.unmodifiableObservableList(templateList)
+
+    /** The language code the texts of the templates are chosen by. */
+    var templateLanguage: String = "en"
+        private set
+
+    /**
+     * Takes the templates from [store] from now on and reads them; set by the window.
+     *
+     * @param store where the templates are read from
+     * @param language the language code of the user interface
+     */
+    fun readTemplatesFrom(store: ProjectTemplateStore, language: String) {
+        templateStore = store
+        templateLanguage = language
+        refreshTemplates()
+    }
+
+    /** Reads the templates again, for instance when the "File" page is opened. */
+    fun refreshTemplates() {
+        templateList.setAll(templateStore.load())
+    }
 
     /** The opened and saved project files, newest first; the view keeps it in step with the settings. */
     val openRecent: ObservableList<Path> = FXCollections.observableArrayList()

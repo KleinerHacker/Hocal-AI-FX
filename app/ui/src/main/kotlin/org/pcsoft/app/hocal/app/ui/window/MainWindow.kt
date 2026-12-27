@@ -26,6 +26,7 @@ import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.framework.panelium.chrome.MenuChromePane
@@ -43,13 +44,19 @@ import java.util.ResourceBundle
  * the status file before it is shown and writes them back when it is closed; nothing is written while it is in use.
  * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
  * at one quarter.
- * The window loads the settings into [AppSettings] when it is built.
+ * The window loads the settings into [AppSettings] when it is built, and creates the folder of the project templates of
+ * the user if it is missing.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  * @param settingsFile the file of the settings; tests give a file of their own
+ * @param templatesDirectory the folder of the project templates of the user; tests give a folder of their own
  */
-class MainWindow(statusFile: Path = AppHome.statusFile, settingsFile: Path = AppHome.settingsFile) : Stage() {
+class MainWindow(
+    statusFile: Path = AppHome.statusFile,
+    settingsFile: Path = AppHome.settingsFile,
+    templatesDirectory: Path = AppHome.templatesDirectory,
+) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
 
@@ -67,6 +74,9 @@ class MainWindow(statusFile: Path = AppHome.statusFile, settingsFile: Path = App
         val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
         val viewModel = tuple.viewModel
         val view = tuple.codeBehind
+        val templateStore = ProjectTemplateStore(templatesDirectory).apply { createDirectory() }
+        // The base bundle names no language and is English.
+        viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" })
         // The frame of PaneliumFX draws the window itself (caption bar, border, shadow), so the stage is transparent and
         // undecorated; this has to happen before the window is shown.
         initStyle(StageStyle.TRANSPARENT)

@@ -41,6 +41,7 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Settings file with recent files, tile size and hover zoom    | Implemented                |
 | Settings window for these values                             | Implemented                |
 | Project templates and recent files and folders               | Implemented                |
+| Own project templates from YAML files                        | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -85,7 +86,8 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 ```
 
 This starts the application and opens the main window titled "Hocal AI" with its ribbon, tree, gallery and
-status bar. "File tab > New" starts a project from a template and the "Exit" icon at the bottom of the "File" tab closes
+status bar. "File tab > New" starts a project from a template (built in, or a YAML file of your own in
+`~/.hocal-ai/templates`) and the "Exit" icon at the bottom of the "File" tab closes
 the application; entries whose features do not exist yet are disabled. The texts follow the language of the system; English and German exist.
 
 ### Demos

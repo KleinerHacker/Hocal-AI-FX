@@ -32,6 +32,7 @@ import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.layout.VBox
 import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.EntryButton
@@ -146,12 +147,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private lateinit var btnSave: Button
 
-    // The buttons of the backstage of the "File" tab.
+    // The list of the project templates on the page "New".
     @FXML
-    private lateinit var btnTemplateEmpty: EntryButton
+    private lateinit var boxTemplates: VBox
 
-    @FXML
-    private lateinit var btnTemplateMediaTypes: EntryButton
+    // The buttons of the backstage of the "File" tab.
 
     @FXML
     private lateinit var btnFileOpen: Button
@@ -228,8 +228,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
         gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
-        btnTemplateEmpty.disableProperty().bind(viewModel.replaceBlocked)
-        btnTemplateMediaTypes.disableProperty().bind(viewModel.replaceBlocked)
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnSave.disableProperty().bind(viewModel.saveDisabled)
@@ -244,18 +242,20 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         initializeBackstage()
     }
 
-    // The lists follow the settings, the actions at the bottom get their handlers, and every opening starts on "New".
+    // The templates follow the files, the lists follow the settings, the actions at the bottom get their handlers, and every opening starts on "New".
     private fun initializeBackstage() {
         lblNoRecentFiles.visibleProperty().bind(Bindings.isEmpty(viewModel.openRecent))
         lblNoRecentFiles.managedProperty().bind(lblNoRecentFiles.visibleProperty())
         lblNoRecentFolders.visibleProperty().bind(Bindings.isEmpty(viewModel.recentFolders))
         lblNoRecentFolders.managedProperty().bind(lblNoRecentFolders.visibleProperty())
+        viewModel.templates.addListener(InvalidationListener { showTemplates() })
         viewModel.openRecent.addListener(InvalidationListener { showRecentFiles() })
         viewModel.recentFolders.addListener(InvalidationListener { showRecentFolders() })
         // A weak binding to the settings, which live as long as the application.
         Bindings.bindContent(viewModel.openRecent, AppSettings.openRecent)
         Bindings.bindContent(viewModel.recentlySaved, AppSettings.recentlySaved)
         viewModel.refreshRecentFolders()
+        showTemplates()
         showRecentFiles()
         showRecentFolders()
 
@@ -268,8 +268,30 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             if (active) {
                 backstage.selectedItem = itemNew
                 viewModel.refreshRecentFolders()
+                viewModel.refreshTemplates()
             }
         }
+    }
+
+    // One entry per template; which templates exist depends on the files, so they are not declared in the FXML.
+    private fun showTemplates() {
+        val language = viewModel.templateLanguage
+        boxTemplates.children.setAll(
+            viewModel.templates.mapIndexed { index, template ->
+                EntryButton().also {
+                    it.id = "btnTemplate$index"
+                    it.icon = template.icon
+                    it.iconSize = 128
+                    it.entryHeight = 150.0
+                    it.titleSize = 20.0
+                    it.wrapDescription = true
+                    it.title = template.displayName(language)
+                    it.description = template.displayDescription(language)
+                    it.disableProperty().bind(viewModel.replaceBlocked)
+                    it.setOnAction { startFromTemplate(template) }
+                }
+            },
+        )
     }
 
     private fun showRecentFiles() {
@@ -391,7 +413,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // is selected. Unsaved changes are asked about first, see confirmDiscard; the user can cancel.
     private fun newProject(template: ProjectTemplate) {
         confirmDiscard {
-            ProjectManager.reset(template.folderNames(bundle))
+            ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
             viewModel.selectedFolder.set(ProjectManager.projectProperty)
         }
     }
@@ -599,16 +621,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         return bundle.getString("window.main.error.reason.$key")
     }
 
-    @FXML
-    private fun newEmptyProject() {
+    private fun startFromTemplate(template: ProjectTemplate) {
         closeBackstage()
-        newProject(ProjectTemplate.EMPTY)
-    }
-
-    @FXML
-    private fun newMediaTypeProject() {
-        closeBackstage()
-        newProject(ProjectTemplate.MEDIA_TYPES)
+        newProject(template)
     }
 
     private fun openRecentFile(file: Path) {

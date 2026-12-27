@@ -16,13 +16,16 @@ templates, recently used files and folders, and the direct actions "Settings" an
       `YamlSection` (value by value reading)
     * resources `settings.schema.json` and `status.schema.json` (JSON Schema 2020-12), the normative descriptions
     * `ui.window` - `SettingsWindow`, `SettingsWindowView`, `SettingsWindowViewModel`; the backstage in
-      `MainWindowView`; `ProjectTemplate` (the folders a template creates)
+      `MainWindowView`
+    * `data` - the project templates: `ProjectTemplate`, `ProjectTemplateFolder`, `ProjectTemplateReader`,
+      `ProjectTemplateStore`; resources `project-template.schema.json` and `templates/*.yaml` (the built-in templates)
     * `ui.component` - `EntryButton` (icon, bold title, description; list and template variant by properties); the
       gallery gets tile scale and hover zoom as properties
     * `ui` - `HocalIcon` with a selectable file size (`size` before `name` in FXML), `HocalDialog.saveProjectFile` with
       a start folder; `util.recentFolders` (the folders offered to save into)
-* `lib/fx-model` (`hocal-fx-model`) - `ProjectManager.reset(rootFolderNames)` starts a project with these folders in
-  one step, without unsaved changes; invalid or duplicate names are refused before anything changes
+* `lib/fx-model` (`hocal-fx-model`) - `ProjectManager.reset(rootFolders)` starts a project with these folders
+  (`FolderStructure`, nested) in one step, without unsaved changes; invalid or duplicate names are refused before
+  anything changes
 
 ### Settings and status files
 
@@ -36,6 +39,8 @@ templates, recently used files and folders, and the direct actions "Settings" an
   | `appearance.tileScale` | 1.0 | 0.75 to 1.25 |
   | `appearance.hoverZoom` (relative to the size of the tile) | 1.25 | 1.0 to 1.5 |
 
+* `.hocal-ai/templates/*.yaml` and `*.yml` hold one project template of the user each; the main window creates the
+  folder
 * `.hocal-ai/status.yaml` holds `mainWindow` (`bounds`, `maximized`, `dividers.treeGallery`)
 * The stores never throw to their caller: a missing file gives the defaults, an unusable value its default, a value
   outside of its range is limited, both logged; writing is atomic; unknown keys are not kept
@@ -49,8 +54,9 @@ templates, recently used files and folders, and the direct actions "Settings" an
   the close button discard it
 * "File" page: the pages "New", "Open" and "Save" and at the bottom the icon only actions "Settings" and "Exit";
   "New" is selected on every opening; every action closes the page first
-    * "New": the templates "Empty project" and "Structured by media type" (folders "Images" and "Videos" in the
-      language of the user interface), after the question about unsaved changes
+    * "New": one entry per template, after the question about unsaved changes; first "Empty project" and "Structured
+      by media type" (folders "Images" and "Videos"), then the templates of the user in the order of their file names.
+      The files are read again on every opening. A file that cannot be used is left out as a whole and logged
     * "Open": "Browse" and the files of `openRecent`; a recent file is opened by the same flow as a chosen one, a file
       that no longer exists is reported and removed from both lists
     * "Save": "Save", "Browse" ("Save As", Ctrl+Shift+S) and the existing folders of `recentlySaved`, then of
@@ -64,9 +70,13 @@ templates, recently used files and folders, and the direct actions "Settings" an
   `AppSettings`
 * `AppSettings` writes nothing before `load(file)` chose a file, so tests and demos never touch the file of the user
 * The former `status.properties` is ignored
-* The entries of the category list and of the templates are declared in the FXML; an entry and its content of the
-  settings belong together by their order
-* The entries of the recent files and folders are created by the view, one per entry of the data
+* The entries of the category list are declared in the FXML; an entry and its content of the settings belong together
+  by their order
+* The entries of the templates and of the recent files and folders are created by the view, one per entry of the data
+* The built-in templates are YAML files like those of the user; their icons are assigned in code, because a template
+  file names none: the templates of the user show `template-default`
+* The translations of a template stand in its file, not in the message bundles; the language is that of the loaded
+  bundle
 * The `onAction` of a quick action of PaneliumFX is a Kotlin function, so the view sets it in code; it offers no
   tooltip either, so the view installs one on the icon
 

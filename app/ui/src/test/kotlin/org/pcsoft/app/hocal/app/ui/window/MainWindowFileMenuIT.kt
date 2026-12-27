@@ -107,7 +107,7 @@ class MainWindowFileMenuIT {
                 ),
             ),
         )
-        window = MainWindow(directory.resolve("status.yaml"), settingsFile)
+        window = MainWindow(directory.resolve("status.yaml"), settingsFile, directory.resolve("templates"))
         window.show()
     }
 
@@ -208,17 +208,47 @@ class MainWindowFileMenuIT {
      */
     @Test
     fun templatesStartTheirProjects() {
-        val mediaTypes = button("btnTemplateMediaTypes")
+        val mediaTypes = button("btnTemplate1")
         fx { mediaTypes.fire() }
 
         assertEquals(listOf("Images", "Videos"), ProjectManager.projectProperty.folders.map { it.name })
         assertFalse(ProjectManager.hasUnsavedChanges)
         assertFalse(isFileTabActive())
 
-        val empty = button("btnTemplateEmpty")
+        val empty = button("btnTemplate0")
         fx { empty.fire() }
 
         assertTrue(ProjectManager.projectProperty.folders.isEmpty())
+    }
+
+    /**
+     * Use case: the user puts a template file into the templates folder while the application runs. The next opening of
+     * the "File" page offers it behind the built-in templates, and choosing it starts a project with its nested folders.
+     */
+    @Test
+    fun ownTemplateOfAFileIsOfferedAndCreatesItsFolders() {
+        Files.writeString(
+            directory.resolve("templates").resolve("film.yaml"),
+            """
+            name: Short film
+            description: Folders for a film.
+            folders:
+              - name: Scenes
+                folders:
+                  - name: Drafts
+              - name: Sound
+            """.trimIndent(),
+        )
+
+        val own = button("btnTemplate2") as EntryButton
+
+        assertEquals("Short film", own.title)
+        assertEquals("Folders for a film.", own.description)
+        fx { own.fire() }
+        val folders = ProjectManager.projectProperty.folderModels
+        assertEquals(listOf("Scenes", "Sound"), folders.map { it.name })
+        assertEquals(listOf("Drafts"), folders[0].folderModels.map { it.name })
+        assertFalse(ProjectManager.hasUnsavedChanges)
     }
 
     /**

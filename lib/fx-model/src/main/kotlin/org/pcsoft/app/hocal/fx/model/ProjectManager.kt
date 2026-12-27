@@ -184,26 +184,23 @@ object ProjectManager {
 
     /**
      * Discards the open project and starts a new one without media: an empty name, the current time as creation and
-     * modification time and one empty folder per entry of [rootFolderNames] in the project root. The folders are part
+     * modification time and the empty folders of [rootFolders], with everything inside of them. The folders are part
      * of the new project from the start, so it has no unsaved changes. The [projectProperty] stays the same object and
      * reports the change. The held file is cleared, its remembered password is overwritten and the media content of
      * the discarded project is deleted.
      *
-     * @param rootFolderNames the names of the folders of the project root, in their order; none by default. Each has to
-     * be valid and unique without regard to case, see [ProjectNameRules].
+     * @param rootFolders the folders of the project root, in their order; none by default. Each name has to be valid and
+     * unique among its siblings without regard to case, see [FolderStructure.problem].
      * @throws IllegalArgumentException if a name is invalid or used twice; nothing is changed then.
      * @throws IllegalStateException if the caller is not on the FX thread.
      * @throws OperationInProgressException if an operation runs.
      */
-    fun reset(rootFolderNames: List<String> = emptyList()) {
+    fun reset(rootFolders: List<FolderStructure> = emptyList()) {
         checkThread()
         checkReplaceAllowed("reset")
-        val invalid = rootFolderNames.firstOrNull { !ProjectNameRules.isValidName(it) }
-        require(invalid == null) { "Invalid folder name: '$invalid'" }
-        require(rootFolderNames.distinctBy(ProjectNameRules::comparisonKey).size == rootFolderNames.size) {
-            "Folder names are used twice: $rootFolderNames"
-        }
-        val folders = rootFolderNames.mapTo(mutableListOf()) { ProjectFolder(name = it) }
+        val problem = FolderStructure.problem(rootFolders)
+        require(problem == null) { problem.orEmpty() }
+        val folders = rootFolders.mapTo(mutableListOf(), ::newFolder)
         val old = mediaStore
         mediaStore = null
         projectProperty.set(Project(folders = folders))
@@ -212,6 +209,9 @@ object ProjectManager {
         holdPassword(null)
         release(old)
     }
+
+    private fun newFolder(structure: FolderStructure): ProjectFolder =
+        ProjectFolder(name = structure.name, folders = structure.folders.mapTo(mutableListOf(), ::newFolder))
 
     /**
      * Marks the open project as having unsaved changes. An operation that changes the project calls it once the change
