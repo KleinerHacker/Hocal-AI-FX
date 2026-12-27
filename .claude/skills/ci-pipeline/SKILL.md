@@ -14,6 +14,8 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
 * There MUST be a pipeline for the regular build in `ci.yml`
     * It contains: [Build] Build -> Developer tests / Integration tests, [Verify] Licences / Build and verify MkDocs
     * `Build` and `Verify` MUST be processed in parallel; everything within `Verify` MUST also run in parallel
+    * `ci.yml` runs on Linux (`ubuntu-latest`) ONLY, without any Windows or macOS job; `release.yml` builds and tests
+      on Linux and Windows
 * There MUST be a pipeline for a tag based release named `release.yml`
     * It contains: [Changelog] Verify against version -> ([Build] Build and package per host -> Developer tests / Integration tests, [Verify] Verify licences, [MkDocs] Build -> Deploy, [Release] Write release with the archives)
     * `Changelog` runs first
