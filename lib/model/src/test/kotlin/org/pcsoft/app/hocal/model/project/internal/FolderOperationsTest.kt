@@ -62,8 +62,9 @@ class FolderOperationsTest {
 
         val originals = folder.allMedia().flatMap { it.history }.map { it.id }
         val copies = copy.folder.allMedia().flatMap { it.history }.map { it.id }
-        assertEquals(originals, copy.contentIds.keys.toList())
-        assertEquals(copies, copy.contentIds.values.toList())
+        // Each entry of the original maps to the entry at the same place of the copy; the order of the map means nothing.
+        assertEquals(originals.toSet(), copy.contentIds.keys)
+        assertEquals(copies, originals.map { copy.contentIds[it] })
         assertEquals(emptySet<Any>(), originals.toSet() intersect copies.toSet())
     }
 
