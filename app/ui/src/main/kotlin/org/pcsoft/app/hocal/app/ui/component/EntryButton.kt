@@ -24,10 +24,10 @@ import java.util.ResourceBundle
  * A large button for one entry of a list, for instance a project template or a recently used file or folder
  * (Component, View, ViewModel): an icon on the left, a bold title above a description on the right.
  *
- * Action, keyboard, focus and hover are those of [Button]. The defaults describe the list variant: the description
- * stays on one line, is cut with an ellipsis and is shown completely in a tooltip. The template variant sets
- * `iconSize="128"`, `entryHeight="150"`, a larger [titleSize] and `wrapDescription="true"`: the description wraps and
- * there is no tooltip.
+ * Action, keyboard, focus and hover are those of [Button]. With the defaults, as the project templates and the recent
+ * files and folders use them, the description stays on one line, is cut with an ellipsis and is shown completely in a
+ * tooltip. A larger entry sets [iconSize], [entryHeight] and [titleSize]; with [wrapDescription] the description wraps
+ * and there is no tooltip.
  *
  * The graphic, the tooltip and the height of the button belong to the component and must not be set from outside.
  * Its content lives in `EntryButtonView.fxml`.

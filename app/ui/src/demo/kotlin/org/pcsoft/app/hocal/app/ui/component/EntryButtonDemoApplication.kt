@@ -25,8 +25,8 @@ import javafx.scene.layout.VBox
 import javafx.stage.Stage
 
 /**
- * Demo of [EntryButton]: the template variant and the list variant with a long path, and controls on the right that
- * change the first list entry and the first template in every way the component has to follow.
+ * Demo of [EntryButton]: the entries of templates and of recent files with a long path, and controls on the right that
+ * change the first recent entry and the first template in every way the component has to follow.
  *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
@@ -35,8 +35,8 @@ class EntryButtonDemoApplication : Application() {
 
     override fun start(stage: Stage) {
         val templates = listOf(
-            template("template-empty", "Empty Project", "A project without any folder or medium, to be filled by you."),
-            template(
+            entry("template-empty", "Empty Project", "A project without any folder or medium, to be filled by you."),
+            entry(
                 "template-media-types",
                 "Media Types",
                 "A project with one folder per type of media, so that images, videos and sounds stay apart from the start.",
@@ -59,9 +59,9 @@ class EntryButtonDemoApplication : Application() {
         recent[0].wrapDescriptionProperty().bind(wrap.selectedProperty())
         val folderIcon = CheckBox("Folder icon")
         folderIcon.selectedProperty().addListener { _, _, selected -> recent[0].icon = if (selected) "folder" else "project-file" }
-        val height = Slider(100.0, 220.0, 150.0)
+        val height = Slider(48.0, 220.0, 64.0)
         templates[0].entryHeightProperty().bind(height.valueProperty())
-        val titleSize = Slider(12.0, 30.0, 20.0)
+        val titleSize = Slider(12.0, 30.0, 14.0)
         templates[0].titleSizeProperty().bind(titleSize.valueProperty())
         val disabled = CheckBox("First entry disabled")
         recent[0].disableProperty().bind(disabled.selectedProperty())
@@ -101,13 +101,5 @@ class EntryButtonDemoApplication : Application() {
             it.title = titleText
             it.description = descriptionText
             it.setOnAction { _ -> status.text = "Chosen: ${it.title}" }
-        }
-
-    private fun template(iconName: String, titleText: String, descriptionText: String): EntryButton =
-        entry(iconName, titleText, descriptionText).also {
-            it.iconSize = 128
-            it.entryHeight = 150.0
-            it.titleSize = 20.0
-            it.wrapDescription = true
         }
 }

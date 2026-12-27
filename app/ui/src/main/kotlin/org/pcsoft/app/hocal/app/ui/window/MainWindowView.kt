@@ -281,10 +281,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 EntryButton().also {
                     it.id = "btnTemplate$index"
                     it.icon = template.icon
-                    it.iconSize = 128
-                    it.entryHeight = 150.0
-                    it.titleSize = 20.0
-                    it.wrapDescription = true
                     it.title = template.displayName(language)
                     it.description = template.displayDescription(language)
                     it.disableProperty().bind(viewModel.replaceBlocked)

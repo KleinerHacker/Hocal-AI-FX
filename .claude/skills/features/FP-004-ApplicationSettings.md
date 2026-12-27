@@ -19,7 +19,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
       `MainWindowView`
     * `data` - the project templates: `ProjectTemplate`, `ProjectTemplateFolder`, `ProjectTemplateReader`,
       `ProjectTemplateStore`; resources `project-template.schema.json` and `templates/*.yaml` (the built-in templates)
-    * `ui.component` - `EntryButton` (icon, bold title, description; list and template variant by properties); the
+    * `ui.component` - `EntryButton` (icon, bold title, description; templates and recent entries use one size); the
       gallery gets tile scale and hover zoom as properties
     * `ui` - `HocalIcon` with a selectable file size (`size` before `name` in FXML), `HocalDialog.saveProjectFile` with
       a start folder; `util.recentFolders` (the folders offered to save into)

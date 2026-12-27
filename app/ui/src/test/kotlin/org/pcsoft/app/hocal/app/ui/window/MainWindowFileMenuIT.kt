@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.window
 import javafx.event.Event
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
+import javafx.scene.image.ImageView
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.VBox
@@ -219,6 +220,25 @@ class MainWindowFileMenuIT {
         fx { empty.fire() }
 
         assertTrue(ProjectManager.projectProperty.folders.isEmpty())
+    }
+
+    /**
+     * Use case: the entries of the templates have the size of the entries of the recent files, each with its icon; an
+     * own template without a choice of its own shows the standard icon.
+     */
+    @Test
+    fun templateEntriesHaveTheSizeOfRecentEntries() {
+        Files.writeString(directory.resolve("templates").resolve("film.yaml"), "name: Short film\nfolders: []\n")
+
+        val entries = (0..2).map { button("btnTemplate$it") as EntryButton }
+
+        entries.forEach { entry ->
+            assertEquals(48, entry.iconSize)
+            assertEquals(64.0, entry.entryHeight)
+            assertEquals(14.0, entry.titleSize)
+            assertFalse(entry.wrapDescription)
+            assertEquals(48.0, (entry.graphic.lookup("#icoIcon") as ImageView).image?.width)
+        }
     }
 
     /**

@@ -108,13 +108,13 @@ class EntryButtonIT {
     }
 
     /**
-     * Use case: the template variant has a large icon, a larger title and a description that wraps into several
-     * lines, without a tooltip.
+     * Use case: a larger entry has a large icon, a larger title and a description that wraps into several lines,
+     * without a tooltip.
      */
     @Test
-    fun wrapsTheDescriptionOfATemplate() {
+    fun wrapsTheDescriptionOfALargeEntry() {
         fx {
-            button.icon = "template-empty"
+            button.icon = "app"
             button.iconSize = 128
             button.entryHeight = 150.0
             button.titleSize = 20.0
@@ -168,7 +168,7 @@ class EntryButtonIT {
         fx { button.iconSize = 128 }
         assertNull(icon().image)
 
-        fx { button.icon = "template-media-types" }
+        fx { button.icon = "app" }
         assertNotNull(icon().image)
         assertEquals(128.0, icon().image.width)
 
@@ -176,13 +176,13 @@ class EntryButtonIT {
         assertNull(icon().image)
     }
 
-    /** Use case: an FXML file of a caller declares the template variant with attributes; its fx:id becomes the id. */
+    /** Use case: an FXML file of a caller declares a large entry with attributes; its fx:id becomes the id. */
     @Test
     fun canBeDeclaredInFxml() {
         val fxml = """
             <?xml version="1.0" encoding="UTF-8"?>
             <?import org.pcsoft.app.hocal.app.ui.component.EntryButton?>
-            <EntryButton xmlns:fx="http://javafx.com/fxml" fx:id="btnTemplate" icon="template-empty" iconSize="128"
+            <EntryButton xmlns:fx="http://javafx.com/fxml" fx:id="btnTemplate" icon="app" iconSize="128"
                          title="Empty Project" description="Nothing in it" entryHeight="150.0" titleSize="20.0"
                          wrapDescription="true"/>
         """.trimIndent()
@@ -190,7 +190,7 @@ class EntryButtonIT {
         fx { loaded = FXMLLoader().load(fxml.byteInputStream()) }
 
         assertEquals("btnTemplate", loaded.id)
-        assertEquals("template-empty", loaded.icon)
+        assertEquals("app", loaded.icon)
         assertEquals(128, loaded.iconSize)
         assertEquals("Empty Project", loaded.title)
         assertEquals("Nothing in it", loaded.description)
