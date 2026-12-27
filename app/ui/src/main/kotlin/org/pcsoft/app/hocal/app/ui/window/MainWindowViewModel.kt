@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
+import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.StringBinding
@@ -24,7 +25,9 @@ import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.app.util.baseName
+import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -37,8 +40,8 @@ import java.util.ResourceBundle
  * The enabled state of the entries that depend on a running operation are bindings over the state properties of the
  * [ProjectManager], see [changingRunning] and [replaceBlocked].
  *
- * Holds what the controls of the main window are bound to: the window title, the selected container and the selected
- * media, and offers what the buttons that work do. The project itself belongs to the
+ * Holds what the controls of the main window are bound to: the window title, the selected container, the selected
+ * media and the recent files and folders of the backstage, and offers what the buttons that work do. The project itself belongs to the
  * [ProjectManager]; this view model reaches it directly. The ribbon, the caption bar and the backstage themselves, with their texts and
  * enabled states, are defined in `MainWindowView.fxml`.
  *
@@ -111,6 +114,28 @@ class MainWindowViewModel : ViewModel {
 
     /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
+
+    /** The opened and saved project files, newest first; the view keeps it in step with the settings. */
+    val openRecent: ObservableList<Path> = FXCollections.observableArrayList()
+
+    /** The saved project files, newest first; the view keeps it in step with the settings. */
+    val recentlySaved: ObservableList<Path> = FXCollections.observableArrayList()
+
+    private val folders = FXCollections.observableArrayList<Path>()
+
+    /** The folders the page "Save" offers, derived from [recentlySaved] and [openRecent]; read only. */
+    val recentFolders: ObservableList<Path> = FXCollections.unmodifiableObservableList(folders)
+
+    init {
+        val listener = InvalidationListener { refreshRecentFolders() }
+        openRecent.addListener(listener)
+        recentlySaved.addListener(listener)
+    }
+
+    /** Looks again which of the recent folders exist, for instance when the "File" page is opened. */
+    fun refreshRecentFolders() {
+        folders.setAll(foldersToOffer(recentlySaved, openRecent))
+    }
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,

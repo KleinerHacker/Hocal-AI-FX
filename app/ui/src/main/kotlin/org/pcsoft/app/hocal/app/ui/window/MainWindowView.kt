@@ -19,16 +19,22 @@ import javafx.beans.InvalidationListener
 import javafx.beans.Observable
 import javafx.beans.binding.Bindings
 import javafx.beans.property.DoubleProperty
+import javafx.beans.value.ObservableBooleanValue
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
+import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
+import javafx.scene.layout.VBox
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.HocalIcon
+import org.pcsoft.app.hocal.app.ui.component.EntryButton
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
@@ -50,10 +56,12 @@ import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
 import org.pcsoft.framework.panelium.chrome.MenuChromePane
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuItem
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
+import org.pcsoft.framework.panelium.menupane.FXBackstageQuickAction
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.io.IOException
 import java.net.URL
+import java.nio.file.Files
 import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
@@ -63,7 +71,10 @@ import java.util.ResourceBundle
  *
  * The root is the [MenuChromePane] of PaneliumFX: the frame of the window with its caption bar, the ribbon below it and
  * the body with the components. The ribbon (tab "Start" with the groups "Media" and "Selection"), the buttons "Open" and
- * "Save" of the caption bar, which shows the title behind them, and the backstage of the "File" tab (icons included) and all components are defined in the FXML. The
+ * "Save" of the caption bar, which shows the title behind them, and the backstage of the "File" tab (icons included) and all components are defined in the FXML.
+ *
+ * The backstage has the pages "New" (project templates), "Open" and "Save" (both with the recent entries of the
+ * settings) and the icon only actions "Settings" and "Exit" at its bottom; "New" is selected whenever it is opened. The
  * components get their model and the selection by bindings that this view sets up in [initialize]; the model is the
  * one project of the [ProjectManager], the selection starts at its root.
  *
@@ -95,7 +106,26 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private lateinit var backstage: FXBackstageMenuPane
 
     @FXML
-    private lateinit var itemProject: FXBackstageMenuItem
+    private lateinit var itemNew: FXBackstageMenuItem
+
+    // The icon only actions at the bottom of the backstage, their icons and tooltips.
+    @FXML
+    private lateinit var actSettings: FXBackstageQuickAction
+
+    @FXML
+    private lateinit var actExit: FXBackstageQuickAction
+
+    @FXML
+    private lateinit var icnSettings: HocalIcon
+
+    @FXML
+    private lateinit var icnExit: HocalIcon
+
+    @FXML
+    private lateinit var tipSettings: Tooltip
+
+    @FXML
+    private lateinit var tipExit: Tooltip
 
     @FXML
     private lateinit var tree: ProjectTree
@@ -118,7 +148,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     // The buttons of the backstage of the "File" tab.
     @FXML
-    private lateinit var btnFileNew: Button
+    private lateinit var btnTemplateEmpty: EntryButton
+
+    @FXML
+    private lateinit var btnTemplateMediaTypes: EntryButton
 
     @FXML
     private lateinit var btnFileOpen: Button
@@ -128,6 +161,19 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private lateinit var btnFileSaveAs: Button
+
+    // The lists of the pages "Open" and "Save", and the notes shown while they are empty.
+    @FXML
+    private lateinit var boxRecentFiles: VBox
+
+    @FXML
+    private lateinit var boxRecentFolders: VBox
+
+    @FXML
+    private lateinit var lblNoRecentFiles: Label
+
+    @FXML
+    private lateinit var lblNoRecentFolders: Label
 
     // The buttons of the tab "Start".
     @FXML
@@ -182,7 +228,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
         gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
-        btnFileNew.disableProperty().bind(viewModel.replaceBlocked)
+        btnTemplateEmpty.disableProperty().bind(viewModel.replaceBlocked)
+        btnTemplateMediaTypes.disableProperty().bind(viewModel.replaceBlocked)
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnSave.disableProperty().bind(viewModel.saveDisabled)
@@ -193,7 +240,68 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)
         // The ribbon shows the groups of its active tab and the backstage the content of its selected entry only.
         menuPane.activate(tabStart)
-        backstage.selectedItem = itemProject
+        backstage.selectedItem = itemNew
+        initializeBackstage()
+    }
+
+    // The lists follow the settings, the actions at the bottom get their handlers, and every opening starts on "New".
+    private fun initializeBackstage() {
+        lblNoRecentFiles.visibleProperty().bind(Bindings.isEmpty(viewModel.openRecent))
+        lblNoRecentFiles.managedProperty().bind(lblNoRecentFiles.visibleProperty())
+        lblNoRecentFolders.visibleProperty().bind(Bindings.isEmpty(viewModel.recentFolders))
+        lblNoRecentFolders.managedProperty().bind(lblNoRecentFolders.visibleProperty())
+        viewModel.openRecent.addListener(InvalidationListener { showRecentFiles() })
+        viewModel.recentFolders.addListener(InvalidationListener { showRecentFolders() })
+        // A weak binding to the settings, which live as long as the application.
+        Bindings.bindContent(viewModel.openRecent, AppSettings.openRecent)
+        Bindings.bindContent(viewModel.recentlySaved, AppSettings.recentlySaved)
+        viewModel.refreshRecentFolders()
+        showRecentFiles()
+        showRecentFolders()
+
+        actSettings.onAction = { showSettings() }
+        actExit.onAction = { exitFromBackstage() }
+        Tooltip.install(icnSettings, tipSettings)
+        Tooltip.install(icnExit, tipExit)
+
+        menuPane.fileTabActiveProperty().addListener { _, _, active ->
+            if (active) {
+                backstage.selectedItem = itemNew
+                viewModel.refreshRecentFolders()
+            }
+        }
+    }
+
+    private fun showRecentFiles() {
+        boxRecentFiles.children.setAll(
+            viewModel.openRecent.mapIndexed { index, file ->
+                recentEntry("btnRecentFile$index", "project-file", file, viewModel.replaceBlocked) { openRecentFile(file) }
+            },
+        )
+    }
+
+    private fun showRecentFolders() {
+        boxRecentFolders.children.setAll(
+            viewModel.recentFolders.mapIndexed { index, folder ->
+                recentEntry("btnRecentFolder$index", "folder", folder, viewModel.changingRunning) { saveIntoFolder(folder) }
+            },
+        )
+    }
+
+    // One entry per recent file or folder; it exists once per entry of the data, so it is not declared in the FXML.
+    private fun recentEntry(
+        id: String,
+        icon: String,
+        path: Path,
+        disabled: ObservableBooleanValue,
+        action: () -> Unit,
+    ): EntryButton = EntryButton().also {
+        it.id = id
+        it.icon = icon
+        it.title = path.displayName()
+        it.description = path.toString()
+        it.disableProperty().bind(disabled)
+        it.setOnAction { action() }
     }
 
     /**
@@ -279,15 +387,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         menuPane.isFileTabActive = false
     }
 
-    /**
-     * Starts a new project through the [ProjectManager]: tree, gallery and counts follow the empty project, and the
-     * project root is selected. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel.
-     * Called by the entry of the backstage.
-     */
-    @FXML
-    fun newProject() {
+    // Starts a new project of the template through the manager: tree, gallery and counts follow it, and the project root
+    // is selected. Unsaved changes are asked about first, see confirmDiscard; the user can cancel.
+    private fun newProject(template: ProjectTemplate) {
         confirmDiscard {
-            ProjectManager.reset()
+            ProjectManager.reset(template.folderNames(bundle))
             viewModel.selectedFolder.set(ProjectManager.projectProperty)
         }
     }
@@ -306,6 +410,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     private fun chooseAndLoad() {
         val file = HocalDialog.openProjectFile(pnlRoot.window) ?: return
+        load(file)
+    }
+
+    // The one way a project file is loaded, whether it was chosen in the chooser or in the recent files.
+    private fun load(file: Path) {
         val password = try {
             if (ProjectManager.requiresPassword(file)) {
                 HocalDialog.passwordPrompt(pnlRoot.window, file.displayName()) ?: return
@@ -313,6 +422,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 null
             }
         } catch (e: IOException) {
+            forgetIfMissing(file)
             return showError(errorText("window.main.error.open", file, reason(e, saving = false)))
         }
         val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.loading")
@@ -323,8 +433,16 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                     AppSettings.recordOpened(file)
                     viewModel.selectedFolder.set(ProjectManager.projectProperty)
                 }
-                .onFailure { showFileError(it, "window.main.error.open", file, saving = false) }
+                .onFailure {
+                    forgetIfMissing(file)
+                    showFileError(it, "window.main.error.open", file, saving = false)
+                }
         }
+    }
+
+    // A recent file that does not exist any more is not offered again.
+    private fun forgetIfMissing(file: Path) {
+        if (Files.notExists(file)) AppSettings.removeRecent(file)
     }
 
     /**
@@ -340,7 +458,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /**
      * Saves the project into a file the user chooses, after asking whether it is protected by a password. Cancelling
      * either question saves nothing; a project that cannot be written shows an error and keeps the file it was held in.
-     * The name of the file is the name of the project. Called by the entry of the backstage and Ctrl+Shift+S.
+     * The name of the file is the name of the project. Called by the button "Browse" of the page "Save" and Ctrl+Shift+S.
      */
     @FXML
     fun saveAs() {
@@ -349,7 +467,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     // Saves to the held file, to a chosen one without it; runs [onSaved] only after the project was written.
     private fun saveThen(onSaved: () -> Unit) {
-        val file = ProjectManager.projectFile ?: return saveAsThen(onSaved)
+        val file = ProjectManager.projectFile ?: return saveAsThen(onSaved = onSaved)
         ProjectManager.save { result ->
             result
                 .onSuccess {
@@ -360,8 +478,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         }
     }
 
-    private fun saveAsThen(onSaved: () -> Unit) {
-        val file = HocalDialog.saveProjectFile(pnlRoot.window, ProjectManager.projectFile) ?: return
+    // Saves to a chosen file; the chooser starts in the given folder, without one at the held file.
+    private fun saveAsThen(directory: Path? = null, onSaved: () -> Unit) {
+        val file = HocalDialog.saveProjectFile(pnlRoot.window, ProjectManager.projectFile, directory) ?: return
         val password = when (val choice = HocalDialog.passwordChoice(pnlRoot.window)) {
             is PasswordChoice.Cancelled -> return
             is PasswordChoice.Unprotected -> null
@@ -481,9 +600,30 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     @FXML
-    private fun newProjectFromBackstage() {
+    private fun newEmptyProject() {
         closeBackstage()
-        newProject()
+        newProject(ProjectTemplate.EMPTY)
+    }
+
+    @FXML
+    private fun newMediaTypeProject() {
+        closeBackstage()
+        newProject(ProjectTemplate.MEDIA_TYPES)
+    }
+
+    private fun openRecentFile(file: Path) {
+        closeBackstage()
+        confirmDiscard { load(file) }
+    }
+
+    private fun saveIntoFolder(folder: Path) {
+        closeBackstage()
+        saveAsThen(folder) {}
+    }
+
+    private fun showSettings() {
+        closeBackstage()
+        SettingsWindow().apply { initOwner(pnlRoot.window) }.show()
     }
 
     @FXML
@@ -504,7 +644,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         saveAs()
     }
 
-    @FXML
     private fun exitFromBackstage() {
         closeBackstage()
         viewModel.exit()

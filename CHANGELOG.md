@@ -6,6 +6,13 @@
   "File" page), the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media
   in the selected folder; "New" starts an empty project and "Exit" closes the application
+* The "File" page has the pages "New", "Open" and "Save": "New" starts a project from a template, empty or with the
+  folders "Images" and "Videos"; "Open" offers "Browse" and the recently opened and saved project files; "Save" offers
+  "Save", "Browse" ("Save As") and the recently used folders; a recent file that no longer exists is reported and
+  forgotten
+* The icons "Settings" and "Exit" at the bottom of the "File" page open the settings window and close the application;
+  in the settings window you change the number of remembered files, clear the recent files and set the tile size and
+  hover zoom of the gallery
 * "Open", "Save" and "Save As" work on project files (`*.hai`): "Open" asks for the password of an encrypted file,
   "Save As" asks whether the file is protected by a password and which one, and "Save" writes into the file of the
   project again, encrypted with the same password if it was; a file that cannot be opened or saved is reported in an

@@ -32,7 +32,6 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import javafx.scene.layout.Pane
-import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
@@ -208,7 +207,7 @@ class MainWindowIT {
         assertEquals("renamed - Hocal AI", window.title)
         assertEquals("renamed", tree().root.value.label.get())
 
-        fx { button("btnFileNew").fire() }
+        fx { button("btnTemplateEmpty").fire() }
         assertEquals("Hocal AI", window.title)
         assertEquals(defaultText, tree().root.value.label.get())
     }
@@ -296,20 +295,16 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the user opens the "File" tab and finds the entries of the backstage in the specified order: New, Open,
-     * Save, Save As, Exit.
+     * Use case: the user opens the "File" tab and finds the entries of the backstage in the specified order, New, Open
+     * and Save, and the two icon only actions at the bottom.
      */
     @Test
     fun backstageListsItsEntriesInOrder() {
-        val entries = button("btnFileNew").parent as VBox
-        assertEquals(
-            listOf("btnFileNew", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnFileExit"),
-            entries.children.map { it.id },
-        )
-        assertEquals(
-            listOf("New", "Open", "Save", "Save As", "Exit"),
-            entries.children.map { (it as Button).text },
-        )
+        button("btnTemplateEmpty")
+        val backstage = RibbonSupport.backstage(window.scene)
+
+        assertEquals(listOf("New", "Open", "Save"), backstage.items.map { it.text })
+        assertEquals(2, backstage.quickActions.size)
     }
 
     /**
@@ -336,9 +331,13 @@ class MainWindowIT {
     fun buttonsCarryTheirIcons() {
         mapOf(
             "btnOpen" to "open", "btnSave" to "save",
-            "btnFileNew" to "new", "btnFileOpen" to "open", "btnFileSave" to "save", "btnFileSaveAs" to "save-as",
-            "btnFileExit" to "exit", "btnExport" to "export", "btnImport" to "import",
+            "btnExport" to "export", "btnImport" to "import",
         ).forEach { (id, icon) -> assertIcon(icon, button(id).graphic) }
+        mapOf("btnFileOpen" to "browse", "btnFileSave" to "save", "btnFileSaveAs" to "browse").forEach { (id, icon) ->
+            val view = button(id).graphic as ImageView
+            assertTrue(sameImage(HocalIcons.image(icon, 64), view.image), "Wrong icon for $id")
+            assertEquals(64.0, view.fitWidth)
+        }
     }
 
     /**
@@ -406,13 +405,13 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: New, Open, Save As, Import, Exit and the buttons of the selection can be chosen; Export
+     * Use case: the templates, Browse of the pages "Open" and "Save", Import and the buttons of the selection can be chosen; Export
      * is shown but disabled as long as no medium is selected, and Save as long as the project has no unsaved changes, in
      * the backstage as well as Export and Save in the ribbon and the caption bar.
      */
     @Test
     fun exportAndDeleteAreDisabledWithoutSelection() {
-        listOf("btnFileNew", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnFileExit", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+        listOf("btnTemplateEmpty", "btnTemplateMediaTypes", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
             .forEach { assertFalse(button(it).isDisable, it) }
         assertTrue(button("btnExport").isDisable)
         assertTrue(button("btnFileSave").isDisable)
@@ -639,8 +638,8 @@ class MainWindowIT {
     @Test
     fun entriesHaveAnAction() {
         listOf(
-            "btnFileNew", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport", "btnExport", "btnFileExit",
-            "btnSelectAll", "btnSelectNone", "btnSelectInvert",
+            "btnTemplateEmpty", "btnTemplateMediaTypes", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport",
+            "btnExport", "btnSelectAll", "btnSelectNone", "btnSelectInvert",
         ).forEach { assertNotNull(button(it).onAction, it) }
         listOf("btnOpen", "btnSave", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
     }
@@ -750,7 +749,7 @@ class MainWindowIT {
         selectInTree(0)
         assertEquals("In folder: 3", inFolder())
 
-        fx { button("btnFileNew").fire() }
+        fx { button("btnTemplateEmpty").fire() }
 
         assertSame(before, project)
         assertTrue(project.folderModels.isEmpty())
@@ -767,7 +766,8 @@ class MainWindowIT {
     @Test
     fun exitClosesTheWindow() {
         assertTrue(window.isShowing)
-        fx { button("btnFileExit").fire() }
+        val exit = RibbonSupport.quickAction(window.scene, "icnExit")
+        fx { exit.fire() }
         assertFalse(window.isShowing)
     }
 

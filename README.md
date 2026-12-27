@@ -21,7 +21,8 @@ runs without building a ComfyUI graph.
 ## State of implementation
 
 The application opens the main window with its own frame and a ribbon, the folder tree, the gallery of the media of the
-selected folder and a status bar. "New", "Open", "Save", "Save As", "Import" and "Exit" work, so projects can be created,
+selected folder and a status bar. The "File" page starts projects from templates and offers recently used files and
+folders, so projects can be created,
 opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
 
 | Feature                                                      | State                      |
@@ -38,7 +39,8 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
 | Settings file with recent files, tile size and hover zoom    | Implemented                |
-| Settings window for these values                             | Implemented (demo only)    |
+| Settings window for these values                             | Implemented                |
+| Project templates and recent files and folders               | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -83,8 +85,8 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 ```
 
 This starts the application and opens the main window titled "Hocal AI" with its ribbon, tree, gallery and
-status bar. "File tab > Project > New" starts an empty project and "File tab > Project > Exit" closes the application; the other entries are
-disabled until their features exist. The texts follow the language of the system; English and German exist.
+status bar. "File tab > New" starts a project from a template and the "Exit" icon at the bottom of the "File" tab closes
+the application; entries whose features do not exist yet are disabled. The texts follow the language of the system; English and German exist.
 
 ### Demos
 

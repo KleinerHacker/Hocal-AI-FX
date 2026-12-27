@@ -197,7 +197,7 @@ class MainWindowStatusIT {
         val window = open()
         fx {
             window.width = 1234.0
-            RibbonSupport.button(window.scene, "btnFileExit").fire()
+            RibbonSupport.quickAction(window.scene, "icnExit").fire()
         }
         assertEquals(1234.0, stored().bounds.width)
     }
