@@ -29,7 +29,12 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
       pictures as the artifact `screenshots` with `retention-days: 1`
     * It checks nothing about the look; it fails only if a picture cannot be taken
     * `release.yml` takes NO screenshots
-* A new view, window or dialog MUST be added to the tour in `ScreenshotTour.kt`
+* EVERY new or additional function MUST be considered in the screenshots, in the SAME change set
+    * A new view, window, dialog, menu page, tab or popup gets its own picture in `ScreenshotTour.kt`
+    * A function inside a view that is already pictured MUST be visible in that picture; the sample data in
+      `SampleData.kt` is extended for it if necessary
+    * If a function cannot be pictured (a file chooser of the system, a tooltip, behaviour without a view), nothing is
+      added
 
 ## Change Detection
 
