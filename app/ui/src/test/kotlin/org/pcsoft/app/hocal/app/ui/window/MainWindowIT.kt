@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -314,8 +315,8 @@ class MainWindowIT {
 
     /**
      * Use case: the user looks at the ribbon and finds the buttons of the tab "Start": Import and Export in the group
-     * "Media" as small square buttons side by side with their icon only, Select All, Select None and Invert Selection with
-     * their texts in the group "Selection".
+     * "Media" as small square buttons side by side with their icon only, Select All and Select None as large buttons with
+     * the icon above the text in the group "Selection", which offers nothing else.
      */
     @Test
     fun ribbonListsItsEntries() {
@@ -328,10 +329,13 @@ class MainWindowIT {
         assertEquals(media[0].parent, media[1].parent)
         assertEquals(media[0].layoutY, media[1].layoutY)
         assertTrue(media[0].layoutX < media[1].layoutX)
-        assertEquals(
-            listOf("Select All", "Select None", "Invert Selection"),
-            listOf("btnSelectAll", "btnSelectNone", "btnSelectInvert").map { button(it).text },
-        )
+        val selection = listOf("btnSelectAll", "btnSelectNone").map { button(it) }
+        assertEquals(listOf("Select All", "Select None"), selection.map { it.text })
+        selection.forEach {
+            assertEquals(ContentDisplay.TOP, it.contentDisplay)
+            assertTrue(it.height > 2 * media[0].height, "${it.id} is no large button")
+        }
+        assertNull(window.scene.lookup("#btnSelectInvert"))
     }
 
     /**
@@ -344,6 +348,11 @@ class MainWindowIT {
             "btnOpen" to "open", "btnSave" to "save",
             "btnExport" to "export", "btnImport" to "import",
         ).forEach { (id, icon) -> assertIcon(icon, button(id).graphic) }
+        mapOf("btnSelectAll" to "select-all", "btnSelectNone" to "select-none").forEach { (id, icon) ->
+            val view = button(id).graphic as ImageView
+            assertTrue(sameImage(HocalIcons.image(icon, 32), view.image), "Wrong icon for $id")
+            assertEquals(32.0, view.fitWidth)
+        }
         mapOf("btnFileOpen" to "browse", "btnFileSave" to "save", "btnFileSaveAs" to "browse").forEach { (id, icon) ->
             val view = button(id).graphic as ImageView
             assertTrue(sameImage(HocalIcons.image(icon, 64), view.image), "Wrong icon for $id")
@@ -422,7 +431,7 @@ class MainWindowIT {
      */
     @Test
     fun exportAndDeleteAreDisabledWithoutSelection() {
-        listOf("btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+        listOf("btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone")
             .forEach { assertFalse(button(it).isDisable, it) }
         assertTrue(button("btnExport").isDisable)
         assertTrue(button("btnFileSave").isDisable)
@@ -450,8 +459,8 @@ class MainWindowIT {
 
     /**
      * Use case: the user chooses the buttons of the selection group: "Select All" selects every tile of the shown folder
-     * and frames it, "Invert Selection" swaps selected and unselected tiles, "Select None" clears the selection; inside a
-     * folder it selects the tiles of that folder only.
+     * and frames it, "Select None" clears the selection; inside a folder "Select All" selects the tiles of that folder
+     * only.
      */
     @Test
     fun selectionMenuSelectsTheTiles() {
@@ -463,16 +472,9 @@ class MainWindowIT {
 
         press(tiles()[1], ctrl = true)
         assertEquals(names(models[0]), selectedNames())
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[1]), selectedNames())
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[0]), selectedNames())
 
         fx { button("btnSelectNone").fire() }
         assertTrue(selectedNames().isEmpty())
-
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[0], models[1]), selectedNames())
 
         selectInTree(0)
         fx { button("btnSelectAll").fire() }
@@ -650,7 +652,7 @@ class MainWindowIT {
     fun entriesHaveAnAction() {
         listOf(
             "btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport",
-            "btnExport", "btnSelectAll", "btnSelectNone", "btnSelectInvert",
+            "btnExport", "btnSelectAll", "btnSelectNone",
         ).forEach { assertNotNull(button(it).onAction, it) }
         listOf("btnOpen", "btnSave", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
     }
@@ -658,7 +660,7 @@ class MainWindowIT {
     /** Use case: every button of the ribbon says in its tooltip what it does. */
     @Test
     fun everyButtonOfTheRibbonExplainsItself() {
-        val tooltips = listOf("btnImport", "btnExport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+        val tooltips = listOf("btnImport", "btnExport", "btnSelectAll", "btnSelectNone")
             .map { button(it).tooltip.text }
 
         assertEquals(
@@ -667,7 +669,6 @@ class MainWindowIT {
                 "Export: Saves copies of the selected media as files on your computer.",
                 "Selects all media shown in the gallery.",
                 "Clears the selection.",
-                "Selects everything that is not selected and deselects the rest.",
             ),
             tooltips,
         )

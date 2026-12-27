@@ -32,8 +32,8 @@
   cut at the edges, the name lies in white on a half transparent black background over its lower edge, the tiles have
   a thin shadow and some space between them, and the tile under the mouse grows by a quarter
 * The gallery tiles can be selected: click, Ctrl+click and Shift+click select, a click on empty space clears the
-  selection, and a coloured frame marks the selected tiles; the ribbon group "Selection" has "Select All" (Ctrl+A), "Select
-  None" and "Invert Selection"
+  selection, and a coloured frame marks the selected tiles; the ribbon group "Selection" has "Select All" (Ctrl+A) and
+  "Select None" as large buttons
 * "Export..." writes the selected media out of the project: one medium into a file you choose, several into a folder
   you choose, each under its name and extension; if files of these names exist already, you decide whether the new files
   are renamed, overwrite them or are skipped; media that cannot be written are listed in an error message

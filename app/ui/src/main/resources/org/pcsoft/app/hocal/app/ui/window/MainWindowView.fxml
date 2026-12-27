@@ -19,6 +19,7 @@
 <?import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane?>
 <?import org.pcsoft.framework.panelium.menupane.FXBackstageQuickAction?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuGroup?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuGroupLargeBox?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuGroupSmallBox?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuPane?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuTab?>
@@ -198,29 +199,31 @@
                         </FXMenuGroup>
                         <FXMenuGroup title="%window.main.ribbon.group.selection">
                             <content>
-                                <FXMenuGroupSmallBox fx:id="boxSelection">
-                                    <Button fx:id="btnSelectAll" onAction="#selectAll"
+                                <FXMenuGroupLargeBox fx:id="boxSelectAll">
+                                    <Button fx:id="btnSelectAll" onAction="#selectAll" contentDisplay="TOP"
                                             text="%window.main.action.selectAll">
                                         <tooltip>
                                             <Tooltip text="%window.main.tooltip.selectAll"/>
                                         </tooltip>
+                                        <graphic>
+                                            <HocalIcon name="select-all" fitWidth="32.0" fitHeight="32.0"/>
+                                        </graphic>
                                     </Button>
-                                    <Button fx:id="btnSelectNone" onAction="#selectNone"
+                                </FXMenuGroupLargeBox>
+                                <FXMenuGroupLargeBox fx:id="boxSelectNone">
+                                    <Button fx:id="btnSelectNone" onAction="#selectNone" contentDisplay="TOP"
                                             text="%window.main.action.selectNone">
                                         <tooltip>
                                             <Tooltip text="%window.main.tooltip.selectNone"/>
                                         </tooltip>
+                                        <graphic>
+                                            <HocalIcon name="select-none" fitWidth="32.0" fitHeight="32.0"/>
+                                        </graphic>
                                     </Button>
-                                    <Button fx:id="btnSelectInvert" onAction="#invertSelection"
-                                            text="%window.main.action.selectInvert">
-                                        <tooltip>
-                                            <Tooltip text="%window.main.tooltip.selectInvert"/>
-                                        </tooltip>
-                                    </Button>
-                                </FXMenuGroupSmallBox>
+                                </FXMenuGroupLargeBox>
                             </content>
                             <anchor>
-                                <fx:reference source="boxSelection"/>
+                                <fx:reference source="boxSelectAll"/>
                             </anchor>
                         </FXMenuGroup>
                     </groups>

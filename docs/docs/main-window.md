@@ -6,7 +6,7 @@ The main window shows your project and is the starting point for everything you 
 +--------------------------------------------------------------+
 | [Open] [Save]  Hocal AI                         _  [ ]  X    |
 | File  Start                                                  |
-| Media: [Import] [Export]   Selection: [All] [None] [Invert]  |
+| Media: [Import] [Export]   Selection: [All] [None]           |
 +--------------------+-----------------------------------------+
 | Project tree       | Gallery                                 |
 |  (folders)         |  tiles of the selected folder           |
@@ -36,8 +36,7 @@ Click a tile to select it; a coloured frame marks selected tiles. Ctrl+click add
 takes it out again, Shift+click selects all tiles from the one you clicked last without Shift to the one you click now,
 and Ctrl+Shift+click adds that range. A click on empty space in the gallery clears the selection, and so does
 choosing another node in the tree. The group **Selection** of the ribbon has the same effect with the mouse: **Select
-All** (Ctrl+A) selects every tile of the gallery, **Select None** clears the selection and **Invert Selection**
-selects the tiles that are not selected and no longer the others.
+All** (Ctrl+A) selects every tile of the gallery and **Select None** clears the selection.
 
 A right click on a tile opens a context menu for the selected tiles; a tile that is not selected becomes the selection
 first. It offers **Edit** (no function yet), **Export...** and, below a separator, **Delete** with its shortcut, the
@@ -124,7 +123,7 @@ outside of its range is limited to it.
 The window has its own frame with a caption bar: on its left the buttons **Open** and **Save**, followed by the title
 of the window, and on its right the buttons to minimize, maximize and close it. Hold the mouse over **Open** or **Save**
 to see its name. Below the caption bar the ribbon shows the tab **Start** with the groups **Media** (**Import** and
-**Export** as small icon buttons, each explaining itself in its tooltip) and **Selection** (**Select All**, **Select None**, **Invert Selection**); the ribbon cannot be
+**Export** as small icon buttons, each explaining itself in its tooltip) and **Selection** (**Select All**, **Select None**); the ribbon cannot be
 collapsed. The tab **File** opens a full page, see "The File page". **Delete** has no button: use the Delete key or the
 context menu of the tiles.
 
@@ -155,7 +154,6 @@ mouse over one to see its name. Choosing an action closes the **File** page and 
 | Delete key, tile menu   | Delete           | Delete       | Available with a selection     |
 | Ribbon                  | Select All       | Ctrl+A       | Available                      |
 | Ribbon                  | Select None      | -            | Available                      |
-| Ribbon                  | Invert Selection | -            | Available                      |
 
 What the actions do:
 

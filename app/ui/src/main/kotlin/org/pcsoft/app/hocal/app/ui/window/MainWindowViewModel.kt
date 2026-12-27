@@ -203,11 +203,6 @@ class MainWindowViewModel : ViewModel {
         selectedMedia.clear()
     }
 
-    /** Selects the media of the selected container that are not selected, and no longer the ones that are. */
-    fun invertSelection() {
-        selectedMedia.setAll(containerMedia().filter { it !in selectedMedia })
-    }
-
     private fun containerMedia(): List<ProjectMediaModel> = selectedFolder.get()?.mediaModels?.toList() ?: emptyList()
 
     /**

@@ -585,12 +585,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         viewModel.selectNone()
     }
 
-    /** Selects the media of the selected folder that are not selected, and no longer the others. Called by the ribbon button. */
-    @FXML
-    fun invertSelection() {
-        viewModel.invertSelection()
-    }
-
     // The error of a failed operation on a project file: an error of the file system is told in words, anything else is a bug.
     private fun showFileError(error: Throwable, key: String, file: Path, saving: Boolean) {
         if (error !is IOException) throw error
