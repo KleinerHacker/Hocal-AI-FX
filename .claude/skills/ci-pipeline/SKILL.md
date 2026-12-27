@@ -22,6 +22,15 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
     * `Release` at the end
         * Deployment errors MUST be ignored, but shown as a warning
 
+## Screenshots
+
+* The job `screenshots` of `ci.yml` runs after `build`, on `ubuntu-latest`, whenever the code jobs run
+    * It runs `:app:hocal-ui:screenshots` (source set `app/ui/src/screenshots`, headless with Monocle) and uploads the
+      pictures as the artifact `screenshots` with `retention-days: 1`
+    * It checks nothing about the look; it fails only if a picture cannot be taken
+    * `release.yml` takes NO screenshots
+* A new view, window or dialog MUST be added to the tour in `ScreenshotTour.kt`
+
 ## Change Detection
 
 * The job `changes` of `ci.yml` decides which jobs run; a job runs only when something it needs changed

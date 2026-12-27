@@ -1,0 +1,132 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.screenshots
+
+import javafx.event.Event
+import javafx.scene.control.Button
+import javafx.scene.control.ListView
+import javafx.scene.control.TreeView
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
+import javafx.scene.layout.Pane
+import javafx.stage.Window
+import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.window.MainWindow
+import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
+import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
+import org.pcsoft.framework.panelium.menupane.FXMenuPane
+import java.text.MessageFormat
+import java.util.ResourceBundle
+
+/**
+ * Walks through the application the way a user does and takes a picture of every view: the main window, the pages of the
+ * "File" tab, the settings window and the dialogs.
+ *
+ * @property fx the way to the FX thread
+ * @property data the content the views show
+ */
+internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) {
+    private lateinit var main: MainWindow
+
+    /** Takes all pictures. */
+    fun run() {
+        data.create(fx)
+        mainWindow()
+        filePages()
+        settingsWindow()
+        dialogs()
+        fx.run { main.hide() }
+    }
+
+    private fun mainWindow() {
+        main = fx.run { MainWindow(data.statusFile, data.settingsFile, data.templatesDirectory).also { it.show() } }
+        fx.settle()
+        // The second row of the tree is the folder "Images", which holds the imported pictures.
+        val tree = fx.node(main.scene, "treProject") as TreeView<*>
+        fx.run {
+            tree.root.isExpanded = true
+            tree.selectionModel.select(1)
+        }
+        fx.settle()
+        val tiles = fx.node(main.scene, "flwMedia") as Pane
+        fx.run {
+            press(tiles.children[0], control = false)
+            press(tiles.children[2], control = true)
+        }
+        fx.picture(main, "main-window")
+    }
+
+    // A tile is selected by the press of the mouse button.
+    private fun press(tile: javafx.scene.Node, control: Boolean) {
+        Event.fireEvent(
+            tile,
+            MouseEvent(
+                MouseEvent.MOUSE_PRESSED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, control, false, false,
+                true, false, false, true, false, true, null,
+            ),
+        )
+    }
+
+    private fun filePages() {
+        // The ribbon sets the id "root" for itself.
+        val ribbon = fx.run { main.scene.root.lookupAll("#root").filterIsInstance<FXMenuPane>().first() }
+        fx.run { ribbon.isFileTabActive = true }
+        fx.settle()
+        val backstage = fx.run { ribbon.backstageContent as FXBackstageMenuPane }
+        listOf("file-new", "file-open", "file-save").forEachIndexed { index, name ->
+            fx.run { backstage.selectedItem = backstage.items[index] }
+            fx.picture(main, name)
+        }
+        fx.run { ribbon.isFileTabActive = false }
+        fx.settle()
+    }
+
+    private fun settingsWindow() {
+        val window = fx.openWindow { SettingsWindow().apply { initOwner(main) }.show() }
+        val categories = fx.node(window.scene, "lstCategory") as ListView<*>
+        listOf("settings-general", "settings-appearance").forEachIndexed { index, name ->
+            fx.run { categories.selectionModel.select(index) }
+            fx.picture(window, name)
+        }
+        val cancel = fx.node(window.scene, "btnCancel") as Button
+        fx.run { cancel.fire() }
+    }
+
+    private fun dialogs() {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        dialog("dialog-password-prompt") { HocalDialog.passwordPrompt(main, "holiday.hai") }
+        dialog("dialog-password-choice") { HocalDialog.passwordChoice(main) }
+        dialog("dialog-export-collision") {
+            HocalDialog.confirmExportCollision(main, listOf("Mountain lake.png", "Sunset.png", "Forest.png"))
+        }
+        dialog("dialog-busy") { HocalDialog.showBusy(main, "dialog.busy.loading") }
+        dialog("dialog-unsaved-changes") { HocalDialog.confirmUnsavedChanges(main) }
+        dialog("dialog-close-while-busy") { HocalDialog.confirmCloseWhileBusy(main) }
+        dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3) }
+        val error = MessageFormat.format(
+            bundle.getString("window.main.error.open"),
+            "holiday.hai",
+            bundle.getString("window.main.error.reason.password"),
+        )
+        dialog("dialog-error") { HocalDialog.error(main, error) }
+    }
+
+    // Takes the picture of a dialog and closes its window, which answers it like cancelling does.
+    private fun dialog(name: String, open: () -> Unit) {
+        val window: Window = fx.openWindow(open)
+        fx.picture(window, name)
+        fx.run { window.hide() }
+        fx.await("$name to close") { !window.isShowing }
+        fx.settle()
+    }
+}

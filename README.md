@@ -107,6 +107,19 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a
 double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by name.
 
+### Screenshots
+
+Pictures of the main window, the pages of the "File" tab, the settings window and the dialogs can be taken without a
+screen, with invented sample data:
+
+```shell
+./gradlew :app:hocal-ui:screenshots
+```
+
+The PNG files lie in `app/ui/build/screenshots` afterwards. The pipeline takes them on every change of the code: open the
+run under "Actions" and download the artifact `screenshots`; it is deleted after one day. The pictures show the content
+of the windows only, without title bars and file choosers of an operating system.
+
 ## Consume the artifacts
 
 * `./gradlew packageDist` writes the portable archive

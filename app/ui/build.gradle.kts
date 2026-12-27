@@ -34,6 +34,7 @@ javafx {
 
 val testFxVersion = "4.0.18"
 val log4jVersion = "2.26.1"
+val monocleVersion = "21.0.2"
 
 dependencies {
     // The property models of the project and the ProjectManager; the plain model comes along as an API dependency.
@@ -64,7 +65,7 @@ dependencies {
         exclude(group = "org.junit.platform")
     }
     // Monocle provides the headless glass platform TestFX runs on, so no window is opened.
-    testImplementation("org.testfx:openjfx-monocle:21.0.2")
+    testImplementation("org.testfx:openjfx-monocle:${monocleVersion}")
 }
 
 tasks.withType<Test> {
@@ -165,18 +166,50 @@ tasks.register<JavaExec>("runDemo") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
-// Demos are no production code: they are neither measured for coverage nor part of the API documentation.
+// The program that takes the pictures of the user interface lives in a source set of its own like the demos. It runs
+// headless, on the same platform as the UI tests, and is started by the pipeline or by hand, never by the build.
+val screenshotSourceSet = sourceSets.create("screenshots") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations.named("screenshotsImplementation") { extendsFrom(configurations.implementation.get()) }
+configurations.named("screenshotsRuntimeOnly") { extendsFrom(configurations.runtimeOnly.get()) }
+
+dependencies {
+    "screenshotsRuntimeOnly"("org.testfx:openjfx-monocle:${monocleVersion}")
+}
+
+tasks.register<JavaExec>("screenshots") {
+    group = "documentation"
+    description = "Takes the pictures of the user interface into build/screenshots, without a screen"
+    classpath = screenshotSourceSet.runtimeClasspath
+    mainClass.set("org.pcsoft.app.hocal.app.screenshots.ScreenshotsKt")
+    args(
+        layout.buildDirectory.dir("screenshots").get().asFile.absolutePath,
+        layout.buildDirectory.dir("screenshots-work").get().asFile.absolutePath,
+    )
+    systemProperty("glass.platform", "Monocle")
+    systemProperty("monocle.platform", "Headless")
+    systemProperty("prism.order", "sw")
+    systemProperty("java.awt.headless", "true")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// Demos and the screenshot program are no production code: they are neither measured for coverage nor part of the API
+// documentation.
 extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
     currentProject {
         sources {
             excludedSourceSets.add("demo")
+            excludedSourceSets.add("screenshots")
         }
     }
 }
 
 extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
     dokkaSourceSets.configureEach {
-        if (name == "demo") suppress.set(true)
+        if (name == "demo" || name == "screenshots") suppress.set(true)
     }
 }
 
@@ -184,6 +217,7 @@ tasks.named("check") {
     dependsOn(integrationTest)
     // The demos must keep compiling, although nothing runs them.
     dependsOn("compileDemoKotlin")
+    dependsOn("compileScreenshotsKotlin")
 }
 
 jlink {

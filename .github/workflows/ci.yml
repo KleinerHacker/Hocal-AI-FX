@@ -227,6 +227,47 @@ jobs:
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew integrationTest --stacktrace --info
 
+  # Pictures of the user interface, rendered without a screen, as a download of the run. They check nothing about the
+  # look; the job fails only if a picture cannot be taken. The release workflow takes none.
+  screenshots:
+    runs-on: ubuntu-latest
+    needs: [ changes, build ]
+    if: needs.changes.outputs.code == 'true'
+    # A dialog that is never closed must not keep the runner for hours.
+    timeout-minutes: 20
+
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Take screenshots
+        env:
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
+        run: ./gradlew :app:hocal-ui:screenshots --stacktrace --info
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/ui/build/screenshots/*.png
+          retention-days: 1
+          if-no-files-found: error
+
   # Build the docs as a generation test (mkdocs --strict) on every push and PR. No deployment here.
   validate-docs:
     runs-on: ubuntu-latest
