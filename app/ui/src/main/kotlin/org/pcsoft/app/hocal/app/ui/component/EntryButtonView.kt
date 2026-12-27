@@ -67,15 +67,20 @@ class EntryButtonView : FxmlView<EntryButtonViewModel>, Initializable {
         lblDescription.textProperty().bind(viewModel.description)
         lblDescription.wrapTextProperty().bind(viewModel.wrapDescription)
 
-        tipDescription.textProperty().bind(viewModel.description)
+        // The hint says what the entry does; the description follows, unless it is shown completely anyway.
+        val tooltipText = Bindings.createStringBinding(
+            {
+                listOfNotNull(viewModel.hint.get(), viewModel.description.get().takeUnless { viewModel.wrapDescription.get() })
+                    .filter(String::isNotEmpty)
+                    .joinToString("\n")
+            },
+            viewModel.hint,
+            viewModel.description,
+            viewModel.wrapDescription,
+        )
+        tipDescription.textProperty().bind(tooltipText)
         btnRoot.tooltipProperty().bind(
-            Bindings.createObjectBinding(
-                {
-                    tipDescription.takeIf { !viewModel.wrapDescription.get() && !viewModel.description.get().isNullOrEmpty() }
-                },
-                viewModel.wrapDescription,
-                viewModel.description,
-            ),
+            Bindings.createObjectBinding({ tipDescription.takeIf { tooltipText.get().isNotEmpty() } }, tooltipText),
         )
 
         initializeSize()

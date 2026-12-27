@@ -37,8 +37,8 @@
         button: it is done through the context menu of the tiles and the Delete key.
     -->
     <fx:define>
-        <Tooltip fx:id="tipSettings" text="%window.main.action.settings"/>
-        <Tooltip fx:id="tipExit" text="%window.main.action.exit"/>
+        <Tooltip fx:id="tipSettings" text="%window.main.tooltip.settings"/>
+        <Tooltip fx:id="tipExit" text="%window.main.tooltip.exit"/>
     </fx:define>
     <captionLeftItems>
         <Button fx:id="btnOpen" onAction="#open">
@@ -90,6 +90,9 @@
                                             text="%window.main.action.browse" contentDisplay="TOP"
                                             prefWidth="128.0" prefHeight="128.0"
                                             minWidth="-Infinity" minHeight="-Infinity">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.browseOpen"/>
+                                        </tooltip>
                                         <graphic>
                                             <HocalIcon size="64" name="browse"/>
                                         </graphic>
@@ -114,6 +117,9 @@
                                                 text="%window.main.action.save" contentDisplay="TOP"
                                                 prefWidth="128.0" prefHeight="128.0"
                                                 minWidth="-Infinity" minHeight="-Infinity">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.save"/>
+                                            </tooltip>
                                             <graphic>
                                                 <HocalIcon size="64" name="save"/>
                                             </graphic>
@@ -122,6 +128,9 @@
                                                 text="%window.main.action.browse" contentDisplay="TOP"
                                                 prefWidth="128.0" prefHeight="128.0"
                                                 minWidth="-Infinity" minHeight="-Infinity">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.saveAs"/>
+                                            </tooltip>
                                             <graphic>
                                                 <HocalIcon size="64" name="browse"/>
                                             </graphic>
@@ -159,11 +168,17 @@
                             <content>
                                 <FXMenuGroupSmallBox fx:id="boxMedia">
                                     <Button fx:id="btnImport" onAction="#import" text="%window.main.action.import">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.import"/>
+                                        </tooltip>
                                         <graphic>
                                             <HocalIcon name="import"/>
                                         </graphic>
                                     </Button>
                                     <Button fx:id="btnExport" onAction="#export" text="%window.main.action.export">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.export"/>
+                                        </tooltip>
                                         <graphic>
                                             <HocalIcon name="export"/>
                                         </graphic>
@@ -178,11 +193,23 @@
                             <content>
                                 <FXMenuGroupSmallBox fx:id="boxSelection">
                                     <Button fx:id="btnSelectAll" onAction="#selectAll"
-                                            text="%window.main.action.selectAll"/>
+                                            text="%window.main.action.selectAll">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.selectAll"/>
+                                        </tooltip>
+                                    </Button>
                                     <Button fx:id="btnSelectNone" onAction="#selectNone"
-                                            text="%window.main.action.selectNone"/>
+                                            text="%window.main.action.selectNone">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.selectNone"/>
+                                        </tooltip>
+                                    </Button>
                                     <Button fx:id="btnSelectInvert" onAction="#invertSelection"
-                                            text="%window.main.action.selectInvert"/>
+                                            text="%window.main.action.selectInvert">
+                                        <tooltip>
+                                            <Tooltip text="%window.main.tooltip.selectInvert"/>
+                                        </tooltip>
+                                    </Button>
                                 </FXMenuGroupSmallBox>
                             </content>
                             <anchor>

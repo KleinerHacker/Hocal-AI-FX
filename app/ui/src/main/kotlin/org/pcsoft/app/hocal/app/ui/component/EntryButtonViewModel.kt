@@ -39,6 +39,9 @@ class EntryButtonViewModel : ViewModel {
     /** The description. */
     val description: StringProperty = SimpleStringProperty(this, "description")
 
+    /** The explanation of what the entry does, shown in the tooltip. */
+    val hint: StringProperty = SimpleStringProperty(this, "hint")
+
     /** The height of the button. */
     val entryHeight: DoubleProperty = SimpleDoubleProperty(this, "entryHeight", DEFAULT_ENTRY_HEIGHT)
 

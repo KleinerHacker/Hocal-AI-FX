@@ -136,6 +136,28 @@ class EntryButtonIT {
         assertNotNull(button.tooltip)
     }
 
+    /**
+     * Use case: an entry says in its tooltip what it does, above the description; a wrapped description is shown
+     * anyway and is left out, and without hint and tooltip worthy description there is no tooltip.
+     */
+    @Test
+    fun explainsWhatItDoesInTheTooltip() {
+        fx {
+            button.description = "Some text"
+            button.hint = "Opens this project."
+        }
+
+        assertEquals("Opens this project.\nSome text", button.tooltip.text)
+
+        fx { button.wrapDescription = true }
+
+        assertEquals("Opens this project.", button.tooltip.text)
+
+        fx { button.hint = null }
+
+        assertNull(button.tooltip)
+    }
+
     /** Use case: the title is marked bold, the description is not. */
     @Test
     fun showsTheTitleBold() {

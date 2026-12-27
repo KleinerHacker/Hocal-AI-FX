@@ -648,6 +648,24 @@ class MainWindowIT {
         listOf("btnOpen", "btnSave", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
     }
 
+    /** Use case: every button of the ribbon says in its tooltip what it does. */
+    @Test
+    fun everyButtonOfTheRibbonExplainsItself() {
+        val tooltips = listOf("btnImport", "btnExport", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+            .map { button(it).tooltip.text }
+
+        assertEquals(
+            listOf(
+                "Adds image files from your computer to the selected folder.",
+                "Saves copies of the selected media as files on your computer.",
+                "Selects all media shown in the gallery.",
+                "Clears the selection.",
+                "Selects everything that is not selected and deselects the rest.",
+            ),
+            tooltips,
+        )
+    }
+
     /**
      * Use case: the caption bar offers Open and Save on its left, in this order, each with the icon of its
      * action and its text as tooltip.

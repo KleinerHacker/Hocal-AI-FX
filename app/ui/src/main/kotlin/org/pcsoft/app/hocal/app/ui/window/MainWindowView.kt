@@ -283,6 +283,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                     it.icon = template.icon
                     it.title = template.displayName(language)
                     it.description = template.displayDescription(language)
+                    it.hint = bundle.getString("window.main.tooltip.template")
                     it.disableProperty().bind(viewModel.replaceBlocked)
                     it.setOnAction { startFromTemplate(template) }
                 }
@@ -294,6 +295,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         boxRecentFiles.children.setAll(
             viewModel.openRecent.mapIndexed { index, file ->
                 recentEntry("btnRecentFile$index", "project-file", file, viewModel.replaceBlocked) { openRecentFile(file) }
+                    .also { it.hint = bundle.getString("window.main.tooltip.recentFile") }
             },
         )
     }
@@ -302,6 +304,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         boxRecentFolders.children.setAll(
             viewModel.recentFolders.mapIndexed { index, folder ->
                 recentEntry("btnRecentFolder$index", "folder", folder, viewModel.changingRunning) { saveIntoFolder(folder) }
+                    .also { it.hint = bundle.getString("window.main.tooltip.recentFolder") }
             },
         )
     }

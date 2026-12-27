@@ -25,9 +25,9 @@ import java.util.ResourceBundle
  * (Component, View, ViewModel): an icon on the left, a bold title above a description on the right.
  *
  * Action, keyboard, focus and hover are those of [Button]. With the defaults, as the project templates and the recent
- * files and folders use them, the description stays on one line, is cut with an ellipsis and is shown completely in a
+ * files and folders use them, the description stays on one line, is cut with an ellipsis and is shown completely in the
  * tooltip. A larger entry sets [iconSize], [entryHeight] and [titleSize]; with [wrapDescription] the description wraps
- * and there is no tooltip.
+ * and is left out of the tooltip. The tooltip starts with the [hint], if there is one.
  *
  * The graphic, the tooltip and the height of the button belong to the component and must not be set from outside.
  * Its content lives in `EntryButtonView.fxml`.
@@ -81,6 +81,14 @@ class EntryButton : Button() {
 
     /** The property of [description]. */
     fun descriptionProperty(): StringProperty = viewModel.description
+
+    /** What the entry does, shown in the tooltip above the description; `null` for none. */
+    var hint: String?
+        get() = viewModel.hint.get()
+        set(value) = viewModel.hint.set(value)
+
+    /** The property of [hint]. */
+    fun hintProperty(): StringProperty = viewModel.hint
 
     /** The height of the button, 64 at first. */
     var entryHeight: Double

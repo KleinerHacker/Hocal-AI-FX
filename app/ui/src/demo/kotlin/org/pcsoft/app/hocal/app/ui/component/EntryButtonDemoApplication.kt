@@ -55,6 +55,8 @@ class EntryButtonDemoApplication : Application() {
         recent[0].titleProperty().bind(title.textProperty())
         val description = TextField(recent[0].description)
         recent[0].descriptionProperty().bind(description.textProperty())
+        val hint = TextField("Opens this project.")
+        recent[0].hintProperty().bind(hint.textProperty())
         val wrap = CheckBox("Wrap description")
         recent[0].wrapDescriptionProperty().bind(wrap.selectedProperty())
         val folderIcon = CheckBox("Folder icon")
@@ -72,6 +74,8 @@ class EntryButtonDemoApplication : Application() {
             title,
             Label("Description of the first list entry"),
             description,
+            Label("Hint in the tooltip of the first list entry"),
+            hint,
             wrap,
             folderIcon,
             disabled,

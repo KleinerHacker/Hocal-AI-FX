@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.window
 import javafx.event.Event
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
+import javafx.scene.control.Tooltip
 import javafx.scene.image.ImageView
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
@@ -35,6 +36,7 @@ import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.EntryButton
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.testfx.framework.junit5.ApplicationExtension
@@ -239,6 +241,32 @@ class MainWindowFileMenuIT {
             assertFalse(entry.wrapDescription)
             assertEquals(48.0, (entry.graphic.lookup("#icoIcon") as ImageView).image?.width)
         }
+    }
+
+    /**
+     * Use case: every button and entry of the "File" page says in its tooltip what it does, the actions at the bottom
+     * included; the tooltip of an entry also holds its whole description.
+     */
+    @Test
+    fun everyEntryOfTheFilePageExplainsItself() {
+        val template = button("btnTemplate0") as EntryButton
+        assertEquals(
+            "Starts a new project with the folders of this template.\n${template.description}",
+            template.tooltip.text,
+        )
+        val recent = button("btnRecentFile0") as EntryButton
+        assertEquals("Opens this project.\n${recent.description}", recent.tooltip.text)
+        assertEquals("Choose a project file on your computer and open it.", button("btnFileOpen").tooltip.text)
+        assertTrue(button("btnFileSave").tooltip.text.startsWith("Saves the changes"))
+        assertTrue(button("btnFileSaveAs").tooltip.text.startsWith("Saves the project as a new file"))
+        val folder = button("btnRecentFolder0") as EntryButton
+        assertTrue(folder.tooltip.text.startsWith("Saves the project into this folder"))
+
+        val quickActions = listOf("icnSettings", "icnExit").map {
+            RibbonSupport.quickAction(window.scene, it)
+            (window.scene.lookup("#$it").properties[TOOLTIP_KEY] as Tooltip).text
+        }
+        assertEquals(listOf("Opens the settings of the application.", "Closes the application."), quickActions)
     }
 
     /**
