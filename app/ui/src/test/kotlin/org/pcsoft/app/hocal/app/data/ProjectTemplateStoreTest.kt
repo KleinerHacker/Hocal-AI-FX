@@ -73,7 +73,7 @@ class ProjectTemplateStoreTest {
     fun templatesHaveAnIcon() {
         val icons = ProjectTemplateStore(null, logger).load().map { it.icon } + ProjectTemplate.DEFAULT_ICON
 
-        icons.forEach { assertEquals(128.0, HocalIcons.image(it, 128).width, it) }
+        icons.forEach { assertEquals(48.0, HocalIcons.image(it, 48).width, it) }
     }
 
     /**
