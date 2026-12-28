@@ -47,7 +47,8 @@ class CropTool(
         if (region != null) overlay.elements.addAll(shape.outline(region))
     }
 
-    override fun apply(image: Image, region: ImageRegion): ImageEdit {
+    override fun apply(image: Image, region: ImageRegion?): ImageEdit? {
+        if (region == null) return null
         val cut = WritableImage(image.pixelReader, region.x, region.y, region.width, region.height)
         for (x in 0 until region.width) {
             for (y in 0 until region.height) {

@@ -22,7 +22,8 @@ import java.util.ResourceBundle
  *
  * Whoever shows the image forwards the gestures of the primary mouse button to the active tool, with every point in
  * pixels of the image, so a tool stays right whatever the zoom is. A tool cannot change the image itself: the only way
- * out is the [ImageEdit] that ends a gesture, and that always carries the data of its history entry.
+ * to a changed image is the [ImageEdit] that ends a gesture, and that always carries the data of its history entry. A
+ * tool that changes nothing ends its gestures without one.
  *
  * A tool keeps the state of a running gesture, so every editor needs tools of its own. A tool that works on a region
  * the user drags is a [RegionImageTool]; the form inside that region is its [RegionShape].

@@ -21,15 +21,21 @@ import kotlin.math.roundToInt
 
 /**
  * The base of every tool that works on a region the user drags. It follows the gesture and works out the pixels; a
- * region reaching over the edge of the image ends there, one without a pixel of the image - a click - changes nothing.
+ * region reaching over the edge of the image ends there, one without a pixel of the image - a click - holds nothing.
  *
  * The region is not the form: which part of it the tool means is its [shape]. What the user sees while dragging is not
  * shared either: every tool brings its own [overlay] and draws into it with [draw].
+ *
+ * A region tool need not change the image: one that only marks a region, a selection for instance, ends its gesture
+ * without an [ImageEdit] and keeps its overlay with [keepsRegion].
  *
  * @param shape The form inside the dragged region.
  */
 abstract class RegionImageTool(protected val shape: RegionShape) : ImageTool {
     abstract override val overlay: Node
+
+    /** Whether the overlay goes on showing the region after the gesture; by default it is hidden. */
+    protected open val keepsRegion: Boolean get() = false
 
     private var anchor: Point2D? = null
 
@@ -39,8 +45,13 @@ abstract class RegionImageTool(protected val shape: RegionShape) : ImageTool {
      */
     protected abstract fun draw(image: Image, region: ImageRegion?)
 
-    /** What the tool does with the [shape] inside [region] of [image]. */
-    protected abstract fun apply(image: Image, region: ImageRegion): ImageEdit
+    /**
+     * Ends a gesture: what the tool does with the [shape] inside [region] of [image]. `null` stands for a gesture
+     * without a pixel, a click for instance.
+     *
+     * @return the change of the image, or `null` if the tool changes nothing.
+     */
+    protected abstract fun apply(image: Image, region: ImageRegion?): ImageEdit?
 
     final override fun press(image: Image, point: Point2D) {
         anchor = point
@@ -55,8 +66,12 @@ abstract class RegionImageTool(protected val shape: RegionShape) : ImageTool {
     final override fun release(image: Image, point: Point2D): ImageEdit? {
         val start = anchor ?: return null
         anchor = null
-        overlay.isVisible = false
-        return region(image, start, point)?.let { apply(image, it) }
+        val region = region(image, start, point)
+        val stays = keepsRegion && region != null
+        // The release may lie elsewhere than the last drag.
+        if (stays) draw(image, region)
+        overlay.isVisible = stays
+        return apply(image, region)
     }
 
     /** The whole pixels of [image] between [from] and [to], or `null` if there is none. */
