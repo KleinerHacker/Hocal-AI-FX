@@ -12,6 +12,10 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.image.Image
+import javafx.scene.input.ContextMenuEvent
+import javafx.scene.input.KeyEvent
+import javafx.scene.input.MouseEvent
 import javafx.geometry.Rectangle2D
 import javafx.scene.robot.Robot
 import javafx.scene.input.DragEvent
@@ -102,6 +106,9 @@ import java.util.ResourceBundle
  * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
  * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
  * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
+ * A copy also puts the media or the folder as files onto the clipboard of the system, and "Paste" imports what another
+ * application put there, image files or a picture, see [SystemClipboard]; for an encrypted project the user confirms a
+ * box before every such copy.
  * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window, see
  * [DragExport]; for an encrypted project the user confirms a box before every such drag.
  * Saving, loading, importing and
@@ -377,6 +384,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * of the window, which [requestClose] handles.
      */
     internal fun registerShortcuts(scene: Scene) {
+        scene.addEventFilter(KeyEvent.KEY_PRESSED) { readSystemClipboard() }
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED) { readSystemClipboard() }
+        scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { readSystemClipboard() }
         fun combination(code: KeyCode, vararg modifiers: KeyCombination.Modifier) = KeyCodeCombination(code, *modifiers)
 
         mapOf(
@@ -590,7 +600,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // The confirmation that the files of an encrypted project may leave the application; good for one drag.
     private var dragOutConfirmed = false
 
-    /** The temporary files of what is dragged out; the window sets its own and closes it. */
+    private val systemClipboard = SystemClipboard()
+
+    /** The temporary files of what is dragged or copied out; the window sets its own and closes it. */
     internal var dragExport = DragExport()
 
     // The content of the dragged files is written only when the drag leaves the window, and removed again after a drag
@@ -642,8 +654,14 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         importInto(event.target, files, rejected)
     }
 
-    private fun importInto(target: ProjectContainerModel, files: List<Path>, rejected: List<ImportFailure> = emptyList()) {
+    private fun importInto(
+        target: ProjectContainerModel,
+        files: List<Path>,
+        rejected: List<ImportFailure> = emptyList(),
+        ended: () -> Unit = {},
+    ) {
         ProjectManager.import(target, files) { result ->
+            ended()
             val failed = result.getOrThrow().failed + rejected
             if (failed.isNotEmpty()) showError(failed.toErrorText(bundle))
         }
@@ -775,12 +793,16 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private fun onCutFolder() {
+        if (viewModel.selectedFolder.get() !is ProjectFolderModel) return
         viewModel.cutFolder()
+        putOwn(null)
     }
 
     @FXML
     private fun onCopyFolder() {
+        val folder = viewModel.selectedFolder.get() as? ProjectFolderModel ?: return
         viewModel.copyFolder()
+        copyOut { dragExport.prepare(folder) }
     }
 
     // "Paste" of the tree: what the clipboard holds goes into the selected node. A cut folder or cut media are moved like
@@ -788,6 +810,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private fun onPaste() {
         val target = viewModel.selectedFolder.get() ?: return
+        if (pasteFromOutside(target)) return
         if (ProjectManager.clipboardProperty.get() is ProjectClipboard.Media) return pasteMedia(target)
         val cut = ProjectManager.cutFolderInClipboard()
         if (cut != null) return move(cut, target)
@@ -814,19 +837,92 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /** Puts the selected media into the clipboard to be moved. Called by ribbon button, tile menu and Ctrl+X. */
     @FXML
     fun cut() {
+        if (viewModel.selectedMedia.isEmpty()) return
         viewModel.cutMedia()
+        putOwn(null)
     }
 
-    /** Puts the selected media into the clipboard to be copied. Called by ribbon button, tile menu and Ctrl+C. */
+    /**
+     * Puts the selected media into the clipboard to be copied, and as files onto the clipboard of the system. Called by
+     * ribbon button, tile menu and Ctrl+C.
+     */
     @FXML
     fun copy() {
+        val media = viewModel.selectedMedia.toList()
+        if (media.isEmpty()) return
         viewModel.copyMedia()
+        copyOut { dragExport.prepare(media) }
     }
 
-    /** Pastes the media of the clipboard into the shown folder. Called by ribbon button, tile menu and Ctrl+V. */
+    /**
+     * Pastes into the shown folder what another application put onto the clipboard of the system, or else the media of
+     * the clipboard. Called by ribbon button, tile menu and Ctrl+V.
+     */
     @FXML
     fun paste() {
-        viewModel.selectedFolder.get()?.let(::pasteMedia)
+        val target = viewModel.selectedFolder.get() ?: return
+        if (!pasteFromOutside(target)) pasteMedia(target)
+    }
+
+    /** Reads whether the clipboard of the system holds something from outside, which "Paste" follows. */
+    internal fun readSystemClipboard() {
+        viewModel.externalContent.set(systemClipboard.hasExternalContent())
+    }
+
+    /** Takes the files of this run off the clipboard of the system, before they are removed. */
+    internal fun releaseSystemClipboard() {
+        systemClipboard.release()
+    }
+
+    private fun putOwn(files: DragExport.Drag?) {
+        systemClipboard.putOwn(files)
+        readSystemClipboard()
+    }
+
+    // Copies are files with their content at once, because nothing tells when they are pasted. The content is not
+    // encrypted, so an encrypted project asks first; Cancel copies inside of the application only.
+    private fun copyOut(prepare: () -> DragExport.Drag) {
+        if (ProjectManager.passwordProtected && !HocalDialog.confirmCopyOut(pnlRoot.scene.window)) return putOwn(null)
+        val files = try {
+            prepare().also { it.fill(ProjectManager::resolveContent) }
+        } catch (e: IOException) {
+            showError(MessageFormat.format(bundle.getString("window.main.error.copyOut"), e.localizedMessage))
+            null
+        }
+        putOwn(files)
+    }
+
+    // Imports the image files or the picture another application put onto the clipboard; false without any.
+    private fun pasteFromOutside(target: ProjectContainerModel): Boolean {
+        val files = systemClipboard.externalFiles()
+        if (files.any(ImageFiles::isSupported)) {
+            val (supported, rejected) = ImageFiles.split(files)
+            importInto(target, supported, rejected)
+            return true
+        }
+        val image = systemClipboard.externalImage() ?: return false
+        pastePicture(target, image)
+        return true
+    }
+
+    // A picture without a file is written into one, which is imported and removed again. Its name is numbered if taken.
+    private fun pastePicture(target: ProjectContainerModel, image: Image) {
+        val base = bundle.getString("window.main.paste.imageName")
+        val taken = target.mediaModels.map { it.name.orEmpty().lowercase() }.toSet()
+        val name = generateSequence(1) { it + 1 }
+            .map { if (it == 1) base else "$base ($it)" }
+            .first { it.lowercase() !in taken }
+        val file = try {
+            dragExport.emptyDirectory().resolve("$name.png").also { ImageFiles.writePng(image, it) }
+        } catch (e: IOException) {
+            return showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
+        }
+        importInto(target, listOf(file)) {
+            runCatching {
+                Files.delete(file)
+                Files.delete(file.parent)
+            }
+        }
     }
 
     // The media of the clipboard go into [target]: cut ones are moved, copied ones are copied.

@@ -275,6 +275,11 @@ What the actions do:
   folder of the tree (or the project root) into that folder. Dropping is possible if at least one of the files is an
   image; everything else, directories included, is named in one message. While a save, an import or a load runs, and
   while moving, nothing can be dropped.
+* **Clipboard of your system:** "Copy" (media or a folder) also puts them as files onto the clipboard, so you can paste
+  them into your file manager. "Paste" imports image files you copied elsewhere, like dropping them, or a copied picture
+  (a screenshot, an image of a web page) as a new medium "Pasted image". "Cut" stays inside of the application. For an
+  **encrypted** project every copy asks first; "Cancel" copies inside of the application only. The files of a copy are
+  removed when the application is closed.
 * **Dragging out** into your file manager copies: selected media arrive as files named after them with the content of
   their last version, a folder of the tree arrives as a directory with its sub folders and media. Equal names get a
   number, and characters a file system does not take are replaced. It also works while a save, an import or an export

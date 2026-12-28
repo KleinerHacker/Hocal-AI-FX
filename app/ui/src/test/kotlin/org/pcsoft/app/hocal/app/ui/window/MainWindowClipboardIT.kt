@@ -12,6 +12,10 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.image.WritableImage
+import javafx.scene.input.Clipboard
+import javafx.scene.input.ClipboardContent
+import org.junit.jupiter.api.Assertions.assertTrue
 import javafx.event.Event
 import javafx.scene.control.ButtonType
 import javafx.scene.control.ContextMenu
@@ -53,8 +57,9 @@ import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 /**
- * Integration test of cut, copy and paste of media in the main window: the buttons of the ribbon, the menus of the tiles
- * and of the folders, the shortcuts, the questions of a name conflict and when each entry is disabled.
+ * Integration test of cut, copy and paste in the main window: the buttons of the ribbon, the menus of the tiles and of
+ * the folders, the shortcuts, the questions of a name conflict, when each entry is disabled, and the clipboard of the
+ * system in both directions.
  */
 @ExtendWith(ApplicationExtension::class)
 class MainWindowClipboardIT {
@@ -93,10 +98,12 @@ class MainWindowClipboardIT {
         directory = Files.createTempDirectory("hocal-clipboard-it")
         ProjectManagerSupport.import(folder("Images"), listOf(picture("one"), picture("two")))
         ProjectManagerSupport.save(directory.resolve("project.hai"))
+        Clipboard.getSystemClipboard().clear()
         window = MainWindow(
             directory.resolve("status.yaml"),
             directory.resolve("settings.yaml"),
             directory.resolve("templates"),
+            Files.createDirectory(directory.resolve("copies")),
         )
         window.show()
     }
@@ -105,7 +112,10 @@ class MainWindowClipboardIT {
     @AfterEach
     fun resetProject() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
-        fx { ProjectManager.reset() }
+        fx {
+            ProjectManager.reset()
+            Clipboard.getSystemClipboard().clear()
+        }
     }
 
     private fun picture(name: String): Path {
@@ -403,5 +413,182 @@ class MainWindowClipboardIT {
         val items = listOf(ExportItem(folder("Images").mediaModels[0], directory.resolve("exported.png")))
 
         assertEquals(listOf(false, false, false), disabledWhile { ProjectManager.export(items) })
+    }
+
+    // Puts content onto the clipboard of the system the way another application does, and lets the window notice it the
+    // way the next action of the user does.
+    private fun copiedElsewhere(fill: ClipboardContent.() -> Unit) {
+        fx { Clipboard.getSystemClipboard().setContent(ClipboardContent().apply(fill)) }
+        key(KeyCode.SHIFT)
+    }
+
+    private fun filesOnClipboard(): List<Path> {
+        var files = emptyList<Path>()
+        fx { files = Clipboard.getSystemClipboard().files.orEmpty().map { it.toPath() } }
+        return files
+    }
+
+    private fun pressAsking(id: String): DialogPane {
+        val button = RibbonSupport.button(window.scene, id)
+        AlertSupport.start { button.fire() }
+        return AlertSupport.shown()
+    }
+
+    /**
+     * Use case: files copied in another application are pasted into the shown folder; the ones that are no image are named
+     * in one error.
+     */
+    @Test
+    fun filesCopiedElsewhereAreImported() {
+        val text = Files.writeString(directory.resolve("notes.txt"), "text")
+        open("Videos")
+        assertEquals(true, disabled()[2])
+        copiedElsewhere { putFiles(listOf(picture("three").toFile(), text.toFile())) }
+        assertEquals(false, disabled()[2])
+
+        press("btnPaste")
+        val error = AlertSupport.shown()
+        assertTrue(error.contentText.contains("notes.txt"), error.contentText)
+        AlertSupport.press(error, ButtonType.OK)
+        settle()
+
+        assertEquals(listOf("three"), media(folder("Videos")))
+    }
+
+    /**
+     * Use case: a picture copied without a file, a screenshot, becomes a new medium; the next one gets a number.
+     */
+    @Test
+    fun aCopiedPictureBecomesAMedium() {
+        open("Videos")
+        copiedElsewhere { putImage(WritableImage(3, 2)) }
+
+        press("btnPaste")
+        settle()
+        key(KeyCode.V)
+        settle()
+
+        assertEquals(listOf("Pasted image", "Pasted image (2)"), media(folder("Videos")))
+        val entry = folder("Videos").mediaModels[0].historyModels.last()
+        var width = 0
+        fx { width = ProjectManager.resolveContent(entry).use { ImageIO.read(it).width } }
+        assertEquals(3, width)
+    }
+
+    /**
+     * Use case: "Paste" of the folder menu imports what was copied elsewhere into the chosen folder.
+     */
+    @Test
+    fun theFolderMenuPastesFromOutside() {
+        open("Images")
+        copiedElsewhere { putFiles(listOf(picture("three").toFile())) }
+
+        val menu = folderMenu("Videos")
+        assertEquals(false, menu.entry("mniPaste").isDisable)
+        choose(menu, "mniPaste")
+        settle()
+
+        assertEquals(listOf("three"), media(folder("Videos")))
+    }
+
+    /**
+     * Use case: text copied elsewhere cannot be pasted; what the application copied before stays usable.
+     */
+    @Test
+    fun textCopiedElsewhereIsIgnored() {
+        open("Videos")
+        copiedElsewhere { putString("text") }
+        assertEquals(true, disabled()[2])
+
+        copyImages()
+        copiedElsewhere { putString("text") }
+        open("Videos")
+        press("btnPaste")
+        settle()
+
+        assertEquals(listOf("one", "two"), media(folder("Videos")))
+    }
+
+    /**
+     * Use case: a paste from outside is an import, so it is locked while a save runs.
+     */
+    @Test
+    fun savingDisablesPastingFromOutside() {
+        open("Videos")
+        copiedElsewhere { putImage(WritableImage(3, 2)) }
+        val button = RibbonSupport.button(window.scene, "btnPaste")
+        var disabled = false
+
+        fx {
+            ProjectManager.save(directory.resolve("other.hai"))
+            disabled = button.isDisable
+        }
+
+        assertTrue(disabled)
+    }
+
+    /**
+     * Use case: copied media are files of the clipboard of the system with their content; a cut takes them off again, and
+     * closing the application removes them.
+     */
+    @Test
+    fun copiedMediaAreFilesOfTheSystem() {
+        copyImages()
+
+        val files = filesOnClipboard()
+        assertEquals(listOf("one.png", "two.png"), files.map { it.fileName.toString() })
+        assertTrue(files.all { Files.size(it) > 0 })
+
+        press("btnCut")
+        assertEquals(emptyList<Path>(), filesOnClipboard())
+        assertEquals(emptyList<Path>(), files.filter { Files.exists(it) })
+
+        press("btnCopy")
+        val again = filesOnClipboard()
+        fx { window.hide() }
+        assertEquals(emptyList<Path>(), filesOnClipboard())
+        assertEquals(emptyList<Path>(), again.filter { Files.exists(it) })
+    }
+
+    /**
+     * Use case: a copied folder is a directory with its media on the clipboard of the system; a cut folder is not.
+     */
+    @Test
+    fun aCopiedFolderIsADirectoryOfTheSystem() {
+        val menu = folderMenu("Images")
+        choose(menu, "mniCopy")
+
+        val copied = filesOnClipboard().single()
+        assertEquals("Images", copied.fileName.toString())
+        assertTrue(Files.size(copied.resolve("one.png")) > 0)
+        assertTrue(Files.size(copied.resolve("two.png")) > 0)
+
+        choose(folderMenu("Images"), "mniCut")
+        assertEquals(emptyList<Path>(), filesOnClipboard())
+    }
+
+    /**
+     * Use case: every copy of an encrypted project asks before files leave the application; Cancel copies inside only.
+     */
+    @Test
+    fun anEncryptedProjectAsksBeforeEveryCopy() {
+        ProjectManagerSupport.save(directory.resolve("secret.hai"), "secret".toCharArray())
+        open("Images")
+        press("btnSelectAll")
+
+        val first = pressAsking("btnCopy")
+        assertTrue(first.contentText.contains("encrypted"), first.contentText)
+        AlertSupport.press(first, ButtonType.CANCEL)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(emptyList<Path>(), filesOnClipboard())
+        assertNotNull(ProjectManager.clipboardProperty.get())
+
+        AlertSupport.press(pressAsking("btnCopy"), ButtonType.OK)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(2, filesOnClipboard().size)
+
+        AlertSupport.press(pressAsking("btnCopy"), ButtonType.CANCEL)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(emptyList<Path>(), filesOnClipboard())
     }
 }

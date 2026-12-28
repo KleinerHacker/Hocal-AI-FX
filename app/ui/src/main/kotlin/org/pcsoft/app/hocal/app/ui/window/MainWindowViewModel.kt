@@ -12,6 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.BooleanProperty
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
@@ -130,8 +132,13 @@ class MainWindowViewModel : ViewModel {
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
 
     /**
-     * `true` while "Paste" of the folder tree must not be used: while a changing operation runs, or the clipboard holds
-     * nothing the selected folder can take.
+     * Whether another application put something onto the clipboard of the system that can be pasted; the view reads it.
+     */
+    val externalContent: BooleanProperty = SimpleBooleanProperty(this, "externalContent", false)
+
+    /**
+     * `true` while "Paste" of the folder tree must not be used: while a changing operation runs, or neither clipboard
+     * holds something the selected folder can take.
      */
     val pasteDisabled: BooleanBinding = pasteBlocked { it != null }
 
@@ -142,13 +149,14 @@ class MainWindowViewModel : ViewModel {
     private fun pasteBlocked(accepts: (ProjectClipboard?) -> Boolean): BooleanBinding = Bindings.createBooleanBinding(
         {
             val target = selectedFolder.get()
-            changingRunning.get() || target == null || !accepts(ProjectManager.clipboardProperty.get()) ||
-                !ProjectManager.canPaste(target)
+            changingRunning.get() || target == null ||
+                !(externalContent.get() || accepts(ProjectManager.clipboardProperty.get()) && ProjectManager.canPaste(target))
         },
         changingRunning,
         selectedFolder,
         ProjectManager.clipboardProperty,
         ProjectManager.projectProperty,
+        externalContent,
     )
 
     /** `true` while "Rename" of the media must not be used: unless exactly one is selected, and while a change runs. */

@@ -49,8 +49,8 @@ import java.util.ResourceBundle
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  * @param settingsFile the file of the settings; tests give a file of their own
  * @param templatesDirectory the folder of the project templates of the user; tests give a folder of their own
- * @param dragDirectory the directory the files of what is dragged out of the window are made in; tests give a directory
- * of their own
+ * @param dragDirectory the directory the files of what is dragged or copied out of the window are made in; tests give a
+ * directory of their own
  */
 class MainWindow(
     statusFile: Path = AppHome.statusFile,
@@ -109,8 +109,11 @@ class MainWindow(
             // Files of runs that ended without removing them; nothing has to wait for that.
             thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
         }
+        // What another application copied meanwhile can be pasted when the window gets the focus again.
+        focusedProperty().addListener { _, _, focused -> if (focused) view.readSystemClipboard() }
         setOnHidden {
             statusStore.save(currentStatus())
+            view.releaseSystemClipboard()
             dragExport.close()
         }
     }

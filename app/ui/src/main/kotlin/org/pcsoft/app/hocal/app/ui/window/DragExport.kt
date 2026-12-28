@@ -27,9 +27,9 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 
 /**
- * The files of what is dragged out of the application. A drag needs its files when it starts, their content only when it
- * leaves the window: so empty files are made first, see [prepare], and filled later, see [Drag.fill]. The content is not
- * encrypted, whatever the project is.
+ * The files of what leaves the application, dragged out or copied to the clipboard of the system. A drag needs its files
+ * when it starts, their content only when it leaves the window: so empty files are made first, see [prepare], and filled
+ * later, see [Drag.fill]; a copy fills them at once. The content is not encrypted, whatever the project is.
  *
  * All files live in one directory of this run below [root], which a lock file marks as in use. [close] deletes it;
  * [deleteLeftovers] deletes those of runs that ended without that.
@@ -103,6 +103,13 @@ internal class DragExport(private val root: Path = Path.of(System.getProperty("j
         placeFolder(folder, target, contents)
         return Drag(directory, listOf(target), contents)
     }
+
+    /**
+     * A new, empty directory among those of this run, for a file the application needs for a short time.
+     *
+     * @throws java.io.IOException if it cannot be made.
+     */
+    fun emptyDirectory(): Path = newDirectory()
 
     /** Deletes the directory of this run with everything in it. */
     override fun close() {

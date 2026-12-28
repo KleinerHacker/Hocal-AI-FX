@@ -12,6 +12,9 @@
 
 package org.pcsoft.app.hocal.app.util
 
+import javafx.scene.image.Image
+import javafx.scene.image.PixelFormat
+import java.awt.image.BufferedImage
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
 import java.nio.file.Files
@@ -20,8 +23,8 @@ import java.util.Locale
 import javax.imageio.ImageIO
 
 /**
- * Which files are images the application takes: the file chooser of the import, the previews and the files dropped from
- * outside ask here.
+ * Which files are images the application takes: the file chooser of the import, the previews and the files dropped or
+ * pasted from outside ask here. It also writes a picture that has no file into one.
  */
 internal object ImageFiles {
     /** The file extensions the image reader of the Java runtime knows, in lower case. */
@@ -33,6 +36,22 @@ internal object ImageFiles {
     /** Whether [file] is an existing file, not a directory, with the extension of an image. */
     fun isSupported(file: Path): Boolean =
         isImageExtension(file.fileName?.toString().orEmpty().substringAfterLast('.', "")) && Files.isRegularFile(file)
+
+    /**
+     * Writes [image] as a PNG into [file], its transparency included.
+     *
+     * @throws java.io.IOException if the file cannot be written.
+     */
+    fun writePng(image: Image, file: Path) {
+        val width = image.width.toInt()
+        val height = image.height.toInt()
+        val pixels = IntArray(width * height)
+        val reader = checkNotNull(image.pixelReader) { "The picture cannot be read" }
+        reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width)
+        val buffered = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        buffered.setRGB(0, 0, width, height, pixels, 0, width)
+        check(ImageIO.write(buffered, "png", file.toFile())) { "No writer for PNG" }
+    }
 
     /**
      * Divides [files] into those to import and the failures of the others, both in the order of [files]. A directory or

@@ -108,10 +108,21 @@ object HocalDialog {
      * @param owner the window the alert is modal to, `null` for none
      * @return whether the user confirmed
      */
-    fun confirmDragOut(owner: Window?): Boolean {
+    fun confirmDragOut(owner: Window?): Boolean = confirmUnencrypted(owner, "dialog.dragOut")
+
+    /**
+     * Tells that the project is encrypted while the files copied to the clipboard of the system are not, and asks to
+     * confirm that, like [confirmDragOut].
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @return whether the user confirmed
+     */
+    fun confirmCopyOut(owner: Window?): Boolean = confirmUnencrypted(owner, "dialog.copyOut")
+
+    private fun confirmUnencrypted(owner: Window?, key: String): Boolean {
         val bundle = ResourceBundle.getBundle("messages/bundle")
-        val alert = Alert(Alert.AlertType.CONFIRMATION, bundle.getString("dialog.dragOut.message"), ButtonType.OK, ButtonType.CANCEL)
-        alert.title = bundle.getString("dialog.dragOut.title")
+        val alert = Alert(Alert.AlertType.CONFIRMATION, bundle.getString("$key.message"), ButtonType.OK, ButtonType.CANCEL)
+        alert.title = bundle.getString("$key.title")
         alert.headerText = null
         alert.graphic = ImageView(HocalIcons.image("question", 32))
         alert.useIcon("question")

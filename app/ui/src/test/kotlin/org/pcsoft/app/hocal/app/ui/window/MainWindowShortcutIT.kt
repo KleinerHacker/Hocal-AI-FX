@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.input.Clipboard
 import javafx.event.Event
 import javafx.scene.control.ButtonType
 import javafx.scene.control.ContextMenu
@@ -93,6 +94,7 @@ class MainWindowShortcutIT {
         directory = Files.createTempDirectory("hocal-shortcut-it")
         ProjectManagerSupport.import(folder("Images"), listOf(picture("one"), picture("two")))
         ProjectManagerSupport.save(directory.resolve("project.hai"))
+        Clipboard.getSystemClipboard().clear()
         window = MainWindow(
             directory.resolve("status.yaml"),
             directory.resolve("settings.yaml"),

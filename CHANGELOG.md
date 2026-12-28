@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
+  another application; for an encrypted project a box has to be confirmed before every copy that leaves the application
 * Media and folders can be dragged out of the window into the file manager: media as files named after them with their
   last version, folders as directories; for an encrypted project a box has to be confirmed before every such drag
 * Image files are imported by dragging them from outside onto the gallery (into the shown folder) or onto a folder of
