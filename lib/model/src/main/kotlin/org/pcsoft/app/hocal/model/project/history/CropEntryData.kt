@@ -15,6 +15,11 @@ package org.pcsoft.app.hocal.model.project.history
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
+import tools.jackson.core.JsonParser
+import tools.jackson.core.JsonToken
+import tools.jackson.databind.DeserializationContext
+import tools.jackson.databind.ValueDeserializer
+import tools.jackson.databind.annotation.JsonDeserialize
 
 /**
  * The data of a history entry that was cut out of another version. It is a read-only value object: it never
@@ -28,14 +33,25 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  */
 @JsonPropertyOrder("x", "y", "width", "height")
 data class CropEntryData @JsonCreator constructor(
-    @JsonProperty("x", required = true) val x: Int,
-    @JsonProperty("y", required = true) val y: Int,
-    @JsonProperty("width", required = true) val width: Int,
-    @JsonProperty("height", required = true) val height: Int,
+    @JsonProperty("x", required = true) @JsonDeserialize(using = PixelDeserializer::class) val x: Int,
+    @JsonProperty("y", required = true) @JsonDeserialize(using = PixelDeserializer::class) val y: Int,
+    @JsonProperty("width", required = true) @JsonDeserialize(using = PixelDeserializer::class) val width: Int,
+    @JsonProperty("height", required = true) @JsonDeserialize(using = PixelDeserializer::class) val height: Int,
 ) : HistoryEntryData {
 
     init {
         require(x >= 0 && y >= 0) { "The origin of a crop must not be negative: $x, $y" }
         require(width >= 1 && height >= 1) { "A crop needs at least one pixel: $width x $height" }
     }
+}
+
+/** Reads a number of pixels from a whole number only; Jackson on its own would take text and fractions too. */
+internal class PixelDeserializer : ValueDeserializer<Int>() {
+
+    override fun deserialize(p: JsonParser, ctxt: DeserializationContext): Int =
+        if (p.currentToken() == JsonToken.VALUE_NUMBER_INT) {
+            p.intValue
+        } else {
+            ctxt.reportInputMismatch(Int::class.javaObjectType, "Expected a whole number, got ${p.currentToken()}")
+        }
 }

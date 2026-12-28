@@ -153,8 +153,8 @@ class HistoryDataManifestTest {
     }
 
     /**
-     * Use case: a missing or `null` number is a structural fault instead of silently becoming 0, and so is a
-     * value below its minimum.
+     * Use case: a missing or `null` number is a structural fault instead of silently becoming 0, and so are a
+     * value below its minimum, a number written as text and a fraction.
      */
     @Test
     fun `faulty crop data is rejected`() {
@@ -166,5 +166,7 @@ class HistoryDataManifestTest {
         }
         assertRejected("type: crop", "x: -1", "y: 0", "width: 640", "height: 480")
         assertRejected("type: crop", "x: 0", "y: 0", "width: 0", "height: 480")
+        assertRejected("type: crop", "x: 0", "y: 0", "width: \"640\"", "height: 480")
+        assertRejected("type: crop", "x: 0", "y: 0", "width: 640.5", "height: 480")
     }
 }

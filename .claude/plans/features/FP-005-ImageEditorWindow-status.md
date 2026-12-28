@@ -7,7 +7,7 @@ Status: IN_PROGRESS
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
 | IP-01 | Side Tab Bar Component | COMPLETED |
-| IP-02 | Edit History Entries | IN_PROGRESS |
+| IP-02 | Edit History Entries | COMPLETED |
 | IP-03 | Tool Panel Component | NOT_STARTED |
 | IP-04 | Filter Panel Component | NOT_STARTED |
 | IP-05 | AI Panel Component | NOT_STARTED |
@@ -20,13 +20,15 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-9%
+18%
 
 ## Notes
 
 IP-01 is completed: `SideTabBar` with `SideTabButton`, demos, tests and the four tab icons. Verified by the pipeline;
 the cloud session cannot build `app/ui` without a GitHub Packages token for PaneliumFX.
 
-Feature Plan created. No implementation plan has been started yet. This feature depends on FP-003 (Project File
-Operations, IN PROGRESS) for the content of history entries, the modified flag and the media store write path, and
-on FP-006 (Project Thumbnails) for the history list.
+IP-02 is completed: the name of a history entry, the data kinds `filter` and `crop` and
+`ProjectManager.addHistoryEntry`. `lib/model` and `lib/fx-model` are built and tested in the cloud session; the change
+of one demo in `app/ui` is compiled by the pipeline only.
+
+The history list (IP-06) still depends on FP-006 (Project Thumbnails).

@@ -17,7 +17,6 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import java.time.Instant
 import java.util.UUID
 
@@ -32,9 +31,6 @@ val LATEST: Instant = Instant.parse("2026-03-01T10:00:00Z")
 
 /** Creates a fixed UUID from [number]. */
 fun uuid(number: Int): UUID = UUID(0L, number.toLong())
-
-/** Further kind of entry data, as the model only knows the original one. */
-data class SampleData(val text: String) : HistoryEntryData
 
 /** A history entry with fixed values. */
 fun entry(number: Int = 1) = HistoryEntry(uuid(number), "png", CREATED)

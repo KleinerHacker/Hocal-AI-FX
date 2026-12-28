@@ -20,9 +20,10 @@ import org.pcsoft.app.hocal.fx.model.ChangeRecorder
 import org.pcsoft.app.hocal.fx.model.project.CREATED
 import org.pcsoft.app.hocal.fx.model.project.LATER
 import org.pcsoft.app.hocal.fx.model.project.LATEST
-import org.pcsoft.app.hocal.fx.model.project.SampleData
 import org.pcsoft.app.hocal.fx.model.project.entry
 import org.pcsoft.app.hocal.fx.model.project.uuid
+import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 
@@ -75,7 +76,7 @@ class HistoryEntryModelTest {
         root.assertField(model.idProperty, { pojo.id }, uuid(200), uuid(201))
         root.assertField(model.extensionProperty, { pojo.extension }, "jpg", "webp")
         root.assertField(model.createdProperty, { pojo.created }, LATER, LATEST)
-        root.assertField(model.dataProperty, { pojo.data }, SampleData("first"), SampleData("second"))
+        root.assertField(model.dataProperty, { pojo.data }, FilterEntryData("negative"), CropEntryData(0, 0, 640, 480))
         root.assertField(model.nameProperty, { pojo.name }, "Negative", "Crop")
         assertEquals(15, parentEvents)
         model.id = uuid(202)
@@ -95,7 +96,7 @@ class HistoryEntryModelTest {
             id = uuid(300)
             extension = "gif"
             created = LATER
-            data = SampleData("past")
+            data = CropEntryData(1, 2, 3, 4)
             name = "Past"
         }
         recorder.reset()
@@ -104,7 +105,7 @@ class HistoryEntryModelTest {
         assertEquals(uuid(300), model.id)
         assertEquals("gif", model.extension)
         assertEquals(LATER, model.created)
-        assertEquals(SampleData("past"), model.data)
+        assertEquals(CropEntryData(1, 2, 3, 4), model.data)
         assertEquals("Past", model.name)
         assertEquals(1, parentEvents)
     }

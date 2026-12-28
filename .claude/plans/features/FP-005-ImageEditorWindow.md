@@ -199,7 +199,7 @@ area; it does not build the finished editor:
 | ID    | Implementation Plan                  | Objective                                                                              | Dependencies              |
 |-------|--------------------------------------|----------------------------------------------------------------------------------------|---------------------------|
 | IP-01 | Side Tab Bar Component (COMPLETED)   | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
-| IP-02 | Edit History Entries                 | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
+| IP-02 | Edit History Entries (COMPLETED)     | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
 | IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
@@ -248,7 +248,7 @@ FP-002 (completed).
 * All three sides are vertical bars; `BOTTOM` sits at the right edge and aligns its tabs at the bottom
 * A caller keeps the selected tab in step with `bindBidirectional`; a corrected value is not written back
 
-### IP-02: Edit History Entries
+### IP-02: Edit History Entries (COMPLETED)
 
 **Objective**
 
@@ -282,6 +282,16 @@ FP-003 (media store write path, modified flag).
 * The file format is extended; the project is not in productive use, so old files need no support and the file
   version stays `1`
 * Entries of other creators (import of FP-003) may have an empty name
+
+**As Built**
+
+* `name` is optional in the manifest: a missing name reads as empty and an empty one is not written, so project files
+  saved before stay readable
+* `FilterEntryData` (`filterId`, `settings`) and `CropEntryData` are immutable value objects without FX models of their
+  own (user decision, the `fx-model` skill names the exception); `HistoryEntryModel.data` holds them as a reference
+* The schema allows exactly the kinds `original`, `filter` and `crop`
+* `addHistoryEntry(medium, name, content, data)` takes the content as PNG bytes and returns the model of the new entry;
+  it is refused while a save, an import, a load or a move runs
 
 ### IP-03: Tool Panel Component
 
@@ -603,7 +613,7 @@ FP-002 (completed)
 ├── IP-05 AI Panel Component
 └── IP-07 Image View Component
 FP-003
-└── IP-02 Edit History Entries
+└── IP-02 Edit History Entries (COMPLETED)
     ├── IP-03 Tool Panel Component
     ├── IP-04 Filter Panel Component
     └── IP-06 History Panel Component         (also needs FP-006)
@@ -641,8 +651,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 
 ### Risks
 
-* FP-003 and FP-006 are not finished; IP-02 cannot start before `resolveContent`, the modified flag and the media
-  store write path exist, IP-06 not before the thumbnail access of FP-006
+* FP-006 is not finished; IP-06 cannot start before the thumbnail access of the history entries exists
 * Zoom and centring inside a `ScrollPane` are known to be fiddly (viewport size bindings, scroll bars flicker);
   to be solved and tested in IP-03
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
