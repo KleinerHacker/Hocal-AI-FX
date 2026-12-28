@@ -28,53 +28,53 @@
 
 ## 0. Offenes aus den vorigen Aufgaben
 
-- [ ] Falschen Import von `FolderStructure` in `MainWindowDropIT` korrigieren, Pipeline grün bekommen
-- [ ] `DragAndDropMove.md` und `MediaClipboard.md` abhaken und per `git rm` entfernen
-- [ ] Screenshots aus der Pipeline schicken
+- [x] Falschen Import von `FolderStructure` in `MainWindowDropIT` korrigieren, Pipeline grün bekommen
+- [x] `DragAndDropMove.md` und `MediaClipboard.md` abhaken und per `git rm` entfernen
+- [x] Screenshots aus der Pipeline schicken
 
 ## 1. Temporäre Dateien (`app/ui`)
 
-- [ ] Neue Klasse `DragExport`: Sitzungsverzeichnis mit Sperrdatei, je Ziehen ein Unterverzeichnis
-- [ ] Zuerst leere Platzhalter anlegen, Inhalte später über `ProjectManager.resolveContent` füllen
-- [ ] Letzten Verlaufseintrag und Namen über vorhandenes `MediaExport.fileName` und `toFolder` bilden
-- [ ] Neue Hilfe `FileNames`: `.`, `..`, Windows-Gerätenamen, Punkte am Ende, Steuerzeichen, Überlänge bereinigen
-- [ ] Ordner rekursiv abbilden, Medien ohne Inhalt auslassen
-- [ ] Ungefülltes nach dem Ziehen löschen, Sitzungsverzeichnis beim Schließen löschen
-- [ ] Fremde, nicht gesperrte Verzeichnisse beim Start löschen
-- [ ] Entwicklertests je Fall
+- [x] Neue Klasse `DragExport`: Sitzungsverzeichnis mit Sperrdatei, je Ziehen ein Unterverzeichnis
+- [x] Zuerst leere Platzhalter anlegen, Inhalte später über `ProjectManager.resolveContent` füllen
+- [x] Letzten Verlaufseintrag und Namen über vorhandenes `MediaExport.fileName` und `toFolder` bilden
+- [x] Neue Hilfe `FileNames`: `.`, `..`, Windows-Gerätenamen, Punkte am Ende, Steuerzeichen, Überlänge bereinigen
+- [x] Ordner rekursiv abbilden, Medien ohne Inhalt auslassen
+- [x] Ungefülltes nach dem Ziehen löschen, Sitzungsverzeichnis beim Schließen löschen
+- [x] Fremde, nicht gesperrte Verzeichnisse beim Start löschen
+- [x] Entwicklertests je Fall
 
 ## 2. ProjectManager (`lib/fx-model`)
 
-- [ ] `passwordProtected` lesbar machen
-- [ ] Entwicklertest: neu, geschützt geladen, ungeschützt gespeichert
+- [x] `passwordProtected` lesbar machen
+- [x] Entwicklertest: neu, geschützt geladen, ungeschützt gespeichert
 
 ## 3. Komponenten
 
-- [ ] `Gallery` und `ProjectTree` fragen die Dateien per Ereignis `DragOutEvent` beim Aufrufer an
-- [ ] Ziehen erlaubt Kopieren und Verschieben
-- [ ] Bei gesperrtem Verschieben nur Dateien mitgeben, keine internen Formate
-- [ ] Ablegen prüft zuerst interne Formate, danach Dateien
-- [ ] Demos, `GalleryIT` und `ProjectTreeIT` ergänzen
+- [x] `Gallery` und `ProjectTree` fragen die Dateien per Ereignis `DragOutEvent` beim Aufrufer an
+- [x] Ziehen erlaubt Kopieren und Verschieben
+- [x] Bei gesperrtem Verschieben nur Dateien mitgeben, keine internen Formate
+- [x] Ablegen prüft zuerst interne Formate, danach Dateien
+- [x] Demos, `GalleryIT` und `ProjectTreeIT` ergänzen
 
 ## 4. Hauptfenster
 
-- [ ] Ereignis beantworten, beim Verlassen des Fensters füllen, nach dem Ziehen aufräumen
-- [ ] Verschlüsselte Projekte: Box nach Ablegen außerhalb, Freigabe nach einem Zug verwerfen
-- [ ] `HocalDialog.confirmDragOut` als einfacher Alert, mit Demo
-- [ ] Aufräumen beim Start nach dem Anzeigen des Fensters, kein Splash-Schritt
-- [ ] Temporäres Verzeichnis für Tests ersetzbar machen
-- [ ] Neues `MainWindowDragOutIT`: Dateien, Ordner, Sperren, Hinweisbox
+- [x] Ereignis beantworten, beim Verlassen des Fensters füllen, nach dem Ziehen aufräumen
+- [x] Verschlüsselte Projekte: Box nach Ablegen außerhalb, Freigabe nach einem Zug verwerfen
+- [x] `HocalDialog.confirmDragOut` als einfacher Alert, mit Demo
+- [x] Aufräumen beim Start nach dem Anzeigen des Fensters, kein Splash-Schritt
+- [x] Temporäres Verzeichnis für Tests ersetzbar machen
+- [x] Neues `MainWindowDragOutIT`: Dateien, Ordner, Sperren, Hinweisbox
 
 ## 5. Texte
 
-- [ ] Englische Schlüssel für die Hinweisbox
-- [ ] Deutsche Übersetzung ausschließlich per `translator`-Agent
+- [x] Englische Schlüssel für die Hinweisbox
+- [x] Deutsche Übersetzung ausschließlich per `translator`-Agent
 
 ## 6. Dokumentation und Abschluss
 
-- [ ] Skill `ui-async`: Ziehen nach draußen einordnen
-- [ ] `ScreenshotTour` um die Hinweisbox ergänzen
-- [ ] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
-- [ ] Planablage `.claude/plans/implementation/DragOut.md`, nach Abschluss per `git rm` entfernen
-- [ ] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds
+- [x] Skill `ui-async`: Ziehen nach draußen einordnen
+- [x] `ScreenshotTour` um die Hinweisbox ergänzen
+- [x] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
+- [x] Planablage `.claude/plans/implementation/DragOut.md`, nach Abschluss per `git rm` entfernen
+- [x] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds
 - [ ] Ziehen nach draußen auf deinem System ausprobieren, Hinweisbox in Hell und Dunkel ansehen
