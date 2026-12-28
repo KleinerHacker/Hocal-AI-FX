@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import org.pcsoft.app.hocal.app.ui.DragSupport
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import javafx.event.Event
@@ -164,8 +165,8 @@ class MainWindowBusyIT {
             "exportButton" to button("btnExport").isDisable,
             "tileExport" to menu.first { it.id == "mniExport" }.isDisable,
             "tileDelete" to menu.first { it.id == "mniDelete" }.isDisable,
-            "galleryDrop" to (window.scene.lookup("#gallery") as Gallery).importDisabledProperty().get(),
-            "treeDrop" to (window.scene.lookup("#tree") as ProjectTree).importDisabledProperty().get(),
+            "galleryDrop" to DragSupport.componentOf<Gallery>(window.scene, "lblEmpty").importDisabledProperty().get(),
+            "treeDrop" to DragSupport.componentOf<ProjectTree>(window.scene, "treProject").importDisabledProperty().get(),
         )
         return states.filterValues { it }.keys
     }

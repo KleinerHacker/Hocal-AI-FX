@@ -107,7 +107,7 @@ class MainWindowDropIT {
 
     private fun media(name: String): List<String?> = folder(name).mediaModels.map { it.name }
 
-    private fun gallery(): Gallery = window.scene.lookup("#gallery") as Gallery
+    private fun gallery(): Gallery = DragSupport.componentOf(window.scene, "lblEmpty")
 
     @Suppress("UNCHECKED_CAST")
     private fun tree(): TreeView<ProjectTreeNode> = window.scene.lookup("#treProject") as TreeView<ProjectTreeNode>

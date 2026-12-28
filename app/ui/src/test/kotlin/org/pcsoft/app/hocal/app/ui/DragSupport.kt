@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui
 
+import javafx.scene.Scene
 import javafx.scene.Node
 import javafx.scene.control.Label
 import javafx.scene.input.ClipboardContent
@@ -25,6 +26,13 @@ import java.nio.file.Path
  * Drags as the headless toolkit needs them, and a node that hands files over the way another application does.
  */
 object DragSupport {
+    /**
+     * The component of type [T] that the node with [id] of its FXML belongs to. A component of a window cannot be looked
+     * up by the id the window gives it: its own FXML has set one already.
+     */
+    inline fun <reified T : Node> componentOf(scene: Scene, id: String): T =
+        generateSequence(scene.lookup("#$id")) { it.parent }.filterIsInstance<T>().first()
+
     /**
      * A node that starts a drag carrying the files of its user data. Without files it only drags a text, which nothing
      * accepts. It has to be put into the scene of the node the files are dropped onto.

@@ -122,7 +122,7 @@ class MainWindowDragOutIT {
 
     private fun folder() = ProjectManager.projectProperty.folderModels.first { it.name == "Images" }
 
-    private fun gallery(): Gallery = window.scene.lookup("#gallery") as Gallery
+    private fun gallery(): Gallery = DragSupport.componentOf(window.scene, "lblEmpty")
 
     @Suppress("UNCHECKED_CAST")
     private fun tree(): TreeView<ProjectTreeNode> = window.scene.lookup("#treProject") as TreeView<ProjectTreeNode>
