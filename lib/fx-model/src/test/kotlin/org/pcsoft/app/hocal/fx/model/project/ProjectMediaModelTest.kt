@@ -83,7 +83,7 @@ class ProjectMediaModelTest {
         val history = pojo.history
         val root = watchRoot()
 
-        model.historyProperty.add(entry(210))
+        model.historyProperty.add(edit(210))
         root.assertAllFired()
         assertEquals(2, history.size)
         assertSame(history[1], model.historyModels[1].pojo)
@@ -110,11 +110,11 @@ class ProjectMediaModelTest {
     fun `history models follow the entries`() {
         val first = model.historyModels.single()
 
-        model.historyProperty.add(entry(340))
+        model.historyProperty.add(edit(340))
         assertEquals(2, model.historyModels.size)
         assertSame(first, model.historyModels[0])
 
-        model.historyProperty[1] = entry(350)
+        model.historyProperty[1] = edit(350)
         assertNotSame(pojo.history[0], pojo.history[1])
         assertSame(pojo.history[1], model.historyModels[1].pojo)
         assertEquals(uuid(350), model.historyModels[1].id)
@@ -143,7 +143,7 @@ class ProjectMediaModelTest {
         pojo.apply {
             id = uuid(300)
             name = "Past"
-            history.add(entry(310))
+            history.add(edit(310))
         }
         recorder.reset()
         model.refresh()
