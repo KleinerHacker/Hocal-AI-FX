@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+
+<!-- The buttons are created by the view, one per tab. -->
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.SideTabBarView"
+         fx:id="pnlRoot" styleClass="side-tab-bar" stylesheets="@SideTabBarView.css"/>

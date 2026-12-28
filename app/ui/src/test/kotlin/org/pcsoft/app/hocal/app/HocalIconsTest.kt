@@ -74,4 +74,14 @@ class HocalIconsTest {
             assertEquals(32.0, HocalIcons.image(name, 32).width, "Width of $name@32")
         }
     }
+
+    /**
+     * Use case: the side tab bars of the image editor have an icon for every tab: tools, filters, AI and history.
+     */
+    @Test
+    fun sideTabIconsExist() {
+        listOf("tool", "filter", "ai", "history").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
 }

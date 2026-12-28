@@ -1,0 +1,35 @@
+/*
+ * A flat bar like the tool window bar of an IDE. The border faces the content of the window: on the left of the bar,
+ * except for a bar at the left edge.
+ */
+.side-tab-bar {
+    -fx-padding: 4px;
+    -fx-spacing: 4px;
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 0 0 1px;
+}
+
+.side-tab-bar:left-side {
+    -fx-border-width: 0 1px 0 0;
+}
+
+.side-tab-bar .side-tab-button {
+    -fx-padding: 6px;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+}
+
+.side-tab-bar .side-tab-button:hover {
+    -fx-background-color: rgba(128, 128, 128, 0.2);
+}
+
+.side-tab-bar .side-tab-button:selected {
+    -fx-background-color: derive(-fx-accent, 75%);
+}
+
+.side-tab-bar .side-tab-button:focused {
+    -fx-border-color: -fx-focus-color;
+    -fx-border-radius: 6px;
+}
