@@ -32,6 +32,7 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.internal.allFolders
 import org.pcsoft.app.hocal.model.project.internal.allMedia
 import org.pcsoft.app.hocal.model.project.internal.deepCopy
@@ -83,12 +84,16 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  *   runs, an export included, because the export reads the media content they would take away.
  * - [export] is NON-CHANGING: it is refused while an export, a load or a move runs, and it never marks the project as
  *   modified. A save and an import run beside it.
+ * - [addHistoryEntry] is synchronous and CHANGING: it is refused while a save, an import, a load or a move runs.
  * - The folder operations are synchronous. [createFolder], [renameFolder] and [pasteFolder] are CHANGING and refused
  *   while a save, an import, a load or a move runs; [deleteFolder] takes media away and is refused while ANY operation
  *   runs.
  *   [cutFolder], [copyFolder] and [folderStatistics] change nothing and are always allowed.
  */
 object ProjectManager {
+
+    // Every edited version is written as PNG, which loses nothing.
+    private const val EDITED_EXTENSION = "png"
 
     /**
      * Tells whether the calling thread may use the manager. It recognizes the FX thread; only the tests of this
@@ -411,6 +416,50 @@ object ProjectManager {
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
         return ByteArrayInputStream(current.read(id))
+    }
+
+    /**
+     * Adds a new version to [medium], the result of an edit, and marks the project as modified. It becomes the current
+     * version; the earlier ones stay as they are. This is the only way the content of a medium changes. There is no
+     * undo.
+     *
+     * The content goes into the media store of the open project, encrypted like all content, so it can be resolved at
+     * once and is written by the next save. Synchronous and CHANGING, see the lock matrix of the `ui-async` skill.
+     *
+     * @param medium the medium that was edited; it must belong to the open project.
+     * @param name the name of the version, for instance the name of the filter; may be empty.
+     * @param content the edited picture as a PNG file; the version gets the extension `png`.
+     * @param data what produced the version.
+     * @return the model of the new version, the last one of the history of [medium]
+     * @throws IllegalArgumentException if the medium is no part of the project, has as many versions as it can hold,
+     * or the content is empty or too large; nothing is changed then.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import, a load or a move runs.
+     * @throws IOException if the content cannot be stored; nothing is changed then.
+     */
+    fun addHistoryEntry(
+        medium: ProjectMediaModel,
+        name: String,
+        content: ByteArray,
+        data: HistoryEntryData,
+    ): HistoryEntryModel {
+        checkThread()
+        checkChangingAllowed("addHistoryEntry")
+        require(containerOf(projectProperty, medium) != null) { "The medium is no part of the project" }
+        require(medium.historyModels.size < ProjectFileFormat.HISTORY_MAX_SIZE) { "The medium has too many versions" }
+        require(content.isNotEmpty()) { "The content is empty" }
+        require(content.size <= StorageLimits().maxMediaSize) { "The content is too large" }
+        val entry = HistoryEntry(extension = EDITED_EXTENSION, data = data, name = name)
+        val store = store()
+        try {
+            store.write(entry.id, content)
+        } catch (e: IOException) {
+            runCatching { store.remove(entry.id) }
+            throw e
+        }
+        medium.historyProperty.add(entry)
+        markModified()
+        return medium.historyModels.last()
     }
 
     /**

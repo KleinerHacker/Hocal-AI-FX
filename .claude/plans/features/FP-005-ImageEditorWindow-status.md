@@ -7,7 +7,7 @@ Status: IN_PROGRESS
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
 | IP-01 | Side Tab Bar Component | COMPLETED |
-| IP-02 | Edit History Entries | NOT_STARTED |
+| IP-02 | Edit History Entries | IN_PROGRESS |
 | IP-03 | Tool Panel Component | NOT_STARTED |
 | IP-04 | Filter Panel Component | NOT_STARTED |
 | IP-05 | AI Panel Component | NOT_STARTED |

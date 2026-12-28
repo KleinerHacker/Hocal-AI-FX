@@ -24,6 +24,9 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
   * The counterpart is built on Java FX properties and wraps the POJO - it MUST NOT copy its data
   * The POJO stays the single source of truth, the FX model is only the property view on it
 * Enums, value objects without fields and pure marker types need NO counterpart
+* Immutable value objects need NO counterpart either: every field is `val`, and the object is replaced as a whole and
+  never changed (the kinds of `HistoryEntryData`, e.g. `CropEntryData`); the model of the owner keeps it in a
+  `reference` field
 * Adding, renaming, removing or re-typing a field of a POJO REQUIRES the same change in its FX model
   in the SAME change set
 

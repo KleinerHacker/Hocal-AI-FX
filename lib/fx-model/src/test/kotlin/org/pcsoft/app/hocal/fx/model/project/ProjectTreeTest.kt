@@ -94,6 +94,7 @@ class ProjectTreeTest {
         chain.assertField(entry.extensionProperty, { target.extension }, "jpg", "webp")
         chain.assertField(entry.createdProperty, { target.created }, LATER, LATEST)
         chain.assertField(entry.dataProperty, { target.data }, SampleData("a"), OriginalEntryData)
+        chain.assertField(entry.nameProperty, { target.name }, "Negative", "Crop")
     }
 
     /**

@@ -47,6 +47,7 @@ class HistoryEntryModelTest {
         recorder.watch("extension", model.extensionProperty)
         recorder.watch("created", model.createdProperty)
         recorder.watch("data", model.dataProperty)
+        recorder.watch("name", model.nameProperty)
         parentEvents = 0
     }
 
@@ -62,6 +63,7 @@ class HistoryEntryModelTest {
         assertEquals(pojo.extension, model.extension)
         assertEquals(pojo.created, model.created)
         assertEquals(pojo.data, model.data)
+        assertEquals(pojo.name, model.name)
     }
 
     /**
@@ -74,12 +76,14 @@ class HistoryEntryModelTest {
         root.assertField(model.extensionProperty, { pojo.extension }, "jpg", "webp")
         root.assertField(model.createdProperty, { pojo.created }, LATER, LATEST)
         root.assertField(model.dataProperty, { pojo.data }, SampleData("first"), SampleData("second"))
-        assertEquals(12, parentEvents)
+        root.assertField(model.nameProperty, { pojo.name }, "Negative", "Crop")
+        assertEquals(15, parentEvents)
         model.id = uuid(202)
         model.extension = "gif"
         model.created = CREATED
         model.data = OriginalEntryData
-        assertEquals(HistoryEntry(uuid(202), "gif", CREATED, OriginalEntryData), pojo)
+        model.name = "Brightness"
+        assertEquals(HistoryEntry(uuid(202), "gif", CREATED, OriginalEntryData, "Brightness"), pojo)
     }
 
     /**
@@ -92,6 +96,7 @@ class HistoryEntryModelTest {
             extension = "gif"
             created = LATER
             data = SampleData("past")
+            name = "Past"
         }
         recorder.reset()
         model.refresh()
@@ -100,6 +105,7 @@ class HistoryEntryModelTest {
         assertEquals("gif", model.extension)
         assertEquals(LATER, model.created)
         assertEquals(SampleData("past"), model.data)
+        assertEquals("Past", model.name)
         assertEquals(1, parentEvents)
     }
 }

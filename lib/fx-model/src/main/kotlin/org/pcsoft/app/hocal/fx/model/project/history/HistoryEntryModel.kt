@@ -44,6 +44,9 @@ class HistoryEntryModel internal constructor(entry: HistoryEntry) : ProjectPartM
     /** Property of [HistoryEntry.data]. */
     val dataProperty: ObjectProperty<HistoryEntryData?> = SimpleObjectProperty()
 
+    /** Property of [HistoryEntry.name]. */
+    val nameProperty: StringProperty = SimpleStringProperty()
+
     /** Value of [idProperty]. */
     var id: UUID?
         get() = idProperty.get()
@@ -64,11 +67,17 @@ class HistoryEntryModel internal constructor(entry: HistoryEntry) : ProjectPartM
         get() = dataProperty.get()
         set(value) = dataProperty.set(value)
 
+    /** Value of [nameProperty]. */
+    var name: String?
+        @JvmName("getEntryName") get() = nameProperty.get()
+        @JvmName("setEntryName") set(value) = nameProperty.set(value)
+
     init {
         fields.reference(idProperty, "id")
         fields.string(extensionProperty, "extension")
         fields.reference(createdProperty, "created")
         fields.reference(dataProperty, "data")
+        fields.string(nameProperty, "name")
         fields.rebind(entry)
     }
 
