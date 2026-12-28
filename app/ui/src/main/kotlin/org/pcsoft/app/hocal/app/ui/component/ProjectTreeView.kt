@@ -189,8 +189,10 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
     private fun canDrop(cell: TreeCell<ProjectTreeNode>, event: DragEvent): Boolean {
         val target = cell.treeItem ?: return false
-        if (cell.isEmpty || viewModel.moveDisabled.get()) return false
+        if (cell.isEmpty) return false
         val board = event.dragboard
+        if (board.hasFiles()) return !viewModel.importDisabled.get() && board.hasSupportedFiles()
+        if (viewModel.moveDisabled.get()) return false
         return when {
             board.hasContent(DragFormats.FOLDER) -> dragged?.let { viewModel.canDropFolder(it, target) } == true
             board.hasContent(DragFormats.MEDIA) -> viewModel.canDropMedia(target)
@@ -200,7 +202,8 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
     private fun dragOver(cell: TreeCell<ProjectTreeNode>, event: DragEvent) {
         val accepted = canDrop(cell, event)
-        if (accepted) event.acceptTransferModes(TransferMode.MOVE)
+        // Files from outside are copied into the project; "move" could make their source delete them.
+        if (accepted) event.acceptTransferModes(if (event.dragboard.hasFiles()) TransferMode.COPY else TransferMode.MOVE)
         cell.pseudoClassStateChanged(DROP_TARGET, accepted)
         event.consume()
     }
@@ -211,8 +214,13 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
             val target = cell.treeItem.value.model
             val folder = dragged?.value?.model as? ProjectFolderModel
             val media = event.dragboard.hasContent(DragFormats.MEDIA)
+            val files = event.dragboard.droppedFiles()
             Platform.runLater {
-                if (media) viewModel.moveMedia(target) else folder?.let { viewModel.moveFolder(it, target) }
+                when {
+                    files.isNotEmpty() -> viewModel.dropFiles(files, target)
+                    media -> viewModel.moveMedia(target)
+                    else -> folder?.let { viewModel.moveFolder(it, target) }
+                }
             }
         }
         event.isDropCompleted = accepted

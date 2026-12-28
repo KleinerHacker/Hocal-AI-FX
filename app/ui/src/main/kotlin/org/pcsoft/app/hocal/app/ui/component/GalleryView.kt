@@ -16,8 +16,10 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
+import javafx.application.Platform
 import javafx.beans.binding.DoubleBinding
 import javafx.collections.ListChangeListener
+import javafx.css.PseudoClass
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Node
@@ -30,6 +32,7 @@ import javafx.scene.control.MenuItem
 import javafx.scene.control.ScrollBar
 import javafx.scene.control.ScrollPane
 import javafx.scene.input.ContextMenuEvent
+import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
@@ -53,6 +56,8 @@ import java.util.ResourceBundle
  *
  * Dragging a tile drags the selection; a tile outside of it becomes the selection first. Pressing a selected tile keeps
  * the selection, so several media can be dragged; the click on it without a drag makes it the only selected one.
+ *
+ * Image files dragged in from outside are accepted on the whole gallery while it shows a container; its border marks it.
  */
 class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
@@ -129,9 +134,36 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
             }
         }
 
+        acceptFiles()
+
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }
     }
+
+    // Files from outside can be dropped anywhere onto the gallery; they belong to the shown container.
+    private fun acceptFiles() {
+        pnlRoot.addEventHandler(DragEvent.DRAG_OVER) { event ->
+            if (!canDrop(event)) return@addEventHandler
+            // Copied into the project; "move" could make their source delete them.
+            event.acceptTransferModes(TransferMode.COPY)
+            pnlRoot.pseudoClassStateChanged(DROP_TARGET, true)
+            event.consume()
+        }
+        pnlRoot.addEventHandler(DragEvent.DRAG_EXITED) { pnlRoot.pseudoClassStateChanged(DROP_TARGET, false) }
+        pnlRoot.addEventHandler(DragEvent.DRAG_DROPPED) { event ->
+            pnlRoot.pseudoClassStateChanged(DROP_TARGET, false)
+            val target = viewModel.folder.get()
+            if (target == null || !canDrop(event)) return@addEventHandler
+            val drop = FilesDropEvent(event.dragboard.droppedFiles(), target)
+            // Later, so the drag has ended when the caller opens a dialog.
+            Platform.runLater { viewModel.onDropFiles.get()?.handle(drop) }
+            event.isDropCompleted = true
+            event.consume()
+        }
+    }
+
+    private fun canDrop(event: DragEvent): Boolean =
+        viewModel.folder.get() != null && !viewModel.importDisabled.get() && event.dragboard.hasSupportedFiles()
 
     /** The entry "Export" of the context menu of the tiles; hands over to the handler the caller wrote. */
     @FXML
@@ -249,6 +281,8 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     }
 
     internal companion object {
+        private val DROP_TARGET: PseudoClass = PseudoClass.getPseudoClass("drop-target")
+
         /** Width of a tile at the scale 1.0. */
         const val ITEM_WIDTH = 132.0
 

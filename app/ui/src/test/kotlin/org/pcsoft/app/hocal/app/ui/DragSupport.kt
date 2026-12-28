@@ -1,0 +1,74 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui
+
+import javafx.scene.Node
+import javafx.scene.control.Label
+import javafx.scene.input.ClipboardContent
+import javafx.scene.input.MouseButton
+import javafx.scene.input.TransferMode
+import org.testfx.api.FxRobot
+import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Path
+
+/**
+ * Drags as the headless toolkit needs them, and a node that hands files over the way another application does.
+ */
+object DragSupport {
+    /**
+     * A node that starts a drag carrying the files of its user data. Without files it only drags a text, which nothing
+     * accepts. It has to be put into the scene of the node the files are dropped onto.
+     */
+    fun fileSource(): Label = Label("files").apply {
+        id = "dragSource"
+        setOnDragDetected { event ->
+            val files = (userData as? List<*>).orEmpty().filterIsInstance<Path>()
+            val content = ClipboardContent()
+            content.putString("files")
+            if (files.isNotEmpty()) content.putFiles(files.map { it.toFile() })
+            startDragAndDrop(TransferMode.COPY, TransferMode.MOVE).setContent(content)
+            event.consume()
+        }
+    }
+
+    /**
+     * Makes Monocle forget the window of an earlier mouse drag that started no drag and drop: it reports a
+     * NullPointerException for it at the next drag and drop in another window. Only a drag and drop that ends does that,
+     * so one is made from [source] onto where it lies, and what it reports is dropped.
+     */
+    fun clear(source: Node) {
+        val robot = FxRobot()
+        runCatching { robot.drag(source).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveBy(12.0, 0.0) }
+        WaitForAsyncUtils.clearExceptions()
+        robot.release(MouseButton.PRIMARY)
+        WaitForAsyncUtils.waitForFxEvents()
+        WaitForAsyncUtils.clearExceptions()
+    }
+
+    /**
+     * Drags [source] and releases it over [target]. The pointer moves on after the start and again at the target, so even
+     * a short drag is over the target before the button is released.
+     */
+    fun drag(source: Node, target: Node) {
+        FxRobot().drag(source).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(target).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    /** Drags [files] from [source], a node of [fileSource], onto [target]. */
+    fun dropFiles(source: Label, files: List<Path>, target: Node) {
+        source.userData = null
+        clear(source)
+        source.userData = files
+        drag(source, target)
+    }
+}

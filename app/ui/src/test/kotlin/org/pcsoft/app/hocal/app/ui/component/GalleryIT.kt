@@ -12,6 +12,11 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import java.nio.file.Path
+import java.nio.file.Files
+import org.junit.jupiter.api.io.TempDir
+import javafx.event.EventHandler
+import org.pcsoft.app.hocal.app.ui.DragSupport
 import javafx.event.Event
 import javafx.geometry.Orientation
 import javafx.scene.Node
@@ -582,6 +587,61 @@ class GalleryIT {
         FxRobot().drag(tile(third)).dropBy(20.0, 60.0)
         WaitForAsyncUtils.waitForFxEvents()
         assertEquals(listOf(third), selected())
+    }
+
+    private fun dropSource(): Label {
+        val source = DragSupport.fileSource()
+        fx {
+            component.top = source
+            component.applyCss()
+            component.layout()
+        }
+        return source
+    }
+
+    private fun recordDrops(): List<FilesDropEvent> {
+        val drops = mutableListOf<FilesDropEvent>()
+        fx { component.onDropFiles = EventHandler { drops.add(it) } }
+        return drops
+    }
+
+    /**
+     * Use case: files from outside are dropped onto the gallery; the caller gets all of them with the shown container,
+     * because at least one is an image.
+     */
+    @Test
+    fun droppedFilesAreHandedOver(@TempDir directory: Path) {
+        val files = listOf(Files.createFile(directory.resolve("one.PNG")), Files.createFile(directory.resolve("notes.txt")))
+        val source = dropSource()
+        val drops = recordDrops()
+
+        DragSupport.dropFiles(source, files, component)
+
+        assertEquals(listOf(files), drops.map { it.files })
+        assertSame(sample, drops.single().target)
+    }
+
+    /**
+     * Use case: files without an image among them cannot be dropped, and none can while the import is locked or while no
+     * container is shown.
+     */
+    @Test
+    fun unsupportedLockedAndHomelessDropsAreRefused(@TempDir directory: Path) {
+        val image = Files.createFile(directory.resolve("one.png"))
+        val text = Files.createFile(directory.resolve("notes.txt"))
+        val source = dropSource()
+        val drops = recordDrops()
+
+        DragSupport.dropFiles(source, listOf(text, directory), component)
+        fx { component.importDisabledProperty().set(true) }
+        DragSupport.dropFiles(source, listOf(image), component)
+        fx {
+            component.importDisabledProperty().set(false)
+            component.folderProperty().set(null)
+        }
+        DragSupport.dropFiles(source, listOf(image), component)
+
+        assertEquals(emptyList<FilesDropEvent>(), drops)
     }
 
     private fun tileMenu(): javafx.scene.control.ContextMenu =

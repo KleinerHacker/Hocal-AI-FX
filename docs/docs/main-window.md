@@ -271,6 +271,10 @@ What the actions do:
   the extension; if a medium of the same name exists in that place (capitals do not matter), the new one gets a number
   in brackets, for example "Photo (2)". A file that is no image, is too large or cannot be read is listed in an error
   message, and the other files are imported anyway. Afterwards the project has unsaved changes.
+* **Dragging files in** from your file manager imports them as well: onto the gallery into the shown folder, onto a
+  folder of the tree (or the project root) into that folder. Dropping is possible if at least one of the files is an
+  image; everything else, directories included, is named in one message. While a save, an import or a load runs, and
+  while moving, nothing can be dropped.
 * **Export** writes the selected media out of the project; it is disabled while no medium is selected. One selected
   medium asks for a file, proposed with its name and the extension of its current version; the system asks before it
   replaces an existing file. Several selected media ask for a folder and are written there, each under its name and

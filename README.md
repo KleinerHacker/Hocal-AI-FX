@@ -40,6 +40,7 @@ tree takes the same shortcuts while it has the focus.
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
 | Importing image files into a project                         | Implemented                |
+| Importing image files by dragging them into the window       | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
 | Settings file with recent files, tile size and hover zoom    | Implemented                |

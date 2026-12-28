@@ -31,6 +31,9 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.layout.VBox
+import org.pcsoft.app.hocal.fx.model.ImportFailure
+import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.ui.component.FilesDropEvent
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.ui.HocalDialog
@@ -245,6 +248,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         tree.changeDisabledProperty().bind(viewModel.changingRunning)
         tree.moveDisabledProperty().bind(viewModel.changingRunning)
         gallery.moveDisabledProperty().bind(viewModel.changingRunning)
+        // Files from outside are an import, locked like the button of it.
+        tree.importDisabledProperty().bind(viewModel.changingRunning)
+        gallery.importDisabledProperty().bind(viewModel.changingRunning)
         tree.pasteDisabledProperty().bind(viewModel.pasteDisabled)
         tree.deleteDisabledProperty().bind(viewModel.replaceBlocked)
         gallery.folderProperty().bind(viewModel.selectedFolder)
@@ -563,9 +569,22 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     fun import() {
         val files = HocalDialog.openImageFiles(pnlRoot.window)
         if (files.isEmpty()) return
-        val target = viewModel.selectedFolder.get() ?: ProjectManager.projectProperty
+        importInto(viewModel.selectedFolder.get() ?: ProjectManager.projectProperty, files)
+    }
+
+    /**
+     * Imports the files dropped from outside onto the tree or the gallery. What is no supported image is named in the
+     * same error as the files the import could not take.
+     */
+    @FXML
+    private fun onDropFiles(event: FilesDropEvent) {
+        val (files, rejected) = ImageFiles.split(event.files)
+        importInto(event.target, files, rejected)
+    }
+
+    private fun importInto(target: ProjectContainerModel, files: List<Path>, rejected: List<ImportFailure> = emptyList()) {
         ProjectManager.import(target, files) { result ->
-            val failed = result.getOrThrow().failed
+            val failed = result.getOrThrow().failed + rejected
             if (failed.isNotEmpty()) showError(failed.toErrorText(bundle))
         }
     }

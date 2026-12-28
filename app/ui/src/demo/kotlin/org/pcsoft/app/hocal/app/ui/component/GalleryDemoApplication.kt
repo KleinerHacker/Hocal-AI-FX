@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.event.EventHandler
 import javafx.application.Application
 import javafx.beans.binding.Bindings
 import javafx.geometry.Insets
@@ -72,6 +73,10 @@ class GalleryDemoApplication : Application() {
         gallery.hoverZoomProperty().bind(hoverZoom.valueProperty())
         val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
         gallery.moveDisabledProperty().bind(moveDisabled.selectedProperty())
+        val importDisabled = CheckBox("Import is locked (no files from outside)")
+        gallery.importDisabledProperty().bind(importDisabled.selectedProperty())
+        val dropped = Label("Drag image files onto the gallery")
+        gallery.onDropFiles = EventHandler { event -> dropped.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")
@@ -125,6 +130,8 @@ class GalleryDemoApplication : Application() {
             hoverZoom,
             Separator(),
             moveDisabled,
+            importDisabled,
+            dropped,
             visible,
         )
         controls.padding = Insets(12.0)

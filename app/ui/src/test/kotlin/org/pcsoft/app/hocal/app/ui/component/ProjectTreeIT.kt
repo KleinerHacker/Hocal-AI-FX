@@ -12,6 +12,11 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import java.nio.file.Path
+import java.nio.file.Files
+import org.junit.jupiter.api.io.TempDir
+import javafx.scene.control.Label
+import org.pcsoft.app.hocal.app.ui.DragSupport
 import javafx.collections.ListChangeListener
 import javafx.event.Event
 import javafx.event.EventHandler
@@ -21,7 +26,6 @@ import javafx.scene.control.SelectionMode
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
-import javafx.scene.input.MouseButton
 import javafx.stage.Window
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
@@ -50,7 +54,6 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.api.FxRobot
-import org.testfx.util.WaitForAsyncUtils
 import java.util.ResourceBundle
 
 /**
@@ -652,25 +655,64 @@ class ProjectTreeIT {
         robot.clickOn(tree())
         val from = cellOf(find(source)!!)!!
         val to = cellOf(find(target)!!)!!
-        // The pointer moves on after the start and again at the target, so even a short drag is over the target before
-        // the button is released.
-        robot.drag(from).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(to).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
-        WaitForAsyncUtils.waitForFxEvents()
+        DragSupport.drag(from, to)
     }
 
-    // Monocle (MouseInput) keeps the window of a mouse drag that started no drag and drop, and reports a
-    // NullPointerException for it at the next drag and drop in another window. Only a drag and drop that ends makes it
-    // forget: so one is made here, from a folder onto itself, which moves nothing, and what it reports is dropped.
+    // Once per test, before the first folder is dragged; see DragSupport.clear.
     private fun clearDragState() {
         if (dragStateCleared) return
         dragStateCleared = true
-        val robot = FxRobot()
-        val from = cellOf(find(project.folderModels[0])!!)!!
-        runCatching { robot.drag(from).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveBy(12.0, 0.0) }
-        WaitForAsyncUtils.clearExceptions()
-        robot.release(MouseButton.PRIMARY)
-        WaitForAsyncUtils.waitForFxEvents()
-        WaitForAsyncUtils.clearExceptions()
+        DragSupport.clear(cellOf(find(project.folderModels[0])!!)!!)
+    }
+
+    private fun dropSource(): Label {
+        val source = DragSupport.fileSource()
+        fx {
+            component.top = source
+            component.applyCss()
+            component.layout()
+        }
+        return source
+    }
+
+    private fun recordDrops(): List<FilesDropEvent> {
+        val drops = mutableListOf<FilesDropEvent>()
+        fx { component.onDropFiles = EventHandler { drops.add(it) } }
+        return drops
+    }
+
+    /**
+     * Use case: files from outside are dropped onto a folder; the caller gets all of them with that folder, because at
+     * least one is an image.
+     */
+    @Test
+    fun filesDroppedOntoAFolderAreHandedOver(@TempDir directory: Path) {
+        val files = listOf(Files.createFile(directory.resolve("one.png")), Files.createFile(directory.resolve("notes.txt")))
+        val source = dropSource()
+        val drops = recordDrops()
+
+        DragSupport.dropFiles(source, files, cellOf(find(project.folderModels[0])!!)!!)
+
+        assertEquals(listOf(files), drops.map { it.files })
+        assertSame(project.folderModels[0], drops.single().target)
+    }
+
+    /**
+     * Use case: files without an image among them cannot be dropped, and none can while the import is locked.
+     */
+    @Test
+    fun unsupportedAndLockedDropsAreRefused(@TempDir directory: Path) {
+        val image = Files.createFile(directory.resolve("one.png"))
+        val text = Files.createFile(directory.resolve("notes.txt"))
+        val source = dropSource()
+        val drops = recordDrops()
+        val cell = cellOf(find(project.folderModels[0])!!)!!
+
+        DragSupport.dropFiles(source, listOf(text, directory), cell)
+        fx { component.importDisabledProperty().set(true) }
+        DragSupport.dropFiles(source, listOf(image), cell)
+
+        assertEquals(emptyList<FilesDropEvent>(), drops)
     }
 
     /**

@@ -79,6 +79,9 @@ class ProjectTreeDemoApplication : Application() {
         tree.onMoveMedia = EventHandler { entry.text = "Dropped: media" }
         val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
         tree.moveDisabledProperty().bind(moveDisabled.selectedProperty())
+        tree.onDropFiles = EventHandler { event -> entry.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
+        val importDisabled = CheckBox("Import is locked (no files from outside)")
+        tree.importDisabledProperty().bind(importDisabled.selectedProperty())
 
         val changeDisabled = CheckBox("Changing runs (New and Rename off)")
         tree.changeDisabledProperty().bind(changeDisabled.selectedProperty())
@@ -95,6 +98,7 @@ class ProjectTreeDemoApplication : Application() {
             pasteDisabled,
             deleteDisabled,
             moveDisabled,
+            importDisabled,
             Separator(),
             button("Add folder below the selection") { addFolder(tree) },
             button("Remove selected folder") { removeSelected(tree) },

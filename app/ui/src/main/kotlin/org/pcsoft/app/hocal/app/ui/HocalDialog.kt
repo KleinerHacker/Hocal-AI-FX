@@ -21,6 +21,7 @@ import javafx.scene.image.ImageView
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Window
+import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
@@ -38,7 +39,6 @@ import java.io.File
 import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
-import javax.imageio.ImageIO
 
 /**
  * Registration of all dialogs of the application. A dialog that a plain `Alert` covers is built here; a dialog with
@@ -409,8 +409,7 @@ object HocalDialog {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val chooser = FileChooser()
         chooser.title = bundle.getString("dialog.file.import.title")
-        val patterns = ImageIO.getReaderFileSuffixes().flatMap { listOf(it.lowercase(), it.uppercase()) }
-            .distinct().map { "*.$it" }
+        val patterns = ImageFiles.extensions.flatMap { listOf(it, it.uppercase()) }.map { "*.$it" }
         chooser.extensionFilters.add(FileChooser.ExtensionFilter(bundle.getString("dialog.file.import.filter"), patterns))
         lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
         val files = chooser.showOpenMultipleDialog(owner) ?: return emptyList()

@@ -1,0 +1,7 @@
+/*
+ * The gallery while files from outside can be dropped onto it.
+ */
+BorderPane:drop-target {
+    -fx-border-color: -fx-accent;
+    -fx-border-width: 2px;
+}

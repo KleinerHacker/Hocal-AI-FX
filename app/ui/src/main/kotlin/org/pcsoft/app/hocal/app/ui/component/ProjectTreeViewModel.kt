@@ -36,6 +36,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import java.util.HashMap
 import java.util.ResourceBundle
+import java.nio.file.Path
 
 /**
  * View model of the project tree.
@@ -120,6 +121,12 @@ class ProjectTreeViewModel : ViewModel {
 
     /** Whether nothing may be moved by dragging; written from outside. */
     val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
+    /** Whether no files may be dropped from outside; written from outside. */
+    val importDisabled: BooleanProperty = SimpleBooleanProperty(this, "importDisabled")
+
+    /** What the caller does when files from outside are dropped onto a node. */
+    val onDropFiles: ObjectProperty<EventHandler<FilesDropEvent>?> = SimpleObjectProperty(this, "onDropFiles")
 
     /** What the caller does when a folder is dropped onto a node. */
     val onMoveFolder: ObjectProperty<EventHandler<FolderMoveEvent>?> = SimpleObjectProperty(this, "onMoveFolder")
@@ -218,6 +225,11 @@ class ProjectTreeViewModel : ViewModel {
     /** Hands the drop of the dragged media onto [target] to the caller. */
     fun moveMedia(target: ProjectContainerModel) {
         onMoveMedia.get()?.handle(MediaMoveEvent(target))
+    }
+
+    /** Hands the drop of [files] from outside onto [target] to the caller. */
+    fun dropFiles(files: List<Path>, target: ProjectContainerModel) {
+        onDropFiles.get()?.handle(FilesDropEvent(files, target))
     }
 
     /**

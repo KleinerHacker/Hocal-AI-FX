@@ -271,10 +271,11 @@
                                  onRenameFolder="#onRenameFolder" onCutFolder="#onCutFolder"
                                  onCopyFolder="#onCopyFolder" onPaste="#onPaste"
                                  onDeleteFolder="#onDeleteFolder" onShowProperties="#onShowFolderProperties"
-                                 onMoveFolder="#onMoveFolder" onMoveMedia="#onMoveMedia"/>
+                                 onMoveFolder="#onMoveFolder" onMoveMedia="#onMoveMedia"
+                                 onDropFiles="#onDropFiles"/>
                     <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
                     <Gallery fx:id="gallery" onExport="#export" onDelete="#delete" onRename="#renameMedia" onCut="#cut" onCopy="#copy"
-                             onPaste="#paste"/>
+                             onPaste="#paste" onDropFiles="#onDropFiles"/>
                 </SplitPane>
             </center>
             <bottom>

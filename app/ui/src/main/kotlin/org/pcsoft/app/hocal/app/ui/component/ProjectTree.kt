@@ -34,7 +34,8 @@ import java.util.ResourceBundle
  * A right click on a node selects it and opens the context menu of the folders; a click beside the nodes opens none.
  * A folder can be dragged onto another node, and the media of a [Gallery] can be dropped onto a node, unless
  * [moveDisabledProperty] forbids it; a folder cannot go onto itself, below itself or where it lies, and media not onto
- * the selected node. The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
+ * the selected node. Image files from outside can be dropped onto a node too, unless [importDisabledProperty] forbids it.
+ * The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
  * project root can neither be renamed, cut, copied nor deleted, so these entries are disabled for it; "New", "Paste"
  * and "Delete" follow [changeDisabledProperty], [pasteDisabledProperty] and [deleteDisabledProperty] as well.
  *
@@ -81,6 +82,19 @@ class ProjectTree : BorderPane() {
      * outside selects the node.
      */
     fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+
+    /** Whether no files may be dropped from outside; written from outside, the caller binds it. */
+    fun importDisabledProperty(): BooleanProperty = viewModel.importDisabled
+
+    /**
+     * What happens when the user drops files from outside onto a node; written from outside, like [onNewFolderProperty].
+     */
+    fun onDropFilesProperty(): ObjectProperty<EventHandler<FilesDropEvent>?> = viewModel.onDropFiles
+
+    /** Value of [onDropFilesProperty]; the setter is the way an FXML file reaches the property. */
+    var onDropFiles: EventHandler<FilesDropEvent>?
+        get() = viewModel.onDropFiles.get()
+        set(value) = viewModel.onDropFiles.set(value)
 
     /** Whether nothing may be moved by dragging; written from outside, the caller binds it. */
     fun moveDisabledProperty(): BooleanProperty = viewModel.moveDisabled
