@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.input.KeyCodeCombination?>
 <?import javafx.scene.control.ContextMenu?>
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.SeparatorMenuItem?>
@@ -24,28 +25,43 @@
                     <graphic>
                         <HocalIcon name="rename"/>
                     </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="F2" control="UP" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
                 </MenuItem>
                 <SeparatorMenuItem/>
                 <MenuItem fx:id="mniCut" text="%component.projectTree.menu.cut" onAction="#onCutEntry">
                     <graphic>
                         <HocalIcon name="cut"/>
                     </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="X" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
                 </MenuItem>
                 <MenuItem fx:id="mniCopy" text="%component.projectTree.menu.copy" onAction="#onCopyEntry">
                     <graphic>
                         <HocalIcon name="copy"/>
                     </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="C" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
                 </MenuItem>
                 <MenuItem fx:id="mniPaste" text="%component.projectTree.menu.paste" onAction="#onPasteEntry">
                     <graphic>
                         <HocalIcon name="paste"/>
                     </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="V" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
                 </MenuItem>
                 <SeparatorMenuItem/>
                 <MenuItem fx:id="mniDelete" text="%component.projectTree.menu.delete" onAction="#onDeleteEntry">
                     <graphic>
                         <HocalIcon name="delete"/>
                     </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="DELETE" control="UP" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
                 </MenuItem>
                 <SeparatorMenuItem/>
                 <MenuItem fx:id="mniProperties" text="%component.projectTree.menu.properties"

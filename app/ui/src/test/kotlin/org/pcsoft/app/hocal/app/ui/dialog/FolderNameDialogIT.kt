@@ -68,6 +68,29 @@ class FolderNameDialogIT {
     private fun OpenedDialog<FolderNameDialog, String?>.type(text: String) = fx { node<TextField>("txtName").text = text }
 
     /**
+     * Use case: the dialog renames a medium: it has its own title and refuses the name of another medium.
+     */
+    @Test
+    fun mediumIsRenamed() {
+        val dialog = DialogTestSupport.open(
+            {
+                FolderNameDialog(
+                    null, "dialog.mediaName.rename.title", "rename", "Sunset", listOf("Forest"),
+                    "dialog.mediaName.duplicate",
+                )
+            },
+            { it.showAndSelect() },
+        )
+
+        assertEquals("Rename medium", (dialog.dialog.dialogPane.scene.window as Stage).title)
+        dialog.type("forest")
+        assertTrue(dialog.okDisabled())
+        dialog.type("Lake")
+        dialog.press(ButtonType.OK)
+        assertEquals("Lake", dialog.await())
+    }
+
+    /**
      * Use case: the dialog for a new folder starts with an empty field, its title and a disabled OK button.
      */
     @Test

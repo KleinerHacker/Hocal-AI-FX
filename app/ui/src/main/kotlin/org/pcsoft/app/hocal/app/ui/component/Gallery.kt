@@ -76,6 +76,20 @@ class Gallery : BorderPane() {
         set(value) = viewModel.onExport.set(value)
 
     /**
+     * What happens when the user chooses "Rename" in the context menu of the tiles; the entry is disabled unless exactly
+     * one medium is selected.
+     */
+    fun onRenameProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onRename
+
+    /** Value of [onRenameProperty]; the setter is the way an FXML file reaches the property. */
+    var onRename: EventHandler<ActionEvent>?
+        get() = viewModel.onRename.get()
+        set(value) = viewModel.onRename.set(value)
+
+    /** Whether "Rename" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    fun renameDisabledProperty(): BooleanProperty = viewModel.renameDisabled
+
+    /**
      * What happens when the user chooses "Cut" in the context menu of the tiles; like [onExportProperty], the menu acts
      * on the selection. "Cut" and "Copy" are disabled without a selection.
      */

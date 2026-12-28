@@ -387,7 +387,7 @@ class MainWindowIT {
 
     /**
      * Use case: the ribbon knows no shortcuts, so the window registers them on its scene: Ctrl+O, Ctrl+S, Ctrl+Shift+S,
-     * Ctrl+E, Ctrl+I, the Delete key, Ctrl+A, Ctrl+X, Ctrl+C and Ctrl+V.
+     * Ctrl+E, Ctrl+I, the Delete key, F2, Ctrl+A, Ctrl+X, Ctrl+C and Ctrl+V.
      */
     @Test
     fun shortcutsAreRegisteredOnTheScene() {
@@ -399,6 +399,7 @@ class MainWindowIT {
                 KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.DELETE),
+                KeyCodeCombination(KeyCode.F2),
                 KeyCodeCombination(KeyCode.A, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.X, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.C, KeyCombination.CONTROL_DOWN),
@@ -521,8 +522,8 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the context menu of the tiles lists Edit, Export, Cut, Copy, Paste and Delete, each with its icon; Edit has
-     * no function yet and is disabled, Paste is disabled as long as nothing was cut or copied, the rest is enabled.
+     * Use case: the context menu of the tiles lists Edit, Rename, Export, Cut, Copy, Paste and Delete, each with its
+     * icon; Edit has no function yet and is disabled, Paste is disabled as long as nothing was cut or copied, the rest is enabled.
      */
     @Test
     fun tileContextMenuListsItsEntries() {
@@ -530,15 +531,18 @@ class MainWindowIT {
         rightClick(tiles()[0])
         val items = tileMenu().items
 
-        assertEquals(listOf("Edit", "Export...", "-", "Cut", "Copy", "Paste", "-", "Delete"), items.map { label(it) })
+        val labels = listOf("Edit", "Rename...", "Export...", "-", "Cut", "Copy", "Paste", "-", "Delete")
+        assertEquals(labels, items.map { label(it) })
         assertIcon("edit", items[0].graphic)
-        assertIcon("export", items[1].graphic)
-        assertIcon("cut", items[3].graphic)
-        assertIcon("copy", items[4].graphic)
-        assertIcon("paste", items[5].graphic)
-        assertIcon("delete", items[7].graphic)
-        assertEquals(listOf(true, false, false, false, true, false), listOf(0, 1, 3, 4, 5, 7).map { items[it].isDisable })
-        assertEquals(KeyCodeCombination(KeyCode.DELETE), items[7].accelerator)
+        assertIcon("rename", items[1].graphic)
+        assertIcon("export", items[2].graphic)
+        assertIcon("cut", items[4].graphic)
+        assertIcon("copy", items[5].graphic)
+        assertIcon("paste", items[6].graphic)
+        assertIcon("delete", items[8].graphic)
+        val disabled = listOf(0, 1, 2, 4, 5, 6, 8).map { items[it].isDisable }
+        assertEquals(listOf(true, false, false, false, false, true, false), disabled)
+        assertEquals(KeyCodeCombination(KeyCode.DELETE), items[8].accelerator)
         fx { tileMenu().hide() }
     }
 

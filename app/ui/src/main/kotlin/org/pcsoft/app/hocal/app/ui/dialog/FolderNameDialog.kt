@@ -20,7 +20,8 @@ import javafx.stage.Window
 import java.util.ResourceBundle
 
 /**
- * Dialog asking for the name of a folder, for a new one and for renaming one (Component, View, ViewModel).
+ * Dialog asking for the name of a folder, for a new one and for renaming one, or of a medium (Component, View,
+ * ViewModel).
  *
  * Based on a plain [Alert] without type; the content is the FXML of [FolderNameDialogView]. OK, ESC and the close
  * button decide as the standard buttons of Java FX do: ESC and the close button cancel. OK is enabled only for a valid
@@ -31,6 +32,7 @@ import java.util.ResourceBundle
  * @param icon the name of the icon of the window and of the content
  * @param initialName the name in the field when the dialog opens, empty for a new folder
  * @param siblingNames the names the new name must differ from
+ * @param duplicateKey the bundle key of the message that marks a name a sibling has
  */
 class FolderNameDialog(
     ownerWindow: Window?,
@@ -38,6 +40,7 @@ class FolderNameDialog(
     icon: String,
     initialName: String,
     siblingNames: List<String>,
+    duplicateKey: String = "dialog.folderName.duplicate",
 ) : Alert(AlertType.NONE) {
     private val viewModel: FolderNameDialogViewModel
 
@@ -47,6 +50,7 @@ class FolderNameDialog(
         viewModel = tuple.viewModel
         viewModel.icon.set(icon)
         viewModel.takeSiblings(siblingNames)
+        viewModel.duplicateKey.set(duplicateKey)
         viewModel.input.set(initialName)
 
         title = bundle.getString(titleKey)

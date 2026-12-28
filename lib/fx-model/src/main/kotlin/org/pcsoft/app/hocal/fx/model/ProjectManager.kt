@@ -828,7 +828,7 @@ object ProjectManager {
         checkThread()
         checkChangingAllowed("createFolder")
         checkPartOfProject(parent)
-        checkFolderName(name, parent.folderModels.map { it.name.orEmpty() })
+        checkName(name, parent.folderModels.map { it.name.orEmpty() })
         return addFolder(parent, ProjectFolder(name = name))
     }
 
@@ -845,8 +845,26 @@ object ProjectManager {
         checkChangingAllowed("renameFolder")
         val parent = requireNotNull(parentOf(folder)) { "The folder is no part of the project" }
         if (folder.name == name) return
-        checkFolderName(name, parent.folderModels.filter { it !== folder }.map { it.name.orEmpty() })
+        checkName(name, parent.folderModels.filter { it !== folder }.map { it.name.orEmpty() })
         folder.nameProperty.set(name)
+        markModified()
+    }
+
+    /**
+     * Renames [medium] and marks the project as modified; its own name changes nothing.
+     *
+     * @param name the new name, valid and not used by another medium beside it without regard to case
+     * @throws IllegalArgumentException if the medium is no part of the project or the name cannot be used.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import, a load or a move runs.
+     */
+    fun renameMedia(medium: ProjectMediaModel, name: String) {
+        checkThread()
+        checkChangingAllowed("renameMedia")
+        val container = requireNotNull(containerOf(projectProperty, medium)) { "The medium is no part of the project" }
+        if (medium.name == name) return
+        checkName(name, container.mediaModels.filter { it !== medium }.map { it.name.orEmpty() })
+        medium.nameProperty.set(name)
         markModified()
     }
 
@@ -1106,7 +1124,7 @@ object ProjectManager {
         if (namesake != null) {
             val choice = requireNotNull(conflict) { "A folder of this name exists, the conflict has to be decided" }
             when (choice) {
-                is FolderConflict.Rename -> checkFolderName(choice.name, target.folderModels.map { it.name.orEmpty() })
+                is FolderConflict.Rename -> checkName(choice.name, target.folderModels.map { it.name.orEmpty() })
                 is FolderConflict.Replace -> checkRemovalAllowed("moveFolder")
                 is FolderConflict.Merge ->
                     if (choice.media == MediaConflict.REPLACE && mergeDuplicates(folder, namesake).isNotEmpty()) {
@@ -1357,10 +1375,10 @@ object ProjectManager {
         return parent.folderModels.first { it.pojo === folder }
     }
 
-    private fun checkFolderName(name: String, siblings: List<String>) {
-        require(ProjectNameRules.isValidName(name)) { "Invalid folder name: '$name'" }
+    private fun checkName(name: String, siblings: List<String>) {
+        require(ProjectNameRules.isValidName(name)) { "Invalid name: '$name'" }
         val key = ProjectNameRules.comparisonKey(name)
-        require(siblings.none { ProjectNameRules.comparisonKey(it) == key }) { "The folder name '$name' is used already" }
+        require(siblings.none { ProjectNameRules.comparisonKey(it) == key }) { "The name '$name' is used already" }
     }
 
     private fun isPartOfProject(container: ProjectContainerModel): Boolean = when (container) {

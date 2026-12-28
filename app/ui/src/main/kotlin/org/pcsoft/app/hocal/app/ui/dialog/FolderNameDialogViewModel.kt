@@ -26,6 +26,9 @@ class FolderNameDialogViewModel : ViewModel {
     /** The name of the icon the content shows, handed in from outside. */
     val icon: StringProperty = SimpleStringProperty(this, "icon")
 
+    /** The bundle key of the message that marks a taken name, handed in from outside. */
+    val duplicateKey: StringProperty = SimpleStringProperty(this, "duplicateKey")
+
     /** The text of the name field. */
     val input: StringProperty = SimpleStringProperty(this, "input", "")
 

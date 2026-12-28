@@ -54,12 +54,12 @@ class FolderNameDialogView : FxmlView<FolderNameDialogViewModel>, Initializable 
         viewModel.icon.addListener { _, _, name -> icnFolder.name = name }
 
         val invalid = resources!!.getString("dialog.folderName.invalid")
-        val duplicate = resources.getString("dialog.folderName.duplicate")
         validation.registerValidator(
             txtName,
             false,
             Validator<String> { control, text ->
-                val message = if (viewModel.duplicate.get()) duplicate else invalid
+                val message =
+                    if (viewModel.duplicate.get()) resources.getString(viewModel.duplicateKey.get()) else invalid
                 val wrong = !text.isNullOrEmpty() && viewModel.okDisabled.get()
                 ValidationResult.fromErrorIf(control, message, wrong)
             },

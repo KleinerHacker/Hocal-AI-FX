@@ -595,8 +595,8 @@ class GalleryIT {
     }
 
     /**
-     * Use case: the context menu of the tiles, defined in the FXML of the gallery, lists Edit, Export, Cut, Copy, Paste and
-     * Delete, each with its icon; Edit has no function yet and is disabled, and Delete shows the key Delete.
+     * Use case: the context menu of the tiles, defined in the FXML of the gallery, lists Edit, Rename, Export, Cut, Copy,
+     * Paste and Delete, each with its icon; Edit has no function yet and is disabled, and Delete shows the key Delete.
      */
     @Test
     fun contextMenuListsItsEntries() {
@@ -604,12 +604,13 @@ class GalleryIT {
         val items = tileMenu().items
         val bundle = ResourceBundle.getBundle("messages/bundle")
 
-        val keys = listOf("edit", "export", "-", "cut", "copy", "paste", "-", "delete")
+        val keys = listOf("edit", "rename", "export", "-", "cut", "copy", "paste", "-", "delete")
         assertEquals(keys.map { if (it == "-") it else "component.gallery.menu.$it" }.map { if (it == "-") it else bundle.getString(it) }, items.map { if (it is javafx.scene.control.SeparatorMenuItem) "-" else it.text })
         assertEquals(keys.map { it.takeUnless { key -> key == "-" } }, items.map { (it.graphic as? HocalIcon)?.name })
         assertTrue(items[0].isDisable)
-        listOf(1, 3, 4, 5, 7).forEach { assertFalse(items[it].isDisable, keys[it]) }
-        assertEquals(javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.DELETE), items[7].accelerator)
+        listOf(1, 2, 4, 5, 6, 8).forEach { assertFalse(items[it].isDisable, keys[it]) }
+        assertEquals(javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.F2), items[1].accelerator)
+        assertEquals(javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.DELETE), items[8].accelerator)
         fx { tileMenu().hide() }
     }
 
@@ -621,29 +622,30 @@ class GalleryIT {
     fun menuEntriesCallTheHandlersOfTheCaller() {
         contextEvent(tiles()[0])
         val items = tileMenu().items
-        fx { items[1].fire(); items[7].fire() }
+        fx { items[2].fire(); items[8].fire() }
 
         var exports = 0
         var deletes = 0
         fx { component.onExport = javafx.event.EventHandler { exports++ } }
         fx { component.onDelete = javafx.event.EventHandler { deletes++ } }
-        fx { items[1].fire() }
+        fx { items[2].fire() }
         assertEquals(1, exports)
         assertEquals(0, deletes)
-        fx { items[7].fire(); items[7].fire() }
+        fx { items[8].fire(); items[8].fire() }
         assertEquals(2, deletes)
 
         val calls = mutableListOf<String>()
         fx {
+            component.onRename = javafx.event.EventHandler { calls.add("rename") }
             component.onCut = javafx.event.EventHandler { calls.add("cut") }
             component.onCopy = javafx.event.EventHandler { calls.add("copy") }
             component.onPaste = javafx.event.EventHandler { calls.add("paste") }
-            listOf(3, 4, 5).forEach { items[it].fire() }
+            listOf(1, 4, 5, 6).forEach { items[it].fire() }
         }
-        assertEquals(listOf("cut", "copy", "paste"), calls)
+        assertEquals(listOf("rename", "cut", "copy", "paste"), calls)
 
         fx { component.onExport = null }
-        fx { items[1].fire() }
+        fx { items[2].fire() }
         assertEquals(1, exports)
         assertSame(null, component.onExportProperty().get())
         fx { tileMenu().hide() }
@@ -658,13 +660,33 @@ class GalleryIT {
         val items = tileMenu().items
 
         fx { component.pasteDisabledProperty().set(true) }
-        assertEquals(listOf(false, false, true), listOf(3, 4, 5).map { items[it].isDisable })
+        assertEquals(listOf(false, false, true), listOf(4, 5, 6).map { items[it].isDisable })
 
         fx {
             component.pasteDisabledProperty().set(false)
             component.selectedMediaProperty().clear()
         }
-        assertEquals(listOf(true, true, false), listOf(3, 4, 5).map { items[it].isDisable })
+        assertEquals(listOf(true, true, false), listOf(4, 5, 6).map { items[it].isDisable })
+        fx { tileMenu().hide() }
+    }
+
+    /**
+     * Use case: "Rename" needs exactly one selected medium and follows what the caller says.
+     */
+    @Test
+    fun renameNeedsOneSelectedMedium() {
+        contextEvent(tiles()[0])
+        val rename = tileMenu().items[1]
+        assertFalse(rename.isDisable)
+
+        fx { component.renameDisabledProperty().set(true) }
+        assertTrue(rename.isDisable)
+
+        fx {
+            component.renameDisabledProperty().set(false)
+            component.selectedMediaProperty().setAll(sample.mediaModels[0], sample.mediaModels[1])
+        }
+        assertTrue(rename.isDisable)
         fx { tileMenu().hide() }
     }
 

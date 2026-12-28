@@ -22,8 +22,8 @@ import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 
 /**
- * Demo of [FolderNameDialog]: one button for a new folder, one for renaming and one without an owner window, and a label
- * that tells the answer. The siblings "Images" and "Videos" are taken. Texts are plain English, because a demo is a tool
+ * Demo of [FolderNameDialog]: one button for a new folder, one for renaming a folder, one for renaming a medium and one
+ * without an owner window, and a label that tells the answer. The siblings "Images" and "Videos" are taken. Texts are plain English, because a demo is a tool
  * of the developer.
  */
 class FolderNameDialogDemoApplication : Application() {
@@ -37,13 +37,16 @@ class FolderNameDialogDemoApplication : Application() {
             button("Rename the folder 'Portraits'") {
                 show(HocalDialog.renameFolderName(stage, "Portraits", siblings))
             },
+            button("Rename the medium 'Sunset'") {
+                show(HocalDialog.renameMediaName(stage, "Sunset", siblings))
+            },
             button("New folder without an owner window") { show(HocalDialog.newFolderName(null, siblings)) },
             Label("Taken names: ${siblings.joinToString()}"),
             result,
         )
         controls.padding = Insets(12.0)
         stage.title = "Folder name dialog demo"
-        stage.scene = Scene(controls, 520.0, 210.0)
+        stage.scene = Scene(controls, 520.0, 250.0)
         stage.show()
     }
 

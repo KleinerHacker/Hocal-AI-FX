@@ -35,6 +35,10 @@ A right click on a node selects it and opens its menu:
 | **Delete...**  | Removes the folder after a question                                          | Disabled            |
 | **Properties** | Opens a window with the counts and sizes of what the node holds              | Available           |
 
+While the tree has the focus, **F2** renames the selected folder, **Ctrl+X** and **Ctrl+C** cut and copy it, **Ctrl+V**
+pastes into it and **Delete** removes it after a question, each only if its entry of the menu is available. Click a
+tile of the gallery to give these keys back to the media.
+
 * A folder name must not be empty, must not start or end with a space, must not contain characters that are not allowed
   in a file name, may have at most 255 characters and must differ from the names of the folders beside it (capitals do
   not matter). **OK** is available only for such a name.
@@ -98,8 +102,12 @@ choosing another node in the tree. The group **Selection** of the ribbon has the
 All** (Ctrl+A) selects every tile of the gallery and **Select None** clears the selection.
 
 A right click on a tile opens a context menu for the selected tiles; a tile that is not selected becomes the selection
-first. It offers **Edit** (no function yet), **Export...**, **Cut**, **Copy**, **Paste** and **Delete**, the last four
-with their shortcuts.
+first. It offers **Edit** (no function yet), **Rename...**, **Export...**, **Cut**, **Copy**, **Paste** and **Delete**,
+all but the first and **Export...** with their shortcuts.
+
+**Rename...** (or **F2**) asks for the new name of the selected medium; it is available while exactly one medium is
+selected and nothing is saved, loaded, moved or imported. The name follows the rules of folder names and must differ
+from the names of the other media beside it (capitals do not matter). Renaming is an unsaved change of the project.
 
 ### Cutting, copying and pasting media
 
@@ -229,6 +237,7 @@ mouse over one to see its name. Choosing an action closes the **File** page and 
 | Ribbon                  | Export           | Ctrl+E       | Available with a selection     |
 | Ribbon                  | Import           | Ctrl+I       | Available                      |
 | Delete key, tile menu   | Delete           | Delete       | Available with a selection     |
+| F2, tile menu           | Rename           | F2           | Available with one medium      |
 | Ribbon, tile menu       | Cut              | Ctrl+X       | Available with a selection     |
 | Ribbon, tile menu       | Copy             | Ctrl+C       | Available with a selection     |
 | Ribbon, tile menu       | Paste            | Ctrl+V       | Available with media to paste  |
@@ -279,7 +288,7 @@ folders, and become available again when the operation has ended:
 
 | Running operation | Disabled                                                                                |
 |-------------------|-----------------------------------------------------------------------------------------|
-| Save, Import      | New, Open, Save, Save As, recent entries, Import, Paste, Delete; folders: New, Rename, Paste, Delete; dragging |
+| Save, Import      | New, Open, Save, Save As, recent entries, Import, Paste, Rename, Delete; folders: New, Rename, Paste, Delete; dragging |
 | Export            | Export, New, Open, recent files, Delete; folders: Delete; replacing while moving        |
 
 Moving folders or media and pasting media block the whole window with a pop-up, too; it usually closes at once.

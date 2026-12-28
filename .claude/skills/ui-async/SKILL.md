@@ -38,7 +38,7 @@ description: Rules for operations of the Java FX UI that run in the background -
     content only on "replace"
   * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
-  * New folder, Rename folder, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
+  * New folder, Rename folder, Rename medium, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
   * Delete folder: locked like Delete
   * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
 

@@ -93,6 +93,38 @@ class ProjectManagerFolderTest {
         ProjectManager.createFolder(parent, name)
 
     /**
+     * Use case: a medium gets a new name and the project counts as modified; its own name changes nothing.
+     */
+    @Test
+    fun `a medium can be renamed`() {
+        val medium = addMedia(root, "picture")
+        markSaved()
+
+        ProjectManager.renameMedia(medium, "picture")
+        assertFalse(ProjectManager.hasUnsavedChanges)
+        ProjectManager.renameMedia(medium, "Lake")
+
+        assertEquals("Lake", medium.name)
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: a name another medium beside it has, an unusable name and a deleted medium are refused.
+     */
+    @Test
+    fun `a medium needs a free and usable name`() {
+        val first = addMedia(root, "first")
+        val second = addMedia(root, "second")
+
+        assertThrows(IllegalArgumentException::class.java) { ProjectManager.renameMedia(first, "SECOND") }
+        assertThrows(IllegalArgumentException::class.java) { ProjectManager.renameMedia(first, "a/b") }
+        assertEquals("first", first.name)
+
+        ProjectManager.delete(listOf(second))
+        assertThrows(IllegalArgumentException::class.java) { ProjectManager.renameMedia(second, "third") }
+    }
+
+    /**
      * Use case: a new folder is added to the project root and to a folder, and the project counts as modified.
      */
     @Test

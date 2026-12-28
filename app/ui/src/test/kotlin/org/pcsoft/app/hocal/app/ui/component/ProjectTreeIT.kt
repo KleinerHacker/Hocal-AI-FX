@@ -19,6 +19,8 @@ import javafx.scene.control.ContextMenu
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SelectionMode
 import javafx.scene.input.ContextMenuEvent
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import javafx.stage.Window
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
@@ -32,7 +34,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.folder
@@ -62,10 +63,6 @@ class ProjectTreeIT {
     private lateinit var holder: StackPane
     private lateinit var component: ProjectTree
     private lateinit var project: ProjectProperty
-
-    private companion object {
-        private var draggingWarmedUp = false
-    }
 
     /**
      * Shows the component with the standard project bound to it.
@@ -548,6 +545,59 @@ class ProjectTreeIT {
         assertEquals(listOf("new", "rename", "cut", "copy", "paste", "delete", "properties"), calls)
     }
 
+    private fun pressKey(code: KeyCode, ctrl: Boolean = false) = fx {
+        Event.fireEvent(tree(), KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, ctrl, false, false))
+    }
+
+    private fun recordKeys(): List<String> {
+        val calls = mutableListOf<String>()
+        fx {
+            component.onRenameFolder = EventHandler { calls.add("rename") }
+            component.onCutFolder = EventHandler { calls.add("cut") }
+            component.onCopyFolder = EventHandler { calls.add("copy") }
+            component.onPaste = EventHandler { calls.add("paste") }
+            component.onDeleteFolder = EventHandler { calls.add("delete") }
+        }
+        return calls
+    }
+
+    private fun pressAllShortcuts() {
+        pressKey(KeyCode.F2)
+        pressKey(KeyCode.X, ctrl = true)
+        pressKey(KeyCode.C, ctrl = true)
+        pressKey(KeyCode.V, ctrl = true)
+        pressKey(KeyCode.DELETE)
+    }
+
+    /**
+     * Use case: F2, Ctrl+X, Ctrl+C, Ctrl+V and Delete on the tree do what the entries of the menu do for the folder.
+     */
+    @Test
+    fun shortcutsActOnTheSelectedFolder() {
+        val calls = recordKeys()
+        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
+
+        pressAllShortcuts()
+
+        assertEquals(listOf("rename", "cut", "copy", "paste", "delete"), calls)
+    }
+
+    /**
+     * Use case: a shortcut whose entry is disabled does nothing: on the project root only "Paste" works, and it follows
+     * what the caller says.
+     */
+    @Test
+    fun disabledShortcutsDoNothing() {
+        val calls = recordKeys()
+
+        pressAllShortcuts()
+        assertEquals(listOf("paste"), calls)
+
+        fx { component.pasteDisabledProperty().set(true) }
+        pressAllShortcuts()
+        assertEquals(listOf("paste"), calls)
+    }
+
     /**
      * Use case: a right click beside the nodes opens no menu and keeps the selection.
      */
@@ -586,7 +636,11 @@ class ProjectTreeIT {
     }
 
     private fun drag(source: ProjectContainerModel, target: ProjectContainerModel) {
-        expandAll()
+        fx {
+            tree().root.children.forEach { it.isExpanded = true }
+            tree().scene.root.applyCss()
+            tree().scene.root.layout()
+        }
         // A menu another test left open would lie over the tree.
         fx { Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() } }
         val robot = FxRobot()
@@ -595,33 +649,10 @@ class ProjectTreeIT {
         robot.clickOn(tree())
         val from = cellOf(find(source)!!)!!
         val to = cellOf(find(target)!!)!!
-        robot.drag(from).moveBy(12.0, 0.0).dropTo(to)
+        // The headless toolkit throws if the button is released before the drag was over anything, which a short drag can
+        // do; so the pointer moves on once more after the start and again at the target.
+        robot.drag(from).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(to).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
         WaitForAsyncUtils.waitForFxEvents()
-    }
-
-    private fun expandAll() {
-        fx {
-            tree().root.children.forEach { it.isExpanded = true }
-            tree().scene.root.applyCss()
-            tree().scene.root.layout()
-        }
-    }
-
-    /**
-     * The first drag of a test run throws inside of the headless toolkit and leaves its drag open. So one drag that
-     * drops on the empty part of the tree is made before the first real one; the click after it ends what is left.
-     */
-    @BeforeEach
-    fun warmUpDragging() {
-        if (draggingWarmedUp) return
-        draggingWarmedUp = true
-        expandAll()
-        val robot = FxRobot()
-        robot.clickOn(tree())
-        val from = cellOf(find(project.folderModels[0])!!)!!
-        runCatching { robot.drag(from).moveBy(12.0, 0.0).dropTo(tree()) }
-        runCatching { robot.clickOn(tree()) }
-        WaitForAsyncUtils.clearExceptions()
     }
 
     /**

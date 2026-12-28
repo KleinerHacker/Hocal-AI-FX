@@ -151,6 +151,14 @@ class MainWindowViewModel : ViewModel {
         ProjectManager.projectProperty,
     )
 
+    /** `true` while "Rename" of the media must not be used: unless exactly one is selected, and while a change runs. */
+    val renameMediaDisabled: BooleanBinding = Bindings.or(changingRunning, Bindings.size(selectedMedia).isNotEqualTo(1))
+
+    /** Renames [medium]. */
+    fun renameMedia(medium: ProjectMediaModel, name: String) {
+        ProjectManager.renameMedia(medium, name)
+    }
+
     /** Puts the selected media into the clipboard to be moved. */
     fun cutMedia() {
         if (selectedMedia.isNotEmpty()) ProjectManager.cutMedia(selectedMedia.toList())

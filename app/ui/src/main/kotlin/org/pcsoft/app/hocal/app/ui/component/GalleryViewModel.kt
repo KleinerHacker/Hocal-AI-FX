@@ -56,6 +56,12 @@ class GalleryViewModel : ViewModel {
     /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
     val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
 
+    /** What happens when the user chooses "Rename" in the context menu of the tiles; handed in from outside. */
+    val onRename: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onRename")
+
+    /** `true` while "Rename" of the context menu of the tiles must not be used; handed in from outside. */
+    val renameDisabled: BooleanProperty = SimpleBooleanProperty(this, "renameDisabled")
+
     /** What happens when the user chooses "Cut" in the context menu of the tiles; handed in from outside. */
     val onCut: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCut")
 

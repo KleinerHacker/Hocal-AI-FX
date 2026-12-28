@@ -181,6 +181,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3) }
         dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
         dialog("dialog-folder-rename") { HocalDialog.renameFolderName(main, "Images", listOf("Videos")) }
+        dialog("dialog-media-rename") { HocalDialog.renameMediaName(main, "Sunset", listOf("Forest")) }
         dialog("dialog-delete-folder") { HocalDialog.confirmDeleteFolder(main, "Images", 2, 6) }
         val replaceDisabled = SimpleBooleanProperty(false)
         dialog("dialog-move-folder") { HocalDialog.confirmFolderConflict(main, "Videos", "Images", replaceDisabled) }

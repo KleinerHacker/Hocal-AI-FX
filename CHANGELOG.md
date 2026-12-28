@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Media are renamed with "Rename..." of the context menu of the tiles or F2; the folder tree takes F2, Ctrl+X, Ctrl+C,
+  Ctrl+V and Delete for the selected folder while it has the focus
 * Selected media are cut, copied and pasted: with three buttons in the new ribbon group "Clipboard", the context menu
   of the tiles and Ctrl+X, Ctrl+C and Ctrl+V; "Paste" of the folder tree puts them into any folder; taken names are
   asked about like when dragging, and copies get their own content

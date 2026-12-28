@@ -26,6 +26,14 @@
                         <HocalIcon name="edit"/>
                     </graphic>
                 </MenuItem>
+                <MenuItem fx:id="mniRename" text="%component.gallery.menu.rename" onAction="#onTileRename">
+                    <graphic>
+                        <HocalIcon name="rename"/>
+                    </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="F2" control="UP" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
+                </MenuItem>
                 <MenuItem fx:id="mniExport" text="%component.gallery.menu.export" onAction="#onTileExport">
                     <graphic>
                         <HocalIcon name="export"/>

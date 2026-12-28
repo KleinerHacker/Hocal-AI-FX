@@ -31,6 +31,7 @@ import javafx.scene.image.ImageView
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.DragEvent
+import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
@@ -106,6 +107,7 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
         mniCopy.disableProperty().bind(viewModel.noFolderSelected)
         mniPaste.disableProperty().bind(viewModel.pasteDisabled)
         mniDelete.disableProperty().bind(viewModel.deleteEntryDisabled)
+        obeyShortcuts()
         treProject.rootProperty().bind(viewModel.rootItem)
 
         treProject.selectionModel.selectedItemProperty().addListener { _, _, item ->
@@ -115,6 +117,17 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }
+    }
+
+    // While the tree has the focus, the shortcuts of its menu act on the selected node. The key is used up also while its
+    // entry is disabled, so it never reaches what the window registers for the media.
+    private fun obeyShortcuts() {
+        val entries = listOf(mniRename, mniCut, mniCopy, mniPaste, mniDelete)
+        treProject.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
+            val entry = entries.firstOrNull { it.accelerator.match(event) } ?: return@addEventFilter
+            if (!entry.isDisable) entry.fire()
+            event.consume()
+        }
     }
 
     /** The entry "New" of the context menu; hands over to the handler the caller wrote, like the entries below. */

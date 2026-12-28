@@ -74,6 +74,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     private lateinit var mniExport: MenuItem
 
     @FXML
+    private lateinit var mniRename: MenuItem
+
+    @FXML
     private lateinit var mniCut: MenuItem
 
     @FXML
@@ -111,6 +114,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         mniCut.disableProperty().bind(nothingSelected)
         mniCopy.disableProperty().bind(nothingSelected)
         mniPaste.disableProperty().bind(viewModel.pasteDisabled)
+        mniRename.disableProperty().bind(viewModel.renameDisabled.or(Bindings.size(viewModel.selection).isNotEqualTo(1)))
 
         scrMedia.visibleProperty().bind(viewModel.empty.not())
         scrMedia.managedProperty().bind(scrMedia.visibleProperty())
@@ -119,7 +123,10 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
 
         // The tiles consume their own clicks, so what reaches the scroll pane hit empty space; its scroll bars are no space.
         scrMedia.addEventHandler(MouseEvent.MOUSE_PRESSED) {
-            if (it.button == MouseButton.PRIMARY && !it.isOnScrollBar()) viewModel.clearSelection()
+            if (it.button == MouseButton.PRIMARY && !it.isOnScrollBar()) {
+                flwMedia.requestFocus()
+                viewModel.clearSelection()
+            }
         }
 
         showing = pnlRoot.showingBinding()
@@ -130,6 +137,12 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
     private fun onTileExport(event: ActionEvent) {
         viewModel.onExport.get()?.handle(event)
+    }
+
+    /** The entry "Rename" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTileRename(event: ActionEvent) {
+        viewModel.onRename.get()?.handle(event)
     }
 
     /** The entry "Cut" of the context menu of the tiles; hands over to the handler the caller wrote. */
@@ -184,6 +197,8 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                     it.addEventHandler(MouseEvent.MOUSE_PRESSED) { event ->
                         if (event.button == MouseButton.PRIMARY) {
                             val modified = event.isShortcutDown || event.isShiftDown
+                            // The keyboard follows: the shortcuts act on the media now, not on the folder tree.
+                            flwMedia.requestFocus()
                             // A press on a selected tile may start the drag of the whole selection.
                             if (modified || medium !in viewModel.selection) {
                                 viewModel.select(medium, toggle = event.isShortcutDown, range = event.isShiftDown)
@@ -216,6 +231,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
 
     // The menu acts on the selection: a tile outside of it becomes the selection first. It opens at the mouse.
     private fun showContextMenu(tile: GalleryItem, medium: ProjectMediaModel, event: ContextMenuEvent) {
+        flwMedia.requestFocus()
         if (medium !in viewModel.selection) viewModel.select(medium, toggle = false, range = false)
         mnuTile.hide()
         mnuTile.show(tile, event.screenX, event.screenY)

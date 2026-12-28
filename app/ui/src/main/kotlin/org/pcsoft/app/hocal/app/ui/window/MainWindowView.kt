@@ -93,7 +93,8 @@ import java.util.ResourceBundle
  * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the context
  * menu of the tiles and the Delete key). Folders and media dropped onto the tree, and a cut folder that is pasted, are
  * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
- * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V.
+ * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
+ * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
  * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
@@ -252,6 +253,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.exportDisabledProperty().bind(viewModel.exporting)
         gallery.deleteDisabledProperty().bind(viewModel.replaceBlocked)
         gallery.pasteDisabledProperty().bind(viewModel.mediaPasteDisabled)
+        gallery.renameDisabledProperty().bind(viewModel.changingRunning)
         gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
         gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
@@ -376,6 +378,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             combination(KeyCode.V, KeyCombination.CONTROL_DOWN) to btnPaste,
         ).forEach { (combination, button) -> scene.accelerators[combination] = Runnable { button.fire() } }
         scene.accelerators[combination(KeyCode.DELETE)] = Runnable { if (!viewModel.deleteDisabled.value) delete() }
+        scene.accelerators[combination(KeyCode.F2)] = Runnable { if (!viewModel.renameMediaDisabled.value) renameMedia() }
     }
 
     /**
@@ -714,6 +717,19 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         } catch (e: IOException) {
             showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
         }
+    }
+
+    /**
+     * Asks for the new name of the selected medium, which must be free beside it, and renames it. Called by the entry of
+     * the context menu of the tiles and F2.
+     */
+    @FXML
+    fun renameMedia() {
+        val medium = viewModel.selectedMedia.singleOrNull() ?: return
+        val container = viewModel.selectedFolder.get() ?: return
+        val others = container.mediaModels.filter { it !== medium }.map { it.name.orEmpty() }
+        val name = HocalDialog.renameMediaName(pnlRoot.window, medium.name.orEmpty(), others) ?: return
+        viewModel.renameMedia(medium, name)
     }
 
     /** Puts the selected media into the clipboard to be moved. Called by ribbon button, tile menu and Ctrl+X. */

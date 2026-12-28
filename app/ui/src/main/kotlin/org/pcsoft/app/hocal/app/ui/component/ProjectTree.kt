@@ -37,6 +37,9 @@ import java.util.ResourceBundle
  * the selected node. The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
  * project root can neither be renamed, cut, copied nor deleted, so these entries are disabled for it; "New", "Paste"
  * and "Delete" follow [changeDisabledProperty], [pasteDisabledProperty] and [deleteDisabledProperty] as well.
+ *
+ * While the tree has the focus, F2, Ctrl+X, Ctrl+C, Ctrl+V and Delete do what "Rename", "Cut", "Copy", "Paste" and
+ * "Delete" of the menu do for the selected node; the keys go no further, also while their entry is disabled.
  */
 class ProjectTree : BorderPane() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it

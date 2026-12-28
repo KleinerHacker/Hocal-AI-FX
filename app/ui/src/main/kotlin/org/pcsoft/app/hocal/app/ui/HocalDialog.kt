@@ -188,6 +188,23 @@ object HocalDialog {
         FolderNameDialog(owner, "dialog.folderName.rename.title", "rename", currentName, siblingNames).showAndSelect()
 
     /**
+     * Asks for the new name of a medium, with the dialog [FolderNameDialog]; the field holds the current name.
+     *
+     * @param owner the window the dialog is modal to, `null` for application modal
+     * @param currentName the name of the medium
+     * @param takenNames the names of the other media beside it, which the new name must differ from
+     * @return the name, `null` if cancelled
+     */
+    fun renameMediaName(owner: Window?, currentName: String, takenNames: List<String>): String? = FolderNameDialog(
+        owner,
+        "dialog.mediaName.rename.title",
+        "rename",
+        currentName,
+        takenNames,
+        "dialog.mediaName.duplicate",
+    ).showAndSelect()
+
+    /**
      * Asks whether a folder is deleted with everything in it, with a question alert that offers Yes and the standard
      * button Cancel and waits until it is closed. Cancel is the default button; ESC and the close button of the window
      * answer Cancel. It shows the icon `question` as its symbol and as the icon of its window. A folder is never deleted
