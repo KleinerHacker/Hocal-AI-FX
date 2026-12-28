@@ -80,8 +80,8 @@ class ProjectTreeIT {
         this.stage = stage
         project = standard()
         component = ProjectTree()
-        component.projectProperty().set(project)
-        component.projectNameProperty().set("Sample Project")
+        component.projectProperty.set(project)
+        component.projectNameProperty.set("Sample Project")
         holder = StackPane(component)
         stage.scene = Scene(holder, 400.0, 400.0)
         stage.show()
@@ -126,7 +126,7 @@ class ProjectTreeIT {
     @Test
     fun boundProjectBuildsTreeAndSelectsRoot() {
         assertSame(tree().root, tree().selectionModel.selectedItem)
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
         assertEquals(2, rootChildren())
     }
 
@@ -140,13 +140,13 @@ class ProjectTreeIT {
         fx { other = ProjectTree() }
         val otherTree = other.lookup("#treProject") as TreeView<*>
         assertEquals(null, otherTree.root)
-        assertEquals(null, other.selectedFolderProperty().get())
+        assertEquals(null, other.selectedFolderProperty.get())
 
         val model = standard()
-        fx { other.projectProperty().set(model) }
+        fx { other.projectProperty.set(model) }
 
         assertSame(model, otherTree.root.value.let { (it as ProjectTreeNode).model })
-        assertSame(model, other.selectedFolderProperty().get())
+        assertSame(model, other.selectedFolderProperty.get())
     }
 
     /**
@@ -156,8 +156,8 @@ class ProjectTreeIT {
     @Test
     fun foreignSelectionFallsBackToRoot() {
         val foreign = standard()
-        fx { component.selectedFolderProperty().set(foreign.folderModels[0]) }
-        assertSame(project, component.selectedFolderProperty().get())
+        fx { component.selectedFolderProperty.set(foreign.folderModels[0]) }
+        assertSame(project, component.selectedFolderProperty.get())
         assertSame(tree().root, tree().selectionModel.selectedItem)
     }
 
@@ -167,18 +167,18 @@ class ProjectTreeIT {
      */
     @Test
     fun choiceDuringUpdateIsIgnored() {
-        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
-        val previous = component.selectedFolderProperty().get()
+        fx { component.selectedFolderProperty.set(project.folderModels[0]) }
+        val previous = component.selectedFolderProperty.get()
         var seen: ProjectContainerModel? = null
         tree().root.children.addListener(ListChangeListener {
             if (tree().root.children.isNotEmpty()) {
                 tree().selectionModel.select(tree().root.children[0])
-                seen = component.selectedFolderProperty().get()
+                seen = component.selectedFolderProperty.get()
             }
         })
         fx { project.set(Project(info(), mutableListOf(folder(7, "Only")))) }
         assertSame(previous, seen)
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
     }
 
     /**
@@ -222,7 +222,7 @@ class ProjectTreeIT {
      */
     @Test
     fun renamedProjectShowsNewName() {
-        fx { component.projectNameProperty().set("Edited Project") }
+        fx { component.projectNameProperty.set("Edited Project") }
         assertEquals("Edited Project", cellOf(tree().root)!!.text)
     }
 
@@ -232,15 +232,15 @@ class ProjectTreeIT {
      */
     @Test
     fun modifiedProjectShowsAnAsterisk() {
-        fx { component.modifiedProperty().set(true) }
+        fx { component.modifiedProperty.set(true) }
         assertEquals("Sample Project*", cellOf(tree().root)!!.text)
         assertEquals("Branch A", cellOf(find(project.folderModels[0])!!)!!.text)
 
-        fx { component.projectNameProperty().set(null) }
+        fx { component.projectNameProperty.set(null) }
         val defaultText = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals("$defaultText*", cellOf(tree().root)!!.text)
 
-        fx { component.modifiedProperty().set(false) }
+        fx { component.modifiedProperty.set(false) }
         assertEquals(defaultText, cellOf(tree().root)!!.text)
     }
 
@@ -301,7 +301,7 @@ class ProjectTreeIT {
     fun selectingFolderWritesSelection() {
         val branchB = project.folderModels[1]
         fx { tree().selectionModel.select(find(branchB)) }
-        assertSame(branchB, component.selectedFolderProperty().get())
+        assertSame(branchB, component.selectedFolderProperty.get())
     }
 
     /**
@@ -311,7 +311,7 @@ class ProjectTreeIT {
     fun selectingRootWritesProject() {
         fx { tree().selectionModel.select(find(project.folderModels[0])) }
         fx { tree().selectionModel.select(tree().root) }
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
     }
 
     /**
@@ -320,9 +320,9 @@ class ProjectTreeIT {
     @Test
     fun outsideSelectionSelectsNode() {
         val branchB = project.folderModels[1]
-        fx { component.selectedFolderProperty().set(branchB) }
+        fx { component.selectedFolderProperty.set(branchB) }
         assertSame(branchB, tree().selectionModel.selectedItem.value.model)
-        fx { component.selectedFolderProperty().set(project) }
+        fx { component.selectedFolderProperty.set(project) }
         assertSame(project, tree().selectionModel.selectedItem.value.model)
     }
 
@@ -336,7 +336,7 @@ class ProjectTreeIT {
         val sameB = branchB.folderModels[0]
         assertEquals(false, find(branchB)!!.isExpanded)
 
-        fx { component.selectedFolderProperty().set(sameB) }
+        fx { component.selectedFolderProperty.set(sameB) }
 
         assertTrue(find(branchB)!!.isExpanded)
         assertSame(sameB, tree().selectionModel.selectedItem.value.model)
@@ -353,10 +353,10 @@ class ProjectTreeIT {
         val branchB = project.folderModels[1]
         val sameB = branchB.folderModels[0]
         fx { find(branchB)!!.isExpanded = true }
-        fx { component.selectedFolderProperty().set(sameB) }
+        fx { component.selectedFolderProperty.set(sameB) }
         addFolder(40)
         fx { branchA.folders = emptyList() }
-        assertSame(sameB, component.selectedFolderProperty().get())
+        assertSame(sameB, component.selectedFolderProperty.get())
         assertSame(sameB, tree().selectionModel.selectedItem.value.model)
         assertTrue(find(branchB)!!.isExpanded)
         assertEquals(false, find(branchA)!!.isExpanded)
@@ -368,9 +368,9 @@ class ProjectTreeIT {
     @Test
     fun removingSelectedFolderSelectsRoot() {
         val branchB = project.folderModels[1]
-        fx { component.selectedFolderProperty().set(branchB) }
+        fx { component.selectedFolderProperty.set(branchB) }
         fx { project.folders = project.folders.take(1) }
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
         assertSame(tree().root, tree().selectionModel.selectedItem)
     }
 
@@ -380,11 +380,11 @@ class ProjectTreeIT {
     @Test
     fun rootShowsBundleTextWithoutProjectName() {
         fx {
-            component.projectNameProperty().set(" ")
+            component.projectNameProperty.set(" ")
         }
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.projectTree.root")
         assertEquals(expected, cellOf(tree().root)!!.text)
-        fx { component.projectNameProperty().set(null) }
+        fx { component.projectNameProperty.set(null) }
         assertEquals(expected, cellOf(tree().root)!!.text)
         assertEquals("Branch A", cellOf(find(project.folderModels[0])!!)!!.text)
     }
@@ -396,14 +396,14 @@ class ProjectTreeIT {
     @Test
     fun exchangedProjectContentIsFollowed() {
         val root = tree().root
-        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
+        fx { component.selectedFolderProperty.set(project.folderModels[0]) }
         fx { project.set(Project(info(), mutableListOf(folder(60, "Only")))) }
         assertSame(root, tree().root)
         assertSame(project, tree().root.value.model)
         assertEquals("Sample Project", cellOf(tree().root)!!.text)
         assertEquals(1, rootChildren())
         assertSame(project.folderModels[0], tree().root.children[0].value.model)
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
         assertSame(root, tree().selectionModel.selectedItem)
     }
 
@@ -489,7 +489,7 @@ class ProjectTreeIT {
 
         openMenuOn(branchB)
 
-        assertSame(branchB, component.selectedFolderProperty().get())
+        assertSame(branchB, component.selectedFolderProperty.get())
         assertEquals(
             listOf("mniNew", "mniRename", null, "mniCut", "mniCopy", "mniPaste", null, "mniDelete", null, "mniProperties"),
             menu()!!.items.map { it.id },
@@ -516,13 +516,13 @@ class ProjectTreeIT {
     fun entriesFollowTheDisabledProperties() {
         openMenuOn(project.folderModels[0])
 
-        fx { component.changeDisabledProperty().set(true) }
+        fx { component.changeDisabledProperty.set(true) }
         assertEquals(setOf("mniNew", "mniRename"), disabledEntries())
 
         fx {
-            component.changeDisabledProperty().set(false)
-            component.pasteDisabledProperty().set(true)
-            component.deleteDisabledProperty().set(true)
+            component.changeDisabledProperty.set(false)
+            component.pasteDisabledProperty.set(true)
+            component.deleteDisabledProperty.set(true)
         }
         assertEquals(setOf("mniPaste", "mniDelete"), disabledEntries())
         fx { menu()!!.hide() }
@@ -581,7 +581,7 @@ class ProjectTreeIT {
     @Test
     fun shortcutsActOnTheSelectedFolder() {
         val calls = recordKeys()
-        fx { component.selectedFolderProperty().set(project.folderModels[0]) }
+        fx { component.selectedFolderProperty.set(project.folderModels[0]) }
 
         pressAllShortcuts()
 
@@ -599,7 +599,7 @@ class ProjectTreeIT {
         pressAllShortcuts()
         assertEquals(listOf("paste"), calls)
 
-        fx { component.pasteDisabledProperty().set(true) }
+        fx { component.pasteDisabledProperty.set(true) }
         pressAllShortcuts()
         assertEquals(listOf("paste"), calls)
     }
@@ -614,7 +614,7 @@ class ProjectTreeIT {
         rightClick(empty)
 
         assertNull(menu())
-        assertSame(project, component.selectedFolderProperty().get())
+        assertSame(project, component.selectedFolderProperty.get())
     }
 
     /**
@@ -714,7 +714,7 @@ class ProjectTreeIT {
                 asked.add(it.folder)
                 it.files = files
             }
-            component.moveDisabledProperty().set(true)
+            component.moveDisabledProperty.set(true)
             component.top = HBox(source, target)
             component.applyCss()
             component.layout()
@@ -742,7 +742,7 @@ class ProjectTreeIT {
         val cell = cellOf(find(project.folderModels[0])!!)!!
 
         DragSupport.dropFiles(source, listOf(text, directory), cell)
-        fx { component.importDisabledProperty().set(true) }
+        fx { component.importDisabledProperty.set(true) }
         DragSupport.dropFiles(source, listOf(image), cell)
 
         assertEquals(emptyList<FilesDropEvent>(), drops)
@@ -785,7 +785,7 @@ class ProjectTreeIT {
     @Test
     fun disabledMovingAsksNothing() {
         val moves = recordMoves()
-        fx { component.moveDisabledProperty().set(true) }
+        fx { component.moveDisabledProperty.set(true) }
 
         drag(project.folderModels[0], project.folderModels[1])
 
@@ -800,7 +800,7 @@ class ProjectTreeIT {
         val a = project.folderModels[0]
         fx { find(a)!!.isExpanded = false }
 
-        fx { component.selectedFolderProperty().set(a.folderModels.single()) }
+        fx { component.selectedFolderProperty.set(a.folderModels.single()) }
 
         assertTrue(find(a)!!.isExpanded)
     }

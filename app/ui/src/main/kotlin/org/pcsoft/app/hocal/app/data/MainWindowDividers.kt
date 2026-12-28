@@ -29,8 +29,9 @@ data class MainWindowDividers(
         const val DEFAULT_TREE_GALLERY = 0.25
 
         /** Reads the dividers; a missing or unusable position has its default. */
-        internal fun read(section: YamlSection) = MainWindowDividers(
-            treeGallery = section.number("treeGallery", minimum = 0.0, maximum = 1.0) ?: DEFAULT_TREE_GALLERY,
+        internal fun of(document: DividersDocument?, problems: MutableList<String>) = MainWindowDividers(
+            treeGallery = document?.treeGallery
+                ?.limited("mainWindow.dividers.treeGallery", problems, 0.0, 1.0) ?: DEFAULT_TREE_GALLERY,
         )
     }
 }

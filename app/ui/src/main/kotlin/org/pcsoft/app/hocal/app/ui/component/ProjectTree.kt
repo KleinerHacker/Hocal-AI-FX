@@ -63,132 +63,132 @@ class ProjectTree : BorderPane() {
      * The model of the project, the root of the tree; written from outside, the caller binds it. The tree is built
      * when it gets its value.
      */
-    fun projectProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.projectModel
+    val projectProperty: ObjectProperty<ProjectContainerModel?> get() = viewModel.projectModel
 
     /**
      * The name of the project, shown as the text of the project root; written from outside, the caller binds it. The
      * project has no name of its own, so the caller hands in the name of its file. Without a name the root shows the
      * default text.
      */
-    fun projectNameProperty(): StringProperty = viewModel.projectName
+    val projectNameProperty: StringProperty get() = viewModel.projectName
 
     /**
      * Whether the project has unsaved changes; written from outside, the caller binds it. The text of the project root
      * shows it by an asterisk behind the name.
      */
-    fun modifiedProperty(): BooleanProperty = viewModel.modified
+    val modifiedProperty: BooleanProperty get() = viewModel.modified
 
     /**
      * The selected node: the project model for the project root, a folder model otherwise. Writing it from
      * outside selects the node.
      */
-    fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+    val selectedFolderProperty: ObjectProperty<ProjectContainerModel?> get() = viewModel.selectedFolder
 
     /**
      * Asks for the files of the folder the user starts to drag, so it can be dropped outside of the application;
      * written from outside, like [onNewFolderProperty].
      */
-    fun onDragOutProperty(): ObjectProperty<EventHandler<DragOutEvent>?> = viewModel.onDragOut
+    val onDragOutProperty: ObjectProperty<EventHandler<DragOutEvent>?> get() = viewModel.onDragOut
 
     /** Value of [onDragOutProperty]; the setter is the way an FXML file reaches the property. */
     var onDragOut: EventHandler<DragOutEvent>?
-        get() = viewModel.onDragOut.get()
-        set(value) = viewModel.onDragOut.set(value)
+        get() = onDragOutProperty.get()
+        set(value) = onDragOutProperty.set(value)
 
     /** Whether no files may be dropped from outside; written from outside, the caller binds it. */
-    fun importDisabledProperty(): BooleanProperty = viewModel.importDisabled
+    val importDisabledProperty: BooleanProperty get() = viewModel.importDisabled
 
     /**
      * What happens when the user drops files from outside onto a node; written from outside, like [onNewFolderProperty].
      */
-    fun onDropFilesProperty(): ObjectProperty<EventHandler<FilesDropEvent>?> = viewModel.onDropFiles
+    val onDropFilesProperty: ObjectProperty<EventHandler<FilesDropEvent>?> get() = viewModel.onDropFiles
 
     /** Value of [onDropFilesProperty]; the setter is the way an FXML file reaches the property. */
     var onDropFiles: EventHandler<FilesDropEvent>?
-        get() = viewModel.onDropFiles.get()
-        set(value) = viewModel.onDropFiles.set(value)
+        get() = onDropFilesProperty.get()
+        set(value) = onDropFilesProperty.set(value)
 
     /** Whether nothing may be moved by dragging; written from outside, the caller binds it. */
-    fun moveDisabledProperty(): BooleanProperty = viewModel.moveDisabled
+    val moveDisabledProperty: BooleanProperty get() = viewModel.moveDisabled
 
     /** What happens when the user drops a folder onto a node; written from outside, like [onNewFolderProperty]. */
-    fun onMoveFolderProperty(): ObjectProperty<EventHandler<FolderMoveEvent>?> = viewModel.onMoveFolder
+    val onMoveFolderProperty: ObjectProperty<EventHandler<FolderMoveEvent>?> get() = viewModel.onMoveFolder
 
     /** Value of [onMoveFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onMoveFolder: EventHandler<FolderMoveEvent>?
-        get() = viewModel.onMoveFolder.get()
-        set(value) = viewModel.onMoveFolder.set(value)
+        get() = onMoveFolderProperty.get()
+        set(value) = onMoveFolderProperty.set(value)
 
     /** What happens when the user drops media onto a node; written from outside, like [onNewFolderProperty]. */
-    fun onMoveMediaProperty(): ObjectProperty<EventHandler<MediaMoveEvent>?> = viewModel.onMoveMedia
+    val onMoveMediaProperty: ObjectProperty<EventHandler<MediaMoveEvent>?> get() = viewModel.onMoveMedia
 
     /** Value of [onMoveMediaProperty]; the setter is the way an FXML file reaches the property. */
     var onMoveMedia: EventHandler<MediaMoveEvent>?
-        get() = viewModel.onMoveMedia.get()
-        set(value) = viewModel.onMoveMedia.set(value)
+        get() = onMoveMediaProperty.get()
+        set(value) = onMoveMediaProperty.set(value)
 
     /** Whether "New" and "Rename" of the context menu are disabled; written from outside, the caller binds it. */
-    fun changeDisabledProperty(): BooleanProperty = viewModel.changeDisabled
+    val changeDisabledProperty: BooleanProperty get() = viewModel.changeDisabled
 
     /** Whether "Paste" of the context menu is disabled; written from outside, the caller binds it. */
-    fun pasteDisabledProperty(): BooleanProperty = viewModel.pasteDisabled
+    val pasteDisabledProperty: BooleanProperty get() = viewModel.pasteDisabled
 
     /** Whether "Delete" of the context menu is disabled; written from outside, the caller binds it. */
-    fun deleteDisabledProperty(): BooleanProperty = viewModel.deleteDisabled
+    val deleteDisabledProperty: BooleanProperty get() = viewModel.deleteDisabled
 
     /** What happens when the user chooses "New" in the context menu of the folders; written from outside. */
-    fun onNewFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onNewFolder
+    val onNewFolderProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onNewFolder
 
     /** Value of [onNewFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onNewFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onNewFolder.get()
-        set(value) = viewModel.onNewFolder.set(value)
+        get() = onNewFolderProperty.get()
+        set(value) = onNewFolderProperty.set(value)
 
     /** What happens when the user chooses "Rename" in the context menu of the folders; written from outside. */
-    fun onRenameFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onRenameFolder
+    val onRenameFolderProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onRenameFolder
 
     /** Value of [onRenameFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onRenameFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onRenameFolder.get()
-        set(value) = viewModel.onRenameFolder.set(value)
+        get() = onRenameFolderProperty.get()
+        set(value) = onRenameFolderProperty.set(value)
 
     /** What happens when the user chooses "Cut" in the context menu of the folders; written from outside. */
-    fun onCutFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCutFolder
+    val onCutFolderProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onCutFolder
 
     /** Value of [onCutFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onCutFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onCutFolder.get()
-        set(value) = viewModel.onCutFolder.set(value)
+        get() = onCutFolderProperty.get()
+        set(value) = onCutFolderProperty.set(value)
 
     /** What happens when the user chooses "Copy" in the context menu of the folders; written from outside. */
-    fun onCopyFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCopyFolder
+    val onCopyFolderProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onCopyFolder
 
     /** Value of [onCopyFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onCopyFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onCopyFolder.get()
-        set(value) = viewModel.onCopyFolder.set(value)
+        get() = onCopyFolderProperty.get()
+        set(value) = onCopyFolderProperty.set(value)
 
     /** What happens when the user chooses "Paste" in the context menu of the folders; written from outside. */
-    fun onPasteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onPaste
+    val onPasteProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onPaste
 
     /** Value of [onPasteProperty]; the setter is the way an FXML file reaches the property. */
     var onPaste: EventHandler<ActionEvent>?
-        get() = viewModel.onPaste.get()
-        set(value) = viewModel.onPaste.set(value)
+        get() = onPasteProperty.get()
+        set(value) = onPasteProperty.set(value)
 
     /** What happens when the user chooses "Delete" in the context menu of the folders; written from outside. */
-    fun onDeleteFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDeleteFolder
+    val onDeleteFolderProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onDeleteFolder
 
     /** Value of [onDeleteFolderProperty]; the setter is the way an FXML file reaches the property. */
     var onDeleteFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onDeleteFolder.get()
-        set(value) = viewModel.onDeleteFolder.set(value)
+        get() = onDeleteFolderProperty.get()
+        set(value) = onDeleteFolderProperty.set(value)
 
     /** What happens when the user chooses "Properties" in the context menu of the folders; written from outside. */
-    fun onShowPropertiesProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onShowProperties
+    val onShowPropertiesProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onShowProperties
 
     /** Value of [onShowPropertiesProperty]; the setter is the way an FXML file reaches the property. */
     var onShowProperties: EventHandler<ActionEvent>?
-        get() = viewModel.onShowProperties.get()
-        set(value) = viewModel.onShowProperties.set(value)
+        get() = onShowPropertiesProperty.get()
+        set(value) = onShowPropertiesProperty.set(value)
 }

@@ -19,7 +19,7 @@ description: Basic architecture for a Java FX component (NOT a window); required
 * The FXML always contains the complete component content and uses the `fx:root` notation
 * The component is assembled through any FX Node class; integration always happens via `root`
 * The constructor of a component has NO required parameter (a dialog is the exception, see the `dialog` skill)
-  * What the component needs (a model, a state) is handed in through a property (`mediaProperty()`), see "Model
+  * What the component needs (a model, a state) is handed in through a property (`mediaProperty`), see "Model
     Binding"
   * A parameter is allowed ONLY with a default value and ONLY so that a test can replace it; production code never
     passes it, the default always applies
@@ -27,6 +27,14 @@ description: Basic architecture for a Java FX component (NOT a window); required
   see `fx-component-lifecycle`; one that registers nothing (`GalleryItem`) keeps the view model only
 * Classes live under the root package in `ui.component`, one class per file; the FXML in the same directory of the
   resource directory
+
+## Properties Of A Component
+
+* A property that a component or a window offers is a Kotlin `val <name>Property` with a getter, NEVER a
+  `fun <name>Property()`; this includes the properties of the event handlers
+  * `val onExportProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onExport`
+  * The `var onExport` that delegates to it stays, because the FXML loader needs the setter
+  * The properties Java FX itself brings (`textProperty()`, `titleProperty()` of a stage) stay functions
 
 ## Model Binding
 
@@ -40,18 +48,18 @@ description: Basic architecture for a Java FX component (NOT a window); required
     * FORBIDDEN: a constructor argument, `@NamedArg`, `project="$controller.project"` or any other way to hand a model
       over through the FXML
     * The FXML only declares the component with an `fx:id`: `<ProjectTree fx:id="tree"/>`
-  * EVERYTHING the component shows or reads from outside is a PROPERTY of the component: `projectProperty()`,
-    `folderProperty()`, `selectedFolderProperty()`
+  * EVERYTHING the component shows or reads from outside is a PROPERTY of the component: `projectProperty`,
+    `folderProperty`, `selectedFolderProperty`
     * Typed with the model interface, `ObjectProperty<ProjectContainerModel?>`; the project root and a folder are one
       case. The holder `ProjectProperty` enters as `ProjectContainerModel`
     * The view model of the component owns the property and takes the model when the property gets its value, with a
       listener on it; before that the component shows nothing
   * The view of the CALLER binds it in `initialize`, with `bind` - never in the FXML and never with `set`
-    * `tree.projectProperty().bind(project)` (the binding of the project is created in the view itself),
-      `gallery.folderProperty().bind(viewModel.selectedFolder)`,
-      `statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)`
+    * `tree.projectProperty.bind(project)` (the binding of the project is created in the view itself),
+      `gallery.folderProperty.bind(viewModel.selectedFolder)`,
+      `statusBar.selectedFolderProperty.bind(viewModel.selectedFolder)`
     * A state that the component writes itself and the caller keeps in step is bound both ways:
-      `tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)`
+      `tree.selectedFolderProperty.bindBidirectional(viewModel.selectedFolder)`
     * The order follows the dependency: the property that the others need (the project) is bound first
     * Only tests and demos write a property directly with `set`
   * The view model of the caller offers

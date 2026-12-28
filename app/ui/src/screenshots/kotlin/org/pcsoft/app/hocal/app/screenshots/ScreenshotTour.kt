@@ -130,8 +130,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             val images = ProjectManager.projectProperty.folderModels[0]
             FolderPropertiesWindow().apply {
                 initOwner(main)
-                nameProperty().set(images.name)
-                statisticsProperty().set(ProjectManager.folderStatistics(images))
+                nameProperty.set(images.name)
+                statisticsProperty.set(ProjectManager.folderStatistics(images))
             }.show()
         }
         val tabs = fx.node(window.scene, "pnlTabs") as TabPane

@@ -47,9 +47,11 @@ data class AppearanceSettings(
         const val MAX_HOVER_ZOOM = 1.5
 
         /** Reads the category; every missing or unusable value has its default, every other is kept within its limits. */
-        internal fun read(section: YamlSection) = AppearanceSettings(
-            tileScale = section.number("tileScale", MIN_TILE_SCALE, MAX_TILE_SCALE) ?: DEFAULT_TILE_SCALE,
-            hoverZoom = section.number("hoverZoom", MIN_HOVER_ZOOM, MAX_HOVER_ZOOM) ?: DEFAULT_HOVER_ZOOM,
+        internal fun of(document: AppearanceDocument?, problems: MutableList<String>) = AppearanceSettings(
+            tileScale = document?.tileScale
+                ?.limited("appearance.tileScale", problems, MIN_TILE_SCALE, MAX_TILE_SCALE) ?: DEFAULT_TILE_SCALE,
+            hoverZoom = document?.hoverZoom
+                ?.limited("appearance.hoverZoom", problems, MIN_HOVER_ZOOM, MAX_HOVER_ZOOM) ?: DEFAULT_HOVER_ZOOM,
         )
     }
 }

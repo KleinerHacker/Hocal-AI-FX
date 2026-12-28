@@ -51,10 +51,10 @@ class FolderPropertiesWindow : Stage() {
     }
 
     /** The name of the folder, shown in the title; written from outside. */
-    fun nameProperty(): StringProperty = viewModel.name
+    val nameProperty: StringProperty get() = viewModel.name
 
     /** What the folder holds; written from outside before the window is shown. */
-    fun statisticsProperty(): ObjectProperty<FolderStatistics?> = viewModel.statistics
+    val statisticsProperty: ObjectProperty<FolderStatistics?> get() = viewModel.statistics
 
     private fun centerOnOwner() {
         val parent = owner ?: return

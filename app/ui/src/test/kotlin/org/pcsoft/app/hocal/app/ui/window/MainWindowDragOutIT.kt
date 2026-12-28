@@ -134,7 +134,7 @@ class MainWindowDragOutIT {
         .first { it.treeItem === tree().root.children.first() }
 
     private fun tile(name: String): GalleryItem = (window.scene.lookup("#flwMedia") as FlowPane).children
-        .filterIsInstance<GalleryItem>().first { it.mediaProperty().get()?.name == name }
+        .filterIsInstance<GalleryItem>().first { it.mediaProperty.get()?.name == name }
 
     // The node in the window that the toolkit state is cleared with before every drag.
     private fun prepare(): Label {

@@ -165,8 +165,8 @@ class MainWindowBusyIT {
             "exportButton" to button("btnExport").isDisable,
             "tileExport" to menu.first { it.id == "mniExport" }.isDisable,
             "tileDelete" to menu.first { it.id == "mniDelete" }.isDisable,
-            "galleryDrop" to DragSupport.componentOf<Gallery>(window.scene, "lblEmpty").importDisabledProperty().get(),
-            "treeDrop" to DragSupport.componentOf<ProjectTree>(window.scene, "treProject").importDisabledProperty().get(),
+            "galleryDrop" to DragSupport.componentOf<Gallery>(window.scene, "lblEmpty").importDisabledProperty.get(),
+            "treeDrop" to DragSupport.componentOf<ProjectTree>(window.scene, "treProject").importDisabledProperty.get(),
         )
         return states.filterValues { it }.keys
     }

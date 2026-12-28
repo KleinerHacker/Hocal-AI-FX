@@ -244,35 +244,35 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         // The project first: the tree is built when it gets its model, and its selection needs that tree. The project
         // of the manager is the same object for the whole run, so the binding has no dependencies.
         val project = Bindings.createObjectBinding<ProjectContainerModel?>({ ProjectManager.projectProperty })
-        tree.projectProperty().bind(project)
-        tree.projectNameProperty().bind(viewModel.projectName)
-        tree.modifiedProperty().bind(viewModel.modified)
-        statusBar.projectProperty().bind(project)
-        statusBar.savingProperty().bind(viewModel.saving)
-        statusBar.importingProperty().bind(viewModel.importing)
-        statusBar.exportingProperty().bind(viewModel.exporting)
+        tree.projectProperty.bind(project)
+        tree.projectNameProperty.bind(viewModel.projectName)
+        tree.modifiedProperty.bind(viewModel.modified)
+        statusBar.projectProperty.bind(project)
+        statusBar.savingProperty.bind(viewModel.saving)
+        statusBar.importingProperty.bind(viewModel.importing)
+        statusBar.exportingProperty.bind(viewModel.exporting)
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
-        tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)
+        tree.selectedFolderProperty.bindBidirectional(viewModel.selectedFolder)
         // The context menu of the folders: it hands its entries over to the window, see the FXML.
-        tree.changeDisabledProperty().bind(viewModel.changingRunning)
-        tree.moveDisabledProperty().bind(viewModel.changingRunning)
-        gallery.moveDisabledProperty().bind(viewModel.changingRunning)
+        tree.changeDisabledProperty.bind(viewModel.changingRunning)
+        tree.moveDisabledProperty.bind(viewModel.changingRunning)
+        gallery.moveDisabledProperty.bind(viewModel.changingRunning)
         // Files from outside are an import, locked like the button of it.
-        tree.importDisabledProperty().bind(viewModel.changingRunning)
-        gallery.importDisabledProperty().bind(viewModel.changingRunning)
+        tree.importDisabledProperty.bind(viewModel.changingRunning)
+        gallery.importDisabledProperty.bind(viewModel.changingRunning)
         followDragsOut()
-        tree.pasteDisabledProperty().bind(viewModel.pasteDisabled)
-        tree.deleteDisabledProperty().bind(viewModel.replaceBlocked)
-        gallery.folderProperty().bind(viewModel.selectedFolder)
+        tree.pasteDisabledProperty.bind(viewModel.pasteDisabled)
+        tree.deleteDisabledProperty.bind(viewModel.replaceBlocked)
+        gallery.folderProperty.bind(viewModel.selectedFolder)
         // The gallery clears the selection when the folder changes and the view model writes it for "Select All"; both ways.
-        gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
-        gallery.exportDisabledProperty().bind(viewModel.exporting)
-        gallery.deleteDisabledProperty().bind(viewModel.replaceBlocked)
-        gallery.pasteDisabledProperty().bind(viewModel.mediaPasteDisabled)
-        gallery.renameDisabledProperty().bind(viewModel.changingRunning)
-        gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
-        gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
+        gallery.selectedMediaProperty.bindContentBidirectional(viewModel.selectedMedia)
+        gallery.exportDisabledProperty.bind(viewModel.exporting)
+        gallery.deleteDisabledProperty.bind(viewModel.replaceBlocked)
+        gallery.pasteDisabledProperty.bind(viewModel.mediaPasteDisabled)
+        gallery.renameDisabledProperty.bind(viewModel.changingRunning)
+        gallery.tileScaleProperty.bind(AppSettings.tileScaleProperty)
+        gallery.hoverZoomProperty.bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)
@@ -284,7 +284,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         btnCut.disableProperty().bind(viewModel.selectionEmpty)
         btnCopy.disableProperty().bind(viewModel.selectionEmpty)
         btnPaste.disableProperty().bind(viewModel.mediaPasteDisabled)
-        statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)
+        statusBar.selectedFolderProperty.bind(viewModel.selectedFolder)
         // The ribbon shows the groups of its active tab and the backstage the content of its selected entry only.
         menuPane.activate(tabStart)
         backstage.selectedItem = itemNew
@@ -1029,8 +1029,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val container = viewModel.selectedFolder.get() ?: return
         FolderPropertiesWindow().apply {
             initOwner(pnlRoot.window)
-            nameProperty().set(nameOf(container))
-            statisticsProperty().set(viewModel.folderStatistics(container))
+            nameProperty.set(nameOf(container))
+            statisticsProperty.set(viewModel.folderStatistics(container))
         }.show()
     }
 

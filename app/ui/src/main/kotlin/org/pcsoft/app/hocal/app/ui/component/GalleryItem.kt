@@ -43,11 +43,11 @@ class GalleryItem : StackPane() {
     }
 
     /** The medium shown; written from outside, `null` shows nothing. The component never copies its data. */
-    fun mediaProperty(): ObjectProperty<ProjectMediaModel?> = viewModel.media
+    val mediaProperty: ObjectProperty<ProjectMediaModel?> get() = viewModel.media
 
     /** Whether the item is selected; written from outside, the item shows it as a coloured frame over its content. */
-    fun selectedProperty(): BooleanProperty = viewModel.selected
+    val selectedProperty: BooleanProperty get() = viewModel.selected
 
     /** Factor the item is zoomed by while the mouse is over it; written from outside, 1.25 at first. */
-    fun hoverZoomProperty(): DoubleProperty = viewModel.hoverZoom
+    val hoverZoomProperty: DoubleProperty get() = viewModel.hoverZoom
 }

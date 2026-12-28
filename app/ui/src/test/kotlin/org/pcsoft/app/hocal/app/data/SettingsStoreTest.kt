@@ -99,6 +99,23 @@ class SettingsStoreTest {
         assertEquals(2, logger.messages(Level.WARN).size)
     }
 
+    /** A category that is no mapping is reported once, its values get their defaults and the other category is read. */
+    @Test
+    fun categoryThatIsNoMappingGivesDefaults() {
+        val loaded = load("general: 5\nappearance:\n  hoverZoom: 1.5\n")
+        assertEquals(GeneralSettings(), loaded.general)
+        assertEquals(AppearanceSettings(hoverZoom = 1.5), loaded.appearance)
+        assertEquals(1, logger.messages(Level.WARN).size)
+    }
+
+    /** A number written as a text is not taken as a number: it gives the default and a warning. */
+    @Test
+    fun numberAsTextGivesDefault() {
+        val loaded = load("general:\n  maxOpenRecent: \"5\"\nappearance:\n  tileScale: \"1.25\"\n")
+        assertEquals(Settings(), loaded)
+        assertEquals(2, logger.messages(Level.WARN).size)
+    }
+
     /** A whole number is asked for the maximum: a fraction gives the default. */
     @Test
     fun fractionIsNoMaximum() {

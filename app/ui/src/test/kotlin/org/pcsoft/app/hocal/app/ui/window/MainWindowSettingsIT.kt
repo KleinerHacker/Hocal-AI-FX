@@ -129,13 +129,13 @@ class MainWindowSettingsIT {
     fun tilesFollowTheSettings() {
         assertEquals(99.0, tile().prefWidth, 0.001)
         assertEquals(106.5, tile().prefHeight, 0.001)
-        assertEquals(1.25, tile().hoverZoomProperty().get())
+        assertEquals(1.25, tile().hoverZoomProperty.get())
 
         fx { AppSettings.apply(tileScale = 1.25, hoverZoom = 1.5) }
 
         assertEquals(165.0, tile().prefWidth, 0.001)
         assertEquals(177.5, tile().prefHeight, 0.001)
-        assertEquals(1.5, tile().hoverZoomProperty().get())
+        assertEquals(1.5, tile().hoverZoomProperty.get())
     }
 
     /** Use case: a successful "Save" puts the project file into both lists of recent files and into the file. */

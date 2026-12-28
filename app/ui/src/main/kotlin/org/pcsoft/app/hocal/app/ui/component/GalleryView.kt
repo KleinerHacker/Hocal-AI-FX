@@ -208,9 +208,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         val removed = tiles.keys.filter { it !in current }
         for (medium in removed) {
             tiles.remove(medium)?.let {
-                it.selectedProperty().unbind()
-                it.selectedProperty().set(false)
-                it.mediaProperty().set(null)
+                it.selectedProperty.unbind()
+                it.selectedProperty.set(false)
+                it.mediaProperty.set(null)
             }
         }
         val wanted = items.map { medium ->
@@ -222,9 +222,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                     it.minHeightProperty().bind(tileHeight)
                     it.maxWidthProperty().bind(tileWidth)
                     it.maxHeightProperty().bind(tileHeight)
-                    it.hoverZoomProperty().bind(viewModel.hoverZoom)
-                    it.mediaProperty().set(medium)
-                    it.selectedProperty().bind(Bindings.createBooleanBinding({ medium in viewModel.selection }, viewModel.selection))
+                    it.hoverZoomProperty.bind(viewModel.hoverZoom)
+                    it.mediaProperty.set(medium)
+                    it.selectedProperty.bind(Bindings.createBooleanBinding({ medium in viewModel.selection }, viewModel.selection))
                     it.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event -> showContextMenu(it, medium, event) }
                     it.addEventHandler(MouseEvent.MOUSE_PRESSED) { event ->
                         if (event.button == MouseButton.PRIMARY) {

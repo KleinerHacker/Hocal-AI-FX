@@ -32,9 +32,9 @@ class TemplateWindowView : FxmlView<TemplateWindowViewModel>, Initializable {
         // A model that never changes is a binding without dependencies, created by the view itself, never a property;
         // `TemplateModels.shared` stands for the one shared model, as `ProjectManager.projectProperty` does.
         val model = Bindings.createObjectBinding<TemplatePartModel?>({ TemplateModels.shared })
-        component.modelProperty().bind(model)
+        component.modelProperty.bind(model)
         // A state that the component writes itself and the window keeps in step is bound both ways:
-        // component.selectionProperty().bindBidirectional(viewModel.selection)
+        // component.selectionProperty.bindBidirectional(viewModel.selection)
     }
 
     @FXML

@@ -86,8 +86,8 @@ class FolderPropertiesWindowIT {
         stage.show()
         window = FolderPropertiesWindow()
         window.initOwner(stage)
-        window.nameProperty().set("Images")
-        window.statisticsProperty().set(statistics)
+        window.nameProperty.set("Images")
+        window.statisticsProperty.set(statistics)
         window.show()
     }
 

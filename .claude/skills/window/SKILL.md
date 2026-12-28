@@ -46,10 +46,12 @@ description: Basic architecture for a Java FX window component; required to crea
 ## Structure
 
 * The FXML always contains the complete window content, the components included
+* A property a window offers to its caller is a `val <name>Property`, see "Properties Of A Component" of the
+  `component` skill
   * A component is declared as `<ProjectTree fx:id="tree"/>`, without any attribute for its model; see "Model Binding"
     of the `component` skill
-  * The VIEW binds every component in `initialize`: `tree.projectProperty().bind(project)`,
-    `gallery.folderProperty().bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty().bindBidirectional(...)`;
+  * The VIEW binds every component in `initialize`: `tree.projectProperty.bind(project)`,
+    `gallery.folderProperty.bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty.bindBidirectional(...)`;
     FORBIDDEN: a model handed over by the FXML (`$controller...`) or by a constructor argument
 * The window is assembled through the Stage class; integration always happens via the `scene`
 * You MUST ask the user which properties apply to the window - ALL of them are relevant:

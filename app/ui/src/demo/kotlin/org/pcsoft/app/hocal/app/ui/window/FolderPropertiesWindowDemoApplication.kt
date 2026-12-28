@@ -44,8 +44,8 @@ class FolderPropertiesWindowDemoApplication : Application() {
     private fun open(owner: Stage, name: String, statistics: FolderStatistics) {
         val window = FolderPropertiesWindow()
         window.initOwner(owner)
-        window.nameProperty().set(name)
-        window.statisticsProperty().set(statistics)
+        window.nameProperty.set(name)
+        window.statisticsProperty.set(statistics)
         window.show()
     }
 

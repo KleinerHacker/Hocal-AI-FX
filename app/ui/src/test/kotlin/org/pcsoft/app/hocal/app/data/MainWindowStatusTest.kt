@@ -17,17 +17,29 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import tools.jackson.dataformat.yaml.YAMLMapper
+import org.junit.jupiter.api.io.TempDir
+import org.slf4j.event.Level
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Tests of [MainWindowStatus]: its defaults and reading it value by value from the entry of the main window.
  */
 class MainWindowStatusTest {
 
-    private val problems = mutableListOf<String>()
+    @TempDir
+    lateinit var folder: Path
 
-    private fun read(yaml: String): MainWindowStatus =
-        MainWindowStatus.read(YamlSection(YAMLMapper().readTree(yaml), "mainWindow", problems))
+    private val logger = RecordingLogger()
+
+    private val problems: List<String> get() = logger.messages(Level.WARN)
+
+    // The entry of the main window, read from a status file as the application does it.
+    private fun read(yaml: String): MainWindowStatus {
+        val file = folder.resolve("status.yaml")
+        Files.writeString(file, "mainWindow:\n" + yaml.prependIndent("  "))
+        return StatusStore(file, logger).load()
+    }
 
     /** The default status is the size the window always had: 1280 x 800, centered, not maximized, divider at 0.25. */
     @Test
@@ -85,6 +97,13 @@ class MainWindowStatusTest {
     fun groupThatIsNoMappingGivesDefaults() {
         assertEquals(MainWindowStatus.DEFAULT, read("bounds: 5\ndividers: []"))
         assertEquals(2, problems.size)
+    }
+
+    /** A key without a value is a missing key: it gets its default and nothing is reported. */
+    @Test
+    fun keyWithoutValueIsMissing() {
+        assertEquals(MainWindowStatus.DEFAULT, read("bounds:\n  width:\nmaximized:\ndividers:"))
+        assertTrue(problems.isEmpty())
     }
 
     /** A divider position outside of 0 to 1 is limited to that range and reported. */

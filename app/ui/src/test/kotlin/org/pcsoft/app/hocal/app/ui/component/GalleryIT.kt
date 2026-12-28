@@ -86,7 +86,7 @@ class GalleryIT {
             ),
         )
         component = Gallery()
-        component.folderProperty().set(sample)
+        component.folderProperty.set(sample)
         holder = StackPane(component)
         stage.scene = Scene(holder, 700.0, 450.0)
         stage.show()
@@ -100,7 +100,7 @@ class GalleryIT {
 
     private fun tiles(): List<GalleryItem> = flow().children.filterIsInstance<GalleryItem>()
 
-    private fun tile(model: ProjectMediaModel): GalleryItem = tiles().first { it.mediaProperty().get() === model }
+    private fun tile(model: ProjectMediaModel): GalleryItem = tiles().first { it.mediaProperty.get() === model }
 
     private fun names(): List<String?> = tiles().map { nameLabel(it).text }
 
@@ -134,13 +134,13 @@ class GalleryIT {
 
     private fun frame(item: GalleryItem): Region = item.lookup("#rgnSelection") as Region
 
-    private fun selected(): List<ProjectMediaModel> = component.selectedMediaProperty().toList()
+    private fun selected(): List<ProjectMediaModel> = component.selectedMediaProperty.toList()
 
-    private fun framed(): List<ProjectMediaModel?> = tiles().filter { frame(it).isVisible }.map { it.mediaProperty().get() }
+    private fun framed(): List<ProjectMediaModel?> = tiles().filter { frame(it).isVisible }.map { it.mediaProperty.get() }
 
     private fun assertTiles(container: ProjectContainerModel) {
         assertEquals(container.mediaModels.size, tiles().size)
-        container.mediaModels.forEachIndexed { i, model -> assertSame(model, tiles()[i].mediaProperty().get()) }
+        container.mediaModels.forEachIndexed { i, model -> assertSame(model, tiles()[i].mediaProperty.get()) }
         assertEquals(container.mediaModels.map { it.name }, names())
     }
 
@@ -165,13 +165,13 @@ class GalleryIT {
      */
     @Test
     fun tileScaleChangesTheSizeOfShownAndNewTiles() {
-        fx { component.tileScaleProperty().set(0.75) }
+        fx { component.tileScaleProperty.set(0.75) }
         assertTileSizes(99.0, 106.5)
 
         addMedia(1)
         assertTileSizes(99.0, 106.5)
 
-        fx { component.tileScaleProperty().set(1.25) }
+        fx { component.tileScaleProperty.set(1.25) }
         assertTileSizes(165.0, 177.5)
     }
 
@@ -185,8 +185,8 @@ class GalleryIT {
     fun hoverZoomIsRelativeToTheScaledTile(robot: FxRobot) {
         listOf(0.75, 1.25).forEach { scale ->
             fx {
-                component.tileScaleProperty().set(scale)
-                component.hoverZoomProperty().set(1.5)
+                component.tileScaleProperty.set(scale)
+                component.hoverZoomProperty.set(1.5)
             }
             layoutPass()
             val tile = tiles()[0]
@@ -222,7 +222,7 @@ class GalleryIT {
      */
     @Test
     fun folderShowsOwnMediaOnly() {
-        fx { component.folderProperty().set(sample.folderModels[0]) }
+        fx { component.folderProperty.set(sample.folderModels[0]) }
         assertTiles(sample.folderModels[0])
         assertEquals(listOf("A One"), names())
     }
@@ -259,7 +259,7 @@ class GalleryIT {
         val removedTile = tile(removed)
         fx { sample.media = sample.media.drop(1) }
         assertTiles(sample)
-        assertEquals(null, removedTile.mediaProperty().get())
+        assertEquals(null, removedTile.mediaProperty.get())
         assertTrue(removedTile !in tiles())
     }
 
@@ -285,7 +285,7 @@ class GalleryIT {
     @Test
     fun exchangedContainerShowsNewMedia() {
         val folderB = sample.folderModels[1]
-        fx { component.folderProperty().set(folderB) }
+        fx { component.folderProperty.set(folderB) }
         assertTiles(folderB)
         fx { sample.media = sample.media + medium(5, "Added", "png") }
         assertTiles(folderB)
@@ -302,7 +302,7 @@ class GalleryIT {
     fun emptyAndNullShowHint() {
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.gallery.empty")
         val empty = sample.folderModels[2]
-        fx { component.folderProperty().set(empty) }
+        fx { component.folderProperty.set(empty) }
         assertTrue(hint().isVisible)
         assertEquals(expected, hint().text)
         assertFalse(scroll().isVisible)
@@ -311,7 +311,7 @@ class GalleryIT {
         assertFalse(hint().isVisible)
         assertTrue(scroll().isVisible)
         assertTiles(empty)
-        fx { component.folderProperty().set(null) }
+        fx { component.folderProperty.set(null) }
         assertTrue(hint().isVisible)
         assertEquals(expected, hint().text)
         assertTrue(tiles().isEmpty())
@@ -499,12 +499,12 @@ class GalleryIT {
     @Test
     fun selectionWrittenFromOutsideShowsTheFrames() {
         val models = sample.mediaModels
-        fx { component.selectedMediaProperty().setAll(models[1], models[3]) }
+        fx { component.selectedMediaProperty.setAll(models[1], models[3]) }
         assertEquals(setOf<ProjectMediaModel?>(models[1], models[3]), framed().toSet())
-        fx { component.selectedMediaProperty().clear() }
+        fx { component.selectedMediaProperty.clear() }
         assertTrue(framed().isEmpty())
 
-        fx { component.selectedMediaProperty().setAll(models[0]) }
+        fx { component.selectedMediaProperty.setAll(models[0]) }
         press(tile(models[2]), ctrl = true)
         assertEquals(setOf(models[0], models[2]), selected().toSet())
     }
@@ -517,14 +517,14 @@ class GalleryIT {
     fun boundListFollowsInBothDirections() {
         val models = sample.mediaModels
         val mirror = javafx.collections.FXCollections.observableArrayList<ProjectMediaModel>()
-        fx { component.selectedMediaProperty().bindContentBidirectional(mirror) }
+        fx { component.selectedMediaProperty.bindContentBidirectional(mirror) }
 
         press(tile(models[1]))
         assertEquals(listOf(models[1]), mirror.toList())
         fx { mirror.setAll(models[0], models[2]) }
         assertEquals(setOf(models[0], models[2]), selected().toSet())
         assertEquals(setOf<ProjectMediaModel?>(models[0], models[2]), framed().toSet())
-        fx { component.selectedMediaProperty().unbindContentBidirectional(mirror) }
+        fx { component.selectedMediaProperty.unbindContentBidirectional(mirror) }
     }
 
     /**
@@ -550,7 +550,7 @@ class GalleryIT {
     @Test
     fun exchangedContainerClearsTheSelection() {
         press(tile(sample.mediaModels[0]))
-        fx { component.folderProperty().set(sample.folderModels[1]) }
+        fx { component.folderProperty.set(sample.folderModels[1]) }
         assertTrue(selected().isEmpty())
         assertTrue(framed().isEmpty())
     }
@@ -563,7 +563,7 @@ class GalleryIT {
     @Test
     fun aSelectionSurvivesThePressThatStartsADrag() {
         val (first, second) = sample.mediaModels
-        fx { component.selectedMediaProperty().setAll(first, second) }
+        fx { component.selectedMediaProperty.setAll(first, second) }
 
         press(tile(first))
         assertEquals(listOf(first, second), selected())
@@ -579,7 +579,7 @@ class GalleryIT {
     @Test
     fun draggingATileSelectsWhatIsDragged() {
         val (first, second, third) = sample.mediaModels
-        fx { component.selectedMediaProperty().setAll(first, second) }
+        fx { component.selectedMediaProperty.setAll(first, second) }
 
         FxRobot().drag(tile(second)).dropBy(20.0, 60.0)
         WaitForAsyncUtils.waitForFxEvents()
@@ -634,11 +634,11 @@ class GalleryIT {
         val drops = recordDrops()
 
         DragSupport.dropFiles(source, listOf(text, directory), component)
-        fx { component.importDisabledProperty().set(true) }
+        fx { component.importDisabledProperty.set(true) }
         DragSupport.dropFiles(source, listOf(image), component)
         fx {
-            component.importDisabledProperty().set(false)
-            component.folderProperty().set(null)
+            component.importDisabledProperty.set(false)
+            component.folderProperty.set(null)
         }
         DragSupport.dropFiles(source, listOf(image), component)
 
@@ -674,7 +674,7 @@ class GalleryIT {
         assertEquals(listOf(listOf(first)), asked)
         fx {
             target.userData = null
-            component.moveDisabledProperty().set(true)
+            component.moveDisabledProperty.set(true)
         }
         DragSupport.drag(tile(first), target)
         assertEquals(files, DragSupport.taken(target))
@@ -745,7 +745,7 @@ class GalleryIT {
         fx { component.onExport = null }
         fx { items[2].fire() }
         assertEquals(1, exports)
-        assertSame(null, component.onExportProperty().get())
+        assertSame(null, component.onExportProperty.get())
         fx { tileMenu().hide() }
     }
 
@@ -757,12 +757,12 @@ class GalleryIT {
         contextEvent(tiles()[0])
         val items = tileMenu().items
 
-        fx { component.pasteDisabledProperty().set(true) }
+        fx { component.pasteDisabledProperty.set(true) }
         assertEquals(listOf(false, false, true), listOf(4, 5, 6).map { items[it].isDisable })
 
         fx {
-            component.pasteDisabledProperty().set(false)
-            component.selectedMediaProperty().clear()
+            component.pasteDisabledProperty.set(false)
+            component.selectedMediaProperty.clear()
         }
         assertEquals(listOf(true, true, false), listOf(4, 5, 6).map { items[it].isDisable })
         fx { tileMenu().hide() }
@@ -777,12 +777,12 @@ class GalleryIT {
         val rename = tileMenu().items[1]
         assertFalse(rename.isDisable)
 
-        fx { component.renameDisabledProperty().set(true) }
+        fx { component.renameDisabledProperty.set(true) }
         assertTrue(rename.isDisable)
 
         fx {
-            component.renameDisabledProperty().set(false)
-            component.selectedMediaProperty().setAll(sample.mediaModels[0], sample.mediaModels[1])
+            component.renameDisabledProperty.set(false)
+            component.selectedMediaProperty.setAll(sample.mediaModels[0], sample.mediaModels[1])
         }
         assertTrue(rename.isDisable)
         fx { tileMenu().hide() }
@@ -800,7 +800,7 @@ class GalleryIT {
         assertTrue(menu.isShowing)
         assertEquals(listOf(models[2]), selected())
 
-        fx { component.selectedMediaProperty().setAll(models[0], models[1]) }
+        fx { component.selectedMediaProperty.setAll(models[0], models[1]) }
         contextEvent(tile(models[1]))
         assertTrue(menu.isShowing)
         assertEquals(setOf(models[0], models[1]), selected().toSet())

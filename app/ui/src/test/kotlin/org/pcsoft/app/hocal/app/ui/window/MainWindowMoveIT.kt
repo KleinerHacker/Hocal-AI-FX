@@ -352,7 +352,7 @@ class MainWindowMoveIT {
         assertEquals(listOf("one"), media(folder("Videos")))
         assertEquals(listOf("two"), media(folder("Images")))
         assertEquals("Images", selected())
-        assertTrue(around<Gallery>("#flwMedia").selectedMediaProperty().isEmpty())
+        assertTrue(around<Gallery>("#flwMedia").selectedMediaProperty.isEmpty())
     }
 
     /**
@@ -361,7 +361,7 @@ class MainWindowMoveIT {
     @Test
     fun draggingSeveralMediaMovesAll() {
         select("Images")
-        fx { around<Gallery>("#flwMedia").selectedMediaProperty().setAll(folder("Images").mediaModels) }
+        fx { around<Gallery>("#flwMedia").selectedMediaProperty.setAll(folder("Images").mediaModels) }
 
         move(tiles()[0], cell("Videos"))
         settle()
@@ -417,7 +417,7 @@ class MainWindowMoveIT {
             var states = false to false
             fx {
                 operation()
-                states = tree.moveDisabledProperty().get() to gallery.moveDisabledProperty().get()
+                states = tree.moveDisabledProperty.get() to gallery.moveDisabledProperty.get()
             }
             settle()
             return states

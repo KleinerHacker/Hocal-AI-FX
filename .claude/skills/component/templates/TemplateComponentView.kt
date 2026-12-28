@@ -24,6 +24,6 @@ class TemplateComponentView : FxmlView<TemplateComponentViewModel>, Initializabl
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         lblName.textProperty().bind(viewModel.name)
-        // A nested component gets its model the same way: component.modelProperty().bind(viewModel.model)
+        // A nested component gets its model the same way: component.modelProperty.bind(viewModel.model)
     }
 }

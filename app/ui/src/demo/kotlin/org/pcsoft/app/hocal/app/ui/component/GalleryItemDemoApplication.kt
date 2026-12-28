@@ -69,24 +69,24 @@ class GalleryItemDemoApplication : Application() {
         val height = Bindings.multiply(tileScale.valueProperty(), 142.0)
         listOf(item.prefWidthProperty(), item.minWidthProperty(), item.maxWidthProperty()).forEach { it.bind(width) }
         listOf(item.prefHeightProperty(), item.minHeightProperty(), item.maxHeightProperty()).forEach { it.bind(height) }
-        item.hoverZoomProperty().bind(hoverZoom.valueProperty())
+        item.hoverZoomProperty.bind(hoverZoom.valueProperty())
         visible.isSelected = true
         item.visibleProperty().bind(visible.selectedProperty())
-        item.mediaProperty().set(project.mediaModels[0])
+        item.mediaProperty.set(project.mediaModels[0])
 
         val controls = VBox(
             8.0,
-            *project.mediaModels.map { model -> button("Choose '${model.name}'") { item.mediaProperty().set(model) } }
+            *project.mediaModels.map { model -> button("Choose '${model.name}'") { item.mediaProperty.set(model) } }
                 .toTypedArray<Node>(),
             Separator(),
-            button("Rename the medium") { item.mediaProperty().get()?.let { it.name = "Renamed " + ++counter } },
+            button("Rename the medium") { item.mediaProperty.get()?.let { it.name = "Renamed " + ++counter } },
             button("Rename past the model, then refresh()") {
-                item.mediaProperty().get()?.let {
+                item.mediaProperty.get()?.let {
                     project.pojoOf(it)?.name = "Past model " + ++counter
                     it.refresh()
                 }
             },
-            button("Set no medium") { item.mediaProperty().set(null) },
+            button("Set no medium") { item.mediaProperty.set(null) },
             Separator(),
             Label("Tile scale"),
             tileScale,

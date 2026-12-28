@@ -24,6 +24,8 @@
   * `testing` - before a test class is created or changed
   * `project-docs` - after EVERY change, to check README, MkDocs, KDoc and CHANGELOG.md
   * `ci-pipeline` - before a workflow file under `.github` is created or changed
+  * `yaml` - before a YAML file format, its data classes or its JSON Schema are created or changed, and before code
+    reads or writes YAML
   * `translation` - whenever a message bundle key is added, renamed, removed or its English text
     changes, and before any translation content is written or reviewed
   * `features` - before work on the modules, packages or formats of a completed feature
