@@ -6,8 +6,7 @@
 - Gilt für Strg+C, Ribbon, Kachel-Kontextmenü und Baum-Kontextmenü
 - Dateinamen, Verlaufseintrag und Ordnerstruktur wie beim Ziehen nach draußen
 - Ausschneiden bleibt intern; die System-Zwischenablage erhält nur eine interne Markierung
-- Verschlüsselte Projekte: Hinweisbox bei jedem Kopieren; Abbrechen kopiert nur intern
-- Box: Titel „Verschlüsseltes Projekt“, OK/Abbrechen, Vorgabe Abbrechen, Fragezeichen, modal zum Hauptfenster
+- Keine Hinweisbox, auch bei verschlüsselten Projekten; Kopien nach außen sind unverschlüsselt
 - Beim Beenden verschwinden die eigenen Dateien aus Zwischenablage und Temp-Verzeichnis
 
 ## Verhalten: Von außen
@@ -35,23 +34,21 @@
 - [x] Einfügen wählt fremden Inhalt, sonst die interne Zwischenablage
 - [x] Fremden Inhalt bei Fensterfokus, Tastendruck und Mausklick neu lesen
 - [x] Einfügen-Schaltflächen und -Menüeinträge auch bei fremdem Inhalt aktivieren
-- [x] `HocalDialog.confirmCopyOut` als einfacher Alert, mit Demo
 
 ## 3. Tests
 
 - [x] `MainWindowClipboardIT`: Dateien und Bilddaten einfügen, Meldung, Sperren, Aktivierung
-- [x] `MainWindowClipboardIT`: Kopieren von Medien und Ordnern, Ausschneiden, Hinweisbox
+- [x] `MainWindowClipboardIT`: Kopieren von Medien und Ordnern, Ausschneiden
 - [x] Vorhandene Fenstertests vor jedem Lauf mit leerer System-Zwischenablage starten
 
 ## 4. Texte
 
-- [x] Englische Schlüssel für Hinweisbox und Namen des eingefügten Bildes
+- [x] Englische Schlüssel für Namen des eingefügten Bildes und Fehlermeldung
 - [x] Deutsche Übersetzung ausschließlich per `translator`-Agent
 
 ## 5. Dokumentation und Abschluss
 
 - [x] Skill `ui-async`: Kopieren nach außen einordnen
-- [x] `ScreenshotTour` um die Hinweisbox ergänzen
 - [x] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
 - [x] Planablage `.claude/plans/implementation/SystemClipboard.md`, nach Abschluss per `git rm` entfernen
 - [x] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds

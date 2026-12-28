@@ -16,8 +16,6 @@ import javafx.scene.image.Image
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
-import javafx.geometry.Rectangle2D
-import javafx.scene.robot.Robot
 import javafx.scene.input.DragEvent
 import org.pcsoft.app.hocal.app.ui.component.DragOutEvent
 import de.saxsys.mvvmfx.FxmlView
@@ -107,10 +105,9 @@ import java.util.ResourceBundle
  * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
  * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
  * A copy also puts the media or the folder as files onto the clipboard of the system, and "Paste" imports what another
- * application put there, image files or a picture, see [SystemClipboard]; for an encrypted project the user confirms a
- * box before every such copy.
+ * application put there, image files or a picture, see [SystemClipboard].
  * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window, see
- * [DragExport]; for an encrypted project the user confirms a box before every such drag.
+ * [DragExport]. What leaves the application this way is not encrypted, also for an encrypted project.
  * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
@@ -589,16 +586,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         importInto(viewModel.selectedFolder.get() ?: ProjectManager.projectProperty, files)
     }
 
-    // What is dragged out of the window: the files to fill once the drag leaves it, `null` for a drag of an encrypted
-    // project that was not confirmed.
-    private class OutwardDrag(val drag: DragExport.Drag?) {
+    // What is dragged out of the window: the files to fill once the drag leaves it.
+    private class OutwardDrag(val drag: DragExport.Drag) {
         var droppedInside = false
     }
 
     private var outwardDrag: OutwardDrag? = null
-
-    // The confirmation that the files of an encrypted project may leave the application; good for one drag.
-    private var dragOutConfirmed = false
 
     private val systemClipboard = SystemClipboard()
 
@@ -617,10 +610,6 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private fun onDragOut(event: DragOutEvent) {
-        if (ProjectManager.passwordProtected && !dragOutConfirmed) {
-            outwardDrag = OutwardDrag(null)
-            return
-        }
         val drag = event.folder?.let { dragExport.prepare(it) } ?: dragExport.prepare(event.media)
         outwardDrag = OutwardDrag(drag)
         event.files = drag.files
@@ -629,19 +618,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private fun finishDragOut() {
         val current = outwardDrag ?: return
         outwardDrag = null
-        val drag = current.drag
-        if (drag != null) {
-            if (drag.filled && !current.droppedInside) dragOutConfirmed = false
-            if (!drag.filled || current.droppedInside) drag.discard()
-        } else if (!current.droppedInside && isPointerOutside()) {
-            // Later: the drag has to end before a box can be answered.
-            Platform.runLater { dragOutConfirmed = HocalDialog.confirmDragOut(pnlRoot.scene.window) }
-        }
-    }
-
-    private fun isPointerOutside(): Boolean {
-        val window = pnlRoot.scene.window
-        return !Rectangle2D(window.x, window.y, window.width, window.height).contains(Robot().mousePosition)
+        if (!current.drag.filled || current.droppedInside) current.drag.discard()
     }
 
     /**
@@ -879,10 +856,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         readSystemClipboard()
     }
 
-    // Copies are files with their content at once, because nothing tells when they are pasted. The content is not
-    // encrypted, so an encrypted project asks first; Cancel copies inside of the application only.
+    // Copies are files with their content at once, because nothing tells when they are pasted.
     private fun copyOut(prepare: () -> DragExport.Drag) {
-        if (ProjectManager.passwordProtected && !HocalDialog.confirmCopyOut(pnlRoot.scene.window)) return putOwn(null)
         val files = try {
             prepare().also { it.fill(ProjectManager::resolveContent) }
         } catch (e: IOException) {

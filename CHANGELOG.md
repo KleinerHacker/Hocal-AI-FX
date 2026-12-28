@@ -3,9 +3,9 @@
 ## [Unreleased]
 
 * Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
-  another application; for an encrypted project a box has to be confirmed before every copy that leaves the application
+  another application; what leaves the application is not encrypted, also for an encrypted project
 * Media and folders can be dragged out of the window into the file manager: media as files named after them with their
-  last version, folders as directories; for an encrypted project a box has to be confirmed before every such drag
+  last version, folders as directories
 * Image files are imported by dragging them from outside onto the gallery (into the shown folder) or onto a folder of
   the tree; files that are no image are named in one message
 * Media are renamed with "Rename..." of the context menu of the tiles or F2; the folder tree takes F2, Ctrl+X, Ctrl+C,

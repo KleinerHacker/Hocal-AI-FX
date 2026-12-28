@@ -16,13 +16,7 @@
 
 ## Verhalten: Klartext
 
-- Unverschlüsselte Projekte: keine Hinweisbox
-- Verschlüsselte Projekte: Hinweisbox vor jedem Kopieren nach draußen, ohne Ausnahme
-- Ablauf: nach draußen ziehen, Box erscheint ohne Kopie, bestätigen, erneut ziehen
-- Die Bestätigung gilt für genau einen Zug nach draußen
-- Verschieben innerhalb des Fensters braucht keine Bestätigung und verbraucht keine
-- Box: Titel „Verschlüsseltes Projekt“, Hinweis auf unverschlüsselte Kopien, OK/Abbrechen, Vorgabe Abbrechen
-- Box: Fragezeichen-Symbol, modal zum Hauptfenster
+- Keine Hinweisbox, auch bei verschlüsselten Projekten; Kopien nach außen sind unverschlüsselt
 - Temporäre Dateien werden beim Beenden gelöscht
 - Reste nach einem Absturz werden beim nächsten Start im Hintergrund gelöscht
 
@@ -43,12 +37,7 @@
 - [x] Fremde, nicht gesperrte Verzeichnisse beim Start löschen
 - [x] Entwicklertests je Fall
 
-## 2. ProjectManager (`lib/fx-model`)
-
-- [x] `passwordProtected` lesbar machen
-- [x] Entwicklertest: neu, geschützt geladen, ungeschützt gespeichert
-
-## 3. Komponenten
+## 2. Komponenten
 
 - [x] `Gallery` und `ProjectTree` fragen die Dateien per Ereignis `DragOutEvent` beim Aufrufer an
 - [x] Ziehen erlaubt Kopieren und Verschieben
@@ -56,25 +45,17 @@
 - [x] Ablegen prüft zuerst interne Formate, danach Dateien
 - [x] Demos, `GalleryIT` und `ProjectTreeIT` ergänzen
 
-## 4. Hauptfenster
+## 3. Hauptfenster
 
 - [x] Ereignis beantworten, beim Verlassen des Fensters füllen, nach dem Ziehen aufräumen
-- [x] Verschlüsselte Projekte: Box nach Ablegen außerhalb, Freigabe nach einem Zug verwerfen
-- [x] `HocalDialog.confirmDragOut` als einfacher Alert, mit Demo
 - [x] Aufräumen beim Start nach dem Anzeigen des Fensters, kein Splash-Schritt
 - [x] Temporäres Verzeichnis für Tests ersetzbar machen
-- [x] Neues `MainWindowDragOutIT`: Dateien, Ordner, Sperren, Hinweisbox
+- [x] Neues `MainWindowDragOutIT`: Dateien, Ordner, Sperren
 
-## 5. Texte
-
-- [x] Englische Schlüssel für die Hinweisbox
-- [x] Deutsche Übersetzung ausschließlich per `translator`-Agent
-
-## 6. Dokumentation und Abschluss
+## 4. Dokumentation und Abschluss
 
 - [x] Skill `ui-async`: Ziehen nach draußen einordnen
-- [x] `ScreenshotTour` um die Hinweisbox ergänzen
 - [x] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
 - [x] Planablage `.claude/plans/implementation/DragOut.md`, nach Abschluss per `git rm` entfernen
 - [x] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds
-- [ ] Ziehen nach draußen auf deinem System ausprobieren, Hinweisbox in Hell und Dunkel ansehen
+- [ ] Ziehen nach draußen auf deinem System ausprobieren

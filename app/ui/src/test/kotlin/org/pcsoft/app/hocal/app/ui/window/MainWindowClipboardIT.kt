@@ -428,12 +428,6 @@ class MainWindowClipboardIT {
         return files
     }
 
-    private fun pressAsking(id: String): DialogPane {
-        val button = RibbonSupport.button(window.scene, id)
-        AlertSupport.start { button.fire() }
-        return AlertSupport.shown()
-    }
-
     /**
      * Use case: files copied in another application are pasted into the shown folder; the ones that are no image are named
      * in one error.
@@ -568,27 +562,16 @@ class MainWindowClipboardIT {
     }
 
     /**
-     * Use case: every copy of an encrypted project asks before files leave the application; Cancel copies inside only.
+     * Use case: an encrypted project is copied like any other one, the files holding the content in the clear.
      */
     @Test
-    fun anEncryptedProjectAsksBeforeEveryCopy() {
+    fun anEncryptedProjectIsCopiedAtOnce() {
         ProjectManagerSupport.save(directory.resolve("secret.hai"), "secret".toCharArray())
-        open("Images")
-        press("btnSelectAll")
 
-        val first = pressAsking("btnCopy")
-        assertTrue(first.contentText.contains("encrypted"), first.contentText)
-        AlertSupport.press(first, ButtonType.CANCEL)
-        WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(emptyList<Path>(), filesOnClipboard())
-        assertNotNull(ProjectManager.clipboardProperty.get())
+        copyImages()
 
-        AlertSupport.press(pressAsking("btnCopy"), ButtonType.OK)
-        WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(2, filesOnClipboard().size)
-
-        AlertSupport.press(pressAsking("btnCopy"), ButtonType.CANCEL)
-        WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(emptyList<Path>(), filesOnClipboard())
+        val files = filesOnClipboard()
+        assertEquals(listOf("one.png", "two.png"), files.map { it.fileName.toString() })
+        assertTrue(files.all { ImageIO.read(it.toFile()) != null })
     }
 }

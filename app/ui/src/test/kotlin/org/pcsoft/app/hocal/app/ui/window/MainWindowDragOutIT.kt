@@ -14,7 +14,6 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.geometry.Point2D
 import javafx.scene.Node
-import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeView
@@ -23,6 +22,7 @@ import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -209,25 +209,17 @@ class MainWindowDragOutIT {
     }
 
     /**
-     * Use case: the project is encrypted. A drag takes nothing and shows a box; after it was confirmed exactly one drag
-     * takes the files, and the next one asks again.
+     * Use case: an encrypted project is dragged out like any other one, the file holding the content in the clear.
      */
     @Test
-    fun anEncryptedProjectAsksBeforeEveryDrag() {
+    fun anEncryptedProjectIsDraggedOutAtOnce() {
         ProjectManagerSupport.save(directory.resolve("secret.hai"), "secret".toCharArray())
         val source = prepare()
 
         dragOut(source) { tile("one") }
-        assertEquals(emptyList<Pair<String, Path>>(), exported())
-        val first = AlertSupport.shown()
-        assertTrue(first.contentText.contains("encrypted"), first.contentText)
-        AlertSupport.press(first, ButtonType.OK)
 
-        dragOut(source) { tile("one") }
-        assertEquals(listOf("one.png"), exported().map { it.first })
-
-        dragOut(source) { tile("one") }
-        assertEquals(listOf("one.png"), exported().map { it.first })
-        AlertSupport.press(AlertSupport.shown(), ButtonType.CANCEL)
+        val (name, file) = exported().single()
+        assertEquals("one.png", name)
+        assertNotNull(ImageIO.read(file.toFile()))
     }
 }

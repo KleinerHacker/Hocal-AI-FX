@@ -277,15 +277,13 @@ What the actions do:
   while moving, nothing can be dropped.
 * **Clipboard of your system:** "Copy" (media or a folder) also puts them as files onto the clipboard, so you can paste
   them into your file manager. "Paste" imports image files you copied elsewhere, like dropping them, or a copied picture
-  (a screenshot, an image of a web page) as a new medium "Pasted image". "Cut" stays inside of the application. For an
-  **encrypted** project every copy asks first; "Cancel" copies inside of the application only. The files of a copy are
-  removed when the application is closed.
+  (a screenshot, an image of a web page) as a new medium "Pasted image". "Cut" stays inside of the application. The
+  copies are **not encrypted**, also for an encrypted project; they are removed when the application is closed.
 * **Dragging out** into your file manager copies: selected media arrive as files named after them with the content of
   their last version, a folder of the tree arrives as a directory with its sub folders and media. Equal names get a
   number, and characters a file system does not take are replaced. It also works while a save, an import or an export
-  runs. For an **encrypted** project the copies are not encrypted: the first drag takes nothing and shows a box; after
-  you confirmed it, drag again. This applies to every single drag out. The application keeps temporary copies until it
-  is closed; after a crash they are deleted at the next start.
+  runs. The copies are **not encrypted**, also for an encrypted project. The application keeps temporary copies until
+  it is closed; after a crash they are deleted at the next start.
 * **Export** writes the selected media out of the project; it is disabled while no medium is selected. One selected
   medium asks for a file, proposed with its name and the extension of its current version; the system asks before it
   replaces an existing file. Several selected media ask for a folder and are written there, each under its name and

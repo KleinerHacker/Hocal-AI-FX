@@ -101,38 +101,6 @@ object HocalDialog {
     }
 
     /**
-     * Tells that the project is encrypted while the files dragged out of the application are not, and asks to confirm
-     * that, with a question alert of OK and Cancel (the default). ESC and the close button of the window answer Cancel.
-     * It shows the icon `question` of the application as its symbol and as the icon of its window.
-     *
-     * @param owner the window the alert is modal to, `null` for none
-     * @return whether the user confirmed
-     */
-    fun confirmDragOut(owner: Window?): Boolean = confirmUnencrypted(owner, "dialog.dragOut")
-
-    /**
-     * Tells that the project is encrypted while the files copied to the clipboard of the system are not, and asks to
-     * confirm that, like [confirmDragOut].
-     *
-     * @param owner the window the alert is modal to, `null` for none
-     * @return whether the user confirmed
-     */
-    fun confirmCopyOut(owner: Window?): Boolean = confirmUnencrypted(owner, "dialog.copyOut")
-
-    private fun confirmUnencrypted(owner: Window?, key: String): Boolean {
-        val bundle = ResourceBundle.getBundle("messages/bundle")
-        val alert = Alert(Alert.AlertType.CONFIRMATION, bundle.getString("$key.message"), ButtonType.OK, ButtonType.CANCEL)
-        alert.title = bundle.getString("$key.title")
-        alert.headerText = null
-        alert.graphic = ImageView(HocalIcons.image("question", 32))
-        alert.useIcon("question")
-        (alert.dialogPane.lookupButton(ButtonType.OK) as Button).isDefaultButton = false
-        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = true
-        if (owner != null) alert.initOwner(owner)
-        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK
-    }
-
-    /**
      * Asks what happens when the window is closed while an operation (save, import, export) runs, with a question alert
      * that offers "Wait and exit" (the default), "Exit now" and the standard button Cancel, and waits until it is closed. ESC and
      * the close button of the window answer Cancel. It shows the icon `question` of the application as its symbol and
