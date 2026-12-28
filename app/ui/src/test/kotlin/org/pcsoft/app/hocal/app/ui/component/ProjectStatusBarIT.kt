@@ -93,8 +93,8 @@ class ProjectStatusBarIT {
         sample = sampleProject()
         selection = SimpleObjectProperty(sample)
         bar = ProjectStatusBar()
-        bar.projectProperty().set(sample)
-        bar.selectedFolderProperty().bind(selection)
+        bar.projectProperty.set(sample)
+        bar.selectedFolderProperty.bind(selection)
         bar.setPrefSize(400.0, 30.0)
         bar.setMinSize(400.0, 30.0)
         bar.setMaxSize(400.0, 30.0)
@@ -292,8 +292,8 @@ class ProjectStatusBarIT {
         lateinit var otherStage: Stage
         fx {
             other = ProjectStatusBar()
-            other.projectProperty().set(model)
-            other.selectedFolderProperty().bind(selected)
+            other.projectProperty.set(model)
+            other.selectedFolderProperty.bind(selected)
             otherStage = Stage()
             otherStage.scene = Scene(Group(other), 400.0, 60.0)
         }
@@ -354,7 +354,7 @@ class ProjectStatusBarIT {
      */
     @Test
     fun countsAreNotCutOff() {
-        fx { bar.savingProperty().set(true); bar.importingProperty().set(true) }
+        fx { bar.savingProperty.set(true); bar.importingProperty.set(true) }
         for (width in listOf(400.0, 260.0)) {
             resize(width)
             for (id in listOf("lblTotal", "lblFolder")) {
@@ -365,7 +365,7 @@ class ProjectStatusBarIT {
                 assertEquals(0.0, label.translateY)
             }
         }
-        fx { bar.savingProperty().set(false); bar.importingProperty().set(false) }
+        fx { bar.savingProperty.set(false); bar.importingProperty.set(false) }
     }
 
     /**
@@ -374,7 +374,7 @@ class ProjectStatusBarIT {
      */
     @Test
     fun runningOperationsStandOnTheRight() {
-        fx { bar.savingProperty().set(true) }
+        fx { bar.savingProperty.set(true) }
         resize(400.0)
         val gap = 400.0 - bounds(box("boxJobs")).maxX
         assertTrue(gap in 0.0..40.0, "operations near the right edge: $gap")
@@ -384,7 +384,7 @@ class ProjectStatusBarIT {
             assertEquals(width - gap, jobs.maxX, 0.5)
             assertTrue(bounds(label("lblFolder")).maxX < jobs.minX, "counts stay left of the operations at width $width")
         }
-        fx { bar.savingProperty().set(false) }
+        fx { bar.savingProperty.set(false) }
     }
 
     // Shows a second bar in a stage of its own; the test hides it again with the returned function.
@@ -393,8 +393,8 @@ class ProjectStatusBarIT {
         lateinit var otherStage: Stage
         fx {
             other = ProjectStatusBar()
-            other.projectProperty().set(model)
-            other.selectedFolderProperty().bind(selected)
+            other.projectProperty.set(model)
+            other.selectedFolderProperty.bind(selected)
             otherStage = Stage()
             otherStage.scene = Scene(Group(other), 400.0, 60.0)
             otherStage.show()
@@ -427,7 +427,7 @@ class ProjectStatusBarIT {
         try {
             assertEquals("All media: 0", (other.lookup("#lblTotal") as Label).text)
             val second = sampleProject()
-            fx { other.projectProperty().set(second) }
+            fx { other.projectProperty.set(second) }
             assertEquals("All media: 9", (other.lookup("#lblTotal") as Label).text)
         } finally {
             hide()
@@ -505,21 +505,21 @@ class ProjectStatusBarIT {
     fun oneRunningOperationShowsIndicatorAndText() {
         assertFalse(shown(box("boxJobs")))
 
-        fx { bar.savingProperty().set(true) }
+        fx { bar.savingProperty.set(true) }
         assertTrue(shown(box("boxJobs")))
         assertEquals("Saving", current())
         assertFalse(shown(more()))
         assertTrue((box("boxJobs").children[0] as ProgressIndicator).isIndeterminate)
 
-        fx { bar.savingProperty().set(false) }
-        fx { bar.importingProperty().set(true) }
+        fx { bar.savingProperty.set(false) }
+        fx { bar.importingProperty.set(true) }
         assertEquals("Importing", current())
 
-        fx { bar.importingProperty().set(false) }
-        fx { bar.exportingProperty().set(true) }
+        fx { bar.importingProperty.set(false) }
+        fx { bar.exportingProperty.set(true) }
         assertEquals("Exporting", current())
 
-        fx { bar.exportingProperty().set(false) }
+        fx { bar.exportingProperty.set(false) }
         assertFalse(shown(box("boxJobs")))
     }
 
@@ -529,26 +529,26 @@ class ProjectStatusBarIT {
      */
     @Test
     fun severalRunningOperationsAreCounted() {
-        fx { bar.exportingProperty().set(true) }
+        fx { bar.exportingProperty.set(true) }
         assertEquals("Exporting", current())
         assertFalse(shown(more()))
 
-        fx { bar.importingProperty().set(true) }
+        fx { bar.importingProperty.set(true) }
         assertEquals("Importing", current())
         assertTrue(shown(more()))
         assertEquals("+1", more().text)
 
-        fx { bar.savingProperty().set(true) }
+        fx { bar.savingProperty.set(true) }
         assertEquals("Saving", current())
         assertEquals("+2", more().text)
         assertEquals("All media: 9", total())
 
-        fx { bar.savingProperty().set(false) }
+        fx { bar.savingProperty.set(false) }
         assertEquals("Importing", current())
         assertEquals("+1", more().text)
         fx {
-            bar.importingProperty().set(false)
-            bar.exportingProperty().set(false)
+            bar.importingProperty.set(false)
+            bar.exportingProperty.set(false)
         }
         assertFalse(shown(box("boxJobs")))
     }
@@ -560,8 +560,8 @@ class ProjectStatusBarIT {
     @Test
     fun clickOpensThePopupWithAllRunningOperations() {
         fx {
-            bar.savingProperty().set(true)
-            bar.exportingProperty().set(true)
+            bar.savingProperty.set(true)
+            bar.exportingProperty.set(true)
         }
 
         clickJobs()
@@ -575,15 +575,15 @@ class ProjectStatusBarIT {
         assertEquals("Exporting", (popupRow("rowExporting").children[1] as Label).text)
         assertTrue((popupRow("rowSaving").children[0] as ProgressIndicator).isIndeterminate)
 
-        fx { bar.importingProperty().set(true) }
+        fx { bar.importingProperty.set(true) }
         assertTrue(shown(popupRow("rowImporting")))
 
         clickJobs()
         assertFalse(popup.isShowing)
         fx {
-            bar.savingProperty().set(false)
-            bar.importingProperty().set(false)
-            bar.exportingProperty().set(false)
+            bar.savingProperty.set(false)
+            bar.importingProperty.set(false)
+            bar.exportingProperty.set(false)
         }
     }
 
@@ -592,11 +592,11 @@ class ProjectStatusBarIT {
      */
     @Test
     fun popupClosesWhenNoOperationRunsAnyMore() {
-        fx { bar.savingProperty().set(true) }
+        fx { bar.savingProperty.set(true) }
         clickJobs()
         val popup = popup()
 
-        fx { bar.savingProperty().set(false) }
+        fx { bar.savingProperty.set(false) }
 
         assertFalse(popup.isShowing)
     }
@@ -607,13 +607,13 @@ class ProjectStatusBarIT {
     @Test
     fun operationPropertiesFollowTheBoundProperty() {
         val running = SimpleBooleanProperty(false)
-        fx { bar.savingProperty().bind(running) }
+        fx { bar.savingProperty.bind(running) }
 
         fx { running.set(true) }
         assertEquals("Saving", current())
 
         fx { running.set(false) }
         assertFalse(shown(box("boxJobs")))
-        fx { bar.savingProperty().unbind() }
+        fx { bar.savingProperty.unbind() }
     }
 }

@@ -49,12 +49,14 @@ data class MainWindowStatus(
         val DEFAULT = MainWindowStatus()
 
         /** Reads the status from the entry of the main window; every missing or unusable value has its default. */
-        internal fun read(section: YamlSection): MainWindowStatus {
-            val bounds = section.section("bounds")
-            var x = bounds.number("x")
-            var y = bounds.number("y")
+        internal fun of(document: MainWindowDocument?, problems: MutableList<String>): MainWindowStatus {
+            val bounds = document?.bounds
+            var x = bounds?.x
+            var y = bounds?.y
             if ((x == null) != (y == null)) {
-                bounds.report(if (x == null) "y" else "x", "a position needs 'x' and 'y', it is not used")
+                val missing = if (x == null) "x" else "y"
+                val other = if (x == null) "y" else "x"
+                problems += "Key 'mainWindow.bounds.$other': a position needs '$missing' too, it is not used"
                 x = null
                 y = null
             }
@@ -62,11 +64,13 @@ data class MainWindowStatus(
                 bounds = WindowBounds(
                     x = x,
                     y = y,
-                    width = bounds.number("width", minimum = MIN_WIDTH) ?: DEFAULT_WIDTH,
-                    height = bounds.number("height", minimum = MIN_HEIGHT) ?: DEFAULT_HEIGHT,
+                    width = bounds?.width
+                        ?.limited("mainWindow.bounds.width", problems, minimum = MIN_WIDTH) ?: DEFAULT_WIDTH,
+                    height = bounds?.height
+                        ?.limited("mainWindow.bounds.height", problems, minimum = MIN_HEIGHT) ?: DEFAULT_HEIGHT,
                 ),
-                maximized = section.flag("maximized") ?: false,
-                dividers = MainWindowDividers.read(section.section("dividers")),
+                maximized = document?.maximized ?: false,
+                dividers = MainWindowDividers.of(document?.dividers, problems),
             )
         }
     }

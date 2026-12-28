@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.pcsoft.app.hocal.app.ui.dialog.FolderNameDialogView"
+      fx:id="pnlRoot" spacing="12.0" prefWidth="380.0">
+    <padding>
+        <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+    </padding>
+    <!-- The view names the icon, which differs between a new folder and renaming one. -->
+    <HocalIcon fx:id="icnFolder" fitWidth="32.0" fitHeight="32.0"/>
+    <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+        <Label text="%dialog.folderName.label" labelFor="$txtName"/>
+        <TextField fx:id="txtName"/>
+    </VBox>
+</HBox>

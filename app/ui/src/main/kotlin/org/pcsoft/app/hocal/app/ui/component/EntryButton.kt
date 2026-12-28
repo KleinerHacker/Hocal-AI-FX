@@ -56,7 +56,7 @@ class EntryButton : Button() {
         set(value) = viewModel.icon.set(value)
 
     /** The property of [icon]. */
-    fun iconProperty(): StringProperty = viewModel.icon
+    val iconProperty: StringProperty get() = viewModel.icon
 
     /** The edge length in pixels of the icon, 48 at first. */
     var iconSize: Int
@@ -64,7 +64,7 @@ class EntryButton : Button() {
         set(value) = viewModel.iconSize.set(value)
 
     /** The property of [iconSize]. */
-    fun iconSizeProperty(): IntegerProperty = viewModel.iconSize
+    val iconSizeProperty: IntegerProperty get() = viewModel.iconSize
 
     /** The title, shown bold on one line. */
     var title: String?
@@ -72,7 +72,7 @@ class EntryButton : Button() {
         set(value) = viewModel.title.set(value)
 
     /** The property of [title]. */
-    fun titleProperty(): StringProperty = viewModel.title
+    val titleProperty: StringProperty get() = viewModel.title
 
     /** The description below the title. */
     var description: String?
@@ -80,7 +80,7 @@ class EntryButton : Button() {
         set(value) = viewModel.description.set(value)
 
     /** The property of [description]. */
-    fun descriptionProperty(): StringProperty = viewModel.description
+    val descriptionProperty: StringProperty get() = viewModel.description
 
     /** What the entry does, shown in the tooltip above the description; `null` for none. */
     var hint: String?
@@ -88,7 +88,7 @@ class EntryButton : Button() {
         set(value) = viewModel.hint.set(value)
 
     /** The property of [hint]. */
-    fun hintProperty(): StringProperty = viewModel.hint
+    val hintProperty: StringProperty get() = viewModel.hint
 
     /** The height of the button, 64 at first. */
     var entryHeight: Double
@@ -96,7 +96,7 @@ class EntryButton : Button() {
         set(value) = viewModel.entryHeight.set(value)
 
     /** The property of [entryHeight]. */
-    fun entryHeightProperty(): DoubleProperty = viewModel.entryHeight
+    val entryHeightProperty: DoubleProperty get() = viewModel.entryHeight
 
     /** The font size of the title in pixels, 14 at first. */
     var titleSize: Double
@@ -104,7 +104,7 @@ class EntryButton : Button() {
         set(value) = viewModel.titleSize.set(value)
 
     /** The property of [titleSize]. */
-    fun titleSizeProperty(): DoubleProperty = viewModel.titleSize
+    val titleSizeProperty: DoubleProperty get() = viewModel.titleSize
 
     /** Whether the description wraps; if not, it is cut with an ellipsis and shown in a tooltip. */
     var wrapDescription: Boolean
@@ -112,5 +112,5 @@ class EntryButton : Button() {
         set(value) = viewModel.wrapDescription.set(value)
 
     /** The property of [wrapDescription]. */
-    fun wrapDescriptionProperty(): BooleanProperty = viewModel.wrapDescription
+    val wrapDescriptionProperty: BooleanProperty get() = viewModel.wrapDescription
 }

@@ -41,6 +41,7 @@ import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.data.GeneralSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
+import org.pcsoft.framework.panelium.chrome.ChromePane
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -186,15 +187,23 @@ class SettingsWindowIT {
         assertArrayEquals(content, Files.readAllBytes(settingsFile))
     }
 
-    /** Use case: the window is a modal utility window of a fixed size with title and icon, centered over its owner. */
+    /**
+     * Use case: the window has the frame of the application, is modal, of a fixed size with title and icon, centered over
+     * its owner; its caption bar offers the close button only.
+     */
     @Test
-    fun windowIsAModalUtilityWindowCenteredOverItsOwner() {
+    fun windowIsAModalFixedWindowCenteredOverItsOwner() {
+        fx { window.scene.root.applyCss() }
+        assertTrue(window.scene.root is ChromePane)
+        assertTrue(window.scene.root.lookup(".chrome-button.close").isVisible)
+        assertFalse(window.scene.root.lookup(".chrome-button.minimize").isVisible)
+        assertFalse(window.scene.root.lookup(".chrome-button.max-restore").isVisible)
         assertEquals("Settings", window.title)
-        assertEquals(StageStyle.UTILITY, window.style)
+        assertEquals(StageStyle.TRANSPARENT, window.style)
         assertEquals(Modality.WINDOW_MODAL, window.modality)
         assertFalse(window.isResizable)
-        assertEquals(640.0, window.width, 0.5)
-        assertEquals(420.0, window.height, 0.5)
+        assertEquals(664.0, window.width, 0.5)
+        assertEquals(478.0, window.height, 0.5)
         assertFalse(window.icons.isEmpty())
         assertEquals(owner.x + (owner.width - window.width) / 2, window.x, 1.0)
         assertEquals(owner.y + (owner.height - window.height) / 2, window.y, 1.0)

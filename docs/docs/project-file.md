@@ -41,8 +41,9 @@ derived from the password with PBKDF2-HMAC-SHA256.
 Without the password, the file only reveals that it is an encrypted Hocal AI project, its file version
 and its size. A wrong password, a changed byte and a cut file are all detected when the file is opened.
 
-Media content is never written to disk in the clear as a temporary file: such files are encrypted with
-a random key that exists only in memory.
+The application keeps media content in temporary files encrypted with a random key that exists only in
+memory. The exception are the copies you drag or copy out of the application: they are temporary files
+in the clear until the application is closed, see [Main window](main-window.md).
 
 ## Safety of your data
 

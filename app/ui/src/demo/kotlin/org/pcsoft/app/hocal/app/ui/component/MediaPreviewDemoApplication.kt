@@ -74,14 +74,14 @@ class MediaPreviewDemoApplication : Application() {
             8.0,
             current,
             Separator(),
-            *project.mediaModels.map { model -> button("Choose '${model.name}'") { preview.mediaProperty().set(model) } }
+            *project.mediaModels.map { model -> button("Choose '${model.name}'") { preview.mediaProperty.set(model) } }
                 .toTypedArray<Node>(),
             Separator(),
             button("Append a version 'mp4' to the medium") { medium()?.let { it.history = it.history + entry("mp4") } },
             button("Change the last extension to 'gif' past the model, then refresh()") { changePastModel() },
-            button("Set no medium") { preview.mediaProperty().set(null) },
+            button("Set no medium") { preview.mediaProperty.set(null) },
             button("Switch the fit of a picture between cover and contain") {
-                val fit = preview.fitProperty()
+                val fit = preview.fitProperty
                 fit.set(if (fit.get() == PreviewFit.COVER) PreviewFit.CONTAIN else PreviewFit.COVER)
             },
             button("Put a provider for 'txt' before the others") {
@@ -104,10 +104,10 @@ class MediaPreviewDemoApplication : Application() {
     private fun show(next: MediaPreview, medium: ProjectMediaModel?) {
         next.setPrefSize(160.0, 160.0)
         next.visibleProperty().bind(visible.selectedProperty())
-        next.mediaProperty().addListener { _, _, _ -> showCurrent() }
+        next.mediaProperty.addListener { _, _, _ -> showCurrent() }
         holder.children.setAll(next)
         preview = next
-        next.mediaProperty().set(medium)
+        next.mediaProperty.set(medium)
         showCurrent()
     }
 
@@ -115,7 +115,7 @@ class MediaPreviewDemoApplication : Application() {
         current.text = "Medium: " + (medium()?.let { "'${it.name}', ${it.history.size} version(s)" } ?: "none")
     }
 
-    private fun medium(): ProjectMediaModel? = preview.mediaProperty().get()
+    private fun medium(): ProjectMediaModel? = preview.mediaProperty.get()
 
     private fun button(text: String, action: () -> Unit): Button =
         Button(text).also {

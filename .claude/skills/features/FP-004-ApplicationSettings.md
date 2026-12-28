@@ -12,12 +12,12 @@ templates, recently used files and folders, and the direct actions "Settings" an
 * `app/ui` (`hocal-ui`)
     * `data` - `Settings`, `GeneralSettings`, `AppearanceSettings` (the stored form), `SettingsStore`, `AppSettings`
       (the one observable state), `AppHome.settingsFile`; `ApplicationStatus`, `MainWindowStatus`, `WindowBounds`,
-      `MainWindowDividers` and `StatusStore`; both stores share `YamlFile` (tree reading, atomic writing) and
-      `YamlSection` (value by value reading)
+      `MainWindowDividers` and `StatusStore`; both stores share `YamlFile` (reading into data classes, atomic writing);
+      `SettingsDocument` and `StatusDocument` are the structures as read, their deserializers take each value on its own
     * resources `settings.schema.json` and `status.schema.json` (JSON Schema 2020-12), the normative descriptions
     * `ui.window` - `SettingsWindow`, `SettingsWindowView`, `SettingsWindowViewModel`; the backstage in
       `MainWindowView`
-    * `data` - the project templates: `ProjectTemplate`, `ProjectTemplateFolder`, `ProjectTemplateReader`,
+    * `data` - the project templates: `ProjectTemplate`, `ProjectTemplateFolder` (read and checked directly),
       `ProjectTemplateStore`; resources `project-template.schema.json` and `templates/*.yaml` (the built-in templates)
     * `ui.component` - `EntryButton` (icon, bold title, description; templates and recent entries use one size); the
       gallery gets tile scale and hover zoom as properties
@@ -49,7 +49,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
 
 * A successful "Open" puts the file at the front of `openRecent`, a successful "Save" or "Save As" at the front of
   both lists; a listed file moves to the front, a failed or cancelled operation changes nothing
-* Settings window: utility window, 640 x 420, modal to the main window; categories "General" (maximum of recent files,
+* Settings window: `ChromePane` window, 664 x 478 with its frame, modal to the main window; categories "General" (maximum of recent files,
   clearing them) and "Appearance" (tile size, hover zoom); "OK" applies everything in one write, "Cancel", Escape and
   the close button discard it
 * "File" page: the pages "New", "Open" and "Save" and at the bottom the icon only actions "Settings" and "Exit";

@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app
 
+import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -51,5 +52,26 @@ class HocalIconsTest {
     fun missingIconIsReported() {
         assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("sample-missing", 32) }
         assertThrows(IllegalArgumentException::class.java) { HocalIcons.image("app", 7) }
+    }
+
+    /**
+     * Use case: the context menu of the folder tree has an icon for every entry.
+     */
+    @Test
+    fun folderMenuIconsExist() {
+        listOf("folder-new", "rename", "cut", "copy", "paste", "delete", "properties").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
+
+    /**
+     * Use case: the folder properties show an icon for every kind of media.
+     */
+    @Test
+    fun mediaCategoryIconsExist() {
+        MediaCategory.entries.forEach {
+            val name = "media-${it.name.lowercase()}"
+            assertEquals(32.0, HocalIcons.image(name, 32).width, "Width of $name@32")
+        }
     }
 }

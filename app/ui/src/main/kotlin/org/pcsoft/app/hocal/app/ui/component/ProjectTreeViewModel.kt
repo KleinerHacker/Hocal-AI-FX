@@ -15,6 +15,8 @@ package org.pcsoft.app.hocal.app.ui.component
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
+import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -25,12 +27,16 @@ import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.scene.control.TreeItem
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import java.util.HashMap
 import java.util.ResourceBundle
+import java.nio.file.Path
 
 /**
  * View model of the project tree.
@@ -94,6 +100,64 @@ class ProjectTreeViewModel : ViewModel {
     /** Whether the project has unsaved changes, which the project root shows by an asterisk; written from outside, the caller binds it. */
     val modified: BooleanProperty = SimpleBooleanProperty(this, "modified")
 
+    /** Whether "New" and "Rename" of the context menu must not be used; written from outside. */
+    val changeDisabled: BooleanProperty = SimpleBooleanProperty(this, "changeDisabled")
+
+    /** Whether "Paste" of the context menu must not be used; written from outside. */
+    val pasteDisabled: BooleanProperty = SimpleBooleanProperty(this, "pasteDisabled")
+
+    /** Whether "Delete" of the context menu must not be used; written from outside. */
+    val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
+
+    /** `true` while no folder is selected: the project root can neither be renamed, cut, copied nor deleted. */
+    val noFolderSelected: BooleanBinding =
+        Bindings.createBooleanBinding({ selectedFolder.get() !is ProjectFolderModel }, selectedFolder)
+
+    /** `true` while "Rename" is disabled. */
+    val renameEntryDisabled: BooleanBinding = changeDisabled.or(noFolderSelected)
+
+    /** `true` while "Delete" is disabled. */
+    val deleteEntryDisabled: BooleanBinding = deleteDisabled.or(noFolderSelected)
+
+    /** Whether nothing may be moved by dragging; written from outside. */
+    val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
+    /** Asks the caller for the files of a folder that is dragged. */
+    val onDragOut: ObjectProperty<EventHandler<DragOutEvent>?> = SimpleObjectProperty(this, "onDragOut")
+
+    /** Whether no files may be dropped from outside; written from outside. */
+    val importDisabled: BooleanProperty = SimpleBooleanProperty(this, "importDisabled")
+
+    /** What the caller does when files from outside are dropped onto a node. */
+    val onDropFiles: ObjectProperty<EventHandler<FilesDropEvent>?> = SimpleObjectProperty(this, "onDropFiles")
+
+    /** What the caller does when a folder is dropped onto a node. */
+    val onMoveFolder: ObjectProperty<EventHandler<FolderMoveEvent>?> = SimpleObjectProperty(this, "onMoveFolder")
+
+    /** What the caller does when media are dropped onto a node. */
+    val onMoveMedia: ObjectProperty<EventHandler<MediaMoveEvent>?> = SimpleObjectProperty(this, "onMoveMedia")
+
+    /** What the caller does on "New" of the context menu. */
+    val onNewFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onNewFolder")
+
+    /** What the caller does on "Rename" of the context menu. */
+    val onRenameFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onRenameFolder")
+
+    /** What the caller does on "Cut" of the context menu. */
+    val onCutFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCutFolder")
+
+    /** What the caller does on "Copy" of the context menu. */
+    val onCopyFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCopyFolder")
+
+    /** What the caller does on "Paste" of the context menu. */
+    val onPaste: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPaste")
+
+    /** What the caller does on "Delete" of the context menu. */
+    val onDeleteFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDeleteFolder")
+
+    /** What the caller does on "Properties" of the context menu. */
+    val onShowProperties: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onShowProperties")
+
     private val items = HashMap<ProjectContainerModel, TreeItem<ProjectTreeNode>>()
     private lateinit var project: ProjectContainerModel
     private lateinit var root: TreeItem<ProjectTreeNode>
@@ -144,6 +208,35 @@ class ProjectTreeViewModel : ViewModel {
             shown = false
             unregister()
         }
+    }
+
+    /**
+     * Whether the folder of [source] can be dropped onto [target]: not onto itself, not onto a node below it and not
+     * onto the node it lies in already.
+     */
+    fun canDropFolder(source: TreeItem<ProjectTreeNode>, target: TreeItem<ProjectTreeNode>): Boolean =
+        target !== source.parent && generateSequence(target) { it.parent }.none { it === source }
+
+    /** Whether media can be dropped onto [target]: not onto the selected node, whose media they are. */
+    fun canDropMedia(target: TreeItem<ProjectTreeNode>): Boolean = target.value.model !== selectedFolder.get()
+
+    /** Hands the drop of [folder] onto [target] to the caller. */
+    fun moveFolder(folder: ProjectFolderModel, target: ProjectContainerModel) {
+        onMoveFolder.get()?.handle(FolderMoveEvent(folder, target))
+    }
+
+    /** Hands the drop of the dragged media onto [target] to the caller. */
+    fun moveMedia(target: ProjectContainerModel) {
+        onMoveMedia.get()?.handle(MediaMoveEvent(target))
+    }
+
+    /** The files that stand for [folder] outside of the application, as the caller answers. */
+    fun dragOutFiles(folder: ProjectFolderModel): List<Path> =
+        DragOutEvent(emptyList(), folder).also { onDragOut.get()?.handle(it) }.files
+
+    /** Hands the drop of [files] from outside onto [target] to the caller. */
+    fun dropFiles(files: List<Path>, target: ProjectContainerModel) {
+        onDropFiles.get()?.handle(FilesDropEvent(files, target))
     }
 
     /**

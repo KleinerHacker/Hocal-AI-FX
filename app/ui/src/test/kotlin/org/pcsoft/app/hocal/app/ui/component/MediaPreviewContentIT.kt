@@ -73,9 +73,9 @@ class MediaPreviewContentIT {
         picture = ProjectManager.projectProperty.mediaModels.first { it.nameProperty.get() == "Picture" }
         broken = ProjectManager.projectProperty.mediaModels.first { it.nameProperty.get() == "Broken" }
         component = MediaPreview()
-        component.mediaProperty().set(picture)
+        component.mediaProperty.set(picture)
         tile = GalleryItem()
-        tile.mediaProperty().set(picture)
+        tile.mediaProperty.set(picture)
         stage.scene = Scene(StackPane(component, tile), 200.0, 200.0)
         stage.show()
     }
@@ -139,7 +139,7 @@ class MediaPreviewContentIT {
         val view = imageOf(component.center)
         val pane = component.center as StackPane
 
-        assertEquals(PreviewFit.COVER, component.fitProperty().get())
+        assertEquals(PreviewFit.COVER, component.fitProperty.get())
         assertEquals(pane.width, view.fitWidth)
         assertEquals(pane.height, view.fitHeight)
         assertFalse(view.isPreserveRatio)
@@ -190,14 +190,14 @@ class MediaPreviewContentIT {
         limitSpace(100.0, 200.0)
         val node = component.center
 
-        fx { component.fitProperty().set(PreviewFit.CONTAIN) }
+        fx { component.fitProperty.set(PreviewFit.CONTAIN) }
         val view = imageOf(component.center)
         assertSame(node, component.center)
         assertNull(view.viewport)
         assertTrue(view.isPreserveRatio)
         assertEquals(view.boundsInLocal.width, view.boundsInLocal.height * 2, 0.5)
 
-        fx { component.fitProperty().set(PreviewFit.COVER) }
+        fx { component.fitProperty.set(PreviewFit.COVER) }
         assertSame(node, component.center)
         assertNotNull(view.viewport)
         assertFalse(view.isPreserveRatio)
@@ -209,7 +209,7 @@ class MediaPreviewContentIT {
      */
     @Test
     fun pictureFitsTheSpaceWithItsProportions() {
-        fx { component.fitProperty().set(PreviewFit.CONTAIN) }
+        fx { component.fitProperty.set(PreviewFit.CONTAIN) }
         val view = imageOf(component.center)
         val pane = component.center as StackPane
 
@@ -226,7 +226,7 @@ class MediaPreviewContentIT {
      */
     @Test
     fun undecodableContentShowsTheFallbackIcon() {
-        fx { component.mediaProperty().set(broken) }
+        fx { component.mediaProperty.set(broken) }
 
         val node = component.center as ImageView
         assertEquals("media-unsupported", node.userData)

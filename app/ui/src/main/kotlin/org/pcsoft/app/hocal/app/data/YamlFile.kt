@@ -13,7 +13,7 @@
 package org.pcsoft.app.hocal.app.data
 
 import org.slf4j.Logger
-import tools.jackson.databind.JsonNode
+import tools.jackson.core.JsonToken
 import tools.jackson.dataformat.yaml.YAMLMapper
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
@@ -22,7 +22,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /**
- * One YAML file of the application data, read as a tree and written atomically in UTF-8.
+ * One YAML file of the application data, read into the data class of its structure and written atomically in UTF-8.
  *
  * Nothing here ever throws to the caller. Log levels: `INFO` when the file was read as missing or was written, `DEBUG`
  * with the content, `WARN` whenever something went wrong.
@@ -38,21 +38,23 @@ internal class YamlFile(val file: Path, private val kind: String, private val lo
     /**
      * Reads the file.
      *
-     * @return the mapping at the root of the file; `null` if the file is missing, cannot be read or holds no mapping,
-     * which is logged
+     * @param type the data class of the structure of the file, whose fields are read tolerantly
+     * @param problems takes one text per value that cannot be used
+     * @return the content; `null` if the file is missing, cannot be read or holds no mapping, which is logged
      */
-    fun read(): JsonNode? {
+    fun <T : Any> read(type: Class<T>, problems: MutableList<String>): T? {
         if (!Files.exists(file)) {
             logger.info("$kind file {} is missing, the defaults are used", file)
             return null
         }
         return try {
-            val root = mapper.readTree(Files.readString(file, StandardCharsets.UTF_8))
-            if (root.isObject) {
-                root
-            } else {
-                logger.warn("$kind file {} holds no mapping, the defaults are used and the file is overwritten", file)
-                null
+            mapper.createParser(Files.readString(file, StandardCharsets.UTF_8)).use { parser ->
+                if (parser.nextToken() == JsonToken.START_OBJECT) {
+                    mapper.readerFor(type).withAttribute(YamlProblems.ATTRIBUTE, problems).readValue<T>(parser)
+                } else {
+                    logger.warn("$kind file {} holds no mapping, the defaults are used and the file is overwritten", file)
+                    null
+                }
             }
         } catch (e: Exception) {
             logger.warn("$kind file {} cannot be read, the defaults are used and the file is overwritten", file, e)

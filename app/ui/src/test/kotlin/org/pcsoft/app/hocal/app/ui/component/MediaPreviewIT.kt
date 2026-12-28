@@ -61,7 +61,7 @@ class MediaPreviewIT {
         project = project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Empty"))
         media = project.mediaModels
         component = MediaPreview()
-        component.mediaProperty().set(media[0])
+        component.mediaProperty.set(media[0])
         holder = StackPane(component)
         stage.scene = Scene(holder, 200.0, 200.0)
         stage.show()
@@ -85,7 +85,7 @@ class MediaPreviewIT {
     fun otherMediaShowFallbackWithTooltip() {
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.mediaPreview.unsupported")
         for (index in listOf(1, 2)) {
-            fx { component.mediaProperty().set(media[index]) }
+            fx { component.mediaProperty.set(media[index]) }
             assertEquals("media-unsupported", icon())
             assertEquals(expected, (component.center!!.properties[TOOLTIP_KEY] as Tooltip).text)
         }
@@ -93,7 +93,7 @@ class MediaPreviewIT {
 
     private fun iconOf(vararg extensions: String): Any? {
         val model = project(medium(10, "Sample", *extensions)).mediaModels[0]
-        fx { component.mediaProperty().set(model) }
+        fx { component.mediaProperty.set(model) }
         return icon()
     }
 
@@ -158,15 +158,15 @@ class MediaPreviewIT {
      */
     @Test
     fun exchangedAndClearedMedium() {
-        fx { component.mediaProperty().set(media[1]) }
+        fx { component.mediaProperty.set(media[1]) }
         assertEquals("media-unsupported", icon())
         fx { media[0].history = listOf(entry(900, "mp4")) }
         assertEquals("media-unsupported", icon())
         fx { media[1].history = listOf(entry(901, "png")) }
         assertEquals("media-image", icon())
-        fx { component.mediaProperty().set(null) }
+        fx { component.mediaProperty.set(null) }
         assertNull(component.center)
-        fx { component.mediaProperty().set(media[0]) }
+        fx { component.mediaProperty.set(media[0]) }
         assertEquals("media-unsupported", icon())
     }
 
@@ -178,9 +178,9 @@ class MediaPreviewIT {
     fun furtherProviderShowsOwnNode() {
         val extended = MediaPreview(listOf(TextMediaPreviewProvider()) + MediaPreviewProvider.standard())
         val text = project(medium(4, "Notes", "txt")).mediaModels[0]
-        fx { extended.mediaProperty().set(text) }
+        fx { extended.mediaProperty.set(text) }
         assertEquals("Sample text", (extended.center as Label).text)
-        fx { extended.mediaProperty().set(media[0]) }
+        fx { extended.mediaProperty.set(media[0]) }
         assertEquals("media-image", (extended.center as ImageView).userData)
         assertNotSame(component.center, extended.center)
     }

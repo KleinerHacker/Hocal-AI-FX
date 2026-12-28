@@ -12,14 +12,12 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import kotlin.concurrent.thread
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
-import javafx.scene.Scene
-import javafx.scene.paint.Color
 import javafx.stage.Screen
 import javafx.stage.Stage
-import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
@@ -29,7 +27,7 @@ import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.data.WindowBounds
-import org.pcsoft.framework.panelium.chrome.MenuChromePane
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.nio.file.Path
 import java.util.ResourceBundle
 
@@ -51,11 +49,14 @@ import java.util.ResourceBundle
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  * @param settingsFile the file of the settings; tests give a file of their own
  * @param templatesDirectory the folder of the project templates of the user; tests give a folder of their own
+ * @param dragDirectory the directory the files of what is dragged or copied out of the window are made in; tests give a
+ * directory of their own
  */
 class MainWindow(
     statusFile: Path = AppHome.statusFile,
     settingsFile: Path = AppHome.settingsFile,
     templatesDirectory: Path = AppHome.templatesDirectory,
+    dragDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
 ) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
@@ -77,14 +78,12 @@ class MainWindow(
         val templateStore = ProjectTemplateStore(templatesDirectory).apply { createDirectory() }
         // The base bundle names no language and is English.
         viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" })
-        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow), so the stage is transparent and
-        // undecorated; this has to happen before the window is shown.
-        initStyle(StageStyle.TRANSPARENT)
-        val chrome = tuple.view as MenuChromePane
-        scene = Scene(chrome).apply { fill = Color.TRANSPARENT }
-        chrome.attachStage(this)
-        view.registerShortcuts(scene)
+        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow); this has to happen before the
+        // window is shown.
+        view.registerShortcuts(useChromeFrame(tuple.view))
         dividerPosition = view.dividerPosition
+        val dragExport = DragExport(dragDirectory)
+        view.dragExport = dragExport
 
         titleProperty().bind(viewModel.title)
         // "Exit", the close button and Alt+F4 all end in the close request. The view decides: it asks about unsaved changes and
@@ -105,8 +104,18 @@ class MainWindow(
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
-        setOnShown { Platform.runLater { dividerPosition.set(status.dividers.treeGallery) } }
-        setOnHidden { statusStore.save(currentStatus()) }
+        setOnShown {
+            Platform.runLater { dividerPosition.set(status.dividers.treeGallery) }
+            // Files of runs that ended without removing them; nothing has to wait for that.
+            thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
+        }
+        // What another application copied meanwhile can be pasted when the window gets the focus again.
+        focusedProperty().addListener { _, _, focused -> if (focused) view.readSystemClipboard() }
+        setOnHidden {
+            statusStore.save(currentStatus())
+            view.releaseSystemClipboard()
+            dragExport.close()
+        }
     }
 
     /** Gives the stage the remembered size, position and maximized state; without a usable position it centers. */

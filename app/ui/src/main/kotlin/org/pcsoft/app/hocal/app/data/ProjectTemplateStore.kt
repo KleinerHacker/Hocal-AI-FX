@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.data
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import tools.jackson.databind.module.SimpleModule
 import tools.jackson.dataformat.yaml.YAMLMapper
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -34,7 +35,9 @@ class ProjectTemplateStore(
     val directory: Path? = null,
     private val logger: Logger = LoggerFactory.getLogger(ProjectTemplateStore::class.java),
 ) {
-    private val mapper = YAMLMapper()
+    private val mapper = YAMLMapper.builder()
+        .addModule(SimpleModule().addDeserializer(String::class.java, StrictTextDeserializer()))
+        .build()
 
     /**
      * Reads all templates anew.
@@ -79,7 +82,7 @@ class ProjectTemplateStore(
     }
 
     private fun read(source: String, text: () -> String): ProjectTemplate? = try {
-        ProjectTemplateReader.read(mapper.readTree(text()))
+        mapper.readValue(text(), ProjectTemplate::class.java)
     } catch (e: Exception) {
         logger.warn("Project template {} is left out: {}", source, e.message, e)
         null

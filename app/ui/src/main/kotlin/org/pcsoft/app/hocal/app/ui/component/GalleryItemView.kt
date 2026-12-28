@@ -52,7 +52,7 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        prvMedia.mediaProperty().bind(viewModel.media)
+        prvMedia.mediaProperty.bind(viewModel.media)
         lblName.textProperty().bind(viewModel.name)
         rgnSelection.visibleProperty().bind(viewModel.selected)
 

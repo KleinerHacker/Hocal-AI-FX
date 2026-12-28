@@ -12,6 +12,9 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import org.pcsoft.app.hocal.app.ui.DragSupport
+import org.pcsoft.app.hocal.app.ui.component.ProjectTree
+import org.pcsoft.app.hocal.app.ui.component.Gallery
 import javafx.event.Event
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
@@ -162,6 +165,8 @@ class MainWindowBusyIT {
             "exportButton" to button("btnExport").isDisable,
             "tileExport" to menu.first { it.id == "mniExport" }.isDisable,
             "tileDelete" to menu.first { it.id == "mniDelete" }.isDisable,
+            "galleryDrop" to DragSupport.componentOf<Gallery>(window.scene, "lblEmpty").importDisabledProperty.get(),
+            "treeDrop" to DragSupport.componentOf<ProjectTree>(window.scene, "treProject").importDisabledProperty.get(),
         )
         return states.filterValues { it }.keys
     }
@@ -182,7 +187,8 @@ class MainWindowBusyIT {
     }
 
     private val replacing = setOf("new", "newMedia", "recentFile", "open", "openButton", "tileDelete")
-    private val changing = setOf("save", "saveButton", "saveAs", "recentFolder", "import", "importButton")
+    private val changing =
+        setOf("save", "saveButton", "saveAs", "recentFolder", "import", "importButton", "galleryDrop", "treeDrop")
 
     /**
      * Use case: nothing runs and the project has unsaved changes and a selected medium. Every entry is enabled.

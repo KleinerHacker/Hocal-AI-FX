@@ -31,7 +31,10 @@ import java.util.ResourceBundle
  * The component owns no project state: [folderProperty] is written from outside with the project root or a folder,
  * and it shows one tile per medium that lies directly in that container; media of sub folders are not shown. The user
  * selects tiles with the mouse (click, Ctrl+click, Shift+click for a range, click on empty space clears); the
- * selection is [selectedMediaProperty]. The size of the tiles and their zoom under the mouse are written from outside,
+ * selection is [selectedMediaProperty]. The selected media can be dragged onto a node of a [ProjectTree], unless
+ * [moveDisabledProperty] forbids it. Image files from outside can be dropped onto the gallery, which belong to the
+ * shown container then, unless there is none or [importDisabledProperty] forbids it. Dragged media can be dropped
+ * outside of the application as the files [onDragOutProperty] answers with, also while moving is forbidden. The size of the tiles and their zoom under the mouse are written from outside,
  * see [tileScaleProperty] and [hoverZoomProperty]. Its content lives in `GalleryView.fxml`; the integration happens via
  * the component as a node.
  */
@@ -52,14 +55,14 @@ class Gallery : BorderPane() {
     }
 
     /** The container whose media are shown; written from outside, `null` shows the hint. The component never copies its data. */
-    fun folderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.folder
+    val folderProperty: ObjectProperty<ProjectContainerModel?> get() = viewModel.folder
 
     /**
      * The selected media of the shown container. The user changes it with the mouse and the caller may change it too, for
      * instance to select all; the caller keeps it in step with `bindContentBidirectional`. It is cleared when the
      * container is exchanged, and a medium that leaves the container leaves it too.
      */
-    fun selectedMediaProperty(): ListProperty<ProjectMediaModel> = viewModel.selection
+    val selectedMediaProperty: ListProperty<ProjectMediaModel> get() = viewModel.selection
 
     /**
      * What happens when the user chooses "Export" in the context menu of the tiles, like `onAction` of a button; written
@@ -67,30 +70,99 @@ class Gallery : BorderPane() {
      * `GalleryView.fxml`); a tile that is not selected becomes the only selected one first, so the menu always acts on the
      * selection, which the caller reads from [selectedMediaProperty].
      */
-    fun onExportProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onExport
+    val onExportProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onExport
 
     /** Value of [onExportProperty]; the setter is the way an FXML file reaches the property. */
     var onExport: EventHandler<ActionEvent>?
-        get() = viewModel.onExport.get()
-        set(value) = viewModel.onExport.set(value)
+        get() = onExportProperty.get()
+        set(value) = onExportProperty.set(value)
+
+    /**
+     * What happens when the user chooses "Rename" in the context menu of the tiles; the entry is disabled unless exactly
+     * one medium is selected.
+     */
+    val onRenameProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onRename
+
+    /** Value of [onRenameProperty]; the setter is the way an FXML file reaches the property. */
+    var onRename: EventHandler<ActionEvent>?
+        get() = onRenameProperty.get()
+        set(value) = onRenameProperty.set(value)
+
+    /** Whether "Rename" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    val renameDisabledProperty: BooleanProperty get() = viewModel.renameDisabled
+
+    /**
+     * What happens when the user chooses "Cut" in the context menu of the tiles; like [onExportProperty], the menu acts
+     * on the selection. "Cut" and "Copy" are disabled without a selection.
+     */
+    val onCutProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onCut
+
+    /** Value of [onCutProperty]; the setter is the way an FXML file reaches the property. */
+    var onCut: EventHandler<ActionEvent>?
+        get() = onCutProperty.get()
+        set(value) = onCutProperty.set(value)
+
+    /** What happens when the user chooses "Copy" in the context menu of the tiles, like [onCutProperty]. */
+    val onCopyProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onCopy
+
+    /** Value of [onCopyProperty]; the setter is the way an FXML file reaches the property. */
+    var onCopy: EventHandler<ActionEvent>?
+        get() = onCopyProperty.get()
+        set(value) = onCopyProperty.set(value)
+
+    /** What happens when the user chooses "Paste" in the context menu of the tiles, like [onCutProperty]. */
+    val onPasteProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onPaste
+
+    /** Value of [onPasteProperty]; the setter is the way an FXML file reaches the property. */
+    var onPaste: EventHandler<ActionEvent>?
+        get() = onPasteProperty.get()
+        set(value) = onPasteProperty.set(value)
+
+    /** Whether "Paste" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    val pasteDisabledProperty: BooleanProperty get() = viewModel.pasteDisabled
+
+    /**
+     * Asks for the files of the media the user starts to drag, so they can be dropped outside of the application;
+     * written from outside, in an FXML file as `onDragOut="#method"`.
+     */
+    val onDragOutProperty: ObjectProperty<EventHandler<DragOutEvent>?> get() = viewModel.onDragOut
+
+    /** Value of [onDragOutProperty]; the setter is the way an FXML file reaches the property. */
+    var onDragOut: EventHandler<DragOutEvent>?
+        get() = onDragOutProperty.get()
+        set(value) = onDragOutProperty.set(value)
+
+    /** Whether no files may be dropped from outside; written from outside, the caller binds it. */
+    val importDisabledProperty: BooleanProperty get() = viewModel.importDisabled
+
+    /** What happens when the user drops files from outside onto the gallery; written like [onExportProperty]. */
+    val onDropFilesProperty: ObjectProperty<EventHandler<FilesDropEvent>?> get() = viewModel.onDropFiles
+
+    /** Value of [onDropFilesProperty]; the setter is the way an FXML file reaches the property. */
+    var onDropFiles: EventHandler<FilesDropEvent>?
+        get() = onDropFilesProperty.get()
+        set(value) = onDropFilesProperty.set(value)
+
+    /** Whether the media must not be dragged; written from outside, the caller binds it. */
+    val moveDisabledProperty: BooleanProperty get() = viewModel.moveDisabled
 
     /** Factor the layout size of every tile is scaled by; written from outside, 1.0 at first. */
-    fun tileScaleProperty(): DoubleProperty = viewModel.tileScale
+    val tileScaleProperty: DoubleProperty get() = viewModel.tileScale
 
     /** Factor a tile is zoomed by while the mouse is over it; written from outside, 1.25 at first. */
-    fun hoverZoomProperty(): DoubleProperty = viewModel.hoverZoom
+    val hoverZoomProperty: DoubleProperty get() = viewModel.hoverZoom
 
     /** Whether "Export" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
-    fun exportDisabledProperty(): BooleanProperty = viewModel.exportDisabled
+    val exportDisabledProperty: BooleanProperty get() = viewModel.exportDisabled
 
     /** Whether "Delete" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
-    fun deleteDisabledProperty(): BooleanProperty = viewModel.deleteDisabled
+    val deleteDisabledProperty: BooleanProperty get() = viewModel.deleteDisabled
 
     /** What happens when the user chooses "Delete" in the context menu of the tiles; written like [onExportProperty]. */
-    fun onDeleteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDelete
+    val onDeleteProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onDelete
 
     /** Value of [onDeleteProperty]; the setter is the way an FXML file reaches the property. */
     var onDelete: EventHandler<ActionEvent>?
-        get() = viewModel.onDelete.get()
-        set(value) = viewModel.onDelete.set(value)
+        get() = onDeleteProperty.get()
+        set(value) = onDeleteProperty.set(value)
 }

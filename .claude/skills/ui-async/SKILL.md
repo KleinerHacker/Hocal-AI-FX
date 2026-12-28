@@ -29,15 +29,27 @@ description: Rules for operations of the Java FX UI that run in the background -
   and repaired afterwards, so there is no version check and no retry
 * The matrix of the application, to be extended with every new operation
   * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
-  * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
+  * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import and dropping files from
+    outside onto the tree or the gallery
   * Export (non-changing): blocked by export; blocks Export, New and Open
+  * Dragging out (non-changing, synchronous): blocked by nothing; also offered while moving is locked
+  * Copying to the clipboard of the system (non-changing, synchronous): blocked by nothing
+  * Pasting from the clipboard of the system (changing): it is an import, with the locks of it
+  * Move of folders or media (changing): blocked by save, import, load and move; blocks New, Open, Save, Save As,
+    Import, Export, Delete and every dragging, and blocks the whole window with a modal pop-up; a move that removes
+    content (replace) is blocked by export as well
+  * Paste of copied media (changing): locked, shown and blocked like Move, sharing its state `moving`; it replaces
+    content only on "replace"
   * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
+  * New folder, Rename folder, Rename medium, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
+  * Delete folder: locked like Delete
+  * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
 
 ## State
 
 * The running state of every operation is a read-only property of the object that owns the operation, named after
-  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`)
+  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
   * It is changed on the FX thread only, kept read-only from outside through a `ReadOnly...Wrapper`
   * It is reset on EVERY end of the operation - success, error, exception - in a `finally`
 * What a view disables is a BINDING over these properties, never a flag a listener writes (`ui-styling`)

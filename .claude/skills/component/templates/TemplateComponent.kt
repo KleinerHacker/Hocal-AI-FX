@@ -29,5 +29,5 @@ class TemplateComponent : StackPane() {
     }
 
     /** The model shown; written from outside, `null` shows nothing. The component never copies its data. */
-    fun modelProperty(): ObjectProperty<TemplatePartModel?> = viewModel.model
+    val modelProperty: ObjectProperty<TemplatePartModel?> get() = viewModel.model
 }

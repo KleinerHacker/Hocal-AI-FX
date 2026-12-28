@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+* Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
+  another application; what leaves the application is not encrypted, also for an encrypted project
+* Media and folders can be dragged out of the window into the file manager: media as files named after them with their
+  last version, folders as directories
+* Image files are imported by dragging them from outside onto the gallery (into the shown folder) or onto a folder of
+  the tree; files that are no image are named in one message
+* Media are renamed with "Rename..." of the context menu of the tiles or F2; the folder tree takes F2, Ctrl+X, Ctrl+C,
+  Ctrl+V and Delete for the selected folder while it has the focus
+* Selected media are cut, copied and pasted: with three buttons in the new ribbon group "Clipboard", the context menu
+  of the tiles and Ctrl+X, Ctrl+C and Ctrl+V; "Paste" of the folder tree puts them into any folder; taken names are
+  asked about like when dragging, and copies get their own content
+* Folders are moved by drag and drop within the folder tree, and selected media by dragging them from the gallery onto
+  a folder; if a name is taken, you choose to replace (asked twice), merge (folders), rename or cancel; cut and paste
+  of a folder behaves the same
+* The folder tree has a context menu (right click) with "New...", "Rename...", "Cut", "Copy", "Paste", "Delete..." and
+  "Properties": folders are created and renamed through a dialog that accepts only usable, free names; cut and copied
+  folders are pasted below another folder with a number in brackets if the name is taken; deleting removes the folder
+  with everything in it after you confirmed a question; "Properties" shows the number of sub folders and media and
+  their rough size by kind (image, video, audio, other), for the current versions and for all versions
+* Every window of the application, the settings window included, has the same window frame as the main window
 * Main window with its own frame (caption bar with "Open", "Save" and the title, ribbon with the tab "Start" and the
   "File" page), the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media

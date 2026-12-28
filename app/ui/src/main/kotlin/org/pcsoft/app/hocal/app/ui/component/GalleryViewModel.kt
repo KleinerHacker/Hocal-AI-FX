@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import java.nio.file.Path
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
@@ -56,6 +57,24 @@ class GalleryViewModel : ViewModel {
     /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
     val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
 
+    /** What happens when the user chooses "Rename" in the context menu of the tiles; handed in from outside. */
+    val onRename: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onRename")
+
+    /** `true` while "Rename" of the context menu of the tiles must not be used; handed in from outside. */
+    val renameDisabled: BooleanProperty = SimpleBooleanProperty(this, "renameDisabled")
+
+    /** What happens when the user chooses "Cut" in the context menu of the tiles; handed in from outside. */
+    val onCut: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCut")
+
+    /** What happens when the user chooses "Copy" in the context menu of the tiles; handed in from outside. */
+    val onCopy: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCopy")
+
+    /** What happens when the user chooses "Paste" in the context menu of the tiles; handed in from outside. */
+    val onPaste: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPaste")
+
+    /** `true` while "Paste" of the context menu of the tiles must not be used; handed in from outside. */
+    val pasteDisabled: BooleanProperty = SimpleBooleanProperty(this, "pasteDisabled")
+
     /** Factor the layout size of every tile is scaled by; handed in from outside. */
     val tileScale: DoubleProperty = SimpleDoubleProperty(this, "tileScale", AppearanceSettings.DEFAULT_TILE_SCALE)
 
@@ -67,6 +86,21 @@ class GalleryViewModel : ViewModel {
 
     /** `true` while "Delete" of the context menu of the tiles must not be used; handed in from outside. */
     val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
+
+    /** Asks the caller for the files of the media that are dragged; handed in from outside, `null` for none. */
+    val onDragOut: ObjectProperty<EventHandler<DragOutEvent>?> = SimpleObjectProperty(this, "onDragOut")
+
+    /** `true` while no files may be dropped from outside; handed in from outside. */
+    val importDisabled: BooleanProperty = SimpleBooleanProperty(this, "importDisabled")
+
+    /** What happens when files from outside are dropped onto the gallery; handed in from outside, `null` for nothing. */
+    val onDropFiles: ObjectProperty<EventHandler<FilesDropEvent>?> = SimpleObjectProperty(this, "onDropFiles")
+
+    /** `true` while the media must not be dragged; handed in from outside. */
+    val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
+    /** The files that stand for the selected media outside of the application, as the caller answers. */
+    fun dragOutFiles(): List<Path> = DragOutEvent(selection.toList(), null).also { onDragOut.get()?.handle(it) }.files
 
     /** The media shown, one tile each, in the order of the container. */
     val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()

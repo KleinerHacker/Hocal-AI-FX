@@ -52,26 +52,26 @@ class ProjectStatusBar : StatusBar() {
      * The model of the project whose media are counted; written from outside, the caller binds it. It is never
      * copied.
      */
-    fun projectProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.projectModel
+    val projectProperty: ObjectProperty<ProjectContainerModel?> get() = viewModel.projectModel
 
     /**
      * The selected container (project root or folder) whose own media are counted; written from outside, `null`
      * counts 0. The caller binds it to the owner of the selection.
      */
-    fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+    val selectedFolderProperty: ObjectProperty<ProjectContainerModel?> get() = viewModel.selectedFolder
 
     /**
      * Whether a save runs; written from outside, the caller binds it. While it is `true` the bar shows an endless
      * progress indicator with the text "Saving".
      */
-    fun savingProperty(): BooleanProperty = viewModel.saving
+    val savingProperty: BooleanProperty get() = viewModel.saving
 
     /** Whether an import runs, shown like [savingProperty] with the text "Importing". */
-    fun importingProperty(): BooleanProperty = viewModel.importing
+    val importingProperty: BooleanProperty get() = viewModel.importing
 
     /**
      * Whether an export runs, shown like [savingProperty] with the text "Exporting". Several running operations show
      * their indicators side by side.
      */
-    fun exportingProperty(): BooleanProperty = viewModel.exporting
+    val exportingProperty: BooleanProperty get() = viewModel.exporting
 }

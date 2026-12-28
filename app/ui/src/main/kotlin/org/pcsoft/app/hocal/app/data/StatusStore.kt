@@ -40,10 +40,11 @@ class StatusStore(
      * @return the status of the main window
      */
     fun load(): MainWindowStatus {
-        val root = yaml.read() ?: return MainWindowStatus.DEFAULT.also(::save)
-        val document = YamlSection(root)
-        val status = MainWindowStatus.read(document.section("mainWindow"))
-        document.problems.forEach { logger.warn("Status file {}: {}", file, it) }
+        val problems = mutableListOf<String>()
+        val document = yaml.read(StatusDocument::class.java, problems)
+            ?: return MainWindowStatus.DEFAULT.also(::save)
+        val status = MainWindowStatus.of(document.mainWindow, problems)
+        problems.forEach { logger.warn("Status file {}: {}", file, it) }
         logger.info("Status file {} was read", file)
         logger.debug("Status read from {}: {}", file, status)
         return status

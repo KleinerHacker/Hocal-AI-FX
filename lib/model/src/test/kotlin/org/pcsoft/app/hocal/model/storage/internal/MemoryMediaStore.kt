@@ -37,6 +37,10 @@ class MemoryMediaStore : MediaStore {
 
     override fun crc(id: UUID): Long = CRC32().apply { update(contents.getValue(id)) }.value
 
+    override fun copy(source: UUID, target: UUID) {
+        contents[target] = contents.getValue(source).copyOf()
+    }
+
     override fun remove(id: UUID) {
         contents.remove(id)
     }

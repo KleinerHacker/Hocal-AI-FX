@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import org.pcsoft.app.hocal.app.util.FileNames
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
 import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -28,11 +29,11 @@ import java.nio.file.Path
  */
 internal object MediaExport {
     /**
-     * The file name an export of [medium] proposes: its name as stored plus the extension of its current version, the
-     * name only if it has no version.
+     * The file name an export of [medium] proposes: its name, made usable for a file system (see [FileNames]), plus the
+     * extension of its current version, the name only if it has no version.
      */
     fun fileName(medium: ProjectMediaModel): String {
-        val name = medium.name ?: ""
+        val name = FileNames.sanitize(medium.name ?: "")
         val extension = medium.historyModels.lastOrNull()?.extension
         return if (extension.isNullOrEmpty()) name else "$name.$extension"
     }
@@ -73,7 +74,7 @@ internal object MediaExport {
         val extension = medium.historyModels.lastOrNull()?.extension
         val suffix = if (extension.isNullOrEmpty()) "" else ".$extension"
         return generateSequence(2) { it + 1 }
-            .map { "${medium.name ?: ""} ($it)$suffix" }
+            .map { "${FileNames.sanitize(medium.name ?: "")} ($it)$suffix" }
             .first { !Files.exists(folder.resolve(it)) && it.lowercase() !in used }
     }
 }

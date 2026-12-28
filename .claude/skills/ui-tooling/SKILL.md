@@ -53,6 +53,13 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   has no scene or its scene no window
 * FORBIDDEN: `node.scene?.window`; a dialog the node's view opens takes `node.window` as its owner
 
+## Window Frame - `useChromeFrame`
+
+* A window gets the frame of PaneliumFX with `stage.useChromeFrame(tuple.view)` (`ui.util.ChromeFrame.kt`): transparent
+  stage and scene, the `ChromePane` as root; it returns the scene
+* FORBIDDEN: setting `StageStyle.TRANSPARENT`, the scene fill and `attachStage` by hand
+* The rules of the frame are in the `window` skill
+
 ## New helper
 
 * A pattern that appears a second time in `app/ui` becomes a helper in these packages, with its own test, and is

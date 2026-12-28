@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.event.EventHandler
 import javafx.application.Application
 import javafx.beans.binding.Bindings
 import javafx.geometry.Insets
@@ -68,16 +69,23 @@ class GalleryDemoApplication : Application() {
     private val hoverZoom = Slider(1.0, 1.5, 1.25)
 
     override fun start(stage: Stage) {
-        gallery.tileScaleProperty().bind(tileScale.valueProperty())
-        gallery.hoverZoomProperty().bind(hoverZoom.valueProperty())
+        gallery.tileScaleProperty.bind(tileScale.valueProperty())
+        gallery.hoverZoomProperty.bind(hoverZoom.valueProperty())
+        val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
+        gallery.moveDisabledProperty.bind(moveDisabled.selectedProperty())
+        val importDisabled = CheckBox("Import is locked (no files from outside)")
+        gallery.importDisabledProperty.bind(importDisabled.selectedProperty())
+        val dropped = Label("Drag image files onto the gallery")
+        gallery.onDropFiles = EventHandler { event -> dropped.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
+        gallery.onDragOut = EventHandler { event -> dropped.text = "Dragged: " + event.media.joinToString { it.name ?: "?" } }
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")
         // The selection is written by the user with the mouse; the buttons write it from outside, like the main window does.
         selected.textProperty().bind(
             Bindings.createStringBinding(
-                { "Selected: " + gallery.selectedMediaProperty().joinToString { it.name ?: "?" }.ifEmpty { "none" } },
-                gallery.selectedMediaProperty(),
+                { "Selected: " + gallery.selectedMediaProperty.joinToString { it.name ?: "?" }.ifEmpty { "none" } },
+                gallery.selectedMediaProperty,
             ),
         )
 
@@ -111,10 +119,10 @@ class GalleryDemoApplication : Application() {
                 }
             },
             Separator(),
-            button("Select all") { container()?.let { gallery.selectedMediaProperty().setAll(it.mediaModels.toList()) } },
-            button("Select none") { gallery.selectedMediaProperty().clear() },
+            button("Select all") { container()?.let { gallery.selectedMediaProperty.setAll(it.mediaModels.toList()) } },
+            button("Select none") { gallery.selectedMediaProperty.clear() },
             button("Invert the selection") {
-                container()?.let { c -> gallery.selectedMediaProperty().setAll(c.mediaModels.filter { it !in gallery.selectedMediaProperty() }) }
+                container()?.let { c -> gallery.selectedMediaProperty.setAll(c.mediaModels.filter { it !in gallery.selectedMediaProperty }) }
             },
             Separator(),
             Label("Tile scale"),
@@ -122,6 +130,9 @@ class GalleryDemoApplication : Application() {
             Label("Hover zoom"),
             hoverZoom,
             Separator(),
+            moveDisabled,
+            importDisabled,
+            dropped,
             visible,
         )
         controls.padding = Insets(12.0)
@@ -134,10 +145,10 @@ class GalleryDemoApplication : Application() {
         stage.show()
     }
 
-    private fun container(): ProjectContainerModel? = gallery.folderProperty().get()
+    private fun container(): ProjectContainerModel? = gallery.folderProperty.get()
 
     private fun bind(container: ProjectContainerModel?, text: String) {
-        gallery.folderProperty().set(container)
+        gallery.folderProperty.set(container)
         current.text = "Bound: $text"
     }
 

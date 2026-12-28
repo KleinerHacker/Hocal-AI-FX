@@ -39,13 +39,13 @@ class SettingsStore(
      * @return the settings
      */
     fun load(): Settings {
-        val root = yaml.read() ?: return Settings().also(::save)
-        val document = YamlSection(root)
+        val problems = mutableListOf<String>()
+        val document = yaml.read(SettingsDocument::class.java, problems) ?: return Settings().also(::save)
         val settings = Settings(
-            general = GeneralSettings.read(document.section("general")),
-            appearance = AppearanceSettings.read(document.section("appearance")),
+            general = GeneralSettings.of(document.general, problems),
+            appearance = AppearanceSettings.of(document.appearance, problems),
         )
-        document.problems.forEach { logger.warn("Settings file {}: {}", file, it) }
+        problems.forEach { logger.warn("Settings file {}: {}", file, it) }
         logger.info("Settings file {} was read", file)
         logger.debug("Settings read from {}: {}", file, settings)
         return settings

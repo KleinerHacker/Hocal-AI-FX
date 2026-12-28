@@ -67,7 +67,7 @@ class GalleryItemIT {
         )
         media = project.mediaModels
         item = GalleryItem()
-        item.mediaProperty().set(media[0])
+        item.mediaProperty.set(media[0])
         // The size of a tile is set like the gallery does it. A group never resizes its child, so the item keeps it
         // even though the test framework reuses one stage whose size another test may have changed.
         item.setPrefSize(132.0, 142.0)
@@ -141,7 +141,7 @@ class GalleryItemIT {
      */
     @Test
     fun tileGrowsByTheGivenHoverZoom(robot: FxRobot) {
-        fx { item.hoverZoomProperty().set(1.5) }
+        fx { item.hoverZoomProperty.set(1.5) }
 
         robot.moveTo(item)
         WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
@@ -164,13 +164,13 @@ class GalleryItemIT {
     @Test
     fun selectionShowsAFrame() {
         val frame = item.lookup("#rgnSelection")
-        assertFalse(item.selectedProperty().get())
+        assertFalse(item.selectedProperty.get())
         assertFalse(frame.isVisible)
 
-        fx { item.selectedProperty().set(true) }
+        fx { item.selectedProperty.set(true) }
         assertTrue(frame.isVisible)
 
-        fx { item.selectedProperty().set(false) }
+        fx { item.selectedProperty.set(false) }
         assertFalse(frame.isVisible)
     }
 
@@ -214,13 +214,13 @@ class GalleryItemIT {
     @Test
     fun exchangeAndClear() {
         val previewNode = preview(item)
-        fx { item.mediaProperty().set(media[1]) }
+        fx { item.mediaProperty.set(media[1]) }
         assertEquals("Video", nameLabel(item).text)
         assertEquals("media-unsupported", icon(item))
         assertSame(previewNode, preview(item))
         fx { media[0].name = "Ignored" }
         assertEquals("Video", nameLabel(item).text)
-        fx { item.mediaProperty().set(null) }
+        fx { item.mediaProperty.set(null) }
         assertNull(nameLabel(item).text)
         assertNull(preview(item).center)
     }
@@ -233,7 +233,7 @@ class GalleryItemIT {
     fun previewMatchesType() {
         assertEquals("media-image", icon(item))
         for (index in listOf(1, 2)) {
-            fx { item.mediaProperty().set(media[index]) }
+            fx { item.mediaProperty.set(media[index]) }
             assertEquals("media-unsupported", icon(item))
         }
     }
@@ -244,7 +244,7 @@ class GalleryItemIT {
      */
     @Test
     fun nameIsBottomLeftAndTruncated() {
-        fx { item.mediaProperty().set(media[3]) }
+        fx { item.mediaProperty.set(media[3]) }
         fx { item.applyCss(); item.layout() }
         val label = nameLabel(item)
         assertEquals(Pos.CENTER_LEFT, label.alignment)
@@ -267,7 +267,7 @@ class GalleryItemIT {
      */
     @Test
     fun longNameIsCutLetterExactWithThreeDots() {
-        fx { item.mediaProperty().set(media[3]) }
+        fx { item.mediaProperty.set(media[3]) }
         fx { item.applyCss(); item.layout() }
         val label = nameLabel(item)
         val shown = label.lookup(".text") as Text

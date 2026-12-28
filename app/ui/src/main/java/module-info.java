@@ -34,7 +34,7 @@ module org.pcsoft.app.hocal.ui {
     // The Java FX launcher creates the application class by reflection.
     opens org.pcsoft.app.hocal.app to javafx.graphics;
 
-    // Jackson reads the getters of the data classes it writes.
+    // Jackson creates and fills the data classes of the YAML files and reads the getters of those it writes.
     opens org.pcsoft.app.hocal.app.data to tools.jackson.databind;
 
     // The FXML loader creates the icon node of the helper package.

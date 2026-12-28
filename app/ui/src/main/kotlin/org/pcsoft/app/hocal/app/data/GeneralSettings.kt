@@ -37,16 +37,23 @@ data class GeneralSettings(
         const val MIN_MAX_OPEN_RECENT = 0
 
         /** Reads the category; a list that is longer than the maximum is shortened. */
-        internal fun read(section: YamlSection): GeneralSettings {
-            val maximum = section.integer("maxOpenRecent", MIN_MAX_OPEN_RECENT) ?: DEFAULT_MAX_OPEN_RECENT
+        internal fun of(document: GeneralDocument?, problems: MutableList<String>): GeneralSettings {
+            val maximum = document?.maxOpenRecent?.limited("general.maxOpenRecent", problems, MIN_MAX_OPEN_RECENT)
+                ?: DEFAULT_MAX_OPEN_RECENT
 
-            fun list(name: String): List<String> {
-                val entries = section.texts(name).orEmpty()
-                if (entries.size > maximum) section.report(name, "more than $maximum entries, the list is shortened")
-                return entries.take(maximum)
+            fun shortened(name: String, entries: List<String>?): List<String> {
+                val list = entries.orEmpty()
+                if (list.size > maximum) {
+                    problems += "Key 'general.$name': more than $maximum entries, the list is shortened"
+                }
+                return list.take(maximum)
             }
 
-            return GeneralSettings(list("openRecent"), list("recentlySaved"), maximum)
+            return GeneralSettings(
+                shortened("openRecent", document?.openRecent),
+                shortened("recentlySaved", document?.recentlySaved),
+                maximum,
+            )
         }
     }
 }

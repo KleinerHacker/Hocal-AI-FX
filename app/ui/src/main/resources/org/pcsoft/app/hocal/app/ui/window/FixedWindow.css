@@ -1,0 +1,7 @@
+/*
+ * Frame of a window of a fixed size: it can only be closed, so the caption bar offers no other button.
+ */
+.chrome-caption-buttons .chrome-button.minimize,
+.chrome-caption-buttons .chrome-button.max-restore {
+    visibility: hidden;
+}

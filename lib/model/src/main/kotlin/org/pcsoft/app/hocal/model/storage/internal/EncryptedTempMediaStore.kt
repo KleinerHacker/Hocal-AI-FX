@@ -19,6 +19,7 @@ import org.pcsoft.app.hocal.model.storage.TamperedProjectFileException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.CRC32
@@ -73,6 +74,19 @@ class EncryptedTempMediaStore(
     override fun size(id: UUID): Long = entry(id).size
 
     override fun crc(id: UUID): Long = entry(id).crc
+
+    // The encrypted file is copied as it is: the content stays encrypted and is never held in memory.
+    override fun copy(source: UUID, target: UUID) {
+        val entry = entry(source)
+        if (source == target) return
+        entries.remove(target)
+        try {
+            Files.copy(file(source), file(target), StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: NoSuchFileException) {
+            throw DamagedProjectFileException("The temporary file of $source is gone", e)
+        }
+        entries[target] = entry
+    }
 
     override fun remove(id: UUID) {
         checkOpen()
