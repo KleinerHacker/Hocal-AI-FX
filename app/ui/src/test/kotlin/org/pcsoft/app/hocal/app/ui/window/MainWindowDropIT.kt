@@ -30,9 +30,9 @@ import org.pcsoft.app.hocal.app.ui.DragSupport
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
+import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
-import org.pcsoft.app.hocal.model.template.FolderStructure
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
