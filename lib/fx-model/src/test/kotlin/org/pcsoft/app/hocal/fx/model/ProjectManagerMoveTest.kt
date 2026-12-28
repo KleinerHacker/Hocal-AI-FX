@@ -278,12 +278,12 @@ class ProjectManagerMoveTest {
 
         ProjectManager.copyFolder(nested)
         ProjectManager.moveFolderAndWait(source, target)
-        assertTrue(ProjectManager.folderClipboardProperty.get() != null)
+        assertTrue(ProjectManager.clipboardProperty.get() != null)
 
         val moved = target.folderModels.single()
         ProjectManager.cutFolder(moved)
         ProjectManager.moveFolderAndWait(moved, root)
-        assertNull(ProjectManager.folderClipboardProperty.get())
+        assertNull(ProjectManager.clipboardProperty.get())
     }
 
     /**

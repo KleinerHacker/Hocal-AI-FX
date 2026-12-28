@@ -1,0 +1,12 @@
+/*
+ * The small square buttons of the ribbon that show their icon only.
+ */
+.ribbon-icon-button {
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-padding: 0;
+}

@@ -75,6 +75,36 @@ class Gallery : BorderPane() {
         get() = viewModel.onExport.get()
         set(value) = viewModel.onExport.set(value)
 
+    /**
+     * What happens when the user chooses "Cut" in the context menu of the tiles; like [onExportProperty], the menu acts
+     * on the selection. "Cut" and "Copy" are disabled without a selection.
+     */
+    fun onCutProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCut
+
+    /** Value of [onCutProperty]; the setter is the way an FXML file reaches the property. */
+    var onCut: EventHandler<ActionEvent>?
+        get() = viewModel.onCut.get()
+        set(value) = viewModel.onCut.set(value)
+
+    /** What happens when the user chooses "Copy" in the context menu of the tiles, like [onCutProperty]. */
+    fun onCopyProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onCopy
+
+    /** Value of [onCopyProperty]; the setter is the way an FXML file reaches the property. */
+    var onCopy: EventHandler<ActionEvent>?
+        get() = viewModel.onCopy.get()
+        set(value) = viewModel.onCopy.set(value)
+
+    /** What happens when the user chooses "Paste" in the context menu of the tiles, like [onCutProperty]. */
+    fun onPasteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onPaste
+
+    /** Value of [onPasteProperty]; the setter is the way an FXML file reaches the property. */
+    var onPaste: EventHandler<ActionEvent>?
+        get() = viewModel.onPaste.get()
+        set(value) = viewModel.onPaste.set(value)
+
+    /** Whether "Paste" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
+    fun pasteDisabledProperty(): BooleanProperty = viewModel.pasteDisabled
+
     /** Whether the media must not be dragged; written from outside, the caller binds it. */
     fun moveDisabledProperty(): BooleanProperty = viewModel.moveDisabled
 

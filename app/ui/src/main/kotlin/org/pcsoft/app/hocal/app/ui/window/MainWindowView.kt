@@ -51,9 +51,11 @@ import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.util.displayName
 import org.pcsoft.app.hocal.fx.model.FolderConflict
 import org.pcsoft.app.hocal.fx.model.MediaConflict
+import org.pcsoft.app.hocal.fx.model.ProjectClipboard
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 import org.pcsoft.app.hocal.model.storage.NewerProjectFileException
@@ -91,6 +93,7 @@ import java.util.ResourceBundle
  * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the context
  * menu of the tiles and the Delete key). Folders and media dropped onto the tree, and a cut folder that is pasted, are
  * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
+ * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V.
  * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
@@ -191,6 +194,15 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private lateinit var btnExport: Button
 
     @FXML
+    private lateinit var btnCut: Button
+
+    @FXML
+    private lateinit var btnCopy: Button
+
+    @FXML
+    private lateinit var btnPaste: Button
+
+    @FXML
     private lateinit var btnSelectAll: Button
 
     @InjectViewModel
@@ -239,6 +251,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.selectedMediaProperty().bindContentBidirectional(viewModel.selectedMedia)
         gallery.exportDisabledProperty().bind(viewModel.exporting)
         gallery.deleteDisabledProperty().bind(viewModel.replaceBlocked)
+        gallery.pasteDisabledProperty().bind(viewModel.mediaPasteDisabled)
         gallery.tileScaleProperty().bind(AppSettings.tileScaleProperty)
         gallery.hoverZoomProperty().bind(AppSettings.hoverZoomProperty)
         // Every button of an action binds to the same binding of the view model.
@@ -249,6 +262,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         btnFileSaveAs.disableProperty().bind(viewModel.changingRunning)
         btnImport.disableProperty().bind(viewModel.changingRunning)
         btnExport.disableProperty().bind(viewModel.exportDisabled)
+        btnCut.disableProperty().bind(viewModel.selectionEmpty)
+        btnCopy.disableProperty().bind(viewModel.selectionEmpty)
+        btnPaste.disableProperty().bind(viewModel.mediaPasteDisabled)
         statusBar.selectedFolderProperty().bind(viewModel.selectedFolder)
         // The ribbon shows the groups of its active tab and the backstage the content of its selected entry only.
         menuPane.activate(tabStart)
@@ -355,6 +371,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             combination(KeyCode.E, KeyCombination.CONTROL_DOWN) to btnExport,
             combination(KeyCode.I, KeyCombination.CONTROL_DOWN) to btnImport,
             combination(KeyCode.A, KeyCombination.CONTROL_DOWN) to btnSelectAll,
+            combination(KeyCode.X, KeyCombination.CONTROL_DOWN) to btnCut,
+            combination(KeyCode.C, KeyCombination.CONTROL_DOWN) to btnCopy,
+            combination(KeyCode.V, KeyCombination.CONTROL_DOWN) to btnPaste,
         ).forEach { (combination, button) -> scene.accelerators[combination] = Runnable { button.fire() } }
         scene.accelerators[combination(KeyCode.DELETE)] = Runnable { if (!viewModel.deleteDisabled.value) delete() }
     }
@@ -682,19 +701,57 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         viewModel.copyFolder()
     }
 
-    // A cut folder is moved like a dragged one. Copying the content writes files, which can fail; nothing is added to
-    // the project then.
+    // "Paste" of the tree: what the clipboard holds goes into the selected node. A cut folder or cut media are moved like
+    // dragged ones. Copying the content writes files, which can fail; nothing is added to the project then.
     @FXML
-    private fun onPasteFolder() {
+    private fun onPaste() {
+        val target = viewModel.selectedFolder.get() ?: return
+        if (ProjectManager.clipboardProperty.get() is ProjectClipboard.Media) return pasteMedia(target)
         val cut = ProjectManager.cutFolderInClipboard()
-        if (cut != null) {
-            viewModel.selectedFolder.get()?.let { move(cut, it) }
-            return
-        }
+        if (cut != null) return move(cut, target)
         try {
             viewModel.pasteFolder()
         } catch (e: IOException) {
             showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
+        }
+    }
+
+    /** Puts the selected media into the clipboard to be moved. Called by ribbon button, tile menu and Ctrl+X. */
+    @FXML
+    fun cut() {
+        viewModel.cutMedia()
+    }
+
+    /** Puts the selected media into the clipboard to be copied. Called by ribbon button, tile menu and Ctrl+C. */
+    @FXML
+    fun copy() {
+        viewModel.copyMedia()
+    }
+
+    /** Pastes the media of the clipboard into the shown folder. Called by ribbon button, tile menu and Ctrl+V. */
+    @FXML
+    fun paste() {
+        viewModel.selectedFolder.get()?.let(::pasteMedia)
+    }
+
+    // The media of the clipboard go into [target]: cut ones are moved, copied ones are copied.
+    private fun pasteMedia(target: ProjectContainerModel) {
+        val held = ProjectManager.clipboardProperty.get() as? ProjectClipboard.Media ?: return
+        if (!ProjectManager.canPaste(target)) return
+        if (held.isCut) return move(ProjectManager.mediaInClipboard(), target)
+        val duplicates = ProjectManager.pasteDuplicates(target).size
+        val conflict = if (duplicates == 0) null else askMediaConflict(duplicates, target) ?: return
+        blocked<List<ProjectMediaModel>>("dialog.busy.pasting", "window.main.error.paste") {
+            viewModel.pasteMedia(target, conflict, it)
+        }
+    }
+
+    // Blocks the window with a pop-up while an operation runs, and reports its error.
+    private fun <T> blocked(busyKey: String, errorKey: String, start: ((Result<T>) -> Unit) -> Unit) {
+        val popup = HocalDialog.showBusy(pnlRoot.window, busyKey)
+        start { result ->
+            popup.finish()
+            result.onFailure { showError(MessageFormat.format(bundle.getString(errorKey), it.localizedMessage)) }
         }
     }
 
@@ -719,15 +776,16 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     @FXML
     private fun onMoveMedia(event: MediaMoveEvent) {
-        val media = viewModel.selectedMedia.toList()
-        val target = event.target
+        move(viewModel.selectedMedia.toList(), event.target)
+    }
+
+    // The one way media are moved, whether they were dragged or cut and pasted.
+    private fun move(media: List<ProjectMediaModel>, target: ProjectContainerModel) {
         if (!ProjectManager.canMoveMedia(media, target)) return
         val duplicates = ProjectManager.mediaDuplicates(media, target).size
         val conflict = if (duplicates == 0) null else askMediaConflict(duplicates, target) ?: return
-        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.moving")
-        viewModel.moveMedia(media, target, conflict) { result ->
-            popup.finish()
-            result.onFailure(::showMoveError)
+        blocked<List<ProjectMediaModel>>("dialog.busy.moving", "window.main.error.move") {
+            viewModel.moveMedia(media, target, conflict, it)
         }
     }
 
@@ -737,15 +795,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         if (!ProjectManager.canMove(folder, target)) return
         val namesake = ProjectManager.namesakeOf(folder, target)
         val conflict = if (namesake == null) null else askFolderConflict(folder, target, namesake) ?: return
-        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.moving")
-        viewModel.moveFolder(folder, target, conflict) { result ->
-            popup.finish()
-            result.onFailure(::showMoveError)
+        blocked<ProjectFolderModel>("dialog.busy.moving", "window.main.error.move") {
+            viewModel.moveFolder(folder, target, conflict, it)
         }
-    }
-
-    private fun showMoveError(error: Throwable) {
-        showError(MessageFormat.format(bundle.getString("window.main.error.move"), error.localizedMessage))
     }
 
     // Asks until the user decided or cancelled; a cancelled follow-up question leads back to the choice.

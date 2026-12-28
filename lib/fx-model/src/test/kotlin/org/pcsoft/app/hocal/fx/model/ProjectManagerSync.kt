@@ -78,3 +78,9 @@ internal fun ProjectManager.moveMediaAndWait(
     target: ProjectContainerModel,
     conflict: MediaConflict? = null,
 ): List<ProjectMediaModel> = runAndWait { moveMedia(media, target, conflict, it) }
+
+/** Pastes the copied media into [target] and waits until the pasting has ended. */
+internal fun ProjectManager.pasteMediaAndWait(
+    target: ProjectContainerModel,
+    conflict: MediaConflict? = null,
+): List<ProjectMediaModel> = runAndWait { pasteMedia(target, conflict, it) }

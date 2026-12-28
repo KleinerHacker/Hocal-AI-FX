@@ -140,7 +140,7 @@ class ProjectTreeViewModel : ViewModel {
     val onCopyFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCopyFolder")
 
     /** What the caller does on "Paste" of the context menu. */
-    val onPasteFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPasteFolder")
+    val onPaste: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPaste")
 
     /** What the caller does on "Delete" of the context menu. */
     val onDeleteFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDeleteFolder")

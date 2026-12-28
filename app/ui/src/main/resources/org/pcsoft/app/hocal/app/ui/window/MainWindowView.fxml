@@ -26,7 +26,7 @@
 <MenuChromePane xmlns="http://javafx.com/javafx"
                 xmlns:fx="http://javafx.com/fxml"
                 fx:controller="org.pcsoft.app.hocal.app.ui.window.MainWindowView"
-                fx:id="pnlRoot" captionTitlePosition="AFTER_LEFT_ITEMS">
+                fx:id="pnlRoot" captionTitlePosition="AFTER_LEFT_ITEMS" stylesheets="@MainWindowView.css">
     <!--
         The frame of the window (caption bar, ribbon) and the components are defined here; of every ribbon entry the
         text, icon and enabled state, the shortcuts are registered by the view, because the ribbon knows none. The
@@ -170,9 +170,7 @@
                                 <FXMenuGroupSmallBox fx:id="boxMedia">
                                     <!-- Small square buttons side by side that show their icon only. -->
                                     <HBox spacing="4.0" alignment="CENTER_LEFT">
-                                        <Button fx:id="btnImport" onAction="#import" contentDisplay="GRAPHIC_ONLY"
-                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
-                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                        <Button fx:id="btnImport" onAction="#import" contentDisplay="GRAPHIC_ONLY" styleClass="ribbon-icon-button">
                                             <tooltip>
                                                 <Tooltip text="%window.main.tooltip.import"/>
                                             </tooltip>
@@ -180,9 +178,7 @@
                                                 <HocalIcon name="import"/>
                                             </graphic>
                                         </Button>
-                                        <Button fx:id="btnExport" onAction="#export" contentDisplay="GRAPHIC_ONLY"
-                                                prefWidth="24.0" prefHeight="24.0" minWidth="-Infinity" minHeight="-Infinity"
-                                                maxWidth="-Infinity" maxHeight="-Infinity" style="-fx-padding: 0;">
+                                        <Button fx:id="btnExport" onAction="#export" contentDisplay="GRAPHIC_ONLY" styleClass="ribbon-icon-button">
                                             <tooltip>
                                                 <Tooltip text="%window.main.tooltip.export"/>
                                             </tooltip>
@@ -195,6 +191,41 @@
                             </content>
                             <anchor>
                                 <fx:reference source="boxMedia"/>
+                            </anchor>
+                        </FXMenuGroup>
+                        <FXMenuGroup title="%window.main.ribbon.group.clipboard">
+                            <content>
+                                <FXMenuGroupSmallBox fx:id="boxClipboard">
+                                    <HBox spacing="4.0" alignment="CENTER_LEFT">
+                                        <Button fx:id="btnCut" onAction="#cut" contentDisplay="GRAPHIC_ONLY" styleClass="ribbon-icon-button">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.cut"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="cut"/>
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnCopy" onAction="#copy" contentDisplay="GRAPHIC_ONLY" styleClass="ribbon-icon-button">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.copy"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="copy"/>
+                                            </graphic>
+                                        </Button>
+                                        <Button fx:id="btnPaste" onAction="#paste" contentDisplay="GRAPHIC_ONLY" styleClass="ribbon-icon-button">
+                                            <tooltip>
+                                                <Tooltip text="%window.main.tooltip.paste"/>
+                                            </tooltip>
+                                            <graphic>
+                                                <HocalIcon name="paste"/>
+                                            </graphic>
+                                        </Button>
+                                    </HBox>
+                                </FXMenuGroupSmallBox>
+                            </content>
+                            <anchor>
+                                <fx:reference source="boxClipboard"/>
                             </anchor>
                         </FXMenuGroup>
                         <FXMenuGroup title="%window.main.ribbon.group.selection">
@@ -238,11 +269,11 @@
                     <!-- The context menu of the folders lives in the tree; it hands its entries over to the window. -->
                     <ProjectTree fx:id="tree" SplitPane.resizableWithParent="false" onNewFolder="#onNewFolder"
                                  onRenameFolder="#onRenameFolder" onCutFolder="#onCutFolder"
-                                 onCopyFolder="#onCopyFolder" onPasteFolder="#onPasteFolder"
+                                 onCopyFolder="#onCopyFolder" onPaste="#onPaste"
                                  onDeleteFolder="#onDeleteFolder" onShowProperties="#onShowFolderProperties"
                                  onMoveFolder="#onMoveFolder" onMoveMedia="#onMoveMedia"/>
                     <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
-                    <Gallery fx:id="gallery" onExport="#export" onDelete="#delete"/>
+                    <Gallery fx:id="gallery" onExport="#export" onDelete="#delete" onCut="#cut" onCopy="#copy" onPaste="#paste"/>
                 </SplitPane>
             </center>
             <bottom>

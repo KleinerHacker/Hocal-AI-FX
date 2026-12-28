@@ -56,6 +56,18 @@ class GalleryViewModel : ViewModel {
     /** What happens when the user chooses "Delete" in the context menu of the tiles; handed in from outside, `null` for nothing. */
     val onDelete: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onDelete")
 
+    /** What happens when the user chooses "Cut" in the context menu of the tiles; handed in from outside. */
+    val onCut: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCut")
+
+    /** What happens when the user chooses "Copy" in the context menu of the tiles; handed in from outside. */
+    val onCopy: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onCopy")
+
+    /** What happens when the user chooses "Paste" in the context menu of the tiles; handed in from outside. */
+    val onPaste: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onPaste")
+
+    /** `true` while "Paste" of the context menu of the tiles must not be used; handed in from outside. */
+    val pasteDisabled: BooleanProperty = SimpleBooleanProperty(this, "pasteDisabled")
+
     /** Factor the layout size of every tile is scaled by; handed in from outside. */
     val tileScale: DoubleProperty = SimpleDoubleProperty(this, "tileScale", AppearanceSettings.DEFAULT_TILE_SCALE)
 

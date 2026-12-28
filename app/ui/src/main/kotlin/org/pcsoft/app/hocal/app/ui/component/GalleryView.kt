@@ -74,6 +74,15 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     private lateinit var mniExport: MenuItem
 
     @FXML
+    private lateinit var mniCut: MenuItem
+
+    @FXML
+    private lateinit var mniCopy: MenuItem
+
+    @FXML
+    private lateinit var mniPaste: MenuItem
+
+    @FXML
     private lateinit var mniDelete: MenuItem
 
     @InjectViewModel
@@ -98,6 +107,10 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
 
         mniExport.disableProperty().bind(viewModel.exportDisabled)
         mniDelete.disableProperty().bind(viewModel.deleteDisabled)
+        val nothingSelected = Bindings.isEmpty(viewModel.selection)
+        mniCut.disableProperty().bind(nothingSelected)
+        mniCopy.disableProperty().bind(nothingSelected)
+        mniPaste.disableProperty().bind(viewModel.pasteDisabled)
 
         scrMedia.visibleProperty().bind(viewModel.empty.not())
         scrMedia.managedProperty().bind(scrMedia.visibleProperty())
@@ -117,6 +130,24 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
     private fun onTileExport(event: ActionEvent) {
         viewModel.onExport.get()?.handle(event)
+    }
+
+    /** The entry "Cut" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTileCut(event: ActionEvent) {
+        viewModel.onCut.get()?.handle(event)
+    }
+
+    /** The entry "Copy" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTileCopy(event: ActionEvent) {
+        viewModel.onCopy.get()?.handle(event)
+    }
+
+    /** The entry "Paste" of the context menu of the tiles; hands over to the handler the caller wrote. */
+    @FXML
+    private fun onTilePaste(event: ActionEvent) {
+        viewModel.onPaste.get()?.handle(event)
     }
 
     /** The entry "Delete" of the context menu of the tiles; hands over to the handler the caller wrote. */

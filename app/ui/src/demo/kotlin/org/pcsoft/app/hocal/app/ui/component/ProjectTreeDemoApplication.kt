@@ -72,7 +72,7 @@ class ProjectTreeDemoApplication : Application() {
         tree.onRenameFolder = chosen("Rename")
         tree.onCutFolder = chosen("Cut")
         tree.onCopyFolder = chosen("Copy")
-        tree.onPasteFolder = chosen("Paste")
+        tree.onPaste = chosen("Paste")
         tree.onDeleteFolder = chosen("Delete")
         tree.onShowProperties = chosen("Properties")
         tree.onMoveFolder = EventHandler { entry.text = "Dropped: folder '${it.folder.name}'" }

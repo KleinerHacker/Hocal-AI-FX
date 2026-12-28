@@ -35,8 +35,8 @@ import java.text.MessageFormat
 import java.util.ResourceBundle
 
 /**
- * Walks through the application the way a user does and takes a picture of every view: the main window, the context menu
- * of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs.
+ * Walks through the application the way a user does and takes a picture of every view: the main window, the context menus
+ * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -48,6 +48,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     fun run() {
         data.create(fx)
         mainWindow()
+        tileMenu()
         folderMenu()
         filePages()
         settingsWindow()
@@ -83,6 +84,24 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
                 true, false, false, true, false, true, null,
             ),
         )
+    }
+
+    // The context menu of the first tile, after its medium was copied, so "Paste" is offered.
+    private fun tileMenu() {
+        fx.run { ProjectManager.copyMedia(listOf(ProjectManager.projectProperty.folderModels[0].mediaModels[0])) }
+        val tile = (fx.node(main.scene, "flwMedia") as Pane).children[0]
+        val menu = fx.openWindow {
+            val position = tile.localToScreen(tile.boundsInLocal.width / 2, tile.boundsInLocal.height / 2)
+            Event.fireEvent(
+                tile,
+                ContextMenuEvent(
+                    ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, position.x, position.y, false, null,
+                ),
+            )
+        }
+        fx.picture(menu, "tile-menu")
+        fx.run { menu.hide() }
+        fx.settle()
     }
 
     // The context menu of the folder "Images", a window of its own.

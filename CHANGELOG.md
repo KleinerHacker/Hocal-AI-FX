@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Selected media are cut, copied and pasted: with three buttons in the new ribbon group "Clipboard", the context menu
+  of the tiles and Ctrl+X, Ctrl+C and Ctrl+V; "Paste" of the folder tree puts them into any folder; taken names are
+  asked about like when dragging, and copies get their own content
 * Folders are moved by drag and drop within the folder tree, and selected media by dragging them from the gallery onto
   a folder; if a name is taken, you choose to replace (asked twice), merge (folders), rename or cancel; cut and paste
   of a folder behaves the same

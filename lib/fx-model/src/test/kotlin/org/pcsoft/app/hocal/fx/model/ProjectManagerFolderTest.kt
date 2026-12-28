@@ -199,15 +199,15 @@ class ProjectManagerFolderTest {
         ProjectManager.copyFolder(inner)
 
         ProjectManager.renameFolder(outer, "Renamed")
-        assertNotNull(ProjectManager.folderClipboardProperty.get())
+        assertNotNull(ProjectManager.clipboardProperty.get())
 
         ProjectManager.deleteFolder(outer)
-        assertNull(ProjectManager.folderClipboardProperty.get())
+        assertNull(ProjectManager.clipboardProperty.get())
         assertFalse(ProjectManager.canPaste(root))
 
         ProjectManager.cutFolder(create("Other"))
         ProjectManager.reset()
-        assertNull(ProjectManager.folderClipboardProperty.get())
+        assertNull(ProjectManager.clipboardProperty.get())
     }
 
     /**
@@ -276,7 +276,7 @@ class ProjectManagerFolderTest {
         ProjectManager.deleteFolder(source)
 
         assertArrayEquals(bytes, content(copy))
-        assertNull(ProjectManager.folderClipboardProperty.get())
+        assertNull(ProjectManager.clipboardProperty.get())
     }
 
     /**
@@ -359,14 +359,14 @@ class ProjectManagerFolderTest {
         var reports = 0
         val listener = InvalidationListener {
             reports++
-            ProjectManager.folderClipboardProperty.get()
+            ProjectManager.clipboardProperty.get()
         }
-        ProjectManager.folderClipboardProperty.addListener(listener)
+        ProjectManager.clipboardProperty.addListener(listener)
         try {
             ProjectManager.copyFolder(folder)
             ProjectManager.deleteFolder(folder)
         } finally {
-            ProjectManager.folderClipboardProperty.removeListener(listener)
+            ProjectManager.clipboardProperty.removeListener(listener)
         }
 
         assertEquals(2, reports)

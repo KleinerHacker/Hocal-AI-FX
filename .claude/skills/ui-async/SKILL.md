@@ -34,11 +34,13 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Move of folders or media (changing): blocked by save, import, load and move; blocks New, Open, Save, Save As,
     Import, Export, Delete and every dragging, and blocks the whole window with a modal pop-up; a move that removes
     content (replace) is blocked by export as well
+  * Paste of copied media (changing): locked, shown and blocked like Move, sharing its state `moving`; it replaces
+    content only on "replace"
   * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
-  * New folder, Rename folder, Paste folder (changing, synchronous): blocked by save, import, load; block nothing
+  * New folder, Rename folder, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
   * Delete folder: locked like Delete
-  * Cut and Copy of a folder and its properties only read or remember and are never blocked
+  * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
 
 ## State
 

@@ -140,12 +140,12 @@ class ProjectTree : BorderPane() {
         set(value) = viewModel.onCopyFolder.set(value)
 
     /** What happens when the user chooses "Paste" in the context menu of the folders; written from outside. */
-    fun onPasteFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onPasteFolder
+    fun onPasteProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onPaste
 
-    /** Value of [onPasteFolderProperty]; the setter is the way an FXML file reaches the property. */
-    var onPasteFolder: EventHandler<ActionEvent>?
-        get() = viewModel.onPasteFolder.get()
-        set(value) = viewModel.onPasteFolder.set(value)
+    /** Value of [onPasteProperty]; the setter is the way an FXML file reaches the property. */
+    var onPaste: EventHandler<ActionEvent>?
+        get() = viewModel.onPaste.get()
+        set(value) = viewModel.onPaste.set(value)
 
     /** What happens when the user chooses "Delete" in the context menu of the folders; written from outside. */
     fun onDeleteFolderProperty(): ObjectProperty<EventHandler<ActionEvent>?> = viewModel.onDeleteFolder

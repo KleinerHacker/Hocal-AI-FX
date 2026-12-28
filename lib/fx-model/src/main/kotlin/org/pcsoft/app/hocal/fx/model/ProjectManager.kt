@@ -166,7 +166,7 @@ object ProjectManager {
     val exporting: Boolean
         get() = exportingProperty.get()
 
-    /** `true` while [moveFolder] or [moveMedia] moves something. Changed on the FX thread only. */
+    /** `true` while [moveFolder], [moveMedia] or [pasteMedia] works. Changed on the FX thread only. */
     val movingProperty: ReadOnlyBooleanProperty = movingWrapper.readOnlyProperty
 
     /** Value of [movingProperty]. */
@@ -769,23 +769,39 @@ object ProjectManager {
 
     // Folders of the project tree.
 
-    private val folderClipboardWrapper = ReadOnlyObjectWrapper<FolderClipboard?>(this, "folderClipboard")
+    private val clipboardWrapper = ReadOnlyObjectWrapper<ProjectClipboard?>(this, "clipboard")
 
     /**
-     * The folder that was cut or copied, `null` while the clipboard is empty. A folder that is no part of the open
+     * The folder or the media that were cut or copied, `null` while the clipboard is empty. What is no part of the open
      * project any more - it was deleted, or another project was set - leaves the clipboard.
      */
-    val folderClipboardProperty: ReadOnlyObjectProperty<FolderClipboard?> = folderClipboardWrapper.readOnlyProperty
+    val clipboardProperty: ReadOnlyObjectProperty<ProjectClipboard?> = clipboardWrapper.readOnlyProperty
 
     init {
-        projectProperty.addListener(
-            InvalidationListener {
-                val held = folderClipboardWrapper.get() ?: return@InvalidationListener
-                if (projectProperty.get()?.allFolders()?.none { it === held.folder } != false) {
-                    folderClipboardWrapper.set(null)
+        projectProperty.addListener(InvalidationListener { clipboardWrapper.set(retained(clipboardWrapper.get())) })
+    }
+
+    // What of [held] is still part of the project and was not moved; the same instance if that is all of it.
+    private fun retained(
+        held: ProjectClipboard?,
+        movedFolder: ProjectFolder? = null,
+        movedMedia: List<ProjectMedia> = emptyList(),
+    ): ProjectClipboard? {
+        val project = projectProperty.get() ?: return null
+        return when (held) {
+            null -> null
+            is ProjectClipboard.Folder ->
+                held.takeIf { it.folder !== movedFolder && project.allFolders().any { f -> f === it.folder } }
+            is ProjectClipboard.Media -> {
+                val present = project.allMedia()
+                val rest = held.media.filter { m -> movedMedia.none { it === m } && present.any { it === m } }
+                when (rest.size) {
+                    held.media.size -> held
+                    0 -> null
+                    else -> ProjectClipboard.Media(rest, held.isCut)
                 }
-            },
-        )
+            }
+        }
     }
 
     /**
@@ -875,30 +891,65 @@ object ProjectManager {
     }
 
     /**
-     * Tells whether the clipboard can be pasted into [target]: the clipboard holds a folder and the target is part of the
-     * project. A copied folder is then pasted by [pasteFolder]; a cut one is moved by [moveFolder], so [canMove] has to
-     * allow the target. Running operations are not considered.
+     * Puts [media] into the clipboard to be moved there where they are pasted; the project is not changed.
+     *
+     * @throws IllegalArgumentException if there is no medium or one is no part of the project.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun cutMedia(media: Collection<ProjectMediaModel>) {
+        holdMedia(media, cut = true)
+    }
+
+    /**
+     * Puts [media] into the clipboard to be copied by [pasteMedia]; the project is not changed. What is pasted are the
+     * media as they are at the time of pasting.
+     *
+     * @throws IllegalArgumentException if there is no medium or one is no part of the project.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun copyMedia(media: Collection<ProjectMediaModel>) {
+        holdMedia(media, cut = false)
+    }
+
+    /**
+     * Tells whether the clipboard can be pasted into [target]: it holds something and the target is part of the project.
+     * A cut folder or cut media are moved by [moveFolder] or [moveMedia], so [canMove] or [canMoveMedia] has to allow
+     * the target. Running operations are not considered.
      *
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
     fun canPaste(target: ProjectContainerModel): Boolean {
         checkThread()
-        val held = folderClipboardWrapper.get() ?: return false
+        val held = clipboardWrapper.get() ?: return false
         if (!isPartOfProject(target)) return false
         if (!held.isCut) return true
-        val folder = modelOf(projectProperty, held.folder) ?: return false
-        return canMove(folder, target)
+        return when (held) {
+            is ProjectClipboard.Folder -> cutFolderInClipboard()?.let { canMove(it, target) } == true
+            is ProjectClipboard.Media -> canMoveMedia(mediaInClipboard(), target)
+        }
     }
 
     /**
-     * The folder that was cut and waits to be moved by [moveFolder]; `null` if the clipboard is empty or holds a copy.
+     * The folder that was cut and waits to be moved by [moveFolder]; `null` if the clipboard holds none.
      *
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
     fun cutFolderInClipboard(): ProjectFolderModel? {
         checkThread()
-        val held = folderClipboardWrapper.get()?.takeIf { it.isCut } ?: return null
+        val held = (clipboardWrapper.get() as? ProjectClipboard.Folder)?.takeIf { it.isCut } ?: return null
         return modelOf(projectProperty, held.folder)
+    }
+
+    /**
+     * The media of the clipboard, cut or copied; empty if it holds none. Cut media wait to be moved by [moveMedia].
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun mediaInClipboard(): List<ProjectMediaModel> {
+        checkThread()
+        val held = clipboardWrapper.get() as? ProjectClipboard.Media ?: return emptyList()
+        val all = mediaBelow(projectProperty)
+        return held.media.mapNotNull { medium -> all.firstOrNull { it.pojo === medium } }
     }
 
     /**
@@ -907,17 +958,66 @@ object ProjectManager {
      * A cut folder is not pasted, it is moved by [moveFolder].
      *
      * @return the model of the pasted folder
-     * @throws IllegalArgumentException if [canPaste] is `false` for the target or the folder was cut.
+     * @throws IllegalArgumentException if the clipboard holds no copied folder or [canPaste] is `false` for the target.
      * @throws IllegalStateException if the caller is not on the FX thread.
      * @throws OperationInProgressException if a save, an import, a load or a move runs.
      */
     fun pasteFolder(target: ProjectContainerModel): ProjectFolderModel {
         checkThread()
         checkChangingAllowed("pasteFolder")
-        require(canPaste(target)) { "Nothing can be pasted into this folder" }
-        val held = checkNotNull(folderClipboardWrapper.get())
-        require(!held.isCut) { "A cut folder is moved, not pasted" }
+        val held = clipboardWrapper.get() as? ProjectClipboard.Folder
+        require(held != null && !held.isCut && canPaste(target)) { "Nothing can be pasted into this folder" }
         return pasteCopy(held.folder, target)
+    }
+
+    /**
+     * The media of [target] whose name - without regard to case - one of the media of the clipboard has, the clipboard
+     * media themselves not counted. They make [pasteMedia] need a [MediaConflict].
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun pasteDuplicates(target: ProjectContainerModel): List<ProjectMediaModel> {
+        val held = mediaInClipboard()
+        return mediaDuplicates(held, target).filter { it !in held }
+    }
+
+    /**
+     * Pastes copies of the copied media at the end of [target], with new ids and their own content, and marks the project
+     * as modified. The media stay in the clipboard. Returns at once; [movingProperty] is `true` until [onResult] is
+     * called: the content is copied in the background, then the project is changed in one step on the FX thread. A name
+     * of one of the clipboard media in their own folder gets ` (2)`, ` (3)` and so on without a question. Cut media are
+     * not pasted, they are moved by [moveMedia].
+     *
+     * CHANGING, see the lock matrix of the `ui-async` skill; replacing is refused while an export runs as well.
+     *
+     * @param conflict what to do with media whose name the target has already, see [pasteDuplicates]; ignored without any
+     * @param onResult called on the FX thread when the operation has ended, with the pasted media
+     * @throws IllegalArgumentException if the clipboard holds no copied media, the target is no part of the project or a
+     * needed [conflict] is missing; nothing is changed then.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if the lock matrix forbids the start.
+     */
+    fun pasteMedia(
+        target: ProjectContainerModel,
+        conflict: MediaConflict? = null,
+        onResult: (Result<List<ProjectMediaModel>>) -> Unit = {},
+    ) {
+        checkThread()
+        checkChangingAllowed("pasteMedia")
+        val held = clipboardWrapper.get() as? ProjectClipboard.Media
+        require(held != null && !held.isCut && canPaste(target)) { "No media can be pasted into this folder" }
+        if (pasteDuplicates(target).isNotEmpty()) {
+            val choice = requireNotNull(conflict) { "Media of these names exist, the conflict has to be decided" }
+            if (choice == MediaConflict.REPLACE) checkRemovalAllowed("pasteMedia")
+        }
+        // A folder that only carries the media gets them copied the way a copied folder does.
+        val copy = ProjectFolder(name = "clipboard", media = held.media.toMutableList()).deepCopy()
+        val store = mediaStore
+        move(
+            onResult,
+            prepare = { copyStoredContent(copy.contentIds) },
+            discard = { copy.contentIds.values.forEach { id -> runCatching { store?.remove(id) } } },
+        ) { obsolete -> applyMediaPaste(copy.folder.media, held.media, target, conflict ?: MediaConflict.RENAME, obsolete) }
     }
 
     // Moving folders and media.
@@ -1076,17 +1176,22 @@ object ProjectManager {
 
     // The frame of both moves: [apply] changes the project in one step on the FX thread and collects the ids of the
     // content nobody needs any more, which is removed in the background before the result is reported.
-    private fun <T> move(onResult: (Result<T>) -> Unit, apply: (MutableList<UUID>) -> T) {
+    private fun <T> move(
+        onResult: (Result<T>) -> Unit,
+        prepare: () -> Unit = {},
+        discard: () -> Unit = {},
+        apply: (MutableList<UUID>) -> T,
+    ) {
         val store = mediaStore
         movingWrapper.set(true)
         background(
             name = "hocal-move",
             daemon = true,
-            work = {},
-            discard = {},
-            done = { _ ->
+            work = prepare,
+            discard = { discard() },
+            done = { prepared ->
                 val obsolete = ArrayList<UUID>()
-                val result = runCatching { apply(obsolete) }
+                val result = prepared.mapCatching { apply(obsolete) }
                 background(
                     name = "hocal-move-cleanup",
                     daemon = true,
@@ -1106,7 +1211,7 @@ object ProjectManager {
         conflict: FolderConflict?,
         obsolete: MutableList<UUID>,
     ): ProjectFolderModel {
-        val held = folderClipboardWrapper.get()
+        val held = clipboardWrapper.get()
         val pojo = folder.pojo
         // Detached first: the namesake may be the folder that holds the moved one.
         checkNotNull(parentIn(projectProperty, folder)).foldersProperty.removeIf { it === pojo }
@@ -1127,9 +1232,8 @@ object ProjectManager {
                 addFolder(target, pojo)
             }
         }
-        // The moved folder leaves the clipboard; another folder held there stays as long as it is still in the project.
-        val keep = held?.takeIf { it.folder !== pojo && projectProperty.get()?.allFolders()?.any { f -> f === it.folder } == true }
-        folderClipboardWrapper.set(keep)
+        // The moved folder leaves the clipboard; what else is held there stays as long as it is still in the project.
+        clipboardWrapper.set(retained(held, movedFolder = pojo))
         return result
     }
 
@@ -1150,6 +1254,7 @@ object ProjectManager {
         conflict: MediaConflict,
         obsolete: MutableList<UUID>,
     ): List<ProjectMediaModel> {
+        val held = clipboardWrapper.get()
         val present = target.media.toList()
         val moved = media.map { medium ->
             val pojo = medium.pojo
@@ -1158,7 +1263,22 @@ object ProjectManager {
             pojo
         }
         markModified()
+        clipboardWrapper.set(retained(held, movedMedia = moved))
         return moved.map { pojo -> target.mediaModels.first { it.pojo === pojo } }
+    }
+
+    // Adds the [copies] of the clipboard media [originals], which are never replaced by their own copies.
+    private fun applyMediaPaste(
+        copies: List<ProjectMedia>,
+        originals: List<ProjectMedia>,
+        target: ProjectContainerModel,
+        conflict: MediaConflict,
+        obsolete: MutableList<UUID>,
+    ): List<ProjectMediaModel> {
+        val present = target.media.filter { medium -> originals.none { it === medium } }
+        copies.forEach { place(it, target, present, conflict, obsolete) }
+        markModified()
+        return copies.map { pojo -> target.mediaModels.first { it.pojo === pojo } }
     }
 
     // Adds [medium] to [target]. Only a medium that was [present] there before the move is replaced.
@@ -1199,8 +1319,19 @@ object ProjectManager {
     private fun hold(folder: ProjectFolderModel, cut: Boolean) {
         checkThread()
         checkPartOfProject(folder)
-        folderClipboardWrapper.set(FolderClipboard(folder.pojo, cut))
+        clipboardWrapper.set(ProjectClipboard.Folder(folder.pojo, cut))
     }
+
+    private fun holdMedia(media: Collection<ProjectMediaModel>, cut: Boolean) {
+        checkThread()
+        require(media.isNotEmpty() && media.all { containerOf(projectProperty, it) != null }) {
+            "The media are no part of the project"
+        }
+        clipboardWrapper.set(ProjectClipboard.Media(media.map { it.pojo }, cut))
+    }
+
+    private fun mediaBelow(container: ProjectContainerModel): List<ProjectMediaModel> =
+        container.mediaModels + container.folderModels.flatMap { mediaBelow(it) }
 
     private fun pasteCopy(folder: ProjectFolder, target: ProjectContainerModel): ProjectFolderModel {
         val copy = folder.deepCopy()

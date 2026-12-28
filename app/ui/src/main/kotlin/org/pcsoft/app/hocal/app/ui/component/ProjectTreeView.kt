@@ -140,7 +140,7 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
 
     @FXML
     private fun onPasteEntry(event: ActionEvent) {
-        viewModel.onPasteFolder.get()?.handle(event)
+        viewModel.onPaste.get()?.handle(event)
     }
 
     @FXML

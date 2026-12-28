@@ -32,6 +32,31 @@
                     </graphic>
                 </MenuItem>
                 <SeparatorMenuItem/>
+                <MenuItem fx:id="mniCut" text="%component.gallery.menu.cut" onAction="#onTileCut">
+                    <graphic>
+                        <HocalIcon name="cut"/>
+                    </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="X" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
+                </MenuItem>
+                <MenuItem fx:id="mniCopy" text="%component.gallery.menu.copy" onAction="#onTileCopy">
+                    <graphic>
+                        <HocalIcon name="copy"/>
+                    </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="C" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
+                </MenuItem>
+                <MenuItem fx:id="mniPaste" text="%component.gallery.menu.paste" onAction="#onTilePaste">
+                    <graphic>
+                        <HocalIcon name="paste"/>
+                    </graphic>
+                    <accelerator>
+                        <KeyCodeCombination code="V" control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"/>
+                    </accelerator>
+                </MenuItem>
+                <SeparatorMenuItem/>
                 <MenuItem fx:id="mniDelete" text="%component.gallery.menu.delete" onAction="#onTileDelete">
                     <graphic>
                         <HocalIcon name="delete"/>

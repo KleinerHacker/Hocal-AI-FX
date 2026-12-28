@@ -87,7 +87,7 @@ class MediaConflictDialogIT {
     @Test
     fun everyAnswerIsReturned() {
         val renamed = ask { window, pane ->
-            assertEquals("Move media", window.title)
+            assertEquals("Duplicate media", window.title)
             assertEquals(
                 "'Images' already contains media with the same names: 2\nWhat do you want to do with all of them?",
                 pane.contentText,

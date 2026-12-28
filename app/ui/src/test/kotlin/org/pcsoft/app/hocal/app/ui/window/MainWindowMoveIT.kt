@@ -378,12 +378,12 @@ class MainWindowMoveIT {
         select("Images")
 
         move(tiles()[0], cell("Videos"))
-        answer(dialog("Move media"), ButtonType.CANCEL)
+        answer(dialog("Duplicate media"), ButtonType.CANCEL)
         settle()
         assertEquals(listOf("one", "two"), media(folder("Images")))
 
         move(tiles()[0], cell("Videos"))
-        answer(dialog("Move media"), "Rename")
+        answer(dialog("Duplicate media"), "Rename")
         settle()
         assertEquals(listOf("one", "one (2)"), media(folder("Videos")))
     }
@@ -397,7 +397,7 @@ class MainWindowMoveIT {
         select("Images")
 
         move(tiles()[0], cell("Videos"))
-        answer(dialog("Move media"), "Replace")
+        answer(dialog("Duplicate media"), "Replace")
         answer(dialog("Replace media"), ButtonType.YES)
         settle()
 

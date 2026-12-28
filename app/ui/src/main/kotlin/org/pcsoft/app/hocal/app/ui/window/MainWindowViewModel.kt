@@ -33,6 +33,7 @@ import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
 import org.pcsoft.app.hocal.fx.model.FolderConflict
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import org.pcsoft.app.hocal.fx.model.MediaConflict
+import org.pcsoft.app.hocal.fx.model.ProjectClipboard
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -74,7 +75,7 @@ class MainWindowViewModel : ViewModel {
     val selectedMedia: ListProperty<ProjectMediaModel> =
         SimpleListProperty(this, "selectedMedia", FXCollections.observableArrayList())
 
-    /** `true` while no medium is selected, which disables "Export" and "Delete"; derived from [selectedMedia]. */
+    /** `true` while no medium is selected, which disables "Export", "Delete", "Cut" and "Copy". */
     val selectionEmpty: ReadOnlyBooleanProperty = selectedMedia.emptyProperty()
 
     /**
@@ -129,15 +130,45 @@ class MainWindowViewModel : ViewModel {
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
 
     /**
-     * `true` while "Paste" of the folders must not be used: while a changing operation runs, or the clipboard holds
+     * `true` while "Paste" of the folder tree must not be used: while a changing operation runs, or the clipboard holds
      * nothing the selected folder can take.
      */
-    val pasteDisabled: BooleanBinding = Bindings.createBooleanBinding(
-        { changingRunning.get() || selectedFolder.get()?.let { !ProjectManager.canPaste(it) } != false },
+    val pasteDisabled: BooleanBinding = pasteBlocked { it != null }
+
+    /** `true` while "Paste" of the media must not be used: like [pasteDisabled], but only media can be pasted. */
+    val mediaPasteDisabled: BooleanBinding = pasteBlocked { it is ProjectClipboard.Media }
+
+    // The project is a dependency as well: what lies where decides about a cut folder.
+    private fun pasteBlocked(accepts: (ProjectClipboard?) -> Boolean): BooleanBinding = Bindings.createBooleanBinding(
+        {
+            val target = selectedFolder.get()
+            changingRunning.get() || target == null || !accepts(ProjectManager.clipboardProperty.get()) ||
+                !ProjectManager.canPaste(target)
+        },
         changingRunning,
         selectedFolder,
-        ProjectManager.folderClipboardProperty,
+        ProjectManager.clipboardProperty,
+        ProjectManager.projectProperty,
     )
+
+    /** Puts the selected media into the clipboard to be moved. */
+    fun cutMedia() {
+        if (selectedMedia.isNotEmpty()) ProjectManager.cutMedia(selectedMedia.toList())
+    }
+
+    /** Puts the selected media into the clipboard to be copied. */
+    fun copyMedia() {
+        if (selectedMedia.isNotEmpty()) ProjectManager.copyMedia(selectedMedia.toList())
+    }
+
+    /** Pastes copies of the copied media into [target] through the manager. */
+    fun pasteMedia(
+        target: ProjectContainerModel,
+        conflict: MediaConflict?,
+        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
+    ) {
+        ProjectManager.pasteMedia(target, conflict, onResult)
+    }
 
     /** Creates a folder of the given name below the selected container and selects it. */
     fun createFolder(name: String) {

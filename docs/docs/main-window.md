@@ -31,7 +31,7 @@ A right click on a node selects it and opens its menu:
 | **Rename...**  | Asks for the new name of the folder; the field holds the current one         | Disabled            |
 | **Cut**        | Remembers the folder so that **Paste** moves it                              | Disabled            |
 | **Copy**       | Remembers the folder so that **Paste** duplicates it                         | Disabled            |
-| **Paste**      | Puts the remembered folder below the selected node                           | Available           |
+| **Paste**      | Puts the remembered folder or media into the selected node                   | Available           |
 | **Delete...**  | Removes the folder after a question                                          | Disabled            |
 | **Properties** | Opens a window with the counts and sizes of what the node holds              | Available           |
 
@@ -98,8 +98,26 @@ choosing another node in the tree. The group **Selection** of the ribbon has the
 All** (Ctrl+A) selects every tile of the gallery and **Select None** clears the selection.
 
 A right click on a tile opens a context menu for the selected tiles; a tile that is not selected becomes the selection
-first. It offers **Edit** (no function yet), **Export...** and, below a separator, **Delete** with its shortcut, the
-Delete key.
+first. It offers **Edit** (no function yet), **Export...**, **Cut**, **Copy**, **Paste** and **Delete**, the last four
+with their shortcuts.
+
+### Cutting, copying and pasting media
+
+**Cut** and **Copy** remember the selected tiles of the gallery; they are available in the group **Clipboard** of the
+ribbon, in the context menu of the tiles and with Ctrl+X and Ctrl+C. **Paste** (ribbon, context menu of the tiles,
+Ctrl+V) puts them into the folder the gallery shows; **Paste** in the context menu of the folder tree puts them into
+the chosen node.
+
+* Cut media move when they are pasted, in the same way as by dragging them; afterwards nothing is left to paste. They
+  cannot be pasted into the folder they are in already.
+* Copied media get their own content and can be pasted as often as you like. Pasted into their own folder, the copies
+  get a number in brackets.
+* If the target already holds media of the same names, you are asked what to do, as described under "Moving folders and
+  media".
+* Folders and media share one clipboard: what you cut or copy last replaces what was there. Deleted media leave it, and
+  so does everything when you start or open another project.
+* Pasting is an unsaved change of the project. The window is blocked by a pop-up while it runs, and nothing can be
+  pasted while the project is saved, loaded or moved, or media are imported.
 
 ## Status bar
 
@@ -211,6 +229,9 @@ mouse over one to see its name. Choosing an action closes the **File** page and 
 | Ribbon                  | Export           | Ctrl+E       | Available with a selection     |
 | Ribbon                  | Import           | Ctrl+I       | Available                      |
 | Delete key, tile menu   | Delete           | Delete       | Available with a selection     |
+| Ribbon, tile menu       | Cut              | Ctrl+X       | Available with a selection     |
+| Ribbon, tile menu       | Copy             | Ctrl+C       | Available with a selection     |
+| Ribbon, tile menu       | Paste            | Ctrl+V       | Available with media to paste  |
 | Ribbon                  | Select All       | Ctrl+A       | Available                      |
 | Ribbon                  | Select None      | -            | Available                      |
 
@@ -258,10 +279,10 @@ folders, and become available again when the operation has ended:
 
 | Running operation | Disabled                                                                                |
 |-------------------|-----------------------------------------------------------------------------------------|
-| Save, Import      | New, Open, Save, Save As, recent entries, Import, Delete; folders: New, Rename, Paste, Delete; dragging |
+| Save, Import      | New, Open, Save, Save As, recent entries, Import, Paste, Delete; folders: New, Rename, Paste, Delete; dragging |
 | Export            | Export, New, Open, recent files, Delete; folders: Delete; replacing while moving        |
 
-Moving folders or media blocks the whole window with a pop-up, too; it usually closes at once.
+Moving folders or media and pasting media block the whole window with a pop-up, too; it usually closes at once.
 
 Opening a project file blocks the whole window with a pop-up until the file is loaded; the project you see is replaced
 only when loading has succeeded.

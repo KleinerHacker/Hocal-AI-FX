@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeTestData.folder
@@ -61,6 +62,10 @@ class ProjectTreeIT {
     private lateinit var holder: StackPane
     private lateinit var component: ProjectTree
     private lateinit var project: ProjectProperty
+
+    private companion object {
+        private var draggingWarmedUp = false
+    }
 
     /**
      * Shows the component with the standard project bound to it.
@@ -531,7 +536,7 @@ class ProjectTreeIT {
             component.onRenameFolder = EventHandler { calls.add("rename") }
             component.onCutFolder = EventHandler { calls.add("cut") }
             component.onCopyFolder = EventHandler { calls.add("copy") }
-            component.onPasteFolder = EventHandler { calls.add("paste") }
+            component.onPaste = EventHandler { calls.add("paste") }
             component.onDeleteFolder = EventHandler { calls.add("delete") }
             component.onShowProperties = EventHandler { calls.add("properties") }
         }
@@ -581,11 +586,7 @@ class ProjectTreeIT {
     }
 
     private fun drag(source: ProjectContainerModel, target: ProjectContainerModel) {
-        fx {
-            tree().root.children.forEach { it.isExpanded = true }
-            tree().scene.root.applyCss()
-            tree().scene.root.layout()
-        }
+        expandAll()
         // A menu another test left open would lie over the tree.
         fx { Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() } }
         val robot = FxRobot()
@@ -594,15 +595,33 @@ class ProjectTreeIT {
         robot.clickOn(tree())
         val from = cellOf(find(source)!!)!!
         val to = cellOf(find(target)!!)!!
-        val seen = mutableListOf<String>()
-        val watch = javafx.event.EventHandler<Event> {
-            if (seen.lastOrNull() != it.eventType.name) seen.add(it.eventType.name)
-        }
-        fx { tree().scene.addEventFilter(javafx.event.EventType.ROOT, watch) }
-        println("drag ${from.text} -> ${to.text}; windows: " + Window.getWindows().map { "${it.javaClass.simpleName} ${it.x},${it.y} ${it.width}x${it.height}" })
         robot.drag(from).moveBy(12.0, 0.0).dropTo(to)
         WaitForAsyncUtils.waitForFxEvents()
-        println("events: $seen")
+    }
+
+    private fun expandAll() {
+        fx {
+            tree().root.children.forEach { it.isExpanded = true }
+            tree().scene.root.applyCss()
+            tree().scene.root.layout()
+        }
+    }
+
+    /**
+     * The first drag of a test run throws inside of the headless toolkit and leaves its drag open. So one drag that
+     * drops on the empty part of the tree is made before the first real one; the click after it ends what is left.
+     */
+    @BeforeEach
+    fun warmUpDragging() {
+        if (draggingWarmedUp) return
+        draggingWarmedUp = true
+        expandAll()
+        val robot = FxRobot()
+        robot.clickOn(tree())
+        val from = cellOf(find(project.folderModels[0])!!)!!
+        runCatching { robot.drag(from).moveBy(12.0, 0.0).dropTo(tree()) }
+        runCatching { robot.clickOn(tree()) }
+        WaitForAsyncUtils.clearExceptions()
     }
 
     /**

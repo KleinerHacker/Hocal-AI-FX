@@ -25,7 +25,8 @@ selected folder and a status bar. The "File" page starts projects from templates
 folders, so projects can be created,
 opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
 The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
-properties. Folders and media are moved by drag and drop, with a question if a name is taken.
+properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
+and pasted with the ribbon, the context menu of the tiles and the usual shortcuts.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -45,6 +46,7 @@ properties. Folders and media are moved by drag and drop, with a question if a n
 | Project templates and recent files and folders               | Implemented                |
 | Managing folders through the context menu of the tree        | Implemented                |
 | Moving folders and media by drag and drop                    | Implemented                |
+| Cutting, copying and pasting media                           | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
