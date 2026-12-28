@@ -17,10 +17,12 @@ import javafx.scene.image.PixelFormat
 import java.awt.image.BufferedImage
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageOutputStream
 
 /**
  * Which files are images the application takes: the file chooser of the import, the previews and the files dropped or
@@ -43,6 +45,19 @@ internal object ImageFiles {
      * @throws java.io.IOException if the file cannot be written.
      */
     fun writePng(image: Image, file: Path) {
+        check(ImageIO.write(buffered(image), "png", file.toFile())) { "No writer for PNG" }
+    }
+
+    /** [image] as the bytes of a PNG, its transparency included; nothing is cached on disk. */
+    fun encodePng(image: Image): ByteArray {
+        val bytes = ByteArrayOutputStream()
+        MemoryCacheImageOutputStream(bytes).use {
+            check(ImageIO.write(buffered(image), "png", it)) { "No writer for PNG" }
+        }
+        return bytes.toByteArray()
+    }
+
+    private fun buffered(image: Image): BufferedImage {
         val width = image.width.toInt()
         val height = image.height.toInt()
         val pixels = IntArray(width * height)
@@ -50,7 +65,7 @@ internal object ImageFiles {
         reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width)
         val buffered = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         buffered.setRGB(0, 0, width, height, pixels, 0, width)
-        check(ImageIO.write(buffered, "png", file.toFile())) { "No writer for PNG" }
+        return buffered
     }
 
     /**
