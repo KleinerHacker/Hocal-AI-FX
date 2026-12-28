@@ -290,6 +290,8 @@ FP-003 (media store write path, modified flag).
 * `FilterEntryData` (`filterId`, `settings`) and `CropEntryData` are immutable value objects without FX models of their
   own (user decision, the `fx-model` skill names the exception); `HistoryEntryModel.data` holds them as a reference
 * The schema allows exactly the kinds `original`, `filter` and `crop`
+* Only the first entry of a history is `original`: the model validation and `addHistoryEntry` refuse a later one; the
+  reference files of `ProjectFileRT` carry a filter entry as second version
 * `addHistoryEntry(medium, name, content, data)` takes the content as PNG bytes and returns the model of the new entry;
   it is refused while a save, an import, a load or a move runs
 

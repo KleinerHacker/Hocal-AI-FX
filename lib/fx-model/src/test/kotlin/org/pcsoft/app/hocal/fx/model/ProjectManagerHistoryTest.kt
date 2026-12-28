@@ -199,6 +199,19 @@ class ProjectManagerHistoryTest {
     }
 
     /**
+     * Use case: only the first version of a medium is the original, so no edit can be stored as one.
+     */
+    @Test
+    fun `adding a further original is refused`() {
+        savedMedium()
+
+        assertThrows(IllegalArgumentException::class.java) { add(data = OriginalEntryData) }
+
+        assertEquals(1, medium.historyModels.size)
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
      * Use case: a version without content is refused.
      */
     @Test

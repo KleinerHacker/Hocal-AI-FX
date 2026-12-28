@@ -33,6 +33,7 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.model.project.internal.allFolders
 import org.pcsoft.app.hocal.model.project.internal.allMedia
 import org.pcsoft.app.hocal.model.project.internal.deepCopy
@@ -429,10 +430,10 @@ object ProjectManager {
      * @param medium the medium that was edited; it must belong to the open project.
      * @param name the name of the version, for instance the name of the filter; may be empty.
      * @param content the edited picture as a PNG file; the version gets the extension `png`.
-     * @param data what produced the version.
+     * @param data what produced the version; not `original`, which only the first version of a medium is.
      * @return the model of the new version, the last one of the history of [medium]
      * @throws IllegalArgumentException if the medium is no part of the project, has as many versions as it can hold,
-     * or the content is empty or too large; nothing is changed then.
+     * the data is `original` or the content is empty or too large; nothing is changed then.
      * @throws IllegalStateException if the caller is not on the FX thread.
      * @throws OperationInProgressException if a save, an import, a load or a move runs.
      * @throws IOException if the content cannot be stored; nothing is changed then.
@@ -447,6 +448,7 @@ object ProjectManager {
         checkChangingAllowed("addHistoryEntry")
         require(containerOf(projectProperty, medium) != null) { "The medium is no part of the project" }
         require(medium.historyModels.size < ProjectFileFormat.HISTORY_MAX_SIZE) { "The medium has too many versions" }
+        require(data !is OriginalEntryData) { "Only the first version of a medium is the original" }
         require(content.isNotEmpty()) { "The content is empty" }
         require(content.size <= StorageLimits().maxMediaSize) { "The content is too large" }
         val entry = HistoryEntry(extension = EDITED_EXTENSION, data = data, name = name)

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:org.pcsoft.app.hocal:manifest-schema:1",
   "title": "Hocal AI Project Manifest",
-  "description": "Normative structure of manifest.yaml, the first ZIP entry of a Hocal AI project file (*.hai) of file version 1. The document itself is the project root: 'folders' and 'media' are the entries of the ZIP root, which has neither an id nor a display name and is never written as its own ZIP directory entry. The file version is not part of this document; it lives in the plain header that precedes the ZIP. This schema cannot verify everything the file format requires: it cannot check that every id is unique across the whole project, that no two folders or media files under the same folder share a name, or that the first history entry of a medium carries data of type 'original'. Those checks belong to the model validation performed when the file is loaded.",
+  "description": "Normative structure of manifest.yaml, the first ZIP entry of a Hocal AI project file (*.hai) of file version 1. The document itself is the project root: 'folders' and 'media' are the entries of the ZIP root, which has neither an id nor a display name and is never written as its own ZIP directory entry. The file version is not part of this document; it lives in the plain header that precedes the ZIP. This schema cannot verify everything the file format requires: it cannot check that every id is unique across the whole project, that no two folders or media files under the same folder share a name, or that the first history entry of a medium, and only the first one, carries data of type 'original'. Those checks belong to the model validation performed when the file is loaded.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -132,7 +132,7 @@
           "items": {
             "$ref": "#/$defs/historyEntry"
           },
-          "description": "Versions of the media file, ordered by time; the last entry is the current version. This schema cannot check that the first entry carries data of type 'original'; that is a model validation concern."
+          "description": "Versions of the media file, ordered by time; the last entry is the current version. This schema cannot check that the first entry, and only the first one, carries data of type 'original'; that is a model validation concern."
         }
       },
       "description": "One media file of the project tree, with its full history of versions."

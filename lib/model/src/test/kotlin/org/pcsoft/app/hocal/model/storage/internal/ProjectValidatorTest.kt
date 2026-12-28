@@ -22,6 +22,7 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 
@@ -49,8 +50,8 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the examples that pass the schema but use a name or an id twice, or whose first entry is no
-     * `original`, are refused.
+     * Use case: the examples that pass the schema but use a name or an id twice, whose first entry is no
+     * `original` or whose later entry is one, are refused.
      */
     @ParameterizedTest
     @ValueSource(
@@ -58,6 +59,7 @@ class ProjectValidatorTest {
             "semantic/duplicate-name.yaml",
             "semantic/duplicate-uuid.yaml",
             "semantic/first-entry-not-original.yaml",
+            "semantic/later-entry-original.yaml",
         ],
     )
     fun `semantic examples are refused`(name: String) {
@@ -75,7 +77,15 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: a later entry may carry any data.
+     * Use case: only the first entry of a history is the `original`, also in a project built in code.
+     */
+    @Test
+    fun `later history entry must not be original`() {
+        assertInvalid { folders[0].media[0].history[1].data = OriginalEntryData }
+    }
+
+    /**
+     * Use case: a later entry may carry any other data.
      */
     @Test
     fun `later history entry may carry other data`() {
@@ -142,7 +152,7 @@ class ProjectValidatorTest {
         assertInvalid { media[0].history.clear() }
         assertInvalid {
             val history = media[0].history
-            repeat(1000) { history.add(HistoryEntry(extension = "png")) }
+            repeat(1000) { history.add(HistoryEntry(extension = "png", data = FilterEntryData("negative"))) }
         }
     }
 

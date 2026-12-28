@@ -126,7 +126,7 @@ media: []
 * Times are ISO-8601 in UTC with the suffix `Z`.
 * An extension has 1 to 16 lower case letters or digits, without the dot.
 * A version has an optional `name`. A missing name is the same as an empty one.
-* The first version of a media file has the data type `original`. The data types are:
+* The first version of a media file, and only the first one, has the data type `original`. The data types are:
 
 | Type       | Fields                                            | Meaning                              |
 |------------|---------------------------------------------------|--------------------------------------|
