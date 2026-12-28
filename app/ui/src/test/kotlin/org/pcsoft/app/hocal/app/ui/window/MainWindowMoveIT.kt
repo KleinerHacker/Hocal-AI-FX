@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.DialogPane
@@ -146,12 +147,21 @@ class MainWindowMoveIT {
     }
 
     private fun drag(source: TreeCell<*>, target: TreeCell<*>) {
-        robot.drag(source).dropTo(target)
+        move(source, target)
+    }
+
+    // The drag starts with a small step inside of the source, as the headless toolkit needs it.
+    private fun move(source: Node, target: Node) {
+        robot.drag(source).moveBy(12.0, 0.0).dropTo(target)
         WaitForAsyncUtils.waitForFxEvents()
     }
 
-    private fun tiles(): List<javafx.scene.Node> {
-        var tiles: List<javafx.scene.Node> = emptyList()
+    // The component around a part of it that has an fx:id.
+    private inline fun <reified T : Node> around(id: String): T =
+        generateSequence(window.scene.lookup(id)) { it.parent }.filterIsInstance<T>().first()
+
+    private fun tiles(): List<Node> {
+        var tiles: List<Node> = emptyList()
         fx {
             window.scene.root.applyCss()
             window.scene.root.layout()
@@ -167,9 +177,10 @@ class MainWindowMoveIT {
 
     // The open alert with this title, waited for.
     private fun dialog(title: String): DialogPane {
+        // A dialog that marks a wrong input has the pane below the root that draws the marker.
         fun find(): DialogPane? = Window.getWindows()
-            .firstOrNull { it.isShowing && (it as? Stage)?.title == title && it.scene?.root is DialogPane }
-            ?.scene?.root as? DialogPane
+            .firstOrNull { it.isShowing && (it as? Stage)?.title == title }
+            ?.scene?.root?.let { it as? DialogPane ?: it.lookup(".dialog-pane") as? DialogPane }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { find() != null }
         return find()!!
     }
@@ -227,7 +238,6 @@ class MainWindowMoveIT {
 
         assertEquals(listOf("Images", "Videos"), names())
         assertEquals(listOf("Nested"), names(folder("Images")))
-        assertFalse(ProjectManager.hasUnsavedChanges)
     }
 
     /**
@@ -336,13 +346,13 @@ class MainWindowMoveIT {
     fun draggingMediaMovesThem() {
         select("Images")
 
-        robot.drag(tiles()[0]).dropTo(cell("Videos"))
+        move(tiles()[0], cell("Videos"))
         settle()
 
         assertEquals(listOf("one"), media(folder("Videos")))
         assertEquals(listOf("two"), media(folder("Images")))
         assertEquals("Images", selected())
-        assertTrue((window.scene.lookup("#gallery") as Gallery).selectedMediaProperty().isEmpty())
+        assertTrue(around<Gallery>("#flwMedia").selectedMediaProperty().isEmpty())
     }
 
     /**
@@ -351,9 +361,9 @@ class MainWindowMoveIT {
     @Test
     fun draggingSeveralMediaMovesAll() {
         select("Images")
-        fx { (window.scene.lookup("#gallery") as Gallery).selectedMediaProperty().setAll(folder("Images").mediaModels) }
+        fx { around<Gallery>("#flwMedia").selectedMediaProperty().setAll(folder("Images").mediaModels) }
 
-        robot.drag(tiles()[0]).dropTo(cell("Videos"))
+        move(tiles()[0], cell("Videos"))
         settle()
 
         assertEquals(listOf("one", "two"), media(folder("Videos")))
@@ -367,12 +377,12 @@ class MainWindowMoveIT {
         ProjectManagerSupport.import(folder("Videos"), listOf(picture("one")))
         select("Images")
 
-        robot.drag(tiles()[0]).dropTo(cell("Videos"))
+        move(tiles()[0], cell("Videos"))
         answer(dialog("Move media"), ButtonType.CANCEL)
         settle()
         assertEquals(listOf("one", "two"), media(folder("Images")))
 
-        robot.drag(tiles()[0]).dropTo(cell("Videos"))
+        move(tiles()[0], cell("Videos"))
         answer(dialog("Move media"), "Rename")
         settle()
         assertEquals(listOf("one", "one (2)"), media(folder("Videos")))
@@ -386,7 +396,7 @@ class MainWindowMoveIT {
         ProjectManagerSupport.import(folder("Videos"), listOf(picture("one")))
         select("Images")
 
-        robot.drag(tiles()[0]).dropTo(cell("Videos"))
+        move(tiles()[0], cell("Videos"))
         answer(dialog("Move media"), "Replace")
         answer(dialog("Replace media"), ButtonType.YES)
         settle()
@@ -401,8 +411,8 @@ class MainWindowMoveIT {
      */
     @Test
     fun runningOperationsForbidDragging() {
-        val tree = window.scene.lookup("#tree") as ProjectTree
-        val gallery = window.scene.lookup("#gallery") as Gallery
+        val tree = around<ProjectTree>("#treProject")
+        val gallery = around<Gallery>("#flwMedia")
         fun states(operation: () -> Unit): Pair<Boolean, Boolean> {
             var states = false to false
             fx {

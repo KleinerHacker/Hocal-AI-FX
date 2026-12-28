@@ -586,7 +586,10 @@ class ProjectTreeIT {
             tree().scene.root.applyCss()
             tree().scene.root.layout()
         }
-        FxRobot().drag(cellOf(find(source)!!)!!).dropTo(cellOf(find(target)!!)!!)
+        // A menu another test left open would lie over the tree.
+        fx { Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() } }
+        // The drag starts with a small step inside of the source, as the headless toolkit needs it.
+        FxRobot().drag(cellOf(find(source)!!)!!).moveBy(12.0, 0.0).dropTo(cellOf(find(target)!!)!!)
         WaitForAsyncUtils.waitForFxEvents()
     }
 

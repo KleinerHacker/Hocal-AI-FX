@@ -156,6 +156,20 @@ class MainWindowIT {
         )
     }
 
+    // A whole click without a drag, which makes a tile of a multiple selection the only selected one.
+    private fun click(tile: GalleryItem) {
+        press(tile)
+        fx {
+            Event.fireEvent(
+                tile,
+                MouseEvent(
+                    MouseEvent.MOUSE_CLICKED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, false, false, false,
+                    false, false, false, true, false, true, null,
+                ),
+            )
+        }
+    }
+
     private fun selectInTree(index: Int?) = fx {
         tree().selectionModel.select(if (index == null) tree().root else tree().root.children[index])
     }
@@ -533,7 +547,7 @@ class MainWindowIT {
         assertEquals(names(models[0], models[1]), selectedNames())
         fx { menu.hide() }
 
-        press(tiles()[0])
+        click(tiles()[0])
         rightClick(tiles()[1])
         assertEquals(names(models[1]), selectedNames())
         fx { menu.hide() }
