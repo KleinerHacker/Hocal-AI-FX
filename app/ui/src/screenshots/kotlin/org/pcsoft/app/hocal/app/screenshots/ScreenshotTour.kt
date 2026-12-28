@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.screenshots
 
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.event.Event
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
@@ -162,6 +163,11 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
         dialog("dialog-folder-rename") { HocalDialog.renameFolderName(main, "Images", listOf("Videos")) }
         dialog("dialog-delete-folder") { HocalDialog.confirmDeleteFolder(main, "Images", 2, 6) }
+        val replaceDisabled = SimpleBooleanProperty(false)
+        dialog("dialog-move-folder") { HocalDialog.confirmFolderConflict(main, "Videos", "Images", replaceDisabled) }
+        dialog("dialog-move-media") { HocalDialog.confirmMediaConflict(main, 3, "Images", replaceDisabled) }
+        dialog("dialog-replace-folder") { HocalDialog.confirmReplaceFolder(main, "Videos", 2, 6) }
+        dialog("dialog-replace-media") { HocalDialog.confirmReplaceMedia(main, 3) }
         val error = MessageFormat.format(
             bundle.getString("window.main.error.open"),
             "holiday.hai",

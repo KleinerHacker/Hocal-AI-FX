@@ -10,7 +10,7 @@
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
          fx:controller="org.pcsoft.app.hocal.app.ui.component.ProjectTreeView"
-         fx:id="pnlRoot">
+         fx:id="pnlRoot" stylesheets="@ProjectTreeView.css">
     <fx:define>
         <!-- The menu of the selected node; the view opens it on a right click on a node. -->
         <ContextMenu fx:id="mnuFolder">

@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui
 
+import javafx.beans.value.ObservableValue
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
@@ -25,12 +26,14 @@ import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollisionDialog
+import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.FolderNameDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.dialog.useIcon
+import org.pcsoft.app.hocal.fx.model.MediaConflict
 import java.io.File
 import java.nio.file.Path
 import java.text.MessageFormat
@@ -207,6 +210,117 @@ object HocalDialog {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).isDefaultButton = false
         (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = true
         if (owner != null) alert.initOwner(owner)
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES
+    }
+
+    /**
+     * Asks what happens with a moved folder whose name the target holds already, with a question alert that offers
+     * "Replace", "Merge", "Rename" and the standard button Cancel and waits until it is closed. Cancel is the default
+     * button; ESC and the close button of the window answer Cancel.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param name the name of the moved folder
+     * @param targetName the name of the folder or project it is moved into
+     * @param replaceDisabled while `true`, "Replace" cannot be chosen
+     * @return the choice of the user
+     */
+    fun confirmFolderConflict(
+        owner: Window?,
+        name: String,
+        targetName: String,
+        replaceDisabled: ObservableValue<Boolean>,
+    ): FolderConflictChoice {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val replace = ButtonType(bundle.getString("dialog.move.replace"), ButtonBar.ButtonData.OTHER)
+        val merge = ButtonType(bundle.getString("dialog.move.merge"), ButtonBar.ButtonData.OTHER)
+        val rename = ButtonType(bundle.getString("dialog.move.rename"), ButtonBar.ButtonData.OTHER)
+        val message = MessageFormat.format(bundle.getString("dialog.moveFolder.message"), name, targetName)
+        val alert = conflictAlert(owner, "dialog.moveFolder.title", message, listOf(replace, merge, rename))
+        alert.dialogPane.lookupButton(replace).disableProperty().bind(replaceDisabled)
+        return when (alert.showAndWait().orElse(ButtonType.CANCEL)) {
+            replace -> FolderConflictChoice.REPLACE
+            merge -> FolderConflictChoice.MERGE
+            rename -> FolderConflictChoice.RENAME
+            else -> FolderConflictChoice.CANCEL
+        }
+    }
+
+    /**
+     * Asks once what happens with all moved media whose names the target holds already, with a question alert that
+     * offers "Replace", "Rename" and the standard button Cancel and waits until it is closed. Cancel is the default
+     * button; ESC and the close button of the window answer Cancel.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param count how many names are used already
+     * @param targetName the name of the folder or project the media are moved into
+     * @param replaceDisabled while `true`, "Replace" cannot be chosen
+     * @return the choice of the user, `null` for Cancel
+     */
+    fun confirmMediaConflict(
+        owner: Window?,
+        count: Int,
+        targetName: String,
+        replaceDisabled: ObservableValue<Boolean>,
+    ): MediaConflict? {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val replace = ButtonType(bundle.getString("dialog.move.replace"), ButtonBar.ButtonData.OTHER)
+        val rename = ButtonType(bundle.getString("dialog.move.rename"), ButtonBar.ButtonData.OTHER)
+        val message = MessageFormat.format(bundle.getString("dialog.moveMedia.message"), targetName, count)
+        val alert = conflictAlert(owner, "dialog.moveMedia.title", message, listOf(replace, rename))
+        alert.dialogPane.lookupButton(replace).disableProperty().bind(replaceDisabled)
+        return when (alert.showAndWait().orElse(ButtonType.CANCEL)) {
+            replace -> MediaConflict.REPLACE
+            rename -> MediaConflict.RENAME
+            else -> null
+        }
+    }
+
+    /**
+     * Asks a second time before a folder of the target is replaced, with a question alert that offers Yes and the
+     * standard button Cancel, which is the default.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param name the name of the replaced folder
+     * @param folderCount how many folders below it are deleted
+     * @param mediaCount how many media are deleted
+     * @return `true` only if the user chose Yes
+     */
+    fun confirmReplaceFolder(owner: Window?, name: String, folderCount: Int, mediaCount: Int): Boolean {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val message = MessageFormat.format(bundle.getString("dialog.replaceFolder.message"), name, folderCount, mediaCount)
+        return confirmIrreversible(owner, "dialog.replaceFolder.title", message)
+    }
+
+    /**
+     * Asks a second time before media of the target are replaced, with a question alert that offers Yes and the standard
+     * button Cancel, which is the default.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param count how many media are deleted
+     * @return `true` only if the user chose Yes
+     */
+    fun confirmReplaceMedia(owner: Window?, count: Int): Boolean {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val message = MessageFormat.format(bundle.getString("dialog.replaceMedia.message"), count)
+        return confirmIrreversible(owner, "dialog.replaceMedia.title", message)
+    }
+
+    // A question with own answers beside Cancel, which is the default, so no key press changes anything.
+    private fun conflictAlert(owner: Window?, titleKey: String, message: String, answers: List<ButtonType>): Alert {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val alert = Alert(Alert.AlertType.CONFIRMATION, message, *answers.toTypedArray(), ButtonType.CANCEL)
+        alert.title = bundle.getString(titleKey)
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        answers.forEach { (alert.dialogPane.lookupButton(it) as Button).isDefaultButton = false }
+        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = true
+        if (owner != null) alert.initOwner(owner)
+        return alert
+    }
+
+    private fun confirmIrreversible(owner: Window?, titleKey: String, message: String): Boolean {
+        val alert = conflictAlert(owner, titleKey, message, listOf(ButtonType.YES))
         return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES
     }
 

@@ -211,74 +211,45 @@ class ProjectManagerFolderTest {
     }
 
     /**
-     * Use case: a cut folder moves into another one with its media and content and leaves the clipboard.
+     * Use case: a cut folder is not pasted: the target is offered, the user interface moves the folder there.
      */
     @Test
-    fun `cut and paste moves a folder`() {
+    fun `a cut folder is offered for moving and not pasted`() {
         val source = create("Source")
-        addMedia(source, "picture")
         val target = create("Target")
         markSaved()
 
         ProjectManager.cutFolder(source)
+
         assertFalse(ProjectManager.hasUnsavedChanges)
         assertTrue(ProjectManager.canPaste(target))
-
-        val moved = ProjectManager.pasteFolder(target)
-
-        assertEquals(listOf("Target"), names(root))
-        assertSame(moved, target.folderModels.single())
-        assertEquals("Source", moved.name)
-        assertEquals("picture", moved.mediaModels.single().name)
-        assertNotNull(content(moved.mediaModels.single()))
-        assertNull(ProjectManager.folderClipboardProperty.get())
-        assertTrue(ProjectManager.hasUnsavedChanges)
+        assertSame(source, ProjectManager.cutFolderInClipboard())
+        assertThrows(IllegalArgumentException::class.java) { ProjectManager.pasteFolder(target) }
+        assertEquals(listOf("Source", "Target"), names(root))
     }
 
     /**
-     * Use case: a cut folder pasted where it lies stays as it is.
+     * Use case: a cut folder cannot go into itself, below itself or where it lies already.
      */
     @Test
-    fun `cut and paste into the same parent changes nothing`() {
-        val folder = create("Folder")
-        markSaved()
-        ProjectManager.cutFolder(folder)
-
-        assertSame(folder, ProjectManager.pasteFolder(root))
-
-        assertEquals(listOf("Folder"), names(root))
-        assertFalse(ProjectManager.hasUnsavedChanges)
-        assertNull(ProjectManager.folderClipboardProperty.get())
-    }
-
-    /**
-     * Use case: a moved folder gets a number if the target holds its name already.
-     */
-    @Test
-    fun `cut and paste numbers a used name`() {
-        val target = create("Target")
-        create("Same", target)
-        val source = create("same")
-        ProjectManager.cutFolder(source)
-
-        ProjectManager.pasteFolder(target)
-
-        assertEquals(listOf("Same", "same (2)"), names(target))
-    }
-
-    /**
-     * Use case: a cut folder cannot go into itself or below itself.
-     */
-    @Test
-    fun `cut folder cannot be pasted into itself`() {
+    fun `cut folder cannot be pasted into itself or where it lies`() {
         val folder = create("Folder")
         val nested = create("Nested", folder)
         ProjectManager.cutFolder(folder)
 
         assertFalse(ProjectManager.canPaste(folder))
         assertFalse(ProjectManager.canPaste(nested))
-        assertThrows(IllegalArgumentException::class.java) { ProjectManager.pasteFolder(nested) }
-        assertEquals(listOf("Folder"), names(root))
+        assertFalse(ProjectManager.canPaste(root))
+    }
+
+    /**
+     * Use case: a copy in the clipboard is no folder that waits to be moved.
+     */
+    @Test
+    fun `a copied folder does not wait to be moved`() {
+        assertNull(ProjectManager.cutFolderInClipboard())
+        ProjectManager.copyFolder(create("Folder"))
+        assertNull(ProjectManager.cutFolderInClipboard())
     }
 
     /**

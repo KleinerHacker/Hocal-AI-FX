@@ -46,6 +46,8 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.api.FxRobot
+import org.testfx.util.WaitForAsyncUtils
 import java.util.ResourceBundle
 
 /**
@@ -565,5 +567,83 @@ class ProjectTreeIT {
             tree().selectionModel.select(2)
         }
         assertEquals(1, tree().selectionModel.selectedItems.size)
+    }
+
+    // Records what the tree asks to move, as "name>target".
+    private fun recordMoves(): List<String> {
+        val moves = mutableListOf<String>()
+        fun name(model: ProjectContainerModel) = (model as? ProjectFolderModel)?.name ?: "root"
+        fx {
+            component.onMoveFolder = EventHandler { moves.add("${it.folder.name}>${name(it.target)}") }
+            component.onMoveMedia = EventHandler { moves.add("media>${name(it.target)}") }
+        }
+        return moves
+    }
+
+    private fun drag(source: ProjectContainerModel, target: ProjectContainerModel) {
+        fx {
+            tree().root.children.forEach { it.isExpanded = true }
+            tree().scene.root.applyCss()
+            tree().scene.root.layout()
+        }
+        FxRobot().drag(cellOf(find(source)!!)!!).dropTo(cellOf(find(target)!!)!!)
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    /**
+     * Use case: a folder dragged onto another folder or the project root asks the caller to move it there.
+     */
+    @Test
+    fun draggingAFolderAsksToMoveIt() {
+        val moves = recordMoves()
+        val (a, b) = project.folderModels
+        val same = a.folderModels.single()
+
+        drag(a, b)
+        drag(same, project)
+
+        assertEquals(listOf("Branch A>Branch B", "Same>root"), moves)
+    }
+
+    /**
+     * Use case: a folder cannot be dropped onto itself, below itself or where it lies, and the root cannot be dragged.
+     */
+    @Test
+    fun impossibleDropsAskNothing() {
+        val moves = recordMoves()
+        val a = project.folderModels[0]
+
+        drag(a, a)
+        drag(a, a.folderModels.single())
+        drag(a, project)
+        drag(project, a)
+
+        assertEquals(emptyList<String>(), moves)
+    }
+
+    /**
+     * Use case: while moving is disabled, nothing can be dragged.
+     */
+    @Test
+    fun disabledMovingAsksNothing() {
+        val moves = recordMoves()
+        fx { component.moveDisabledProperty().set(true) }
+
+        drag(project.folderModels[0], project.folderModels[1])
+
+        assertEquals(emptyList<String>(), moves)
+    }
+
+    /**
+     * Use case: a folder selected from outside below a closed node is made visible.
+     */
+    @Test
+    fun selectingFromOutsideOpensTheParents() {
+        val a = project.folderModels[0]
+        fx { find(a)!!.isExpanded = false }
+
+        fx { component.selectedFolderProperty().set(a.folderModels.single()) }
+
+        assertTrue(find(a)!!.isExpanded)
     }
 }

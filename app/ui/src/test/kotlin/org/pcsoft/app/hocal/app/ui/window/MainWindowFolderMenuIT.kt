@@ -216,6 +216,8 @@ class MainWindowFolderMenuIT {
     fun cutAndPasteMove() {
         choose("Images", "mniCut")
         choose("Videos", "mniPaste")
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        WaitForAsyncUtils.waitForFxEvents()
 
         assertEquals(listOf("Videos"), rootNames())
         assertEquals(listOf("Images"), folder("Videos").folderModels.map { it.name })

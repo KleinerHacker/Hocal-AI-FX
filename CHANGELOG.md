@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Folders are moved by drag and drop within the folder tree, and selected media by dragging them from the gallery onto
+  a folder; if a name is taken, you choose to replace (asked twice), merge (folders), rename or cancel; cut and paste
+  of a folder behaves the same
 * The folder tree has a context menu (right click) with "New...", "Rename...", "Cut", "Copy", "Paste", "Delete..." and
   "Properties": folders are created and renamed through a dialog that accepts only usable, free names; cut and copied
   folders are pasted below another folder with a number in brackets if the name is taken; deleting removes the folder

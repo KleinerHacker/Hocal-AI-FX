@@ -1,0 +1,7 @@
+/*
+ * The node under a dragged folder or medium that can take it.
+ */
+.tree-cell:drop-target {
+    -fx-background-color: -fx-accent;
+    -fx-text-fill: white;
+}

@@ -31,7 +31,8 @@ import java.util.ResourceBundle
  * The component owns no project state: [folderProperty] is written from outside with the project root or a folder,
  * and it shows one tile per medium that lies directly in that container; media of sub folders are not shown. The user
  * selects tiles with the mouse (click, Ctrl+click, Shift+click for a range, click on empty space clears); the
- * selection is [selectedMediaProperty]. The size of the tiles and their zoom under the mouse are written from outside,
+ * selection is [selectedMediaProperty]. The selected media can be dragged onto a node of a [ProjectTree], unless
+ * [moveDisabledProperty] forbids it. The size of the tiles and their zoom under the mouse are written from outside,
  * see [tileScaleProperty] and [hoverZoomProperty]. Its content lives in `GalleryView.fxml`; the integration happens via
  * the component as a node.
  */
@@ -73,6 +74,9 @@ class Gallery : BorderPane() {
     var onExport: EventHandler<ActionEvent>?
         get() = viewModel.onExport.get()
         set(value) = viewModel.onExport.set(value)
+
+    /** Whether the media must not be dragged; written from outside, the caller binds it. */
+    fun moveDisabledProperty(): BooleanProperty = viewModel.moveDisabled
 
     /** Factor the layout size of every tile is scaled by; written from outside, 1.0 at first. */
     fun tileScaleProperty(): DoubleProperty = viewModel.tileScale

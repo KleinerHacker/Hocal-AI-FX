@@ -25,7 +25,7 @@ selected folder and a status bar. The "File" page starts projects from templates
 folders, so projects can be created,
 opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
 The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
-properties.
+properties. Folders and media are moved by drag and drop, with a question if a name is taken.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -44,6 +44,7 @@ properties.
 | Settings window for these values                             | Implemented                |
 | Project templates and recent files and folders               | Implemented                |
 | Managing folders through the context menu of the tree        | Implemented                |
+| Moving folders and media by drag and drop                    | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
@@ -108,6 +109,10 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
 ./gradlew :app:hocal-ui:runDemoFolderPropertiesWindow
+./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoMediaConflictDialog
+./gradlew :app:hocal-ui:runDemoReplaceFolderDialog
+./gradlew :app:hocal-ui:runDemoReplaceMediaDialog
 ```
 
 Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a

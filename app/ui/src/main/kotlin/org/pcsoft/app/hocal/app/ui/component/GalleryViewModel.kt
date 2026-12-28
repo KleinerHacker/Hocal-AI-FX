@@ -68,6 +68,9 @@ class GalleryViewModel : ViewModel {
     /** `true` while "Delete" of the context menu of the tiles must not be used; handed in from outside. */
     val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
 
+    /** `true` while the media must not be dragged; handed in from outside. */
+    val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
     /** The media shown, one tile each, in the order of the container. */
     val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()
 

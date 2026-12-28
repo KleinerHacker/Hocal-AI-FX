@@ -31,6 +31,9 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
   * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
   * Export (non-changing): blocked by export; blocks Export, New and Open
+  * Move of folders or media (changing): blocked by save, import, load and move; blocks New, Open, Save, Save As,
+    Import, Export, Delete and every dragging, and blocks the whole window with a modal pop-up; a move that removes
+    content (replace) is blocked by export as well
   * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
   * New folder, Rename folder, Paste folder (changing, synchronous): blocked by save, import, load; block nothing
@@ -40,7 +43,7 @@ description: Rules for operations of the Java FX UI that run in the background -
 ## State
 
 * The running state of every operation is a read-only property of the object that owns the operation, named after
-  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`)
+  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
   * It is changed on the FX thread only, kept read-only from outside through a `ReadOnly...Wrapper`
   * It is reset on EVERY end of the operation - success, error, exception - in a `finally`
 * What a view disables is a BINDING over these properties, never a flag a listener writes (`ui-styling`)

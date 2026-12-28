@@ -13,6 +13,8 @@
 package org.pcsoft.app.hocal.fx.model
 
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -62,3 +64,17 @@ internal fun ProjectManager.importAndWait(target: ProjectContainerModel, files: 
 /** Exports [items] and waits until the export has ended. */
 internal fun ProjectManager.exportAndWait(items: List<ExportItem>): List<ExportFailure> =
     runAndWait { export(items, it) }
+
+/** Moves [folder] into [target] and waits until the move has ended. */
+internal fun ProjectManager.moveFolderAndWait(
+    folder: ProjectFolderModel,
+    target: ProjectContainerModel,
+    conflict: FolderConflict? = null,
+): ProjectFolderModel = runAndWait { moveFolder(folder, target, conflict, it) }
+
+/** Moves [media] into [target] and waits until the move has ended. */
+internal fun ProjectManager.moveMediaAndWait(
+    media: List<ProjectMediaModel>,
+    target: ProjectContainerModel,
+    conflict: MediaConflict? = null,
+): List<ProjectMediaModel> = runAndWait { moveMedia(media, target, conflict, it) }

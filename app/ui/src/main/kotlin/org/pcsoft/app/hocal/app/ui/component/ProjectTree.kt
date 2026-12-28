@@ -32,7 +32,9 @@ import java.util.ResourceBundle
  * both directions. Its content lives in `ProjectTreeView.fxml`; the integration happens via the component as a node.
  *
  * A right click on a node selects it and opens the context menu of the folders; a click beside the nodes opens none.
- * The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
+ * A folder can be dragged onto another node, and the media of a [Gallery] can be dropped onto a node, unless
+ * [moveDisabledProperty] forbids it; a folder cannot go onto itself, below itself or where it lies, and media not onto
+ * the selected node. The component changes nothing itself: every entry is handed to the caller, which acts on the selected node. The
  * project root can neither be renamed, cut, copied nor deleted, so these entries are disabled for it; "New", "Paste"
  * and "Delete" follow [changeDisabledProperty], [pasteDisabledProperty] and [deleteDisabledProperty] as well.
  */
@@ -76,6 +78,25 @@ class ProjectTree : BorderPane() {
      * outside selects the node.
      */
     fun selectedFolderProperty(): ObjectProperty<ProjectContainerModel?> = viewModel.selectedFolder
+
+    /** Whether nothing may be moved by dragging; written from outside, the caller binds it. */
+    fun moveDisabledProperty(): BooleanProperty = viewModel.moveDisabled
+
+    /** What happens when the user drops a folder onto a node; written from outside, like [onNewFolderProperty]. */
+    fun onMoveFolderProperty(): ObjectProperty<EventHandler<FolderMoveEvent>?> = viewModel.onMoveFolder
+
+    /** Value of [onMoveFolderProperty]; the setter is the way an FXML file reaches the property. */
+    var onMoveFolder: EventHandler<FolderMoveEvent>?
+        get() = viewModel.onMoveFolder.get()
+        set(value) = viewModel.onMoveFolder.set(value)
+
+    /** What happens when the user drops media onto a node; written from outside, like [onNewFolderProperty]. */
+    fun onMoveMediaProperty(): ObjectProperty<EventHandler<MediaMoveEvent>?> = viewModel.onMoveMedia
+
+    /** Value of [onMoveMediaProperty]; the setter is the way an FXML file reaches the property. */
+    var onMoveMedia: EventHandler<MediaMoveEvent>?
+        get() = viewModel.onMoveMedia.get()
+        set(value) = viewModel.onMoveMedia.set(value)
 
     /** Whether "New" and "Rename" of the context menu are disabled; written from outside, the caller binds it. */
     fun changeDisabledProperty(): BooleanProperty = viewModel.changeDisabled

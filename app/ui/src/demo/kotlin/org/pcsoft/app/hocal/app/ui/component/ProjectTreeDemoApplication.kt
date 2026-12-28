@@ -75,6 +75,10 @@ class ProjectTreeDemoApplication : Application() {
         tree.onPasteFolder = chosen("Paste")
         tree.onDeleteFolder = chosen("Delete")
         tree.onShowProperties = chosen("Properties")
+        tree.onMoveFolder = EventHandler { entry.text = "Dropped: folder '${it.folder.name}'" }
+        tree.onMoveMedia = EventHandler { entry.text = "Dropped: media" }
+        val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
+        tree.moveDisabledProperty().bind(moveDisabled.selectedProperty())
 
         val changeDisabled = CheckBox("Changing runs (New and Rename off)")
         tree.changeDisabledProperty().bind(changeDisabled.selectedProperty())
@@ -90,6 +94,7 @@ class ProjectTreeDemoApplication : Application() {
             changeDisabled,
             pasteDisabled,
             deleteDisabled,
+            moveDisabled,
             Separator(),
             button("Add folder below the selection") { addFolder(tree) },
             button("Remove selected folder") { removeSelected(tree) },

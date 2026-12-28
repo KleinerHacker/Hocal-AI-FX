@@ -22,6 +22,8 @@ import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Node
 import javafx.event.ActionEvent
+import javafx.scene.input.ClipboardContent
+import javafx.scene.input.TransferMode
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.MenuItem
@@ -48,6 +50,9 @@ import java.util.ResourceBundle
  *
  * A click on a tile selects it (Ctrl toggles it, Shift selects the range), a click on empty space clears the
  * selection, and a right click on a tile opens the context menu of the FXML for the selection; every tile shows whether it is in the selection of the view model through a binding.
+ *
+ * Dragging a tile drags the selection; a tile outside of it becomes the selection first. Pressing a selected tile keeps
+ * the selection, so several media can be dragged; the click on it without a drag makes it the only selected one.
  */
 class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     @FXML
@@ -147,15 +152,35 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                     it.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event -> showContextMenu(it, medium, event) }
                     it.addEventHandler(MouseEvent.MOUSE_PRESSED) { event ->
                         if (event.button == MouseButton.PRIMARY) {
-                            viewModel.select(medium, toggle = event.isShortcutDown, range = event.isShiftDown)
+                            val modified = event.isShortcutDown || event.isShiftDown
+                            // A press on a selected tile may start the drag of the whole selection.
+                            if (modified || medium !in viewModel.selection) {
+                                viewModel.select(medium, toggle = event.isShortcutDown, range = event.isShiftDown)
+                            }
                             event.consume()
                         }
                     }
+                    it.addEventHandler(MouseEvent.MOUSE_CLICKED) { event ->
+                        val plain = !event.isShortcutDown && !event.isShiftDown && event.isStillSincePress
+                        if (event.button == MouseButton.PRIMARY && plain) {
+                            viewModel.select(medium, toggle = false, range = false)
+                        }
+                    }
+                    it.addEventHandler(MouseEvent.DRAG_DETECTED) { event -> startDrag(it, medium, event) }
                 }
             }
         }
         val same = flwMedia.children.size == wanted.size && wanted.indices.all { flwMedia.children[it] === wanted[it] }
         if (!same) flwMedia.children.setAll(wanted)
+    }
+
+    private fun startDrag(tile: GalleryItem, medium: ProjectMediaModel, event: MouseEvent) {
+        if (event.button != MouseButton.PRIMARY || viewModel.moveDisabled.get()) return
+        if (medium !in viewModel.selection) viewModel.select(medium, toggle = false, range = false)
+        val content = ClipboardContent()
+        content[DragFormats.MEDIA] = viewModel.selection.size
+        tile.startDragAndDrop(TransferMode.MOVE).setContent(content)
+        event.consume()
     }
 
     // The menu acts on the selection: a tile outside of it becomes the selection first. It opens at the mouse.

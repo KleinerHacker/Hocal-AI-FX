@@ -118,6 +118,15 @@ class ProjectTreeViewModel : ViewModel {
     /** `true` while "Delete" is disabled. */
     val deleteEntryDisabled: BooleanBinding = deleteDisabled.or(noFolderSelected)
 
+    /** Whether nothing may be moved by dragging; written from outside. */
+    val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
+    /** What the caller does when a folder is dropped onto a node. */
+    val onMoveFolder: ObjectProperty<EventHandler<FolderMoveEvent>?> = SimpleObjectProperty(this, "onMoveFolder")
+
+    /** What the caller does when media are dropped onto a node. */
+    val onMoveMedia: ObjectProperty<EventHandler<MediaMoveEvent>?> = SimpleObjectProperty(this, "onMoveMedia")
+
     /** What the caller does on "New" of the context menu. */
     val onNewFolder: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onNewFolder")
 
@@ -189,6 +198,26 @@ class ProjectTreeViewModel : ViewModel {
             shown = false
             unregister()
         }
+    }
+
+    /**
+     * Whether the folder of [source] can be dropped onto [target]: not onto itself, not onto a node below it and not
+     * onto the node it lies in already.
+     */
+    fun canDropFolder(source: TreeItem<ProjectTreeNode>, target: TreeItem<ProjectTreeNode>): Boolean =
+        target !== source.parent && generateSequence(target) { it.parent }.none { it === source }
+
+    /** Whether media can be dropped onto [target]: not onto the selected node, whose media they are. */
+    fun canDropMedia(target: TreeItem<ProjectTreeNode>): Boolean = target.value.model !== selectedFolder.get()
+
+    /** Hands the drop of [folder] onto [target] to the caller. */
+    fun moveFolder(folder: ProjectFolderModel, target: ProjectContainerModel) {
+        onMoveFolder.get()?.handle(FolderMoveEvent(folder, target))
+    }
+
+    /** Hands the drop of the dragged media onto [target] to the caller. */
+    fun moveMedia(target: ProjectContainerModel) {
+        onMoveMedia.get()?.handle(MediaMoveEvent(target))
     }
 
     /**

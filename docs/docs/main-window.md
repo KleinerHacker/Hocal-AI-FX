@@ -38,13 +38,38 @@ A right click on a node selects it and opens its menu:
 * A folder name must not be empty, must not start or end with a space, must not contain characters that are not allowed
   in a file name, may have at most 255 characters and must differ from the names of the folders beside it (capitals do
   not matter). **OK** is available only for such a name.
-* **Cut** moves nothing by itself; the folder moves with **Paste**, once. A folder that was copied can be pasted as often
-  as you like. A cut folder cannot be pasted into itself or one of its sub folders. If the name is taken in the new
-  place, the pasted folder gets a number in brackets, for example "Images (2)". The remembered folder is forgotten when
-  you start or open another project.
+* **Cut** moves nothing by itself; the folder moves with **Paste**, once, in the same way as with the mouse, see
+  "Moving folders and media". A folder that was copied can be pasted as often as you like; if its name is taken in the
+  new place, the pasted copy gets a number in brackets, for example "Images (2)". The remembered folder is forgotten
+  when you start or open another project.
 * **Delete** removes the folder, all its sub folders and all media in them with every version. You are always asked
   first; **Cancel** is the default. There is no undo, but not saving the project keeps the saved file as it is.
 * Creating, renaming, pasting and deleting are unsaved changes of the project.
+
+### Moving folders and media
+
+Drag a folder onto another folder, or onto the project node, to move it there with everything in it. Drag media from
+the gallery onto a node of the tree to move them into it: dragging a selected tile takes the whole selection, dragging
+another tile takes only that one. The node that can take what you drag is highlighted. A folder cannot be dropped onto
+itself, one of its sub folders or the node it lies in already, the project node cannot be dragged, and media cannot be
+dropped onto the node you are looking at. The window is blocked by a pop-up while the move runs.
+
+If the new place already holds a folder of the same name, you are asked what to do:
+
+| Answer      | What happens                                                                                        |
+|-------------|------------------------------------------------------------------------------------------------------|
+| **Replace** | The folder at the target is deleted with all its content, after a second question                  |
+| **Merge**   | The content goes into the folder at the target; sub folders of the same name are merged as well      |
+| **Rename**  | You enter another name for the moved folder                                                         |
+| **Cancel**  | Nothing is moved; this is the default, also for ESC and the close button                            |
+
+If the new place already holds media of the same names, including those met while folders are merged, one question asks
+what happens with all of them: **Replace** (after a second question; the media at the target are deleted with all their
+versions), **Rename** (the moved ones get a number in brackets) or **Cancel**. **Replace** is not available while media
+are exported.
+
+Moving is an unsaved change of the project. Nothing can be dragged while the project is saved, loaded or moved, or
+media are imported.
 
 ### Folder properties
 
@@ -233,8 +258,10 @@ folders, and become available again when the operation has ended:
 
 | Running operation | Disabled                                                                                |
 |-------------------|-----------------------------------------------------------------------------------------|
-| Save, Import      | New, Open, Save, Save As, recent entries, Import, Delete; folders: New, Rename, Paste, Delete |
-| Export            | Export, New, Open, recent files, Delete; folders: Delete                                |
+| Save, Import      | New, Open, Save, Save As, recent entries, Import, Delete; folders: New, Rename, Paste, Delete; dragging |
+| Export            | Export, New, Open, recent files, Delete; folders: Delete; replacing while moving        |
+
+Moving folders or media blocks the whole window with a pop-up, too; it usually closes at once.
 
 Opening a project file blocks the whole window with a pop-up until the file is loaded; the project you see is replaced
 only when loading has succeeded.

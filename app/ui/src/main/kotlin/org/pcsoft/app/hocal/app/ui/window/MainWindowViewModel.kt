@@ -30,7 +30,9 @@ import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
+import org.pcsoft.app.hocal.fx.model.FolderConflict
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
+import org.pcsoft.app.hocal.fx.model.MediaConflict
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -101,11 +103,15 @@ class MainWindowViewModel : ViewModel {
     /** `true` while a project file is loaded; the state of the [ProjectManager], which the pop-up of the view shows. */
     val loading: ReadOnlyBooleanProperty = ProjectManager.loadingProperty
 
+    /** `true` while folders or media are moved; the state of the [ProjectManager], which the pop-up of the view shows. */
+    val moving: ReadOnlyBooleanProperty = ProjectManager.movingProperty
+
     /**
-     * `true` while a CHANGING operation (save, import, load) runs, which disables "Save", "Save As" and "Import"; one binding
-     * for the buttons of ribbon, caption bar and backstage alike, derived from the states of the [ProjectManager].
+     * `true` while a CHANGING operation (save, import, load, move) runs, which disables "Save", "Save As" and "Import"
+     * and every dragging; one binding for the buttons of ribbon, caption bar and backstage alike, derived from the states
+     * of the [ProjectManager].
      */
-    val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), loading)
+    val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), Bindings.or(loading, moving))
 
     /**
      * `true` while an entry that replaces the project or removes media from it must not be used - a changing operation or
@@ -158,6 +164,32 @@ class MainWindowViewModel : ViewModel {
     fun pasteFolder() {
         val target = selectedFolder.get() ?: return
         selectedFolder.set(ProjectManager.pasteFolder(target))
+    }
+
+    /**
+     * Moves [folder] into [target] through the manager and selects the folder it ended up in. The user was asked about a
+     * conflict before, which is [conflict].
+     */
+    fun moveFolder(
+        folder: ProjectFolderModel,
+        target: ProjectContainerModel,
+        conflict: FolderConflict?,
+        onResult: (Result<ProjectFolderModel>) -> Unit,
+    ) {
+        ProjectManager.moveFolder(folder, target, conflict) { result ->
+            result.onSuccess { selectedFolder.set(it) }
+            onResult(result)
+        }
+    }
+
+    /** Moves [media] into [target] through the manager; the shown folder stays selected. */
+    fun moveMedia(
+        media: List<ProjectMediaModel>,
+        target: ProjectContainerModel,
+        conflict: MediaConflict?,
+        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
+    ) {
+        ProjectManager.moveMedia(media, target, conflict, onResult)
     }
 
     /** Deletes [folder] with everything in it and selects the container it lay in. The user was asked before. */

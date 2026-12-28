@@ -70,6 +70,8 @@ class GalleryDemoApplication : Application() {
     override fun start(stage: Stage) {
         gallery.tileScaleProperty().bind(tileScale.valueProperty())
         gallery.hoverZoomProperty().bind(hoverZoom.valueProperty())
+        val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
+        gallery.moveDisabledProperty().bind(moveDisabled.selectedProperty())
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")
@@ -122,6 +124,7 @@ class GalleryDemoApplication : Application() {
             Label("Hover zoom"),
             hoverZoom,
             Separator(),
+            moveDisabled,
             visible,
         )
         controls.padding = Insets(12.0)

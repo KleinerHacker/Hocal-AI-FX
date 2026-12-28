@@ -550,6 +550,40 @@ class GalleryIT {
     }
 
     // The context menu is a window of its own while it shows; TestFX reaches it by the id of the FXML.
+    /**
+     * Use case: pressing a tile of a multiple selection keeps the selection, so all of it can be dragged; a click
+     * without a drag makes the tile the only selected one.
+     */
+    @Test
+    fun aSelectionSurvivesThePressThatStartsADrag() {
+        val (first, second) = sample.mediaModels
+        fx { component.selectedMediaProperty().setAll(first, second) }
+
+        press(tile(first))
+        assertEquals(listOf(first, second), selected())
+
+        FxRobot().clickOn(tile(first))
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(listOf(first), selected())
+    }
+
+    /**
+     * Use case: dragging a tile outside of the selection selects it alone; dragging a selected one keeps the selection.
+     */
+    @Test
+    fun draggingATileSelectsWhatIsDragged() {
+        val (first, second, third) = sample.mediaModels
+        fx { component.selectedMediaProperty().setAll(first, second) }
+
+        FxRobot().drag(tile(second)).dropBy(20.0, 60.0)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(listOf(first, second), selected())
+
+        FxRobot().drag(tile(third)).dropBy(20.0, 60.0)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(listOf(third), selected())
+    }
+
     private fun tileMenu(): javafx.scene.control.ContextMenu =
         javafx.stage.Window.getWindows().filterIsInstance<javafx.scene.control.ContextMenu>().first { it.id == "mnuTile" }
 

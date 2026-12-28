@@ -28,6 +28,14 @@ import java.util.UUID
 data class TypeStatistics(val category: MediaCategory, val count: Int, val size: Long)
 
 /**
+ * How much a replacing move removes, see [ProjectManager.replacedContent].
+ *
+ * @property folderCount the folders below the replaced folder, at any depth
+ * @property mediaCount the media files that are deleted
+ */
+data class ReplacedContent(val folderCount: Int, val mediaCount: Int)
+
+/**
  * What a folder or the project holds, everything below it included.
  *
  * @property folderCount the folders below it, at any depth

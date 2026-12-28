@@ -36,16 +36,21 @@ import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.EntryButton
+import org.pcsoft.app.hocal.app.ui.component.FolderMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.Gallery
+import org.pcsoft.app.hocal.app.ui.component.MediaMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
+import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.util.toErrorText
 import org.pcsoft.app.hocal.app.ui.util.toExportErrorText
 import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.util.displayName
+import org.pcsoft.app.hocal.fx.model.FolderConflict
+import org.pcsoft.app.hocal.fx.model.MediaConflict
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -84,7 +89,9 @@ import java.util.ResourceBundle
  * the button of its action and so follows its enabled state.
  *
  * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the context
- * menu of the tiles and the Delete key). Saving, loading, importing and
+ * menu of the tiles and the Delete key). Folders and media dropped onto the tree, and a cut folder that is pasted, are
+ * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
+ * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
  * file is loaded a pop-up blocks the window. Before a project is discarded the user is asked what happens with unsaved
@@ -223,6 +230,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         tree.selectedFolderProperty().bindBidirectional(viewModel.selectedFolder)
         // The context menu of the folders: it hands its entries over to the window, see the FXML.
         tree.changeDisabledProperty().bind(viewModel.changingRunning)
+        tree.moveDisabledProperty().bind(viewModel.changingRunning)
+        gallery.moveDisabledProperty().bind(viewModel.changingRunning)
         tree.pasteDisabledProperty().bind(viewModel.pasteDisabled)
         tree.deleteDisabledProperty().bind(viewModel.replaceBlocked)
         gallery.folderProperty().bind(viewModel.selectedFolder)
@@ -673,9 +682,15 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         viewModel.copyFolder()
     }
 
-    // Copying the content writes files, which can fail; nothing is added to the project then.
+    // A cut folder is moved like a dragged one. Copying the content writes files, which can fail; nothing is added to
+    // the project then.
     @FXML
     private fun onPasteFolder() {
+        val cut = ProjectManager.cutFolderInClipboard()
+        if (cut != null) {
+            viewModel.selectedFolder.get()?.let { move(cut, it) }
+            return
+        }
         try {
             viewModel.pasteFolder()
         } catch (e: IOException) {
@@ -696,15 +711,107 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         if (confirmed) viewModel.deleteFolder(folder)
     }
 
+    // What was dragged onto a node of the tree.
+    @FXML
+    private fun onMoveFolder(event: FolderMoveEvent) {
+        move(event.folder, event.target)
+    }
+
+    @FXML
+    private fun onMoveMedia(event: MediaMoveEvent) {
+        val media = viewModel.selectedMedia.toList()
+        val target = event.target
+        if (!ProjectManager.canMoveMedia(media, target)) return
+        val duplicates = ProjectManager.mediaDuplicates(media, target).size
+        val conflict = if (duplicates == 0) null else askMediaConflict(duplicates, target) ?: return
+        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.moving")
+        viewModel.moveMedia(media, target, conflict) { result ->
+            popup.finish()
+            result.onFailure(::showMoveError)
+        }
+    }
+
+    // The one way a folder is moved, whether it was dragged or cut and pasted: the questions of a name conflict first,
+    // then the pop-up while the manager moves it.
+    private fun move(folder: ProjectFolderModel, target: ProjectContainerModel) {
+        if (!ProjectManager.canMove(folder, target)) return
+        val namesake = ProjectManager.namesakeOf(folder, target)
+        val conflict = if (namesake == null) null else askFolderConflict(folder, target, namesake) ?: return
+        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.moving")
+        viewModel.moveFolder(folder, target, conflict) { result ->
+            popup.finish()
+            result.onFailure(::showMoveError)
+        }
+    }
+
+    private fun showMoveError(error: Throwable) {
+        showError(MessageFormat.format(bundle.getString("window.main.error.move"), error.localizedMessage))
+    }
+
+    // Asks until the user decided or cancelled; a cancelled follow-up question leads back to the choice.
+    private fun askFolderConflict(
+        folder: ProjectFolderModel,
+        target: ProjectContainerModel,
+        namesake: ProjectFolderModel,
+    ): FolderConflict? {
+        val name = folder.name.orEmpty()
+        while (true) {
+            val choice = HocalDialog.confirmFolderConflict(
+                pnlRoot.window,
+                name,
+                nameOf(target),
+                ProjectManager.exportingProperty,
+            )
+            when (choice) {
+                FolderConflictChoice.CANCEL -> return null
+                FolderConflictChoice.REPLACE -> {
+                    val content = ProjectManager.replacedContent(folder, target)
+                    val confirmed = HocalDialog.confirmReplaceFolder(
+                        pnlRoot.window,
+                        namesake.name.orEmpty(),
+                        content.folderCount,
+                        content.mediaCount,
+                    )
+                    if (confirmed) return FolderConflict.Replace
+                }
+                FolderConflictChoice.MERGE -> {
+                    val duplicates = ProjectManager.mergeDuplicates(folder, namesake).size
+                    if (duplicates == 0) return FolderConflict.Merge()
+                    askMediaConflict(duplicates, namesake)?.let { return FolderConflict.Merge(it) }
+                }
+                FolderConflictChoice.RENAME -> {
+                    val siblings = target.folderModels.map { it.name.orEmpty() }
+                    HocalDialog.renameFolderName(pnlRoot.window, name, siblings)?.let { return FolderConflict.Rename(it) }
+                }
+            }
+        }
+    }
+
+    private fun askMediaConflict(count: Int, target: ProjectContainerModel): MediaConflict? {
+        while (true) {
+            val choice = HocalDialog.confirmMediaConflict(
+                pnlRoot.window,
+                count,
+                nameOf(target),
+                ProjectManager.exportingProperty,
+            )
+            if (choice != MediaConflict.REPLACE) return choice
+            if (HocalDialog.confirmReplaceMedia(pnlRoot.window, count)) return choice
+        }
+    }
+
+    // The name a folder or the project is shown with.
+    private fun nameOf(container: ProjectContainerModel): String =
+        (container as? ProjectFolderModel)?.name
+            ?: viewModel.projectName.value
+            ?: bundle.getString("component.projectTree.root")
+
     @FXML
     private fun onShowFolderProperties() {
         val container = viewModel.selectedFolder.get() ?: return
-        val name = (container as? ProjectFolderModel)?.name
-            ?: viewModel.projectName.value
-            ?: bundle.getString("component.projectTree.root")
         FolderPropertiesWindow().apply {
             initOwner(pnlRoot.window)
-            nameProperty().set(name)
+            nameProperty().set(nameOf(container))
             statisticsProperty().set(viewModel.folderStatistics(container))
         }.show()
     }
