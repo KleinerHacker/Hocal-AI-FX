@@ -200,7 +200,7 @@ area; it does not build the finished editor:
 |-------|--------------------------------------|----------------------------------------------------------------------------------------|---------------------------|
 | IP-01 | Side Tab Bar Component (COMPLETED)   | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
 | IP-02 | Edit History Entries (COMPLETED)     | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
-| IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
+| IP-03 | Tool Panel Component (COMPLETED)     | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
 | IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-006             |
@@ -295,7 +295,7 @@ FP-003 (media store write path, modified flag).
 * `addHistoryEntry(medium, name, content, data)` takes the content as PNG bytes and returns the model of the new entry;
   it is refused while a save, an import, a load or a move runs
 
-### IP-03: Tool Panel Component
+### IP-03: Tool Panel Component (COMPLETED)
 
 **Objective**
 
@@ -332,6 +332,22 @@ IP-02 (data kind `crop`).
 * A tool always belongs to a group; the group is part of its declaration
 * The tool reports mouse input in image coordinates, so it stays right while zooming
 * A rectangle outside the image is clipped; an empty rectangle (a click) produces no result and no entry
+
+**As Built**
+
+* Package `ui.component.provider.editor`: `ImageOperation` and `ImageOperationGroup` are the base shared by tools and
+  filters, `ImageEdit` is the result of both (name, entry data, image, PNG content)
+* `ImageTool.standard()` is the registration place; a tool has no activation of its own, the panel holds the active
+  tool; `release` returns the `ImageEdit`
+* `RegionImageTool` follows the drag of a region; the form inside is a `RegionShape` (`RectangleShape`); with
+  `keepsRegion` and no result it also serves tools that only mark a region, a selection for instance
+* `CropTool` brings its own overlay and makes pixels outside of its shape transparent; `CropEntryData` names the
+  region only, so another shape for the crop needs an extension of the file format
+* `ImageToolPanel` derives from `ImageOperationPanel` (with `ImageOperationGroupPane` and `ImageOperationButton`),
+  which the filter panel can reuse
+* User decision: exactly one tool is always active, the first one from the start
+* No CHANGELOG entry, because no window shows the panel yet
+* Cropping at 50 % and 200 % zoom is tested with the image view (IP-07), which forwards the mouse in image pixels
 
 ### IP-04: Filter Panel Component
 
@@ -464,6 +480,7 @@ FP-002 (completed).
 * Scale the node, not the image data
 * Centring: the content node minimum size is bound to the viewport size
 * Overlay and mouse hook are an interface, the view knows no tool
+* Only the primary mouse button is forwarded; a crop drag at 50 % and 200 % zoom is tested here
 
 ### IP-08: Editor Window Assembly
 
@@ -616,7 +633,7 @@ FP-002 (completed)
 └── IP-07 Image View Component
 FP-003
 └── IP-02 Edit History Entries (COMPLETED)
-    ├── IP-03 Tool Panel Component
+    ├── IP-03 Tool Panel Component (COMPLETED)
     ├── IP-04 Filter Panel Component
     └── IP-06 History Panel Component         (also needs FP-006)
 
@@ -655,7 +672,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 
 * FP-006 is not finished; IP-06 cannot start before the thumbnail access of the history entries exists
 * Zoom and centring inside a `ScrollPane` are known to be fiddly (viewport size bindings, scroll bars flicker);
-  to be solved and tested in IP-03
+  to be solved and tested in IP-07
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
   feature has a progress concept
 * A CI machine has no GPU; the kernel test runs only where an OpenCL platform exists (software OpenCL on the CI
