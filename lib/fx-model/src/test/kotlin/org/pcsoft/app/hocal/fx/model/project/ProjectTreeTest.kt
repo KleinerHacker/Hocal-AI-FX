@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.fx.model.ChangeRecorder
 import org.pcsoft.app.hocal.fx.model.Counter
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 
 /**
@@ -93,7 +94,8 @@ class ProjectTreeTest {
         chain.assertField(entry.idProperty, { target.id }, uuid(200), uuid(201))
         chain.assertField(entry.extensionProperty, { target.extension }, "jpg", "webp")
         chain.assertField(entry.createdProperty, { target.created }, LATER, LATEST)
-        chain.assertField(entry.dataProperty, { target.data }, SampleData("a"), OriginalEntryData)
+        chain.assertField(entry.dataProperty, { target.data }, FilterEntryData("negative"), OriginalEntryData)
+        chain.assertField(entry.nameProperty, { target.name }, "Negative", "Crop")
     }
 
     /**
@@ -105,7 +107,7 @@ class ProjectTreeTest {
         val root = Counter(model)
         child.foldersProperty.add(folder(210))
         child.mediaProperty.add(media(220))
-        child.mediaModels[0].historyProperty.add(entry(230))
+        child.mediaModels[0].historyProperty.add(edit(230))
         child.mediaModels[0].historyProperty.removeAt(0)
         assertEquals(4, root.count)
         assertEquals(1, pojo.folders[0].folders[0].folders.size)

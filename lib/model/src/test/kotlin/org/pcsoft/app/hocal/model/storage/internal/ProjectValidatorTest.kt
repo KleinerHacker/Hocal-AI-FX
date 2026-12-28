@@ -20,9 +20,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
-import org.pcsoft.app.hocal.model.project.manifest.ManifestException
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 
@@ -30,8 +30,6 @@ import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
  * Tests of [ProjectValidator].
  */
 class ProjectValidatorTest {
-
-    private object RetouchData : HistoryEntryData
 
     private fun example(name: String) =
         ProjectValidatorTest::class.java.getResourceAsStream("/org/pcsoft/app/hocal/model/project/$name")!!
@@ -52,10 +50,18 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the examples that pass the schema but use a name or an id twice are refused.
+     * Use case: the examples that pass the schema but use a name or an id twice, whose first entry is no
+     * `original` or whose later entry is one, are refused.
      */
     @ParameterizedTest
-    @ValueSource(strings = ["semantic/duplicate-name.yaml", "semantic/duplicate-uuid.yaml"])
+    @ValueSource(
+        strings = [
+            "semantic/duplicate-name.yaml",
+            "semantic/duplicate-uuid.yaml",
+            "semantic/first-entry-not-original.yaml",
+            "semantic/later-entry-original.yaml",
+        ],
+    )
     fun `semantic examples are refused`(name: String) {
         val project = ManifestReader.read(example(name))
 
@@ -63,31 +69,28 @@ class ProjectValidatorTest {
     }
 
     /**
-     * Use case: the example whose first entry is no `original` names a data type nobody knows, so it already
-     * fails to read.
-     */
-    @Test
-    fun `example with other first data does not read`() {
-        assertThrows(ManifestException::class.java) {
-            ManifestReader.read(example("semantic/first-entry-not-original.yaml"))
-        }
-    }
-
-    /**
      * Use case: a history has to start with data of type `original`, also in a project built in code.
      */
     @Test
     fun `first history entry has to be original`() {
-        assertInvalid { media[0].history[0].data = RetouchData }
+        assertInvalid { media[0].history[0].data = FilterEntryData("negative") }
     }
 
     /**
-     * Use case: a later entry may carry any data.
+     * Use case: only the first entry of a history is the `original`, also in a project built in code.
+     */
+    @Test
+    fun `later history entry must not be original`() {
+        assertInvalid { folders[0].media[0].history[1].data = OriginalEntryData }
+    }
+
+    /**
+     * Use case: a later entry may carry any other data.
      */
     @Test
     fun `later history entry may carry other data`() {
         val project = TestProjects.project()
-        project.folders[0].media[0].history[1].data = RetouchData
+        project.folders[0].media[0].history[1].data = FilterEntryData("negative")
 
         assertDoesNotThrow { ProjectValidator.validate(project) }
     }
@@ -149,7 +152,7 @@ class ProjectValidatorTest {
         assertInvalid { media[0].history.clear() }
         assertInvalid {
             val history = media[0].history
-            repeat(1000) { history.add(HistoryEntry(extension = "png")) }
+            repeat(1000) { history.add(HistoryEntry(extension = "png", data = FilterEntryData("negative"))) }
         }
     }
 

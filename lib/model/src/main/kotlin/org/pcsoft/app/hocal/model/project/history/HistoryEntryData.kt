@@ -24,5 +24,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
 @JsonSubTypes(
     JsonSubTypes.Type(value = OriginalEntryData::class, name = "original"),
+    JsonSubTypes.Type(value = FilterEntryData::class, name = "filter"),
+    JsonSubTypes.Type(value = CropEntryData::class, name = "crop"),
 )
 interface HistoryEntryData

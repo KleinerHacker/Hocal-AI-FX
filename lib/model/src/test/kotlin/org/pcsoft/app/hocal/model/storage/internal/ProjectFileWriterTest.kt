@@ -76,7 +76,7 @@ class ProjectFileWriterTest {
                 "$portraits${TestProjects.DRAFTS}/",
                 anna,
                 "$anna${TestProjects.ANNA_FIRST}.png",
-                "$anna${TestProjects.ANNA_SECOND}.jpg",
+                "$anna${TestProjects.ANNA_SECOND}.png",
                 sunset,
                 "$sunset${TestProjects.SUNSET_FIRST}.png",
             ),

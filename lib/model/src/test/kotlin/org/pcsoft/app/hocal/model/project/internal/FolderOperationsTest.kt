@@ -19,6 +19,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import java.time.Instant
 
@@ -31,7 +32,7 @@ class FolderOperationsTest {
 
     private fun medium(name: String) = ProjectMedia(
         name = name,
-        history = mutableListOf(HistoryEntry(extension = "png", created = time), HistoryEntry(extension = "jpg", created = time)),
+        history = mutableListOf(HistoryEntry(extension = "png", created = time), HistoryEntry(extension = "jpg", created = time, data = FilterEntryData("negative"))),
     )
 
     private val nested = ProjectFolder(name = "Nested", media = mutableListOf(medium("deep")))

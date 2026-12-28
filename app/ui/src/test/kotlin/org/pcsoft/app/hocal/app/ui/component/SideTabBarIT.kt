@@ -268,6 +268,23 @@ class SideTabBarIT {
         }
     }
 
+    /** Use case: a tab that gets the focus keeps its size, so neither the bar nor the content beside it moves. */
+    @Test
+    fun keepsTheSizeWhenATabIsFocused() {
+        fx { bar.requestFocus() }
+        layout()
+        assertTrue(!button("tools").isFocused)
+        val barWidth = bar.width
+        val buttonSize = button("tools").width to button("tools").height
+
+        fx { button("tools").requestFocus() }
+        layout()
+
+        assertTrue(button("tools").isFocused)
+        assertEquals(barWidth, bar.width)
+        assertEquals(buttonSize, button("tools").width to button("tools").height)
+    }
+
     /** Use case: an FXML file of a caller declares a bar with its side; its fx:id becomes the id. */
     @Test
     fun canBeDeclaredInFxml() {

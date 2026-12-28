@@ -30,8 +30,8 @@ object ProjectValidator {
     /**
      * Checks [project]: every UUID is unique in the whole project, every name is valid and unique among its
      * sibling folders respectively media files without regard to case, every medium has 1 to
-     * [ProjectFileFormat.HISTORY_MAX_SIZE] history entries with a valid extension, and the first one is the
-     * data `original`.
+     * [ProjectFileFormat.HISTORY_MAX_SIZE] history entries with a valid extension, and the first one, and only
+     * the first one, is the data `original`.
      *
      * @throws InvalidProjectFileException at the first broken rule.
      */
@@ -64,6 +64,9 @@ object ProjectValidator {
         }
         if (media.history.first().data !is OriginalEntryData) {
             invalid("The first history entry of '${media.name}' is not 'original'")
+        }
+        if (media.history.drop(1).any { it.data is OriginalEntryData }) {
+            invalid("A later history entry of '${media.name}' is 'original'")
         }
         for (entry in media.history) {
             checkId(entry.id, ids)

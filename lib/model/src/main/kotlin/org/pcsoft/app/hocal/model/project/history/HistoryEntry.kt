@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.model.project.history
 
 import com.fasterxml.jackson.annotation.JsonCreator
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
 import org.pcsoft.app.hocal.model.internal.AppClock
@@ -27,11 +28,31 @@ import java.util.UUID
  * @property extension File extension of this version, without the leading dot.
  * @property created Point in time this version was created.
  * @property data Everything beyond the fields every entry has; its type says what produced the version.
+ * @property name Name of this version, free text and possibly empty; an empty name is not written to the manifest.
  */
-@JsonPropertyOrder("id", "extension", "created", "data")
-data class HistoryEntry @JsonCreator constructor(
+@JsonPropertyOrder("id", "extension", "created", "name", "data")
+data class HistoryEntry(
     @JsonProperty("id", required = true) var id: UUID = UUID.randomUUID(),
     @JsonProperty("extension", required = true) var extension: String = "",
     @JsonProperty("created", required = true) var created: Instant = AppClock.now(),
     @JsonProperty("data", required = true) var data: HistoryEntryData = OriginalEntryData,
-)
+    @JsonProperty("name") @JsonInclude(JsonInclude.Include.NON_EMPTY) var name: String = "",
+) {
+
+    private companion object {
+
+        /**
+         * Creates an entry read from a manifest. A missing or `null` [name] arrives as `null`, which the
+         * constructor does not accept, so it becomes the empty name here.
+         */
+        @JvmStatic
+        @JsonCreator
+        fun fromManifest(
+            @JsonProperty("id", required = true) id: UUID,
+            @JsonProperty("extension", required = true) extension: String,
+            @JsonProperty("created", required = true) created: Instant,
+            @JsonProperty("data", required = true) data: HistoryEntryData,
+            @JsonProperty("name") name: String?,
+        ): HistoryEntry = HistoryEntry(id, extension, created, data, name.orEmpty())
+    }
+}

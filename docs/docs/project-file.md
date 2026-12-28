@@ -15,7 +15,7 @@ one file.
 * **Folders** - nested to any depth
 * **Media files** - images and videos, placed in the project itself or in a folder
 * **History** - every media file keeps its versions; the last one is the current version, the first one
-  is the original
+  is the original. A version can have a name, and it records what produced it
 
 ## Names
 
@@ -112,10 +112,27 @@ folders:
             created: "2026-12-01T10:16:00Z"
             data:
               type: original
+          - id: 2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a
+            extension: png
+            created: "2026-12-02T09:00:00Z"
+            name: Negative
+            data:
+              type: filter
+              filterId: negative
 media: []
 ```
 
 * Ids are lower case UUIDs and unique within the project.
 * Times are ISO-8601 in UTC with the suffix `Z`.
 * An extension has 1 to 16 lower case letters or digits, without the dot.
-* The first version of a media file has the data type `original`, which is the only type so far.
+* A version has an optional `name`. A missing name is the same as an empty one.
+* The first version of a media file, and only the first one, has the data type `original`. The data types are:
+
+| Type       | Fields                                            | Meaning                              |
+|------------|---------------------------------------------------|--------------------------------------|
+| `original` | none                                              | not derived from another version     |
+| `filter`   | `filterId`, optional `settings` (text by name)    | a filter produced the version        |
+| `crop`     | `x`, `y`, `width`, `height` in pixels             | the version was cut out of another   |
+
+A version of a later data type cannot be read by an application that does not know it; the file is then
+rejected when opened.

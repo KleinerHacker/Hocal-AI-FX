@@ -16,7 +16,9 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -63,15 +65,15 @@ object TestProjects {
 
     /** A fresh instance of the reference project. */
     fun project(): Project {
-        fun entry(id: UUID, extension: String, created: String) =
-            HistoryEntry(id, extension, Instant.parse(created), OriginalEntryData)
+        fun entry(id: UUID, extension: String, created: String, data: HistoryEntryData = OriginalEntryData, name: String = "") =
+            HistoryEntry(id, extension, Instant.parse(created), data, name)
 
         val anna = ProjectMedia(
             ANNA,
             "Anna",
             mutableListOf(
                 entry(ANNA_FIRST, "png", "2026-01-01T10:16:00Z"),
-                entry(ANNA_SECOND, "jpg", "2026-01-02T11:30:00Z"),
+                entry(ANNA_SECOND, "png", "2026-01-02T11:30:00Z", FilterEntryData("negative"), "Negative"),
             ),
         )
         val sunset = ProjectMedia(SUNSET, "Sunset", mutableListOf(entry(SUNSET_FIRST, "png", "2026-01-01T12:00:00Z")))

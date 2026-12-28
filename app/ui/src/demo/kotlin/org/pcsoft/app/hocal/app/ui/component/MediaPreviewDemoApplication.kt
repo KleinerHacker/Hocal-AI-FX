@@ -32,7 +32,10 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.time.Instant
 import java.util.ResourceBundle
 import java.util.UUID
@@ -77,7 +80,11 @@ class MediaPreviewDemoApplication : Application() {
             *project.mediaModels.map { model -> button("Choose '${model.name}'") { preview.mediaProperty.set(model) } }
                 .toTypedArray<Node>(),
             Separator(),
-            button("Append a version 'mp4' to the medium") { medium()?.let { it.history = it.history + entry("mp4") } },
+            button("Append a filtered version to the medium") {
+                medium()?.takeIf { it.history.isNotEmpty() }?.let {
+                    it.history = it.history + entry("png", FilterEntryData("negative"))
+                }
+            },
             button("Change the last extension to 'gif' past the model, then refresh()") { changePastModel() },
             button("Set no medium") { preview.mediaProperty.set(null) },
             button("Switch the fit of a picture between cover and contain") {
@@ -130,7 +137,8 @@ class MediaPreviewDemoApplication : Application() {
         model.refresh()
     }
 
-    private fun entry(extension: String): HistoryEntry = HistoryEntry(UUID(0L, ++counter), extension, stamp)
+    private fun entry(extension: String, data: HistoryEntryData = OriginalEntryData): HistoryEntry =
+        HistoryEntry(UUID(0L, ++counter), extension, stamp, data)
 
     private fun medium(name: String, vararg extensions: String): ProjectMedia =
         ProjectMedia(UUID(0L, ++counter), name, extensions.map { entry(it) }.toMutableList())

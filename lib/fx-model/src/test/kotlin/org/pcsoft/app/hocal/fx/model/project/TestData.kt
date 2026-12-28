@@ -16,8 +16,8 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
-import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import java.time.Instant
 import java.util.UUID
 
@@ -33,11 +33,11 @@ val LATEST: Instant = Instant.parse("2026-03-01T10:00:00Z")
 /** Creates a fixed UUID from [number]. */
 fun uuid(number: Int): UUID = UUID(0L, number.toLong())
 
-/** Further kind of entry data, as the model only knows the original one. */
-data class SampleData(val text: String) : HistoryEntryData
-
-/** A history entry with fixed values. */
+/** The first history entry of a medium, the original, with fixed values. */
 fun entry(number: Int = 1) = HistoryEntry(uuid(number), "png", CREATED)
+
+/** A later history entry with fixed values: the result of a filter. */
+fun edit(number: Int) = HistoryEntry(uuid(number), "png", CREATED, FilterEntryData("negative"))
 
 /** A media file with one history entry. */
 fun media(number: Int = 2) = ProjectMedia(uuid(number), "Portrait", mutableListOf(entry(number + 100)))
