@@ -332,7 +332,7 @@ class ProjectManagerFolderTest {
     }
 
     /**
-     * Use case: the statistics count everything below a folder, by type, the current versions and all versions.
+     * Use case: the statistics count everything below a folder, by category, the current versions and all versions.
      */
     @Test
     fun `statistics count everything below a folder`() {
@@ -349,7 +349,7 @@ class ProjectManagerFolderTest {
         assertEquals(1, statistics.folderCount)
         assertEquals(2, statistics.mediaCount)
         assertEquals(2, statistics.versionCount)
-        assertEquals(listOf(TypeStatistics("jpg", 1, jpgSize), TypeStatistics("png", 1, pngSize)), statistics.currentTypes)
+        assertEquals(listOf(TypeStatistics(MediaCategory.IMAGE, 2, pngSize + jpgSize)), statistics.currentTypes)
         assertEquals(statistics.currentTypes, statistics.versionTypes)
         assertEquals(pngSize + jpgSize, statistics.currentSize)
         assertEquals(pngSize + jpgSize, statistics.totalSize)

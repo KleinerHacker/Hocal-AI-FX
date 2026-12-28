@@ -15,11 +15,8 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
-import javafx.scene.Scene
-import javafx.scene.paint.Color
 import javafx.stage.Screen
 import javafx.stage.Stage
-import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
@@ -29,7 +26,7 @@ import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.data.WindowBounds
-import org.pcsoft.framework.panelium.chrome.MenuChromePane
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.nio.file.Path
 import java.util.ResourceBundle
 
@@ -77,13 +74,9 @@ class MainWindow(
         val templateStore = ProjectTemplateStore(templatesDirectory).apply { createDirectory() }
         // The base bundle names no language and is English.
         viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" })
-        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow), so the stage is transparent and
-        // undecorated; this has to happen before the window is shown.
-        initStyle(StageStyle.TRANSPARENT)
-        val chrome = tuple.view as MenuChromePane
-        scene = Scene(chrome).apply { fill = Color.TRANSPARENT }
-        chrome.attachStage(this)
-        view.registerShortcuts(scene)
+        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow); this has to happen before the
+        // window is shown.
+        view.registerShortcuts(useChromeFrame(tuple.view))
         dividerPosition = view.dividerPosition
 
         titleProperty().bind(viewModel.title)

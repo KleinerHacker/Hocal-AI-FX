@@ -49,9 +49,10 @@ A right click on a node selects it and opens its menu:
 ### Folder properties
 
 **Properties** shows the number of sub folders and media of the node, everything below it included. The tab **Current
-version** counts only the newest version of every medium: its rough size and, for each file type, the number and size.
-The tab **All versions** does the same for all versions kept in the history. The window changes nothing; **Close**, ESC
-or its close button close it.
+version** counts only the newest version of every medium: its rough size and, for each kind of media, the number and
+size. The tab **All versions** does the same for all versions kept in the history. The kind - **Image**, **Video**,
+**Audio** or **Other** - follows from the MIME type of the file and is shown with an icon. The window changes nothing;
+**Close**, ESC or its close button close it.
 
 ## Gallery
 

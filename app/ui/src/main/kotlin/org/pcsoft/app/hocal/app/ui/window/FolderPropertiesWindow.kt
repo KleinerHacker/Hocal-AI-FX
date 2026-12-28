@@ -15,23 +15,22 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.StringProperty
-import javafx.scene.Scene
 import javafx.stage.Modality
 import javafx.stage.Stage
-import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import java.util.ResourceBundle
 
 /**
  * The window of the properties of a folder (Component, View, ViewModel): the number of folders and media files below it
- * and their rough size, in one tab for the current versions and one for all versions, each by file type.
+ * and their rough size, in one tab for the current versions and one for all versions, each by the kind of the media.
  *
- * A utility window of the fixed size 420 x 400, modal to its owner: the caller calls `initOwner` before `show()`. It is
- * centered over its owner when it is shown; without an owner it stays where Java FX puts it. It shows what
- * [statisticsProperty] holds and changes nothing; the button "Close", Escape and the close button close it. Its content
- * lives in `FolderPropertiesWindowView.fxml`.
+ * A window of the fixed size 444 x 458 with the frame of PaneliumFX, which offers the close button only, modal to its
+ * owner: the caller calls `initOwner` before `show()`. It is centered over its owner when it is shown; without an owner
+ * it stays where Java FX puts it. It shows what [statisticsProperty] holds and changes nothing; the button "Close",
+ * Escape and the close button close it. Its content lives in `FolderPropertiesWindowView.fxml`.
  */
 class FolderPropertiesWindow : Stage() {
     private val viewModel: FolderPropertiesWindowViewModel
@@ -41,9 +40,8 @@ class FolderPropertiesWindow : Stage() {
         val tuple =
             FluentViewLoader.fxmlView(FolderPropertiesWindowView::class.java).resourceBundle(bundle).load()
         viewModel = tuple.viewModel
-        initStyle(StageStyle.UTILITY)
         initModality(Modality.WINDOW_MODAL)
-        scene = Scene(tuple.view)
+        useChromeFrame(tuple.view)
         titleProperty().bind(viewModel.title)
         width = WIDTH
         height = HEIGHT
@@ -65,7 +63,8 @@ class FolderPropertiesWindow : Stage() {
     }
 
     private companion object {
-        const val WIDTH = 420.0
-        const val HEIGHT = 400.0
+        // The content needs 420 x 400; the frame adds its caption bar and the margin of its shadow around it.
+        const val WIDTH = 444.0
+        const val HEIGHT = 458.0
     }
 }

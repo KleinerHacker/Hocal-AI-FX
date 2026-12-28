@@ -19,19 +19,21 @@ import javafx.scene.control.Button
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
+import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.pcsoft.app.hocal.fx.model.TypeStatistics
 
 /**
  * Demo of the [FolderPropertiesWindow]: it opens the window over its own stage with fixed statistics, one button per
- * variant (empty folder, few types, many types). Texts are plain English, because a demo is a tool of the developer.
+ * variant (empty folder, two kinds of media, all kinds). Texts are plain English, because a demo is a tool of the
+ * developer.
  */
 class FolderPropertiesWindowDemoApplication : Application() {
     override fun start(stage: Stage) {
         val controls = VBox(
             8.0,
             button("Empty folder") { open(stage, "Videos", empty()) },
-            button("Folder with a few types") { open(stage, "Images", few()) },
-            button("Folder with many types and large sizes") { open(stage, "Archive", many()) },
+            button("Folder with images and videos") { open(stage, "Images", few()) },
+            button("Folder with all kinds of media and large sizes") { open(stage, "Archive", many()) },
         )
         controls.padding = Insets(12.0)
         stage.title = "FolderPropertiesWindow demo"
@@ -55,14 +57,15 @@ class FolderPropertiesWindowDemoApplication : Application() {
         9,
         4_300_000,
         7_900_000,
-        listOf(TypeStatistics("jpg", 4, 3_100_000), TypeStatistics("png", 2, 1_200_000)),
-        listOf(TypeStatistics("jpg", 6, 5_500_000), TypeStatistics("png", 3, 2_400_000)),
+        listOf(TypeStatistics(MediaCategory.IMAGE, 4, 3_100_000), TypeStatistics(MediaCategory.VIDEO, 2, 1_200_000)),
+        listOf(TypeStatistics(MediaCategory.IMAGE, 6, 5_500_000), TypeStatistics(MediaCategory.VIDEO, 3, 2_400_000)),
     )
 
     private fun many(): FolderStatistics {
-        val types = listOf("bmp", "gif", "jpg", "mov", "mp3", "mp4", "png", "tif", "wav", "webp", "webm")
-        val current = types.mapIndexed { index, type -> TypeStatistics(type, 100 + index, 900_000_000L * (index + 1)) }
-        val all = current.map { TypeStatistics(it.type, it.count * 3, it.size * 3) }
+        val current = MediaCategory.entries.map {
+            TypeStatistics(it, 100 + it.ordinal, 900_000_000L * (it.ordinal + 1))
+        }
+        val all = current.map { TypeStatistics(it.category, it.count * 3, it.size * 3) }
         return FolderStatistics(
             147,
             current.sumOf { it.count },

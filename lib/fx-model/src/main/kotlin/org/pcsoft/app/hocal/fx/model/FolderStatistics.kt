@@ -19,13 +19,13 @@ import org.pcsoft.app.hocal.model.project.internal.allMedia
 import java.util.UUID
 
 /**
- * The content of one type of media files.
+ * The content of one kind of media files.
  *
- * @property type the file extension in lower case; `jpeg` counts as `jpg` and `tiff` as `tif`
- * @property count how many files of the type there are
+ * @property category the kind, taken from the MIME type of the files
+ * @property count how many files of the kind there are
  * @property size their size in bytes
  */
-data class TypeStatistics(val type: String, val count: Int, val size: Long)
+data class TypeStatistics(val category: MediaCategory, val count: Int, val size: Long)
 
 /**
  * What a folder or the project holds, everything below it included.
@@ -35,8 +35,8 @@ data class TypeStatistics(val type: String, val count: Int, val size: Long)
  * @property versionCount the versions of all media files
  * @property currentSize the size of the current versions in bytes
  * @property totalSize the size of all versions in bytes
- * @property currentTypes the media files by the type of their current version, ordered by type
- * @property versionTypes all versions by their type, ordered by type
+ * @property currentTypes the media files by the category of their current version, in the order of [MediaCategory]
+ * @property versionTypes all versions by their category, in the order of [MediaCategory]
  */
 data class FolderStatistics(
     val folderCount: Int,
@@ -48,8 +48,6 @@ data class FolderStatistics(
     val versionTypes: List<TypeStatistics>,
 ) {
     internal companion object {
-        private val ALIASES = mapOf("jpeg" to "jpg", "tiff" to "tif")
-
         // Counts what lies below [container]; [sizeOf] gives the size of the content of a history entry.
         fun of(container: ProjectContainer, sizeOf: (UUID) -> Long): FolderStatistics {
             val media = container.allMedia()
@@ -68,8 +66,8 @@ data class FolderStatistics(
         }
 
         private fun byType(entries: List<HistoryEntry>, sizeOf: (UUID) -> Long): List<TypeStatistics> =
-            entries.groupBy { ALIASES[it.extension] ?: it.extension }
-                .map { (type, ofType) -> TypeStatistics(type, ofType.size, ofType.sumOf { sizeOf(it.id) }) }
-                .sortedBy { it.type }
+            entries.groupBy { MediaCategory.ofExtension(it.extension) }
+                .map { (category, ofKind) -> TypeStatistics(category, ofKind.size, ofKind.sumOf { sizeOf(it.id) }) }
+                .sortedBy { it.category }
     }
 }

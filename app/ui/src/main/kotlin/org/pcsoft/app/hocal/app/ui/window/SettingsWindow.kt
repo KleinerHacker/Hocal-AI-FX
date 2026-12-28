@@ -13,19 +13,19 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
-import javafx.scene.Scene
 import javafx.stage.Modality
 import javafx.stage.Stage
-import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.util.ResourceBundle
 
 /**
  * The window of the settings (Component, View, ViewModel).
  *
- * A utility window of the fixed size 640 x 420, modal to its owner: the caller calls `initOwner` before `show()`. It is
- * centered over its owner when it is shown; without an owner it stays where Java FX puts it.
+ * A window of the fixed size 664 x 478 with the frame of PaneliumFX, which offers the close button only, modal to its
+ * owner: the caller calls `initOwner` before `show()`. It is centered over its owner when it is shown; without an owner
+ * it stays where Java FX puts it.
  *
  * The window works on a copy of the values of `AppSettings`, taken when it is created. Only OK hands the copy over;
  * Cancel, the close button and Escape discard it. Its content lives in `SettingsWindowView.fxml`.
@@ -35,9 +35,8 @@ class SettingsWindow : Stage() {
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(SettingsWindowView::class.java).resourceBundle(bundle).load()
-        initStyle(StageStyle.UTILITY)
         initModality(Modality.WINDOW_MODAL)
-        scene = Scene(tuple.view)
+        useChromeFrame(tuple.view)
         titleProperty().bind(tuple.viewModel.title)
         width = WIDTH
         height = HEIGHT
@@ -53,7 +52,8 @@ class SettingsWindow : Stage() {
     }
 
     private companion object {
-        const val WIDTH = 640.0
-        const val HEIGHT = 420.0
+        // The content needs 640 x 420; the frame adds its caption bar and the margin of its shadow around it.
+        const val WIDTH = 664.0
+        const val HEIGHT = 478.0
     }
 }
