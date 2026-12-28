@@ -588,9 +588,21 @@ class ProjectTreeIT {
         }
         // A menu another test left open would lie over the tree.
         fx { Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() } }
-        // The drag starts with a small step inside of the source, as the headless toolkit needs it.
-        FxRobot().drag(cellOf(find(source)!!)!!).moveBy(12.0, 0.0).dropTo(cellOf(find(target)!!)!!)
+        val robot = FxRobot()
+        // The headless toolkit has to see the pointer in this window once, and the drag has to start with a small step
+        // inside of the source. The click lands on the empty part of the tree, below its nodes.
+        robot.clickOn(tree())
+        val from = cellOf(find(source)!!)!!
+        val to = cellOf(find(target)!!)!!
+        val seen = mutableListOf<String>()
+        val watch = javafx.event.EventHandler<Event> {
+            if (seen.lastOrNull() != it.eventType.name) seen.add(it.eventType.name)
+        }
+        fx { tree().scene.addEventFilter(javafx.event.EventType.ROOT, watch) }
+        println("drag ${from.text} -> ${to.text}; windows: " + Window.getWindows().map { "${it.javaClass.simpleName} ${it.x},${it.y} ${it.width}x${it.height}" })
+        robot.drag(from).moveBy(12.0, 0.0).dropTo(to)
         WaitForAsyncUtils.waitForFxEvents()
+        println("events: $seen")
     }
 
     /**
