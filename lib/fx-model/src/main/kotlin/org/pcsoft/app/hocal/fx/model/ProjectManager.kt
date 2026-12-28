@@ -573,7 +573,9 @@ object ProjectManager {
     fun abort() {
         checkThread()
         generation++
-        workers.toList().forEach(Thread::interrupt)
+        // Iterated in place: a worker removes itself while this runs, and a copy by toList() can then fail, because
+        // it asks for the size first. The iterator of the concurrent set tolerates the removal.
+        workers.forEach(Thread::interrupt)
         workers.clear()
         savingWrapper.set(false)
         loadingWrapper.set(false)
