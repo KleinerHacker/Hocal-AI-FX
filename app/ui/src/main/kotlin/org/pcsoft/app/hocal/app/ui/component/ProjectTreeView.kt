@@ -179,11 +179,15 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
     private fun startFolderDrag(cell: TreeCell<ProjectTreeNode>, event: MouseEvent) {
         val item = cell.treeItem ?: return
         val folder = item.value?.model as? ProjectFolderModel ?: return
-        if (event.button != MouseButton.PRIMARY || viewModel.moveDisabled.get()) return
+        // While moving is forbidden, the folder can still be dragged out of the application.
+        val movable = !viewModel.moveDisabled.get()
+        if (event.button != MouseButton.PRIMARY || (!movable && viewModel.onDragOut.get() == null)) return
         dragged = item
         val content = ClipboardContent()
-        content[DragFormats.FOLDER] = folder.name.orEmpty()
-        cell.startDragAndDrop(TransferMode.MOVE).setContent(content)
+        content[DragFormats.OWN] = folder.name.orEmpty()
+        if (movable) content[DragFormats.FOLDER] = folder.name.orEmpty()
+        content.putDraggedOut(viewModel.dragOutFiles(folder))
+        cell.startDragAndDrop(TransferMode.COPY, TransferMode.MOVE).setContent(content)
         event.consume()
     }
 
@@ -191,7 +195,7 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
         val target = cell.treeItem ?: return false
         if (cell.isEmpty) return false
         val board = event.dragboard
-        if (board.hasFiles()) return !viewModel.importDisabled.get() && board.hasSupportedFiles()
+        if (!board.isOwn()) return !viewModel.importDisabled.get() && board.hasSupportedFiles()
         if (viewModel.moveDisabled.get()) return false
         return when {
             board.hasContent(DragFormats.FOLDER) -> dragged?.let { viewModel.canDropFolder(it, target) } == true
@@ -203,7 +207,7 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
     private fun dragOver(cell: TreeCell<ProjectTreeNode>, event: DragEvent) {
         val accepted = canDrop(cell, event)
         // Files from outside are copied into the project; "move" could make their source delete them.
-        if (accepted) event.acceptTransferModes(if (event.dragboard.hasFiles()) TransferMode.COPY else TransferMode.MOVE)
+        if (accepted) event.acceptTransferModes(if (event.dragboard.isOwn()) TransferMode.MOVE else TransferMode.COPY)
         cell.pseudoClassStateChanged(DROP_TARGET, accepted)
         event.consume()
     }
@@ -214,7 +218,7 @@ class ProjectTreeView : FxmlView<ProjectTreeViewModel>, Initializable {
             val target = cell.treeItem.value.model
             val folder = dragged?.value?.model as? ProjectFolderModel
             val media = event.dragboard.hasContent(DragFormats.MEDIA)
-            val files = event.dragboard.droppedFiles()
+            val files = if (event.dragboard.isOwn()) emptyList() else event.dragboard.droppedFiles()
             Platform.runLater {
                 when {
                     files.isNotEmpty() -> viewModel.dropFiles(files, target)

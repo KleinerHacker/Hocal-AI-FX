@@ -33,7 +33,8 @@ import java.util.ResourceBundle
  * selects tiles with the mouse (click, Ctrl+click, Shift+click for a range, click on empty space clears); the
  * selection is [selectedMediaProperty]. The selected media can be dragged onto a node of a [ProjectTree], unless
  * [moveDisabledProperty] forbids it. Image files from outside can be dropped onto the gallery, which belong to the
- * shown container then, unless there is none or [importDisabledProperty] forbids it. The size of the tiles and their zoom under the mouse are written from outside,
+ * shown container then, unless there is none or [importDisabledProperty] forbids it. Dragged media can be dropped
+ * outside of the application as the files [onDragOutProperty] answers with, also while moving is forbidden. The size of the tiles and their zoom under the mouse are written from outside,
  * see [tileScaleProperty] and [hoverZoomProperty]. Its content lives in `GalleryView.fxml`; the integration happens via
  * the component as a node.
  */
@@ -119,6 +120,17 @@ class Gallery : BorderPane() {
 
     /** Whether "Paste" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
     fun pasteDisabledProperty(): BooleanProperty = viewModel.pasteDisabled
+
+    /**
+     * Asks for the files of the media the user starts to drag, so they can be dropped outside of the application;
+     * written from outside, in an FXML file as `onDragOut="#method"`.
+     */
+    fun onDragOutProperty(): ObjectProperty<EventHandler<DragOutEvent>?> = viewModel.onDragOut
+
+    /** Value of [onDragOutProperty]; the setter is the way an FXML file reaches the property. */
+    var onDragOut: EventHandler<DragOutEvent>?
+        get() = viewModel.onDragOut.get()
+        set(value) = viewModel.onDragOut.set(value)
 
     /** Whether no files may be dropped from outside; written from outside, the caller binds it. */
     fun importDisabledProperty(): BooleanProperty = viewModel.importDisabled

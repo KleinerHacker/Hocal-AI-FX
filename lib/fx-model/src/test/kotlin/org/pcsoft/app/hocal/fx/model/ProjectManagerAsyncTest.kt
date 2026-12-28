@@ -202,6 +202,30 @@ class ProjectManagerAsyncTest {
     }
 
     /**
+     * Use case: the open project counts as encrypted after it was saved or loaded with a password, and no longer after a
+     * new start or a save without one.
+     */
+    @Test
+    fun `password protection follows the held file`() {
+        assertFalse(ProjectManager.passwordProtected)
+        val file = savedProject("secret.hai", "secret", "one")
+        assertTrue(ProjectManager.passwordProtected)
+
+        ProjectManager.reset()
+        assertFalse(ProjectManager.passwordProtected)
+
+        val loaded = Done<Unit>()
+        ProjectManager.load(file, "secret".toCharArray(), loaded.callback())
+        pump { loaded.ended }
+        assertTrue(ProjectManager.passwordProtected)
+
+        val plain = Done<Unit>()
+        ProjectManager.save(directory.resolve("plain.hai"), null, plain.callback())
+        pump { plain.ended }
+        assertFalse(ProjectManager.passwordProtected)
+    }
+
+    /**
      * Use case: a save without a held file is refused as before, and the password of a save that is refused is wiped.
      */
     @Test

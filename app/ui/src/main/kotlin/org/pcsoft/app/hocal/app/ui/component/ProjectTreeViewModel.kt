@@ -122,6 +122,9 @@ class ProjectTreeViewModel : ViewModel {
     /** Whether nothing may be moved by dragging; written from outside. */
     val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
 
+    /** Asks the caller for the files of a folder that is dragged. */
+    val onDragOut: ObjectProperty<EventHandler<DragOutEvent>?> = SimpleObjectProperty(this, "onDragOut")
+
     /** Whether no files may be dropped from outside; written from outside. */
     val importDisabled: BooleanProperty = SimpleBooleanProperty(this, "importDisabled")
 
@@ -226,6 +229,10 @@ class ProjectTreeViewModel : ViewModel {
     fun moveMedia(target: ProjectContainerModel) {
         onMoveMedia.get()?.handle(MediaMoveEvent(target))
     }
+
+    /** The files that stand for [folder] outside of the application, as the caller answers. */
+    fun dragOutFiles(folder: ProjectFolderModel): List<Path> =
+        DragOutEvent(emptyList(), folder).also { onDragOut.get()?.handle(it) }.files
 
     /** Hands the drop of [files] from outside onto [target] to the caller. */
     fun dropFiles(files: List<Path>, target: ProjectContainerModel) {

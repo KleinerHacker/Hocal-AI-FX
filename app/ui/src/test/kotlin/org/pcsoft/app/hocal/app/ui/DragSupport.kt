@@ -41,6 +41,24 @@ object DragSupport {
         }
     }
 
+    /** A node that takes files the way another application does; see [taken]. */
+    fun fileTarget(): Label = Label("target").apply {
+        id = "dragTarget"
+        setMinSize(80.0, 30.0)
+        setOnDragOver {
+            if (it.dragboard.hasFiles()) it.acceptTransferModes(TransferMode.COPY)
+            it.consume()
+        }
+        setOnDragDropped {
+            userData = it.dragboard.files.map { file -> file.toPath() }
+            it.isDropCompleted = true
+            it.consume()
+        }
+    }
+
+    /** The files of the last drop onto a node of [fileTarget], empty without one. */
+    fun taken(target: Label): List<Path> = (target.userData as? List<*>).orEmpty().filterIsInstance<Path>()
+
     /**
      * Makes Monocle forget the window of an earlier mouse drag that started no drag and drop: it reports a
      * NullPointerException for it at the next drag and drop in another window. Only a drag and drop that ends does that,

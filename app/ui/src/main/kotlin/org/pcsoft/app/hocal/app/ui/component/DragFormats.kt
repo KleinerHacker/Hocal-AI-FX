@@ -20,6 +20,9 @@ import javafx.scene.input.DataFormat
  */
 object DragFormats {
 
+    /** Marks everything the application drags itself, so its own files are never taken for files from outside. */
+    val OWN = DataFormat("application/x-hocal-item")
+
     /** A folder of the project tree. */
     val FOLDER = DataFormat("application/x-hocal-folder")
 

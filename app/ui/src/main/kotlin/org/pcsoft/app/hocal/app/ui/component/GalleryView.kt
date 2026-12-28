@@ -253,11 +253,15 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
     }
 
     private fun startDrag(tile: GalleryItem, medium: ProjectMediaModel, event: MouseEvent) {
-        if (event.button != MouseButton.PRIMARY || viewModel.moveDisabled.get()) return
+        // While moving is forbidden, the media can still be dragged out of the application.
+        val movable = !viewModel.moveDisabled.get()
+        if (event.button != MouseButton.PRIMARY || (!movable && viewModel.onDragOut.get() == null)) return
         if (medium !in viewModel.selection) viewModel.select(medium, toggle = false, range = false)
         val content = ClipboardContent()
-        content[DragFormats.MEDIA] = viewModel.selection.size
-        tile.startDragAndDrop(TransferMode.MOVE).setContent(content)
+        content[DragFormats.OWN] = viewModel.selection.size
+        if (movable) content[DragFormats.MEDIA] = viewModel.selection.size
+        content.putDraggedOut(viewModel.dragOutFiles())
+        tile.startDragAndDrop(TransferMode.COPY, TransferMode.MOVE).setContent(content)
         event.consume()
     }
 

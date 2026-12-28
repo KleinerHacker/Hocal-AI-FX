@@ -80,6 +80,7 @@ class ProjectTreeDemoApplication : Application() {
         val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
         tree.moveDisabledProperty().bind(moveDisabled.selectedProperty())
         tree.onDropFiles = EventHandler { event -> entry.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
+        tree.onDragOut = EventHandler { entry.text = "Dragged: folder '${it.folder?.name}'" }
         val importDisabled = CheckBox("Import is locked (no files from outside)")
         tree.importDisabledProperty().bind(importDisabled.selectedProperty())
 

@@ -116,6 +116,18 @@ object ProjectManager {
      */
     val projectFileProperty: ReadOnlyObjectProperty<Path?> = projectFileWrapper.readOnlyProperty
 
+    /**
+     * Whether the open project is encrypted: it was loaded from or saved into a file with a password. Copies of its
+     * content outside of the application are not.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    val passwordProtected: Boolean
+        get() {
+            checkThread()
+            return filePassword != null
+        }
+
     /** Value of [projectFileProperty]. */
     val projectFile: Path?
         get() = projectFileProperty.get()

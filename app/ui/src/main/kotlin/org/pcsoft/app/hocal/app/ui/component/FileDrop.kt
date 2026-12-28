@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.scene.input.ClipboardContent
 import javafx.event.Event
 import javafx.event.EventType
 import javafx.scene.input.Dragboard
@@ -39,5 +40,14 @@ class FilesDropEvent(val files: List<Path>, val target: ProjectContainerModel) :
 /** The files the dragboard carries, empty if it carries none. */
 internal fun Dragboard.droppedFiles(): List<Path> = if (hasFiles()) files.map { it.toPath() } else emptyList()
 
-/** Whether at least one of the files of the dragboard can be imported. */
-internal fun Dragboard.hasSupportedFiles(): Boolean = droppedFiles().any(ImageFiles::isSupported)
+/** Whether the application dragged the content itself. */
+internal fun Dragboard.isOwn(): Boolean =
+    hasContent(DragFormats.OWN) || hasContent(DragFormats.FOLDER) || hasContent(DragFormats.MEDIA)
+
+/** Whether the dragboard comes from outside and at least one of its files can be imported. */
+internal fun Dragboard.hasSupportedFiles(): Boolean = !isOwn() && droppedFiles().any(ImageFiles::isSupported)
+
+/** Puts the files that stand for the dragged thing outside of the application onto the dragboard, if there are any. */
+internal fun ClipboardContent.putDraggedOut(files: List<Path>) {
+    if (files.isNotEmpty()) putFiles(files.map { it.toFile() })
+}

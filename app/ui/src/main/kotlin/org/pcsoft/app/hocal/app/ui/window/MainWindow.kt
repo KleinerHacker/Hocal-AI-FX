@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import kotlin.concurrent.thread
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
@@ -48,11 +49,14 @@ import java.util.ResourceBundle
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  * @param settingsFile the file of the settings; tests give a file of their own
  * @param templatesDirectory the folder of the project templates of the user; tests give a folder of their own
+ * @param dragDirectory the directory the files of what is dragged out of the window are made in; tests give a directory
+ * of their own
  */
 class MainWindow(
     statusFile: Path = AppHome.statusFile,
     settingsFile: Path = AppHome.settingsFile,
     templatesDirectory: Path = AppHome.templatesDirectory,
+    dragDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
 ) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
@@ -78,6 +82,8 @@ class MainWindow(
         // window is shown.
         view.registerShortcuts(useChromeFrame(tuple.view))
         dividerPosition = view.dividerPosition
+        val dragExport = DragExport(dragDirectory)
+        view.dragExport = dragExport
 
         titleProperty().bind(viewModel.title)
         // "Exit", the close button and Alt+F4 all end in the close request. The view decides: it asks about unsaved changes and
@@ -98,8 +104,15 @@ class MainWindow(
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
-        setOnShown { Platform.runLater { dividerPosition.set(status.dividers.treeGallery) } }
-        setOnHidden { statusStore.save(currentStatus()) }
+        setOnShown {
+            Platform.runLater { dividerPosition.set(status.dividers.treeGallery) }
+            // Files of runs that ended without removing them; nothing has to wait for that.
+            thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
+        }
+        setOnHidden {
+            statusStore.save(currentStatus())
+            dragExport.close()
+        }
     }
 
     /** Gives the stage the remembered size, position and maximized state; without a usable position it centers. */

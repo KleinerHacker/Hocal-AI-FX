@@ -12,6 +12,10 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.geometry.Rectangle2D
+import javafx.scene.robot.Robot
+import javafx.scene.input.DragEvent
+import org.pcsoft.app.hocal.app.ui.component.DragOutEvent
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.application.Platform
@@ -98,6 +102,8 @@ import java.util.ResourceBundle
  * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
  * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
  * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
+ * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window, see
+ * [DragExport]; for an encrypted project the user confirms a box before every such drag.
  * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
@@ -251,6 +257,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         // Files from outside are an import, locked like the button of it.
         tree.importDisabledProperty().bind(viewModel.changingRunning)
         gallery.importDisabledProperty().bind(viewModel.changingRunning)
+        followDragsOut()
         tree.pasteDisabledProperty().bind(viewModel.pasteDisabled)
         tree.deleteDisabledProperty().bind(viewModel.replaceBlocked)
         gallery.folderProperty().bind(viewModel.selectedFolder)
@@ -570,6 +577,59 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val files = HocalDialog.openImageFiles(pnlRoot.window)
         if (files.isEmpty()) return
         importInto(viewModel.selectedFolder.get() ?: ProjectManager.projectProperty, files)
+    }
+
+    // What is dragged out of the window: the files to fill once the drag leaves it, `null` for a drag of an encrypted
+    // project that was not confirmed.
+    private class OutwardDrag(val drag: DragExport.Drag?) {
+        var droppedInside = false
+    }
+
+    private var outwardDrag: OutwardDrag? = null
+
+    // The confirmation that the files of an encrypted project may leave the application; good for one drag.
+    private var dragOutConfirmed = false
+
+    /** The temporary files of what is dragged out; the window sets its own and closes it. */
+    internal var dragExport = DragExport()
+
+    // The content of the dragged files is written only when the drag leaves the window, and removed again after a drag
+    // that ended inside.
+    private fun followDragsOut() {
+        pnlRoot.addEventFilter(DragEvent.DRAG_DROPPED) { outwardDrag?.droppedInside = true }
+        pnlRoot.addEventHandler(DragEvent.DRAG_EXITED) {
+            outwardDrag?.takeUnless { it.droppedInside }?.drag?.fill(ProjectManager::resolveContent)
+        }
+        pnlRoot.addEventHandler(DragEvent.DRAG_DONE) { finishDragOut() }
+    }
+
+    @FXML
+    private fun onDragOut(event: DragOutEvent) {
+        if (ProjectManager.passwordProtected && !dragOutConfirmed) {
+            outwardDrag = OutwardDrag(null)
+            return
+        }
+        val drag = event.folder?.let { dragExport.prepare(it) } ?: dragExport.prepare(event.media)
+        outwardDrag = OutwardDrag(drag)
+        event.files = drag.files
+    }
+
+    private fun finishDragOut() {
+        val current = outwardDrag ?: return
+        outwardDrag = null
+        val drag = current.drag
+        if (drag != null) {
+            if (drag.filled && !current.droppedInside) dragOutConfirmed = false
+            if (!drag.filled || current.droppedInside) drag.discard()
+        } else if (!current.droppedInside && isPointerOutside()) {
+            // Later: the drag has to end before a box can be answered.
+            Platform.runLater { dragOutConfirmed = HocalDialog.confirmDragOut(pnlRoot.scene.window) }
+        }
+    }
+
+    private fun isPointerOutside(): Boolean {
+        val window = pnlRoot.scene.window
+        return !Rectangle2D(window.x, window.y, window.width, window.height).contains(Robot().mousePosition)
     }
 
     /**

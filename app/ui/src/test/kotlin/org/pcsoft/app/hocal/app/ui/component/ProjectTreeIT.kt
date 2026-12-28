@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.scene.layout.HBox
 import java.nio.file.Path
 import java.nio.file.Files
 import org.junit.jupiter.api.io.TempDir
@@ -695,6 +696,38 @@ class ProjectTreeIT {
 
         assertEquals(listOf(files), drops.map { it.files })
         assertSame(project.folderModels[0], drops.single().target)
+    }
+
+    /**
+     * Use case: a dragged folder asks the caller for its files and can be dropped outside of the application with them,
+     * also while moving is forbidden; another node then neither takes it as a folder nor as files from outside.
+     */
+    @Test
+    fun aDraggedFolderGoesOutAsFiles(@TempDir directory: Path) {
+        val files = listOf(Files.createDirectory(directory.resolve("Branch A")))
+        val source = DragSupport.fileSource()
+        val target = DragSupport.fileTarget()
+        val asked = mutableListOf<ProjectFolderModel?>()
+        val drops = recordDrops()
+        fx {
+            component.onDragOut = EventHandler {
+                asked.add(it.folder)
+                it.files = files
+            }
+            component.moveDisabledProperty().set(true)
+            component.top = HBox(source, target)
+            component.applyCss()
+            component.layout()
+        }
+        val folder = project.folderModels[0]
+        DragSupport.clear(source)
+
+        DragSupport.drag(cellOf(find(folder)!!)!!, target)
+
+        assertEquals(files, DragSupport.taken(target))
+        assertEquals(listOf(folder), asked)
+        DragSupport.drag(cellOf(find(folder)!!)!!, cellOf(find(project.folderModels[1])!!)!!)
+        assertEquals(emptyList<FilesDropEvent>(), drops)
     }
 
     /**

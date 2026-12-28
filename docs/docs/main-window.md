@@ -275,6 +275,12 @@ What the actions do:
   folder of the tree (or the project root) into that folder. Dropping is possible if at least one of the files is an
   image; everything else, directories included, is named in one message. While a save, an import or a load runs, and
   while moving, nothing can be dropped.
+* **Dragging out** into your file manager copies: selected media arrive as files named after them with the content of
+  their last version, a folder of the tree arrives as a directory with its sub folders and media. Equal names get a
+  number, and characters a file system does not take are replaced. It also works while a save, an import or an export
+  runs. For an **encrypted** project the copies are not encrypted: the first drag takes nothing and shows a box; after
+  you confirmed it, drag again. This applies to every single drag out. The application keeps temporary copies until it
+  is closed; after a crash they are deleted at the next start.
 * **Export** writes the selected media out of the project; it is disabled while no medium is selected. One selected
   medium asks for a file, proposed with its name and the extension of its current version; the system asks before it
   replaces an existing file. Several selected media ask for a folder and are written there, each under its name and

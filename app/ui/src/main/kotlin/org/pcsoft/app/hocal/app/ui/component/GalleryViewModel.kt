@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import java.nio.file.Path
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
@@ -86,6 +87,9 @@ class GalleryViewModel : ViewModel {
     /** `true` while "Delete" of the context menu of the tiles must not be used; handed in from outside. */
     val deleteDisabled: BooleanProperty = SimpleBooleanProperty(this, "deleteDisabled")
 
+    /** Asks the caller for the files of the media that are dragged; handed in from outside, `null` for none. */
+    val onDragOut: ObjectProperty<EventHandler<DragOutEvent>?> = SimpleObjectProperty(this, "onDragOut")
+
     /** `true` while no files may be dropped from outside; handed in from outside. */
     val importDisabled: BooleanProperty = SimpleBooleanProperty(this, "importDisabled")
 
@@ -94,6 +98,9 @@ class GalleryViewModel : ViewModel {
 
     /** `true` while the media must not be dragged; handed in from outside. */
     val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
+
+    /** The files that stand for the selected media outside of the application, as the caller answers. */
+    fun dragOutFiles(): List<Path> = DragOutEvent(selection.toList(), null).also { onDragOut.get()?.handle(it) }.files
 
     /** The media shown, one tile each, in the order of the container. */
     val items: ObservableList<ProjectMediaModel> = FXCollections.observableArrayList()

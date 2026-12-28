@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Media and folders can be dragged out of the window into the file manager: media as files named after them with their
+  last version, folders as directories; for an encrypted project a box has to be confirmed before every such drag
 * Image files are imported by dragging them from outside onto the gallery (into the shown folder) or onto a folder of
   the tree; files that are no image are named in one message
 * Media are renamed with "Rename..." of the context menu of the tiles or F2; the folder tree takes F2, Ctrl+X, Ctrl+C,

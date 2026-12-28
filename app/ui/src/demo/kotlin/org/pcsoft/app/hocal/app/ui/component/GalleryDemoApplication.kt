@@ -77,6 +77,7 @@ class GalleryDemoApplication : Application() {
         gallery.importDisabledProperty().bind(importDisabled.selectedProperty())
         val dropped = Label("Drag image files onto the gallery")
         gallery.onDropFiles = EventHandler { event -> dropped.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
+        gallery.onDragOut = EventHandler { event -> dropped.text = "Dragged: " + event.media.joinToString { it.name ?: "?" } }
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")

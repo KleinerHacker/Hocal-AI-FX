@@ -32,6 +32,7 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import and dropping files from
     outside onto the tree or the gallery
   * Export (non-changing): blocked by export; blocks Export, New and Open
+  * Dragging out (non-changing, synchronous): blocked by nothing; also offered while moving is locked
   * Move of folders or media (changing): blocked by save, import, load and move; blocks New, Open, Save, Save As,
     Import, Export, Delete and every dragging, and blocks the whole window with a modal pop-up; a move that removes
     content (replace) is blocked by export as well

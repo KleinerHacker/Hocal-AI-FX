@@ -179,6 +179,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-unsaved-changes") { HocalDialog.confirmUnsavedChanges(main) }
         dialog("dialog-close-while-busy") { HocalDialog.confirmCloseWhileBusy(main) }
         dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3) }
+        dialog("dialog-drag-out") { HocalDialog.confirmDragOut(main) }
         dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
         dialog("dialog-folder-rename") { HocalDialog.renameFolderName(main, "Images", listOf("Videos")) }
         dialog("dialog-media-rename") { HocalDialog.renameMediaName(main, "Sunset", listOf("Forest")) }

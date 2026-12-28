@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.scene.layout.HBox
 import java.nio.file.Path
 import java.nio.file.Files
 import org.junit.jupiter.api.io.TempDir
@@ -641,6 +642,43 @@ class GalleryIT {
         }
         DragSupport.dropFiles(source, listOf(image), component)
 
+        assertEquals(emptyList<FilesDropEvent>(), drops)
+    }
+
+    /**
+     * Use case: dragged tiles ask the caller for their files and can be dropped outside of the application with them,
+     * also while moving is forbidden; the gallery itself never imports them.
+     */
+    @Test
+    fun draggedTilesGoOutAsFiles(@TempDir directory: Path) {
+        val files = listOf(Files.createFile(directory.resolve("Picture.png")))
+        val source = DragSupport.fileSource()
+        val target = DragSupport.fileTarget()
+        val asked = mutableListOf<List<ProjectMediaModel>>()
+        val drops = recordDrops()
+        fx {
+            component.onDragOut = EventHandler {
+                asked.add(it.media)
+                it.files = files
+            }
+            component.top = HBox(source, target)
+            component.applyCss()
+            component.layout()
+        }
+        val first = sample.mediaModels[0]
+        DragSupport.clear(source)
+
+        DragSupport.drag(tile(first), target)
+
+        assertEquals(files, DragSupport.taken(target))
+        assertEquals(listOf(listOf(first)), asked)
+        fx {
+            target.userData = null
+            component.moveDisabledProperty().set(true)
+        }
+        DragSupport.drag(tile(first), target)
+        assertEquals(files, DragSupport.taken(target))
+        DragSupport.drag(tile(first), component)
         assertEquals(emptyList<FilesDropEvent>(), drops)
     }
 
