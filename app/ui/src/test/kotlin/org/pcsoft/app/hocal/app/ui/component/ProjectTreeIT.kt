@@ -21,6 +21,7 @@ import javafx.scene.control.SelectionMode
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.scene.input.MouseButton
 import javafx.stage.Window
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
@@ -63,6 +64,7 @@ class ProjectTreeIT {
     private lateinit var holder: StackPane
     private lateinit var component: ProjectTree
     private lateinit var project: ProjectProperty
+    private var dragStateCleared = false
 
     /**
      * Shows the component with the standard project bound to it.
@@ -643,16 +645,32 @@ class ProjectTreeIT {
         }
         // A menu another test left open would lie over the tree.
         fx { Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() } }
+        clearDragState()
         val robot = FxRobot()
         // The headless toolkit has to see the pointer in this window once, and the drag has to start with a small step
         // inside of the source. The click lands on the empty part of the tree, below its nodes.
         robot.clickOn(tree())
         val from = cellOf(find(source)!!)!!
         val to = cellOf(find(target)!!)!!
-        // The headless toolkit throws if the button is released before the drag was over anything, which a short drag can
-        // do; so the pointer moves on once more after the start and again at the target.
+        // The pointer moves on after the start and again at the target, so even a short drag is over the target before
+        // the button is released.
         robot.drag(from).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(to).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
         WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    // Monocle (MouseInput) keeps the window of a mouse drag that started no drag and drop, and reports a
+    // NullPointerException for it at the next drag and drop in another window. Only a drag and drop that ends makes it
+    // forget: so one is made here, from a folder onto itself, which moves nothing, and what it reports is dropped.
+    private fun clearDragState() {
+        if (dragStateCleared) return
+        dragStateCleared = true
+        val robot = FxRobot()
+        val from = cellOf(find(project.folderModels[0])!!)!!
+        runCatching { robot.drag(from).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveBy(12.0, 0.0) }
+        WaitForAsyncUtils.clearExceptions()
+        robot.release(MouseButton.PRIMARY)
+        WaitForAsyncUtils.waitForFxEvents()
+        WaitForAsyncUtils.clearExceptions()
     }
 
     /**
