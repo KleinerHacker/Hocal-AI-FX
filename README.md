@@ -53,6 +53,7 @@ tree takes the same shortcuts while it has the focus.
 | Cutting, copying and pasting media                           | Implemented                |
 | Renaming media                                               | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
+| Image editor window with zoom, tools, filters and history    | In progress                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -112,6 +113,8 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoGalleryItem
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
+./gradlew :app:hocal-ui:runDemoSideTabBar
+./gradlew :app:hocal-ui:runDemoSideTabButton
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog

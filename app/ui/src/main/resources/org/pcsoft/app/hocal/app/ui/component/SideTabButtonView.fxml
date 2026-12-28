@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<fx:root type="javafx.scene.control.ToggleButton"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.SideTabButtonView"
+         fx:id="btnRoot"
+         styleClass="side-tab-button" contentDisplay="GRAPHIC_ONLY">
+    <fx:define>
+        <Tooltip fx:id="tipTab"/>
+    </fx:define>
+    <graphic>
+        <HocalIcon fx:id="icoIcon"/>
+    </graphic>
+</fx:root>

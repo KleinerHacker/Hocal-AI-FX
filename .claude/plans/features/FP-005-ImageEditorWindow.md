@@ -242,6 +242,12 @@ FP-002 (completed).
 * The icon buttons share one `ToggleGroup` that forbids deselecting
 * The side (left, right, bottom) only changes the arrangement, not the behaviour
 
+**As Built**
+
+* Each tab button is a component of its own, `SideTabButton`, with demo and test
+* All three sides are vertical bars; `BOTTOM` sits at the right edge and aligns its tabs at the bottom
+* A caller keeps the selected tab in step with `bindBidirectional`; a corrected value is not written back
+
 ### IP-02: Edit History Entries
 
 **Objective**
