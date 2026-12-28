@@ -14,10 +14,13 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.property.BooleanProperty
+import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
+import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 
 /**
@@ -34,6 +37,9 @@ class GalleryItemViewModel : ViewModel {
 
     /** Whether the tile is selected; writable and bindable from outside, the tile shows it as a frame. */
     val selected: BooleanProperty = SimpleBooleanProperty(this, "selected")
+
+    /** Factor the item is zoomed by while the mouse is over it; handed in from outside. */
+    val hoverZoom: DoubleProperty = SimpleDoubleProperty(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
 
     /** The name of the current medium as stored; `null` if there is no medium or it has no name. */
     val name: ObservableValue<String> = media.flatMap<String> { it?.nameProperty }

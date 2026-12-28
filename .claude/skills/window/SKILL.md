@@ -5,6 +5,21 @@ description: Basic architecture for a Java FX window component; required to crea
 
 # Java FX Windows
 
+## Window Frame - ChromePane
+
+* EVERY window of the application (every `Stage`) MUST use the `ChromePane` of PaneliumFX as its frame, so that the
+  frame can be styled like the rest of the application
+  * FORBIDDEN: a window with the frame of the operating system (`StageStyle.DECORATED`, `UTILITY`, ...)
+  * Dialogs (the `dialog` skill) are NOT windows in this sense and stay as they are
+* The root of the FXML is the `ChromePane`, its content is the layout of the window; the controller keeps its `fx:id`s
+  inside that content
+* The stage gets the frame with `useChromeFrame(tuple.view)` (`ui-tooling`), before it is shown
+* A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window ONLY and
+  MUST NOT appear in the templates or in another window
+* A window of a fixed size references `FixedWindow.css` (`stylesheets="@FixedWindow.css"`), which leaves the close button
+  as the only caption button
+* The size of the stage includes the frame: the content plus 24 in width and plus 58 in height
+
 ## Template
 
 * Adopt the design and architecture (Component, View, ViewModel) of the templates under `templates/`:
@@ -31,10 +46,12 @@ description: Basic architecture for a Java FX window component; required to crea
 ## Structure
 
 * The FXML always contains the complete window content, the components included
+* A property a window offers to its caller is a `val <name>Property`, see "Properties Of A Component" of the
+  `component` skill
   * A component is declared as `<ProjectTree fx:id="tree"/>`, without any attribute for its model; see "Model Binding"
     of the `component` skill
-  * The VIEW binds every component in `initialize`: `tree.projectProperty().bind(project)`,
-    `gallery.folderProperty().bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty().bindBidirectional(...)`;
+  * The VIEW binds every component in `initialize`: `tree.projectProperty.bind(project)`,
+    `gallery.folderProperty.bind(viewModel.selectedFolder)`, `tree.selectedFolderProperty.bindBidirectional(...)`;
     FORBIDDEN: a model handed over by the FXML (`$controller...`) or by a constructor argument
 * The window is assembled through the Stage class; integration always happens via the `scene`
 * You MUST ask the user which properties apply to the window - ALL of them are relevant:
@@ -47,16 +64,22 @@ description: Basic architecture for a Java FX window component; required to crea
 
 ## Ribbon And Caption Bar (main window)
 
-* The main window is a `Stage` with the `MenuChromePane` of PaneliumFX as its content: `MainWindow` sets
-  `StageStyle.TRANSPARENT`, a transparent scene and calls `chrome.attachStage(this)`
+* The main window is a `Stage` with the `MenuChromePane` of PaneliumFX as its content, the `ChromePane` with a docked
+  ribbon; `MainWindow` sets it up with `useChromeFrame` like every window
   * The caption bar (`captionLeftItems`, `captionTitlePosition`), the ribbon (`FXMenuPane`: tab, group, small box,
     `collapsible`, `fileTab`, `backstageContent`) and the body are defined completely in the FXML
   * The ribbon builds the groups of its ACTIVE tab and the backstage the content of its SELECTED entry only; the view
     activates the tab and selects the entry in `initialize`
   * The ribbon knows no shortcuts: the view registers them at the scene (`registerShortcuts`); a shortcut presses the
     button of its action, so a disabled action stays inert
-  * A test finds the buttons by `fx:id`; the backstage buttons only exist while the "File" tab is open, `RibbonSupport`
-    (test) opens it
+  * The backstage (`FXBackstageMenuPane`) has the pages "New", "Open" and "Save" as `items`, each with its `content` in
+    the FXML, and the icon only actions "Settings" and "Exit" as `quickActions`; "New" is selected on every opening
+    * The `onAction` of a `FXBackstageQuickAction` is a Kotlin function, so the view sets it in `initialize`; its icon
+      and tooltip are declared in the FXML
+    * An action closes the backstage before it runs, the quick actions included
+    * The entries of the recent files and folders are `EntryButton`s, created by the view once per entry
+  * A test finds the buttons by `fx:id`; the elements of the backstage only exist while the "File" tab is open and their
+    page is selected, `RibbonSupport` (test) opens both
   * The rules below apply to every entry of the ribbon as well, with `Button` instead of `MenuItem`
 
 ## Menu And Toolbar (other windows)

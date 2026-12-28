@@ -49,8 +49,8 @@ class MediaPreview(providers: List<MediaPreviewProvider> = MediaPreviewProvider.
     }
 
     /** The medium shown; written from outside, `null` shows nothing. The component never copies its data. */
-    fun mediaProperty(): ObjectProperty<ProjectMediaModel?> = viewModel.media
+    val mediaProperty: ObjectProperty<ProjectMediaModel?> get() = viewModel.media
 
     /** How a picture is laid into the space; written from outside, [PreviewFit.COVER] by default. */
-    fun fitProperty(): ObjectProperty<PreviewFit> = viewModel.fit
+    val fitProperty: ObjectProperty<PreviewFit> get() = viewModel.fit
 }

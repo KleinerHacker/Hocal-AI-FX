@@ -12,20 +12,22 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import kotlin.concurrent.thread
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
-import javafx.scene.Scene
-import javafx.scene.paint.Color
 import javafx.stage.Screen
 import javafx.stage.Stage
-import javafx.stage.StageStyle
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
+import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.StatusStore
-import org.pcsoft.framework.panelium.chrome.MenuChromePane
+import org.pcsoft.app.hocal.app.data.WindowBounds
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.nio.file.Path
 import java.util.ResourceBundle
 
@@ -40,11 +42,22 @@ import java.util.ResourceBundle
  * the status file before it is shown and writes them back when it is closed; nothing is written while it is in use.
  * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
  * at one quarter.
+ * The window loads the settings into [AppSettings] when it is built, and creates the folder of the project templates of
+ * the user if it is missing.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
+ * @param settingsFile the file of the settings; tests give a file of their own
+ * @param templatesDirectory the folder of the project templates of the user; tests give a folder of their own
+ * @param dragDirectory the directory the files of what is dragged or copied out of the window are made in; tests give a
+ * directory of their own
  */
-class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
+class MainWindow(
+    statusFile: Path = AppHome.statusFile,
+    settingsFile: Path = AppHome.settingsFile,
+    templatesDirectory: Path = AppHome.templatesDirectory,
+    dragDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
+) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
 
@@ -57,18 +70,20 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     private var normalHeight = MainWindowStatus.DEFAULT_HEIGHT
 
     init {
+        AppSettings.load(settingsFile)
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
         val viewModel = tuple.viewModel
         val view = tuple.codeBehind
-        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow), so the stage is transparent and
-        // undecorated; this has to happen before the window is shown.
-        initStyle(StageStyle.TRANSPARENT)
-        val chrome = tuple.view as MenuChromePane
-        scene = Scene(chrome).apply { fill = Color.TRANSPARENT }
-        chrome.attachStage(this)
-        view.registerShortcuts(scene)
+        val templateStore = ProjectTemplateStore(templatesDirectory).apply { createDirectory() }
+        // The base bundle names no language and is English.
+        viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" })
+        // The frame of PaneliumFX draws the window itself (caption bar, border, shadow); this has to happen before the
+        // window is shown.
+        view.registerShortcuts(useChromeFrame(tuple.view))
         dividerPosition = view.dividerPosition
+        val dragExport = DragExport(dragDirectory)
+        view.dragExport = dragExport
 
         titleProperty().bind(viewModel.title)
         // "Exit", the close button and Alt+F4 all end in the close request. The view decides: it asks about unsaved changes and
@@ -89,16 +104,26 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
-        setOnShown { Platform.runLater { dividerPosition.set(status.treeGalleryDividerPosition) } }
-        setOnHidden { statusStore.save(currentStatus()) }
+        setOnShown {
+            Platform.runLater { dividerPosition.set(status.dividers.treeGallery) }
+            // Files of runs that ended without removing them; nothing has to wait for that.
+            thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
+        }
+        // What another application copied meanwhile can be pasted when the window gets the focus again.
+        focusedProperty().addListener { _, _, focused -> if (focused) view.readSystemClipboard() }
+        setOnHidden {
+            statusStore.save(currentStatus())
+            view.releaseSystemClipboard()
+            dragExport.close()
+        }
     }
 
     /** Gives the stage the remembered size, position and maximized state; without a usable position it centers. */
     private fun applyStatus(status: MainWindowStatus) {
         val screens = Screen.getScreens().map { it.visualBounds }
         val (limitedWidth, limitedHeight) = WindowPlacement.limitSize(
-            status.width,
-            status.height,
+            status.bounds.width,
+            status.bounds.height,
             MainWindowStatus.MIN_WIDTH,
             MainWindowStatus.MIN_HEIGHT,
             screens,
@@ -106,8 +131,8 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         width = limitedWidth
         height = limitedHeight
 
-        val left = status.x
-        val top = status.y
+        val left = status.bounds.x
+        val top = status.bounds.y
         if (left != null && top != null && WindowPlacement.isReachable(left, top, limitedWidth, screens)) {
             x = left
             y = top
@@ -135,11 +160,8 @@ class MainWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     }
 
     private fun currentStatus() = MainWindowStatus(
-        x = normalX,
-        y = normalY,
-        width = normalWidth,
-        height = normalHeight,
+        bounds = WindowBounds(x = normalX, y = normalY, width = normalWidth, height = normalHeight),
         maximized = isMaximized,
-        treeGalleryDividerPosition = dividerPosition.get(),
+        dividers = MainWindowDividers(treeGallery = dividerPosition.get()),
     )
 }

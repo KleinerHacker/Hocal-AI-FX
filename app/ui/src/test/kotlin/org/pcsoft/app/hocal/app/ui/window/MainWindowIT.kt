@@ -12,7 +12,9 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.input.Clipboard
 import javafx.scene.Node
+import javafx.scene.control.ContentDisplay
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
@@ -32,7 +34,6 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import javafx.scene.layout.Pane
-import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -110,7 +112,12 @@ class MainWindowIT {
         ProjectManager.reset()
         // A status file of its own, so the test never touches the status file in the home directory of the user.
         directory = Files.createTempDirectory("hocal-window-it")
-        window = MainWindow(directory.resolve("status.properties"))
+        Clipboard.getSystemClipboard().clear()
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -149,6 +156,20 @@ class MainWindowIT {
                 true, false, false, true, false, true, null,
             ),
         )
+    }
+
+    // A whole click without a drag, which makes a tile of a multiple selection the only selected one.
+    private fun click(tile: GalleryItem) {
+        press(tile)
+        fx {
+            Event.fireEvent(
+                tile,
+                MouseEvent(
+                    MouseEvent.MOUSE_CLICKED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, false, false, false,
+                    false, false, false, true, false, true, null,
+                ),
+            )
+        }
     }
 
     private fun selectInTree(index: Int?) = fx {
@@ -208,7 +229,7 @@ class MainWindowIT {
         assertEquals("renamed - Hocal AI", window.title)
         assertEquals("renamed", tree().root.value.label.get())
 
-        fx { button("btnFileNew").fire() }
+        fx { button("btnTemplate0").fire() }
         assertEquals("Hocal AI", window.title)
         assertEquals(defaultText, tree().root.value.label.get())
     }
@@ -296,36 +317,51 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the user opens the "File" tab and finds the entries of the backstage in the specified order: New, Open,
-     * Save, Save As, Exit.
+     * Use case: the user opens the "File" tab and finds the entries of the backstage in the specified order, New, Open
+     * and Save, and the two icon only actions at the bottom.
      */
     @Test
     fun backstageListsItsEntriesInOrder() {
-        val entries = button("btnFileNew").parent as VBox
-        assertEquals(
-            listOf("btnFileNew", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnFileExit"),
-            entries.children.map { it.id },
-        )
-        assertEquals(
-            listOf("New", "Open", "Save", "Save As", "Exit"),
-            entries.children.map { (it as Button).text },
-        )
+        button("btnTemplate0")
+        val backstage = RibbonSupport.backstage(window.scene)
+
+        assertEquals(listOf("New", "Open", "Save"), backstage.items.map { it.text })
+        assertEquals(2, backstage.quickActions.size)
     }
 
     /**
-     * Use case: the user looks at the ribbon and finds the buttons of the tab "Start" with their texts: Import and Export
-     * in the group "Media", Select All, Select None and Invert Selection in the group "Selection".
+     * Use case: the user looks at the ribbon and finds the buttons of the tab "Start": Import and Export in the group
+     * "Media" and Cut, Copy and Paste in the group "Clipboard" as small square buttons side by side with their icon only,
+     * Select All and Select None as large buttons with the icon above the text in the group "Selection", which offers
+     * nothing else.
      */
     @Test
     fun ribbonListsItsEntries() {
-        assertEquals(
-            listOf("Import...", "Export..."),
-            listOf("btnImport", "btnExport").map { button(it).text },
-        )
-        assertEquals(
-            listOf("Select All", "Select None", "Invert Selection"),
-            listOf("btnSelectAll", "btnSelectNone", "btnSelectInvert").map { button(it).text },
-        )
+        val media = listOf("btnImport", "btnExport").map { button(it) }
+        media.forEach {
+            assertEquals(ContentDisplay.GRAPHIC_ONLY, it.contentDisplay)
+            assertEquals(24.0, it.width, 1.0)
+            assertEquals(24.0, it.height, 1.0)
+        }
+        assertEquals(media[0].parent, media[1].parent)
+        assertEquals(media[0].layoutY, media[1].layoutY)
+        assertTrue(media[0].layoutX < media[1].layoutX)
+        val clipboard = listOf("btnCut", "btnCopy", "btnPaste").map { button(it) }
+        clipboard.forEach {
+            assertEquals(ContentDisplay.GRAPHIC_ONLY, it.contentDisplay)
+            assertEquals(24.0, it.width, 1.0)
+            assertEquals(24.0, it.height, 1.0)
+            assertEquals(clipboard[0].parent, it.parent)
+            assertEquals(clipboard[0].layoutY, it.layoutY)
+        }
+        assertEquals(clipboard.sortedBy { it.layoutX }, clipboard)
+        val selection = listOf("btnSelectAll", "btnSelectNone").map { button(it) }
+        assertEquals(listOf("Select All", "Select None"), selection.map { it.text })
+        selection.forEach {
+            assertEquals(ContentDisplay.TOP, it.contentDisplay)
+            assertTrue(it.height > 2 * media[0].height, "${it.id} is no large button")
+        }
+        assertNull(window.scene.lookup("#btnSelectInvert"))
     }
 
     /**
@@ -336,14 +372,24 @@ class MainWindowIT {
     fun buttonsCarryTheirIcons() {
         mapOf(
             "btnOpen" to "open", "btnSave" to "save",
-            "btnFileNew" to "new", "btnFileOpen" to "open", "btnFileSave" to "save", "btnFileSaveAs" to "save-as",
-            "btnFileExit" to "exit", "btnExport" to "export", "btnImport" to "import",
+            "btnExport" to "export", "btnImport" to "import",
+            "btnCut" to "cut", "btnCopy" to "copy", "btnPaste" to "paste",
         ).forEach { (id, icon) -> assertIcon(icon, button(id).graphic) }
+        mapOf("btnSelectAll" to "select-all", "btnSelectNone" to "select-none").forEach { (id, icon) ->
+            val view = button(id).graphic as ImageView
+            assertTrue(sameImage(HocalIcons.image(icon, 32), view.image), "Wrong icon for $id")
+            assertEquals(32.0, view.fitWidth)
+        }
+        mapOf("btnFileOpen" to "browse", "btnFileSave" to "save", "btnFileSaveAs" to "browse").forEach { (id, icon) ->
+            val view = button(id).graphic as ImageView
+            assertTrue(sameImage(HocalIcons.image(icon, 64), view.image), "Wrong icon for $id")
+            assertEquals(64.0, view.fitWidth)
+        }
     }
 
     /**
      * Use case: the ribbon knows no shortcuts, so the window registers them on its scene: Ctrl+O, Ctrl+S, Ctrl+Shift+S,
-     * Ctrl+E, Ctrl+I, the Delete key and Ctrl+A.
+     * Ctrl+E, Ctrl+I, the Delete key, F2, Ctrl+A, Ctrl+X, Ctrl+C and Ctrl+V.
      */
     @Test
     fun shortcutsAreRegisteredOnTheScene() {
@@ -355,7 +401,11 @@ class MainWindowIT {
                 KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN),
                 KeyCodeCombination(KeyCode.DELETE),
+                KeyCodeCombination(KeyCode.F2),
                 KeyCodeCombination(KeyCode.A, KeyCombination.CONTROL_DOWN),
+                KeyCodeCombination(KeyCode.X, KeyCombination.CONTROL_DOWN),
+                KeyCodeCombination(KeyCode.C, KeyCombination.CONTROL_DOWN),
+                KeyCodeCombination(KeyCode.V, KeyCombination.CONTROL_DOWN),
             ),
             window.scene.accelerators.keys,
         )
@@ -406,15 +456,15 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: New, Open, Save As, Import, Exit and the buttons of the selection can be chosen; Export
+     * Use case: the templates, Browse of the pages "Open" and "Save", Import and the buttons of the selection can be chosen; Export
      * is shown but disabled as long as no medium is selected, and Save as long as the project has no unsaved changes, in
      * the backstage as well as Export and Save in the ribbon and the caption bar.
      */
     @Test
     fun exportAndDeleteAreDisabledWithoutSelection() {
-        listOf("btnFileNew", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnFileExit", "btnSelectAll", "btnSelectNone", "btnSelectInvert")
+        listOf("btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSaveAs", "btnImport", "btnSelectAll", "btnSelectNone")
             .forEach { assertFalse(button(it).isDisable, it) }
-        assertTrue(button("btnExport").isDisable)
+        listOf("btnExport", "btnCut", "btnCopy", "btnPaste").forEach { assertTrue(button(it).isDisable, it) }
         assertTrue(button("btnFileSave").isDisable)
         listOf("btnOpen", "btnImport").forEach { assertFalse(button(it).isDisable, it) }
         assertTrue(button("btnExport").isDisable)
@@ -440,8 +490,8 @@ class MainWindowIT {
 
     /**
      * Use case: the user chooses the buttons of the selection group: "Select All" selects every tile of the shown folder
-     * and frames it, "Invert Selection" swaps selected and unselected tiles, "Select None" clears the selection; inside a
-     * folder it selects the tiles of that folder only.
+     * and frames it, "Select None" clears the selection; inside a folder "Select All" selects the tiles of that folder
+     * only.
      */
     @Test
     fun selectionMenuSelectsTheTiles() {
@@ -453,16 +503,9 @@ class MainWindowIT {
 
         press(tiles()[1], ctrl = true)
         assertEquals(names(models[0]), selectedNames())
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[1]), selectedNames())
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[0]), selectedNames())
 
         fx { button("btnSelectNone").fire() }
         assertTrue(selectedNames().isEmpty())
-
-        fx { button("btnSelectInvert").fire() }
-        assertEquals(names(models[0], models[1]), selectedNames())
 
         selectInTree(0)
         fx { button("btnSelectAll").fire() }
@@ -481,8 +524,8 @@ class MainWindowIT {
     }
 
     /**
-     * Use case: the context menu of the tiles lists Edit, Export, a separator and Delete, each with its icon; Edit has no
-     * function yet and is disabled, Export and Delete are enabled.
+     * Use case: the context menu of the tiles lists Edit, Rename, Export, Cut, Copy, Paste and Delete, each with its
+     * icon; Edit has no function yet and is disabled, Paste is disabled as long as nothing was cut or copied, the rest is enabled.
      */
     @Test
     fun tileContextMenuListsItsEntries() {
@@ -490,14 +533,18 @@ class MainWindowIT {
         rightClick(tiles()[0])
         val items = tileMenu().items
 
-        assertEquals(listOf("Edit", "Export...", "-", "Delete"), items.map { label(it) })
+        val labels = listOf("Edit", "Rename...", "Export...", "-", "Cut", "Copy", "Paste", "-", "Delete")
+        assertEquals(labels, items.map { label(it) })
         assertIcon("edit", items[0].graphic)
-        assertIcon("export", items[1].graphic)
-        assertIcon("delete", items[3].graphic)
-        assertTrue(items[0].isDisable)
-        assertFalse(items[1].isDisable)
-        assertFalse(items[3].isDisable)
-        assertEquals(KeyCodeCombination(KeyCode.DELETE), items[3].accelerator)
+        assertIcon("rename", items[1].graphic)
+        assertIcon("export", items[2].graphic)
+        assertIcon("cut", items[4].graphic)
+        assertIcon("copy", items[5].graphic)
+        assertIcon("paste", items[6].graphic)
+        assertIcon("delete", items[8].graphic)
+        val disabled = listOf(0, 1, 2, 4, 5, 6, 8).map { items[it].isDisable }
+        assertEquals(listOf(true, false, false, false, false, true, false), disabled)
+        assertEquals(KeyCodeCombination(KeyCode.DELETE), items[8].accelerator)
         fx { tileMenu().hide() }
     }
 
@@ -521,7 +568,7 @@ class MainWindowIT {
         assertEquals(names(models[0], models[1]), selectedNames())
         fx { menu.hide() }
 
-        press(tiles()[0])
+        click(tiles()[0])
         rightClick(tiles()[1])
         assertEquals(names(models[1]), selectedNames())
         fx { menu.hide() }
@@ -639,10 +686,30 @@ class MainWindowIT {
     @Test
     fun entriesHaveAnAction() {
         listOf(
-            "btnFileNew", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport", "btnExport", "btnFileExit",
-            "btnSelectAll", "btnSelectNone", "btnSelectInvert",
+            "btnTemplate0", "btnTemplate1", "btnFileOpen", "btnFileSave", "btnFileSaveAs", "btnImport",
+            "btnExport", "btnSelectAll", "btnSelectNone", "btnCut", "btnCopy", "btnPaste",
         ).forEach { assertNotNull(button(it).onAction, it) }
         listOf("btnOpen", "btnSave", "btnImport", "btnExport").forEach { assertNotNull(button(it).onAction, it) }
+    }
+
+    /** Use case: every button of the ribbon says in its tooltip what it does. */
+    @Test
+    fun everyButtonOfTheRibbonExplainsItself() {
+        val tooltips = listOf("btnImport", "btnExport", "btnCut", "btnCopy", "btnPaste", "btnSelectAll", "btnSelectNone")
+            .map { button(it).tooltip.text }
+
+        assertEquals(
+            listOf(
+                "Import: Adds image files from your computer to the selected folder.",
+                "Export: Saves copies of the selected media as files on your computer.",
+                "Cut: Marks the selected media to be moved by pasting them (Ctrl+X).",
+                "Copy: Marks the selected media to be copied by pasting them (Ctrl+C).",
+                "Paste: Puts the cut or copied media into the selected folder (Ctrl+V).",
+                "Selects all media shown in the gallery.",
+                "Clears the selection.",
+            ),
+            tooltips,
+        )
     }
 
     /**
@@ -750,7 +817,7 @@ class MainWindowIT {
         selectInTree(0)
         assertEquals("In folder: 3", inFolder())
 
-        fx { button("btnFileNew").fire() }
+        fx { button("btnTemplate0").fire() }
 
         assertSame(before, project)
         assertTrue(project.folderModels.isEmpty())
@@ -767,7 +834,8 @@ class MainWindowIT {
     @Test
     fun exitClosesTheWindow() {
         assertTrue(window.isShowing)
-        fx { button("btnFileExit").fire() }
+        val exit = RibbonSupport.quickAction(window.scene, "icnExit")
+        fx { exit.fire() }
         assertFalse(window.isShowing)
     }
 

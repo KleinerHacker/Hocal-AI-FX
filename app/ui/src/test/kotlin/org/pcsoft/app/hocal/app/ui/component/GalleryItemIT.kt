@@ -67,7 +67,7 @@ class GalleryItemIT {
         )
         media = project.mediaModels
         item = GalleryItem()
-        item.mediaProperty().set(media[0])
+        item.mediaProperty.set(media[0])
         // The size of a tile is set like the gallery does it. A group never resizes its child, so the item keeps it
         // even though the test framework reuses one stage whose size another test may have changed.
         item.setPrefSize(132.0, 142.0)
@@ -118,8 +118,8 @@ class GalleryItemIT {
         WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
 
-        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleX, 0.001)
-        assertEquals(GalleryItemView.HOVER_SCALE, item.scaleY, 0.001)
+        assertEquals(1.25, item.scaleX, 0.001)
+        assertEquals(1.25, item.scaleY, 0.001)
         assertEquals(-1.0, item.viewOrder)
         assertEquals(132.0, item.width, 0.5)
         assertEquals(142.0, item.height, 0.5)
@@ -134,19 +134,43 @@ class GalleryItemIT {
     }
 
     /**
+     * Use case: the hover zoom is written from outside. The tile grows by that factor the next time the mouse is over
+     * it and keeps its layout size.
+     *
+     * @param robot the robot that moves the mouse
+     */
+    @Test
+    fun tileGrowsByTheGivenHoverZoom(robot: FxRobot) {
+        fx { item.hoverZoomProperty.set(1.5) }
+
+        robot.moveTo(item)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals(1.5, item.scaleX, 0.001)
+        assertEquals(1.5, item.scaleY, 0.001)
+        assertEquals(132.0, item.width, 0.5)
+
+        robot.moveBy(300.0, 0.0)
+        WaitForAsyncUtils.sleep(500, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(1.0, item.scaleX, 0.001)
+    }
+
+    /**
      * Use case: a tile is not selected at first; written from outside, the selection shows a frame over the tile, and it
      * disappears when the selection is taken back.
      */
     @Test
     fun selectionShowsAFrame() {
         val frame = item.lookup("#rgnSelection")
-        assertFalse(item.selectedProperty().get())
+        assertFalse(item.selectedProperty.get())
         assertFalse(frame.isVisible)
 
-        fx { item.selectedProperty().set(true) }
+        fx { item.selectedProperty.set(true) }
         assertTrue(frame.isVisible)
 
-        fx { item.selectedProperty().set(false) }
+        fx { item.selectedProperty.set(false) }
         assertFalse(frame.isVisible)
     }
 
@@ -190,13 +214,13 @@ class GalleryItemIT {
     @Test
     fun exchangeAndClear() {
         val previewNode = preview(item)
-        fx { item.mediaProperty().set(media[1]) }
+        fx { item.mediaProperty.set(media[1]) }
         assertEquals("Video", nameLabel(item).text)
         assertEquals("media-unsupported", icon(item))
         assertSame(previewNode, preview(item))
         fx { media[0].name = "Ignored" }
         assertEquals("Video", nameLabel(item).text)
-        fx { item.mediaProperty().set(null) }
+        fx { item.mediaProperty.set(null) }
         assertNull(nameLabel(item).text)
         assertNull(preview(item).center)
     }
@@ -209,7 +233,7 @@ class GalleryItemIT {
     fun previewMatchesType() {
         assertEquals("media-image", icon(item))
         for (index in listOf(1, 2)) {
-            fx { item.mediaProperty().set(media[index]) }
+            fx { item.mediaProperty.set(media[index]) }
             assertEquals("media-unsupported", icon(item))
         }
     }
@@ -220,7 +244,7 @@ class GalleryItemIT {
      */
     @Test
     fun nameIsBottomLeftAndTruncated() {
-        fx { item.mediaProperty().set(media[3]) }
+        fx { item.mediaProperty.set(media[3]) }
         fx { item.applyCss(); item.layout() }
         val label = nameLabel(item)
         assertEquals(Pos.CENTER_LEFT, label.alignment)
@@ -243,7 +267,7 @@ class GalleryItemIT {
      */
     @Test
     fun longNameIsCutLetterExactWithThreeDots() {
-        fx { item.mediaProperty().set(media[3]) }
+        fx { item.mediaProperty.set(media[3]) }
         fx { item.applyCss(); item.layout() }
         val label = nameLabel(item)
         val shown = label.lookup(".text") as Text

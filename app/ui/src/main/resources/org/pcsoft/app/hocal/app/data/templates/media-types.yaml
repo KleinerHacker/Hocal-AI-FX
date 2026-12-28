@@ -1,0 +1,14 @@
+# Built-in project template, described by ../project-template.schema.json
+name: Structured by media type
+description: Starts with one folder per media type, "Images" and "Videos", so media are sorted from the beginning.
+translations:
+  de:
+    name: Nach Medientyp gegliedert
+    description: Beginnt mit einem Ordner je Medientyp, "Bilder" und "Videos", sodass Medien von Anfang an sortiert sind.
+folders:
+  - name: Images
+    translations:
+      de: Bilder
+  - name: Videos
+    translations:
+      de: Videos

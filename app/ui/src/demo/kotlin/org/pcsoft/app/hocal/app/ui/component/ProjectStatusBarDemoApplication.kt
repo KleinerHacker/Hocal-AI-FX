@@ -59,8 +59,8 @@ class ProjectStatusBarDemoApplication : Application() {
     private val project = ProjectProperty(createProject())
     private val selection: ObjectProperty<ProjectContainerModel?> = SimpleObjectProperty(project)
     private val bar = ProjectStatusBar().also {
-        it.projectProperty().set(project)
-        it.selectedFolderProperty().bind(selection)
+        it.projectProperty.set(project)
+        it.selectedFolderProperty.bind(selection)
     }
     private val current = Label()
     private val visible = CheckBox("Bar visible (off: the bar releases the model)")
@@ -94,9 +94,9 @@ class ProjectStatusBarDemoApplication : Application() {
     override fun start(stage: Stage) {
         visible.isSelected = true
         bar.visibleProperty().bind(visible.selectedProperty())
-        bar.savingProperty().bind(saving.selectedProperty())
-        bar.importingProperty().bind(importing.selectedProperty())
-        bar.exportingProperty().bind(exporting.selectedProperty())
+        bar.savingProperty.bind(saving.selectedProperty())
+        bar.importingProperty.bind(importing.selectedProperty())
+        bar.exportingProperty.bind(exporting.selectedProperty())
         select(project, "project root")
 
         val controls = VBox(

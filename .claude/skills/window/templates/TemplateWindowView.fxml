@@ -7,30 +7,34 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
 <?import org.pcsoft.app.hocal.app.ui.component.TemplateComponent?>
-<BorderPane xmlns="http://javafx.com/javafx"
+<?import org.pcsoft.framework.panelium.chrome.ChromePane?>
+<ChromePane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.TemplateWindowView"
-            fx:id="pnlRoot">
-    <!--
-        Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
-        enabled state. The components get their model and the selection by bindings, which the view sets up in
-        `initialize`; they are declared without any attribute for their model.
-    -->
-    <top>
-        <MenuBar fx:id="mnuMain">
-            <Menu fx:id="mnuFile" text="%window.template.menu.file">
-                <MenuItem fx:id="mniExit" text="%window.template.action.exit" onAction="#onExit">
-                    <graphic>
-                        <HocalIcon name="exit"/>
-                    </graphic>
-                    <accelerator>
-                        <KeyCodeCombination code="F4" control="UP" shift="UP" alt="DOWN" meta="UP" shortcut="UP"/>
-                    </accelerator>
-                </MenuItem>
-            </Menu>
-        </MenuBar>
-    </top>
-    <center>
-        <TemplateComponent fx:id="component"/>
-    </center>
-</BorderPane>
+            fx:id="pnlChrome">
+    <!-- Every window is framed by a ChromePane. No ribbon: that is the MenuChromePane of the main window only. -->
+    <BorderPane fx:id="pnlRoot">
+        <!--
+            Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and
+            enabled state. The components get their model and the selection by bindings, which the view sets up in
+            `initialize`; they are declared without any attribute for their model.
+        -->
+        <top>
+            <MenuBar fx:id="mnuMain">
+                <Menu fx:id="mnuFile" text="%window.template.menu.file">
+                    <MenuItem fx:id="mniExit" text="%window.template.action.exit" onAction="#onExit">
+                        <graphic>
+                            <HocalIcon name="exit"/>
+                        </graphic>
+                        <accelerator>
+                            <KeyCodeCombination code="F4" control="UP" shift="UP" alt="DOWN" meta="UP" shortcut="UP"/>
+                        </accelerator>
+                    </MenuItem>
+                </Menu>
+            </MenuBar>
+        </top>
+        <center>
+            <TemplateComponent fx:id="component"/>
+        </center>
+    </BorderPane>
+</ChromePane>

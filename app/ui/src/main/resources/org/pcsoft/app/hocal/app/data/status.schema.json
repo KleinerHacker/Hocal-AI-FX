@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:org.pcsoft.app.hocal:status-schema:1",
+  "title": "Hocal AI Window Status",
+  "description": "Normative structure of status.yaml, the file in the folder .hocal-ai of the home directory of the user that remembers the state of the windows: one entry per window. The application reads it tolerantly: a missing or unusable value gets its default and a value outside of its limits is limited.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mainWindow"],
+  "properties": {
+    "mainWindow": {
+      "$ref": "#/$defs/mainWindow"
+    }
+  },
+  "$defs": {
+    "mainWindow": {
+      "type": "object",
+      "description": "State of the main window.",
+      "additionalProperties": false,
+      "required": ["bounds", "maximized", "dividers"],
+      "properties": {
+        "bounds": {
+          "$ref": "#/$defs/mainWindowBounds"
+        },
+        "maximized": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the window was maximized."
+        },
+        "dividers": {
+          "$ref": "#/$defs/mainWindowDividers"
+        }
+      }
+    },
+    "mainWindowBounds": {
+      "type": "object",
+      "description": "Position and size of the window in its normal state. Without 'x' and 'y' the window is centered; they are given together or not at all.",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "dependentRequired": {
+        "x": ["y"],
+        "y": ["x"]
+      },
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Left edge of the window."
+        },
+        "y": {
+          "type": "number",
+          "description": "Top edge of the window."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 900,
+          "default": 1280,
+          "description": "Width of the window."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 600,
+          "default": 800,
+          "description": "Height of the window."
+        }
+      }
+    },
+    "mainWindowDividers": {
+      "type": "object",
+      "description": "Positions of the dividers of the window.",
+      "additionalProperties": false,
+      "required": ["treeGallery"],
+      "properties": {
+        "treeGallery": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25,
+          "description": "Position of the divider between the project tree and the gallery, as a part of the width."
+        }
+      }
+    }
+  }
+}

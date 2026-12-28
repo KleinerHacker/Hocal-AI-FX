@@ -182,6 +182,49 @@ class EncryptedTempMediaStoreTest {
     }
 
     /**
+     * Use case: content is copied under a second id; both can be read, and removing the original leaves the copy.
+     */
+    @Test
+    fun `content is copied`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val copy = UUID.randomUUID()
+            store.write(id, content)
+
+            store.copy(id, copy)
+            store.copy(id, id)
+            store.remove(id)
+
+            assertFalse(id in store)
+            assertArrayEquals(content, store.read(copy))
+            assertEquals(content.size.toLong(), store.size(copy))
+            assertEquals(CRC32().apply { update(content) }.value, store.crc(copy))
+        }
+    }
+
+    /**
+     * Use case: a copy of content the store does not hold is refused.
+     */
+    @Test
+    fun `copy of unknown content is refused`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            assertThrows(NoSuchElementException::class.java) { store.copy(id, UUID.randomUUID()) }
+        }
+    }
+
+    /**
+     * Use case: a lost temporary file is reported as a damaged project while it is copied.
+     */
+    @Test
+    fun `copy of a lost file is reported`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            store.write(id, content)
+            Files.delete(store.directory.resolve(id.toString()))
+
+            assertThrows(DamagedProjectFileException::class.java) { store.copy(id, UUID.randomUUID()) }
+        }
+    }
+
+    /**
      * Use case: without a given directory the store lives in the temporary directory of the system.
      */
     @Test

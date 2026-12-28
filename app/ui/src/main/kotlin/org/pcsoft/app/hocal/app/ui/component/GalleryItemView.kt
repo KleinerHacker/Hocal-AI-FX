@@ -31,8 +31,8 @@ import java.util.ResourceBundle
  * both shows that the tile is selected. All of them follow weak bindings, so nothing is
  * registered at the long-lived model that would have to be released.
  *
- * While the mouse is over the tile it is scaled up around its center by [HOVER_SCALE] and drawn above its
- * neighbours, without changing its place in the flow layout; it shrinks back when the mouse leaves.
+ * While the mouse is over the tile it is scaled up around its center by the hover zoom of the view model and drawn
+ * above its neighbours, without changing its place in the flow layout; it shrinks back when the mouse leaves.
  */
 class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     @FXML
@@ -52,7 +52,7 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        prvMedia.mediaProperty().bind(viewModel.media)
+        prvMedia.mediaProperty.bind(viewModel.media)
         lblName.textProperty().bind(viewModel.name)
         rgnSelection.visibleProperty().bind(viewModel.selected)
 
@@ -64,7 +64,7 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
         // Drawn above the neighbours while it is larger than its place; `viewOrder` leaves the order of the flow layout alone.
         zoom.setOnFinished { if (!pnlRoot.isHover) pnlRoot.viewOrder = 0.0 }
         pnlRoot.hoverProperty().addListener { _, _, hover ->
-            val scale = if (hover) HOVER_SCALE else 1.0
+            val scale = if (hover) viewModel.hoverZoom.get() else 1.0
             if (hover) pnlRoot.viewOrder = -1.0
             zoom.stop()
             zoom.toX = scale
@@ -74,9 +74,6 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     }
 
     internal companion object {
-        /** The factor a tile is scaled to while the mouse is over it. */
-        const val HOVER_SCALE = 1.25
-
         /** Duration of the scaling in milliseconds. */
         const val ZOOM_MILLIS = 120.0
     }

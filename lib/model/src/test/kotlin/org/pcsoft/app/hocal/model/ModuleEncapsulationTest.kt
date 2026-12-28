@@ -47,4 +47,15 @@ class ModuleEncapsulationTest {
             export("org.pcsoft.app.hocal.model.storage.internal").targets(),
         )
     }
+
+    /**
+     * Use case: the folder operations of the project are reachable for the property model library only.
+     */
+    @Test
+    fun `project internals are exported to the property models only`() {
+        assertEquals(
+            setOf("org.pcsoft.app.hocal.fx.model"),
+            export("org.pcsoft.app.hocal.model.project.internal").targets(),
+        )
+    }
 }

@@ -15,6 +15,18 @@ description: Rules for translating the UI message bundles of app/ui. Load whenev
   `MessageFormat` placeholders, and short context (which screen, dialog or control the text appears on) - a
   translation decided without context is not acceptable
 
+## Translations outside of the message bundles
+
+* The built-in project templates hold translations of their own: the `translations` blocks of the YAML files in
+  `app/ui/src/main/resources/org/pcsoft/app/hocal/app/data/templates` (name and description of a template, names of
+  its folders)
+  * The text outside of `translations` is the English original
+  * The `translator` agent MUST create and review these translations as well, under the same rules; it is handed the
+    file, the changed English texts and what they name
+  * Every language of the bundles MUST be present in every built-in template, also where the text stays the same
+  * A new language of the application is added to these files too
+  * Template files of users are not translated by the project
+
 ## Language quality
 
 * Terminology MUST stay consistent across the whole German bundle: the same domain word (e.g. "Ordner",

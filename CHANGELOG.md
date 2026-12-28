@@ -2,10 +2,41 @@
 
 ## [Unreleased]
 
+* Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
+  another application; what leaves the application is not encrypted, also for an encrypted project
+* Media and folders can be dragged out of the window into the file manager: media as files named after them with their
+  last version, folders as directories
+* Image files are imported by dragging them from outside onto the gallery (into the shown folder) or onto a folder of
+  the tree; files that are no image are named in one message
+* Media are renamed with "Rename..." of the context menu of the tiles or F2; the folder tree takes F2, Ctrl+X, Ctrl+C,
+  Ctrl+V and Delete for the selected folder while it has the focus
+* Selected media are cut, copied and pasted: with three buttons in the new ribbon group "Clipboard", the context menu
+  of the tiles and Ctrl+X, Ctrl+C and Ctrl+V; "Paste" of the folder tree puts them into any folder; taken names are
+  asked about like when dragging, and copies get their own content
+* Folders are moved by drag and drop within the folder tree, and selected media by dragging them from the gallery onto
+  a folder; if a name is taken, you choose to replace (asked twice), merge (folders), rename or cancel; cut and paste
+  of a folder behaves the same
+* The folder tree has a context menu (right click) with "New...", "Rename...", "Cut", "Copy", "Paste", "Delete..." and
+  "Properties": folders are created and renamed through a dialog that accepts only usable, free names; cut and copied
+  folders are pasted below another folder with a number in brackets if the name is taken; deleting removes the folder
+  with everything in it after you confirmed a question; "Properties" shows the number of sub folders and media and
+  their rough size by kind (image, video, audio, other), for the current versions and for all versions
+* Every window of the application, the settings window included, has the same window frame as the main window
 * Main window with its own frame (caption bar with "Open", "Save" and the title, ribbon with the tab "Start" and the
   "File" page), the folder tree of the project on the left, the
   media of the selected folder as tiles in the middle and a status bar with the number of all media and of the media
   in the selected folder; "New" starts an empty project and "Exit" closes the application
+* The "File" page has the pages "New", "Open" and "Save": "New" starts a project from a template, empty or with the
+  folders "Images" and "Videos"; "Open" offers "Browse" and the recently opened and saved project files; "Save" offers
+  "Save", "Browse" ("Save As") and the recently used folders; a recent file that no longer exists is reported and
+  forgotten
+* Your own project templates: YAML files in `.hocal-ai/templates` of the home directory, with nested folders and
+  optional translations, are offered on the page "New" behind the built-in templates
+* Tooltips explain what the entries of the "File" page and the buttons of the ribbon do
+* "Import" and "Export" of the ribbon are small buttons that show their icon only
+* The icons "Settings" and "Exit" at the bottom of the "File" page open the settings window and close the application;
+  in the settings window you change the number of remembered files, clear the recent files and set the tile size and
+  hover zoom of the gallery
 * "Open", "Save" and "Save As" work on project files (`*.hai`): "Open" asks for the password of an encrypted file,
   "Save As" asks whether the file is protected by a password and which one, and "Save" writes into the file of the
   project again, encrypted with the same password if it was; a file that cannot be opened or saved is reported in an
@@ -21,8 +52,8 @@
   cut at the edges, the name lies in white on a half transparent black background over its lower edge, the tiles have
   a thin shadow and some space between them, and the tile under the mouse grows by a quarter
 * The gallery tiles can be selected: click, Ctrl+click and Shift+click select, a click on empty space clears the
-  selection, and a coloured frame marks the selected tiles; the ribbon group "Selection" has "Select All" (Ctrl+A), "Select
-  None" and "Invert Selection"
+  selection, and a coloured frame marks the selected tiles; the ribbon group "Selection" has "Select All" (Ctrl+A) and
+  "Select None" as large buttons
 * "Export..." writes the selected media out of the project: one medium into a file you choose, several into a folder
   you choose, each under its name and extension; if files of these names exist already, you decide whether the new files
   are renamed, overwrite them or are skipped; media that cannot be written are listed in an error message
@@ -38,4 +69,7 @@
   window while an operation runs asks whether to wait and exit, to exit now or to cancel
 * The main window remembers its position, size, maximized state and the position of the divider between the folder
   tree and the gallery, and opens the next time the way it was closed; the values are kept in the file
-  `.hocal-ai/status.properties` in the home directory of the user
+  `.hocal-ai/status.yaml` in the home directory of the user
+* The settings are kept in the file `.hocal-ai/settings.yaml` in the home directory of the user: the recently opened and
+  saved project files, the size of the gallery tiles (0.75 to 1.25) and how much the tile under the mouse grows (1.0 to
+  1.5); values changed by hand apply at the next start

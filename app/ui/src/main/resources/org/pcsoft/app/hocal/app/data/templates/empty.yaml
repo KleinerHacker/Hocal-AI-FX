@@ -1,0 +1,8 @@
+# Built-in project template, described by ../project-template.schema.json
+name: Empty project
+description: Starts without any folder. Build the structure of the project yourself, as your work grows.
+translations:
+  de:
+    name: Leeres Projekt
+    description: Beginnt ohne Ordner. Bauen Sie die Struktur des Projekts selbst auf, während Ihre Arbeit wächst.
+folders: []

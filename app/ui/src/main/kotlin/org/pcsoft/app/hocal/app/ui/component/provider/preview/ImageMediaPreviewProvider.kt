@@ -21,6 +21,7 @@ import javafx.scene.image.ImageView
 import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
 import javafx.scene.layout.StackPane
+import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -39,9 +40,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  * project that was built in memory - shows the image icon as a placeholder, like a medium without a version does.
  */
 class ImageMediaPreviewProvider : MediaPreviewProvider {
-    private val extensions: Set<String> = ImageIO.getReaderFileSuffixes().map { it.lowercase() }.toSet()
 
-    override fun handles(extension: String): Boolean = extension.lowercase() in extensions
+    override fun handles(extension: String): Boolean = ImageFiles.isImageExtension(extension)
 
     override fun createNode(resources: ResourceBundle): Node =
         ImageView(HocalIcons.image(ICON, ICON_SIZE)).apply { userData = ICON }

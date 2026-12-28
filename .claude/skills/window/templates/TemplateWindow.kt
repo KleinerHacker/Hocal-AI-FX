@@ -1,10 +1,10 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
-import javafx.scene.Scene
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.util.ResourceBundle
 
 /**
@@ -13,8 +13,8 @@ import java.util.ResourceBundle
  * The constructor has NO required parameter (a parameter only with a default value, for tests only); what the window
  * needs from outside (a file, a parent, a start state) is a property or a method that is used before the window is
  * shown. Sized by its FXML
- * content, integration always happens via the `scene`. Title, modality, size, position and icon are set here,
- * after the scene is assigned; its content lives in `TemplateWindowView.fxml`.
+ * content, integration always happens via the `scene`. The window is framed by a `ChromePane`. Title, modality, size,
+ * position and icon are set here, after the scene is assigned; its content lives in `TemplateWindowView.fxml`.
  */
 class TemplateWindow : Stage() {
     /** The view model of the window; internal, so the tests of the window can change what it holds. */
@@ -23,7 +23,8 @@ class TemplateWindow : Stage() {
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         FluentViewLoader.fxmlView(TemplateWindowView::class.java).resourceBundle(bundle).load().apply {
-            scene = Scene(view)
+            // The frame of the application, without a ribbon; the root of the FXML is a ChromePane.
+            useChromeFrame(view)
             this@TemplateWindow.viewModel = viewModel
         }
 

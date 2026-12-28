@@ -54,6 +54,13 @@ interface MediaStore : AutoCloseable {
     fun crc(id: UUID): Long
 
     /**
+     * Stores the content of [source] under [target] as well, replacing what was stored there before.
+     *
+     * @throws NoSuchElementException if nothing is stored under [source].
+     */
+    fun copy(source: UUID, target: UUID)
+
+    /**
      * Removes the content stored under [id], if there is any.
      */
     fun remove(id: UUID)

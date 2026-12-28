@@ -20,3 +20,6 @@ description: Index of the completed Feature Plans - what was built, decisions, k
   * open, save and save as (plain or password protected), unsaved changes, real pictures in gallery and preview,
     import, export, delete, selection, background operations (status bar, busy pop-up, close question),
     `ProjectManager` (`lib/fx-model`)
+* FP-004 Application Settings - `.claude/skills/features/FP-004-ApplicationSettings.md`
+  * `settings.yaml` and `status.yaml`, settings window, "File" page with project templates and recent files and folders
+    (`app/ui`), `ProjectManager.reset` with root folders

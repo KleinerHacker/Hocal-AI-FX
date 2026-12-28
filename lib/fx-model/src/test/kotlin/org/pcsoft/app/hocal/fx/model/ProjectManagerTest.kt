@@ -189,6 +189,55 @@ class ProjectManagerTest {
     }
 
     /**
+     * Use case: "New" from a template starts a project that holds the empty folders of the template in their order, with
+     * the folders inside of them; they belong to the new project, so it has no unsaved changes.
+     */
+    @Test
+    fun `reset with a folder structure creates the nested folders without unsaved changes`() {
+        ProjectManager.markModified()
+
+        ProjectManager.reset(
+            listOf(
+                FolderStructure("Scenes", listOf(FolderStructure("Drafts"), FolderStructure("Final"))),
+                FolderStructure("Sound"),
+            ),
+        )
+
+        val project = ProjectManager.projectProperty.get()!!
+        assertEquals(listOf("Scenes", "Sound"), project.folders.map { it.name })
+        assertEquals(listOf("Scenes", "Sound"), ProjectManager.projectProperty.folderModels.map { it.name })
+        assertEquals(listOf("Drafts", "Final"), project.folders[0].folders.map { it.name })
+        assertTrue(project.folders[1].folders.isEmpty())
+        assertTrue(project.media.isEmpty())
+        assertFalse(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
+     * Use case: a folder name on any level that is invalid, or used twice among its siblings without regard to case, is
+     * refused before anything is changed; the open project and its unsaved changes stay.
+     */
+    @Test
+    fun `reset refuses invalid or duplicate folder names and keeps the project`() {
+        ProjectManager.projectProperty.set(changedProject())
+        ProjectManager.markModified()
+        val project = ProjectManager.projectProperty.get()
+
+        listOf(
+            listOf(FolderStructure("")),
+            listOf(FolderStructure("Images"), FolderStructure("a/b")),
+            listOf(FolderStructure(" Images")),
+            listOf(FolderStructure("Images"), FolderStructure("images")),
+            listOf(FolderStructure("Images", listOf(FolderStructure("a:b")))),
+            listOf(FolderStructure("Images", listOf(FolderStructure("Raw"), FolderStructure("raw")))),
+        ).forEach {
+            assertThrows(IllegalArgumentException::class.java, { ProjectManager.reset(it) }, "Structure $it")
+        }
+
+        assertSame(project, ProjectManager.projectProperty.get())
+        assertTrue(ProjectManager.hasUnsavedChanges)
+    }
+
+    /**
      * Use case: a call from a thread that is no FX thread is rejected and does not touch the project.
      */
     @Test

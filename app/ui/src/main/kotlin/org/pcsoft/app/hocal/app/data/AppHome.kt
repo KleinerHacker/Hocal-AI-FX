@@ -17,14 +17,20 @@ import java.nio.file.Path
 /**
  * The folder the application keeps its own data in: `.hocal-ai` in the home directory of the user.
  *
- * Today it holds the status file only; other data of the application will follow and live in the same folder.
+ * It holds the status file and the settings file; other data of the application will follow and live in the same folder.
  */
 object AppHome {
     /** Name of the folder in the home directory of the user. */
     const val DIRECTORY_NAME = ".hocal-ai"
 
     /** Name of the file that remembers the state of the windows. */
-    const val STATUS_FILE_NAME = "status.properties"
+    const val STATUS_FILE_NAME = "status.yaml"
+
+    /** Name of the file that holds the settings. */
+    const val SETTINGS_FILE_NAME = "settings.yaml"
+
+    /** Name of the folder of the project templates of the user. */
+    const val TEMPLATES_DIRECTORY_NAME = "templates"
 
     /** The folder of the application data; it is created when something is written into it. */
     val directory: Path
@@ -33,4 +39,12 @@ object AppHome {
     /** The file that remembers the state of the windows. */
     val statusFile: Path
         get() = directory.resolve(STATUS_FILE_NAME)
+
+    /** The file that holds the settings. */
+    val settingsFile: Path
+        get() = directory.resolve(SETTINGS_FILE_NAME)
+
+    /** The folder the user puts project templates of their own into. */
+    val templatesDirectory: Path
+        get() = directory.resolve(TEMPLATES_DIRECTORY_NAME)
 }

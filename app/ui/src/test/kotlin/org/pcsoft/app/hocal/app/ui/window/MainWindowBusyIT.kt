@@ -12,6 +12,9 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import org.pcsoft.app.hocal.app.ui.DragSupport
+import org.pcsoft.app.hocal.app.ui.component.ProjectTree
+import org.pcsoft.app.hocal.app.ui.component.Gallery
 import javafx.event.Event
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
@@ -32,6 +35,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.data.GeneralSettings
+import org.pcsoft.app.hocal.app.data.Settings
+import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
@@ -96,7 +102,14 @@ class MainWindowBusyIT {
         projectFile = directory.resolve("project.hai")
         ProjectManagerSupport.save(projectFile)
         ProjectManager.markModified()
-        window = MainWindow(directory.resolve("status.properties"))
+        // The project file is offered as a recent file, and its folder as a recent folder.
+        val recent = listOf(projectFile.toString())
+        SettingsStore(directory.resolve("settings.yaml")).save(Settings(GeneralSettings(recent, recent)))
+        window = MainWindow(
+            directory.resolve("status.yaml"),
+            directory.resolve("settings.yaml"),
+            directory.resolve("templates"),
+        )
         window.show()
     }
 
@@ -137,7 +150,10 @@ class MainWindowBusyIT {
     /** Which entries are disabled right now, by name; read on the FX thread. */
     private fun disabled(menu: List<MenuItem>): Set<String> {
         val states = mapOf(
-            "new" to button("btnFileNew").isDisable,
+            "new" to button("btnTemplate0").isDisable,
+            "newMedia" to button("btnTemplate1").isDisable,
+            "recentFile" to button("btnRecentFile0").isDisable,
+            "recentFolder" to button("btnRecentFolder0").isDisable,
             "open" to button("btnFileOpen").isDisable,
             "openButton" to button("btnOpen").isDisable,
             "save" to button("btnFileSave").isDisable,
@@ -149,6 +165,8 @@ class MainWindowBusyIT {
             "exportButton" to button("btnExport").isDisable,
             "tileExport" to menu.first { it.id == "mniExport" }.isDisable,
             "tileDelete" to menu.first { it.id == "mniDelete" }.isDisable,
+            "galleryDrop" to DragSupport.componentOf<Gallery>(window.scene, "lblEmpty").importDisabledProperty.get(),
+            "treeDrop" to DragSupport.componentOf<ProjectTree>(window.scene, "treProject").importDisabledProperty.get(),
         )
         return states.filterValues { it }.keys
     }
@@ -168,8 +186,9 @@ class MainWindowBusyIT {
         return result
     }
 
-    private val replacing = setOf("new", "open", "openButton", "tileDelete")
-    private val changing = setOf("save", "saveButton", "saveAs", "import", "importButton")
+    private val replacing = setOf("new", "newMedia", "recentFile", "open", "openButton", "tileDelete")
+    private val changing =
+        setOf("save", "saveButton", "saveAs", "recentFolder", "import", "importButton", "galleryDrop", "treeDrop")
 
     /**
      * Use case: nothing runs and the project has unsaved changes and a selected medium. Every entry is enabled.

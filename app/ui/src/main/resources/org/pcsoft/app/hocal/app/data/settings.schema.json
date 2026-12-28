@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:org.pcsoft.app.hocal:settings-schema:1",
+  "title": "Hocal AI Settings",
+  "description": "Normative structure of settings.yaml, the file in the folder .hocal-ai of the home directory of the user that holds the settings, ordered by category. The application reads it tolerantly: a missing or unusable value gets its default, a value outside of its limits is limited and an unknown key is ignored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["general", "appearance"],
+  "properties": {
+    "general": {
+      "$ref": "#/$defs/general"
+    },
+    "appearance": {
+      "$ref": "#/$defs/appearance"
+    }
+  },
+  "$defs": {
+    "files": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
+    "general": {
+      "type": "object",
+      "description": "Category \"General\".",
+      "additionalProperties": false,
+      "required": ["openRecent", "recentlySaved", "maxOpenRecent"],
+      "properties": {
+        "openRecent": {
+          "$ref": "#/$defs/files",
+          "description": "Fully qualified names of the opened and the saved project files, newest first, at most maxOpenRecent."
+        },
+        "recentlySaved": {
+          "$ref": "#/$defs/files",
+          "description": "Fully qualified names of the saved project files, newest first, at most maxOpenRecent."
+        },
+        "maxOpenRecent": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10,
+          "description": "Largest number of remembered files per list; 0 remembers none."
+        }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "description": "Category \"Appearance\".",
+      "additionalProperties": false,
+      "required": ["tileScale", "hoverZoom"],
+      "properties": {
+        "tileScale": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1.25,
+          "default": 1.0,
+          "description": "Scale factor of a tile of the gallery."
+        },
+        "hoverZoom": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 1.5,
+          "default": 1.25,
+          "description": "Zoom factor of the tile under the mouse, relative to the size of the tile."
+        }
+      }
+    }
+  }
+}

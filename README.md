@@ -21,8 +21,13 @@ runs without building a ComfyUI graph.
 ## State of implementation
 
 The application opens the main window with its own frame and a ribbon, the folder tree, the gallery of the media of the
-selected folder and a status bar. "New", "Open", "Save", "Save As", "Import" and "Exit" work, so projects can be created,
+selected folder and a status bar. The "File" page starts projects from templates and offers recently used files and
+folders, so projects can be created,
 opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
+The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
+properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
+and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
+tree takes the same shortcuts while it has the focus.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -35,8 +40,19 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
 | Importing image files into a project                         | Implemented                |
+| Importing image files by dragging them into the window       | Implemented                |
+| Dragging media and folders out into the file manager         | Implemented                |
+| Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
+| Settings file with recent files, tile size and hover zoom    | Implemented                |
+| Settings window for these values                             | Implemented                |
+| Project templates and recent files and folders               | Implemented                |
+| Managing folders through the context menu of the tree        | Implemented                |
+| Moving folders and media by drag and drop                    | Implemented                |
+| Cutting, copying and pasting media                           | Implemented                |
+| Renaming media                                               | Implemented                |
+| Own project templates from YAML files                        | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -81,13 +97,14 @@ distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 ```
 
 This starts the application and opens the main window titled "Hocal AI" with its ribbon, tree, gallery and
-status bar. "File tab > Project > New" starts an empty project and "File tab > Project > Exit" closes the application; the other entries are
-disabled until their features exist. The texts follow the language of the system; English and German exist.
+status bar. "File tab > New" starts a project from a template (built in, or a YAML file of your own in
+`~/.hocal-ai/templates`) and the "Exit" icon at the bottom of the "File" tab closes
+the application; entries whose features do not exist yet are disabled. The texts follow the language of the system; English and German exist.
 
-### Component demos
+### Demos
 
-Every user interface component has a small demo that shows it on its own, with buttons that change its
-model. The demos live in the source set `app/ui/src/demo`. Start one by naming the component:
+Every user interface component, dialog and window of its own has a small demo that shows it without the main window,
+with buttons that change what it shows. The demos live in the source set `app/ui/src/demo`. Start one by naming it:
 
 ```shell
 ./gradlew :app:hocal-ui:runDemoProjectTree
@@ -95,10 +112,31 @@ model. The demos live in the source set `app/ui/src/demo`. Start one by naming t
 ./gradlew :app:hocal-ui:runDemoGalleryItem
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
+./gradlew :app:hocal-ui:runDemoSettingsWindow
+./gradlew :app:hocal-ui:runDemoFolderNameDialog
+./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
+./gradlew :app:hocal-ui:runDemoFolderPropertiesWindow
+./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoMediaConflictDialog
+./gradlew :app:hocal-ui:runDemoReplaceFolderDialog
+./gradlew :app:hocal-ui:runDemoReplaceMediaDialog
 ```
 
 Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a
-double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same by name.
+double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by name.
+
+### Screenshots
+
+Pictures of the main window, the context menu of the folder tree, the pages of the "File" tab, the settings window,
+the folder properties and the dialogs can be taken without a screen, with invented sample data:
+
+```shell
+./gradlew :app:hocal-ui:screenshots
+```
+
+The PNG files lie in `app/ui/build/screenshots` afterwards. The pipeline takes them on every change of the code: open the
+run under "Actions" and download the artifact `screenshots`; it is deleted after one day. The pictures show the content
+of the windows only, without title bars and file choosers of an operating system.
 
 ## Consume the artifacts
 

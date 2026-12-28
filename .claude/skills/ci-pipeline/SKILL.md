@@ -14,6 +14,8 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
 * There MUST be a pipeline for the regular build in `ci.yml`
     * It contains: [Build] Build -> Developer tests / Integration tests, [Verify] Licences / Build and verify MkDocs
     * `Build` and `Verify` MUST be processed in parallel; everything within `Verify` MUST also run in parallel
+    * `ci.yml` runs on Linux (`ubuntu-latest`) ONLY, without any Windows or macOS job; `release.yml` builds and tests
+      on Linux and Windows
 * There MUST be a pipeline for a tag based release named `release.yml`
     * It contains: [Changelog] Verify against version -> ([Build] Build and package per host -> Developer tests / Integration tests, [Verify] Verify licences, [MkDocs] Build -> Deploy, [Release] Write release with the archives)
     * `Changelog` runs first
@@ -21,6 +23,20 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
         * `Verify` internally in parallel as well
     * `Release` at the end
         * Deployment errors MUST be ignored, but shown as a warning
+
+## Screenshots
+
+* The job `screenshots` of `ci.yml` runs after `build`, on `ubuntu-latest`, whenever the code jobs run
+    * It runs `:app:hocal-ui:screenshots` (source set `app/ui/src/screenshots`, headless with Monocle) and uploads the
+      pictures as the artifact `screenshots` with `retention-days: 1`
+    * It checks nothing about the look; it fails only if a picture cannot be taken
+    * `release.yml` takes NO screenshots
+* EVERY new or additional function MUST be considered in the screenshots, in the SAME change set
+    * A new view, window, dialog, menu page, tab or popup gets its own picture in `ScreenshotTour.kt`
+    * A function inside a view that is already pictured MUST be visible in that picture; the sample data in
+      `SampleData.kt` is extended for it if necessary
+    * If a function cannot be pictured (a file chooser of the system, a tooltip, behaviour without a view), nothing is
+      added
 
 ## Change Detection
 

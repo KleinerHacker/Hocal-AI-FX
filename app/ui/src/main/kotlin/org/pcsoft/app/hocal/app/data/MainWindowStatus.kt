@@ -12,59 +12,27 @@
 
 package org.pcsoft.app.hocal.app.data
 
-import java.util.Properties
+import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonPropertyOrder
 
 /**
- * What the application remembers of the main window between two runs.
+ * What the application remembers of the main window between two runs, the entry `mainWindow` of the status file.
  *
- * All keys of the main window start with `window.main.`; every further window gets a status class and a prefix of its
- * own. The bounds are those of the window in its normal state, also while it is maximized, so that the window comes
- * back in the size it had before.
+ * The bounds are those of the window in its normal state, also while it is maximized, so that the window comes back in
+ * the size it had before.
  *
- * @property x left edge of the window; `null` while the window has no remembered position and is centered
- * @property y top edge of the window; `null` while the window has no remembered position and is centered
- * @property width width of the window, never below [MIN_WIDTH]
- * @property height height of the window, never below [MIN_HEIGHT]
+ * @property bounds position and size of the window
  * @property maximized `true` if the window was maximized
- * @property treeGalleryDividerPosition position of the divider between the project tree and the gallery, from `0.0`
- * to `1.0` of the width of the split pane
+ * @property dividers the positions of the dividers of the window
  */
+@JsonPropertyOrder("bounds", "maximized", "dividers")
 data class MainWindowStatus(
-    val x: Double? = null,
-    val y: Double? = null,
-    val width: Double = DEFAULT_WIDTH,
-    val height: Double = DEFAULT_HEIGHT,
-    val maximized: Boolean = false,
-    val treeGalleryDividerPosition: Double = DEFAULT_TREE_GALLERY_DIVIDER_POSITION,
+    @get:JsonProperty("bounds") val bounds: WindowBounds = WindowBounds(null, null, DEFAULT_WIDTH, DEFAULT_HEIGHT),
+    @get:JsonProperty("maximized") val maximized: Boolean = false,
+    @get:JsonProperty("dividers") val dividers: MainWindowDividers = MainWindowDividers(),
 ) {
 
-    /**
-     * The result of reading a status from properties.
-     *
-     * @property status the status; every key that was missing or unusable has its default value
-     * @property problems one text per key that was present but unusable; empty if everything was usable
-     */
-    data class ReadResult(val status: MainWindowStatus, val problems: List<String>)
-
     companion object {
-        /** Key of the left edge of the window. */
-        const val KEY_X = "window.main.bounds.x"
-
-        /** Key of the top edge of the window. */
-        const val KEY_Y = "window.main.bounds.y"
-
-        /** Key of the width of the window. */
-        const val KEY_WIDTH = "window.main.bounds.width"
-
-        /** Key of the height of the window. */
-        const val KEY_HEIGHT = "window.main.bounds.height"
-
-        /** Key of the maximized state of the window. */
-        const val KEY_MAXIMIZED = "window.main.state.maximized"
-
-        /** Key of the position of the divider between the project tree and the gallery. */
-        const val KEY_TREE_GALLERY_DIVIDER_POSITION = "window.main.split.tree-gallery.position"
-
         /** Default width of the window. */
         const val DEFAULT_WIDTH = 1280.0
 
@@ -77,80 +45,33 @@ data class MainWindowStatus(
         /** Smallest height of the window. */
         const val MIN_HEIGHT = 600.0
 
-        /** Default position of the divider between the project tree and the gallery. */
-        const val DEFAULT_TREE_GALLERY_DIVIDER_POSITION = 0.25
-
         /** The status of a window that never remembered anything: default size, centered, not maximized. */
         val DEFAULT = MainWindowStatus()
 
-        /**
-         * Reads the status from [properties]. A key that is missing gets its default value silently; a key with an
-         * unusable value gets it too and is reported in the result.
-         *
-         * @param properties the properties to read
-         * @return the status and the problems found
-         */
-        fun readFrom(properties: Properties): ReadResult {
-            val problems = mutableListOf<String>()
-
-            fun number(key: String): Double? {
-                val text = properties.getProperty(key)?.trim() ?: return null
-                val value = text.toDoubleOrNull()?.takeIf { it.isFinite() }
-                if (value == null) problems += "Value '$text' of key '$key' is not a number"
-                return value
+        /** Reads the status from the entry of the main window; every missing or unusable value has its default. */
+        internal fun of(document: MainWindowDocument?, problems: MutableList<String>): MainWindowStatus {
+            val bounds = document?.bounds
+            var x = bounds?.x
+            var y = bounds?.y
+            if ((x == null) != (y == null)) {
+                val missing = if (x == null) "x" else "y"
+                val other = if (x == null) "y" else "x"
+                problems += "Key 'mainWindow.bounds.$other': a position needs '$missing' too, it is not used"
+                x = null
+                y = null
             }
-
-            val x = number(KEY_X)
-            val y = number(KEY_Y)
-            val hasPosition = x != null && y != null
-            if ((x != null) != (y != null)) problems += "Keys '$KEY_X' and '$KEY_Y' must be given together"
-
-            val width = number(KEY_WIDTH)?.coerceAtLeast(MIN_WIDTH) ?: DEFAULT_WIDTH
-            val height = number(KEY_HEIGHT)?.coerceAtLeast(MIN_HEIGHT) ?: DEFAULT_HEIGHT
-            val divider = number(KEY_TREE_GALLERY_DIVIDER_POSITION)?.coerceIn(0.0, 1.0)
-                ?: DEFAULT_TREE_GALLERY_DIVIDER_POSITION
-
-            val maximizedText = properties.getProperty(KEY_MAXIMIZED)?.trim()
-            val maximized = when (maximizedText?.lowercase()) {
-                null -> false
-                "true" -> true
-                "false" -> false
-                else -> {
-                    problems += "Value '$maximizedText' of key '$KEY_MAXIMIZED' is not true or false"
-                    false
-                }
-            }
-
-            val status = MainWindowStatus(
-                x = if (hasPosition) x else null,
-                y = if (hasPosition) y else null,
-                width = width,
-                height = height,
-                maximized = maximized,
-                treeGalleryDividerPosition = divider,
+            return MainWindowStatus(
+                bounds = WindowBounds(
+                    x = x,
+                    y = y,
+                    width = bounds?.width
+                        ?.limited("mainWindow.bounds.width", problems, minimum = MIN_WIDTH) ?: DEFAULT_WIDTH,
+                    height = bounds?.height
+                        ?.limited("mainWindow.bounds.height", problems, minimum = MIN_HEIGHT) ?: DEFAULT_HEIGHT,
+                ),
+                maximized = document?.maximized ?: false,
+                dividers = MainWindowDividers.of(document?.dividers, problems),
             )
-            return ReadResult(status, problems)
-        }
-
-        /**
-         * Writes the values of [status] under their keys into [properties], the counterpart of [readFrom]. Keys of other
-         * windows or of other data stay as they are; without a position the keys of the position are removed.
-         *
-         * @param properties the properties to write into
-         * @param status the status to write
-         */
-        fun writeTo(properties: Properties, status: MainWindowStatus) {
-            if (status.x != null && status.y != null) {
-                properties.setProperty(KEY_X, status.x.toString())
-                properties.setProperty(KEY_Y, status.y.toString())
-            } else {
-                properties.remove(KEY_X)
-                properties.remove(KEY_Y)
-            }
-            properties.setProperty(KEY_WIDTH, status.width.toString())
-            properties.setProperty(KEY_HEIGHT, status.height.toString())
-            properties.setProperty(KEY_MAXIMIZED, status.maximized.toString())
-            properties.setProperty(KEY_TREE_GALLERY_DIVIDER_POSITION, status.treeGalleryDividerPosition.toString())
         }
     }
 }

@@ -12,8 +12,11 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.BooleanProperty
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
+import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.StringBinding
@@ -24,9 +27,18 @@ import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
+import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.util.baseName
+import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
+import org.pcsoft.app.hocal.fx.model.FolderConflict
+import org.pcsoft.app.hocal.fx.model.FolderStatistics
+import org.pcsoft.app.hocal.fx.model.MediaConflict
+import org.pcsoft.app.hocal.fx.model.ProjectClipboard
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
+import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.nio.file.Path
 import java.util.ResourceBundle
@@ -37,10 +49,13 @@ import java.util.ResourceBundle
  * The enabled state of the entries that depend on a running operation are bindings over the state properties of the
  * [ProjectManager], see [changingRunning] and [replaceBlocked].
  *
- * Holds what the controls of the main window are bound to: the window title, the selected container and the selected
- * media, and offers what the buttons that work do. The project itself belongs to the
+ * Holds what the controls of the main window are bound to: the window title, the selected container, the selected
+ * media and the recent files and folders of the backstage, and offers what the buttons that work do. The project itself belongs to the
  * [ProjectManager]; this view model reaches it directly. The ribbon, the caption bar and the backstage themselves, with their texts and
  * enabled states, are defined in `MainWindowView.fxml`.
+ *
+ * The entries of the context menu of the folders act on [selectedFolder]; the view asks for names and before a folder
+ * is deleted.
  *
  * "New", "Open", "Save", "Save As" and "Export" are carried out by the view of the window, see [MainWindowView]; the view
  * asks before media are deleted and the view model removes them, see [deleteSelected].
@@ -62,7 +77,7 @@ class MainWindowViewModel : ViewModel {
     val selectedMedia: ListProperty<ProjectMediaModel> =
         SimpleListProperty(this, "selectedMedia", FXCollections.observableArrayList())
 
-    /** `true` while no medium is selected, which disables "Export" and "Delete"; derived from [selectedMedia]. */
+    /** `true` while no medium is selected, which disables "Export", "Delete", "Cut" and "Copy". */
     val selectionEmpty: ReadOnlyBooleanProperty = selectedMedia.emptyProperty()
 
     /**
@@ -91,11 +106,15 @@ class MainWindowViewModel : ViewModel {
     /** `true` while a project file is loaded; the state of the [ProjectManager], which the pop-up of the view shows. */
     val loading: ReadOnlyBooleanProperty = ProjectManager.loadingProperty
 
+    /** `true` while folders or media are moved; the state of the [ProjectManager], which the pop-up of the view shows. */
+    val moving: ReadOnlyBooleanProperty = ProjectManager.movingProperty
+
     /**
-     * `true` while a CHANGING operation (save, import, load) runs, which disables "Save", "Save As" and "Import"; one binding
-     * for the buttons of ribbon, caption bar and backstage alike, derived from the states of the [ProjectManager].
+     * `true` while a CHANGING operation (save, import, load, move) runs, which disables "Save", "Save As" and "Import"
+     * and every dragging; one binding for the buttons of ribbon, caption bar and backstage alike, derived from the states
+     * of the [ProjectManager].
      */
-    val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), loading)
+    val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), Bindings.or(loading, moving))
 
     /**
      * `true` while an entry that replaces the project or removes media from it must not be used - a changing operation or
@@ -111,6 +130,174 @@ class MainWindowViewModel : ViewModel {
 
     /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
+
+    /**
+     * Whether another application put something onto the clipboard of the system that can be pasted; the view reads it.
+     */
+    val externalContent: BooleanProperty = SimpleBooleanProperty(this, "externalContent", false)
+
+    /**
+     * `true` while "Paste" of the folder tree must not be used: while a changing operation runs, or neither clipboard
+     * holds something the selected folder can take.
+     */
+    val pasteDisabled: BooleanBinding = pasteBlocked { it != null }
+
+    /** `true` while "Paste" of the media must not be used: like [pasteDisabled], but only media can be pasted. */
+    val mediaPasteDisabled: BooleanBinding = pasteBlocked { it is ProjectClipboard.Media }
+
+    // The project is a dependency as well: what lies where decides about a cut folder.
+    private fun pasteBlocked(accepts: (ProjectClipboard?) -> Boolean): BooleanBinding = Bindings.createBooleanBinding(
+        {
+            val target = selectedFolder.get()
+            changingRunning.get() || target == null ||
+                !(externalContent.get() || accepts(ProjectManager.clipboardProperty.get()) && ProjectManager.canPaste(target))
+        },
+        changingRunning,
+        selectedFolder,
+        ProjectManager.clipboardProperty,
+        ProjectManager.projectProperty,
+        externalContent,
+    )
+
+    /** `true` while "Rename" of the media must not be used: unless exactly one is selected, and while a change runs. */
+    val renameMediaDisabled: BooleanBinding = Bindings.or(changingRunning, Bindings.size(selectedMedia).isNotEqualTo(1))
+
+    /** Renames [medium]. */
+    fun renameMedia(medium: ProjectMediaModel, name: String) {
+        ProjectManager.renameMedia(medium, name)
+    }
+
+    /** Puts the selected media into the clipboard to be moved. */
+    fun cutMedia() {
+        if (selectedMedia.isNotEmpty()) ProjectManager.cutMedia(selectedMedia.toList())
+    }
+
+    /** Puts the selected media into the clipboard to be copied. */
+    fun copyMedia() {
+        if (selectedMedia.isNotEmpty()) ProjectManager.copyMedia(selectedMedia.toList())
+    }
+
+    /** Pastes copies of the copied media into [target] through the manager. */
+    fun pasteMedia(
+        target: ProjectContainerModel,
+        conflict: MediaConflict?,
+        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
+    ) {
+        ProjectManager.pasteMedia(target, conflict, onResult)
+    }
+
+    /** Creates a folder of the given name below the selected container and selects it. */
+    fun createFolder(name: String) {
+        val parent = selectedFolder.get() ?: return
+        selectedFolder.set(ProjectManager.createFolder(parent, name))
+    }
+
+    /** Renames [folder]. */
+    fun renameFolder(folder: ProjectFolderModel, name: String) {
+        ProjectManager.renameFolder(folder, name)
+    }
+
+    /** Puts the selected folder into the clipboard to be moved. */
+    fun cutFolder() {
+        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::cutFolder)
+    }
+
+    /** Puts the selected folder into the clipboard to be copied. */
+    fun copyFolder() {
+        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::copyFolder)
+    }
+
+    /** Pastes the folder of the clipboard into the selected container and selects it. */
+    fun pasteFolder() {
+        val target = selectedFolder.get() ?: return
+        selectedFolder.set(ProjectManager.pasteFolder(target))
+    }
+
+    /**
+     * Moves [folder] into [target] through the manager and selects the folder it ended up in. The user was asked about a
+     * conflict before, which is [conflict].
+     */
+    fun moveFolder(
+        folder: ProjectFolderModel,
+        target: ProjectContainerModel,
+        conflict: FolderConflict?,
+        onResult: (Result<ProjectFolderModel>) -> Unit,
+    ) {
+        ProjectManager.moveFolder(folder, target, conflict) { result ->
+            result.onSuccess { selectedFolder.set(it) }
+            onResult(result)
+        }
+    }
+
+    /** Moves [media] into [target] through the manager; the shown folder stays selected. */
+    fun moveMedia(
+        media: List<ProjectMediaModel>,
+        target: ProjectContainerModel,
+        conflict: MediaConflict?,
+        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
+    ) {
+        ProjectManager.moveMedia(media, target, conflict, onResult)
+    }
+
+    /** Deletes [folder] with everything in it and selects the container it lay in. The user was asked before. */
+    fun deleteFolder(folder: ProjectFolderModel) {
+        val parent = ProjectManager.parentOf(folder) ?: return
+        ProjectManager.deleteFolder(folder)
+        selectedFolder.set(parent)
+    }
+
+    /** What lies in [container], everything below it included. */
+    fun folderStatistics(container: ProjectContainerModel): FolderStatistics = ProjectManager.folderStatistics(container)
+
+    private var templateStore = ProjectTemplateStore()
+
+    private val templateList = FXCollections.observableArrayList<ProjectTemplate>()
+
+    /** The project templates the page "New" offers; read only. */
+    val templates: ObservableList<ProjectTemplate> = FXCollections.unmodifiableObservableList(templateList)
+
+    /** The language code the texts of the templates are chosen by. */
+    var templateLanguage: String = "en"
+        private set
+
+    /**
+     * Takes the templates from [store] from now on and reads them; set by the window.
+     *
+     * @param store where the templates are read from
+     * @param language the language code of the user interface
+     */
+    fun readTemplatesFrom(store: ProjectTemplateStore, language: String) {
+        templateStore = store
+        templateLanguage = language
+        refreshTemplates()
+    }
+
+    /** Reads the templates again, for instance when the "File" page is opened. */
+    fun refreshTemplates() {
+        templateList.setAll(templateStore.load())
+    }
+
+    /** The opened and saved project files, newest first; the view keeps it in step with the settings. */
+    val openRecent: ObservableList<Path> = FXCollections.observableArrayList()
+
+    /** The saved project files, newest first; the view keeps it in step with the settings. */
+    val recentlySaved: ObservableList<Path> = FXCollections.observableArrayList()
+
+    private val folders = FXCollections.observableArrayList<Path>()
+
+    /** The folders the page "Save" offers, derived from [recentlySaved] and [openRecent]; read only. */
+    val recentFolders: ObservableList<Path> = FXCollections.unmodifiableObservableList(folders)
+
+    init {
+        val listener = InvalidationListener { refreshRecentFolders() }
+        openRecent.addListener(listener)
+        recentlySaved.addListener(listener)
+    }
+
+    /** Looks again which of the recent folders exist, for instance when the "File" page is opened. */
+    fun refreshRecentFolders() {
+        folders.setAll(foldersToOffer(recentlySaved, openRecent))
+    }
 
     /**
      * What the window does when the user chooses "Exit"; set by the window, which owns the stage: it asks to close,
@@ -146,11 +333,6 @@ class MainWindowViewModel : ViewModel {
     /** Clears the selection of media. */
     fun selectNone() {
         selectedMedia.clear()
-    }
-
-    /** Selects the media of the selected container that are not selected, and no longer the ones that are. */
-    fun invertSelection() {
-        selectedMedia.setAll(containerMedia().filter { it !in selectedMedia })
     }
 
     private fun containerMedia(): List<ProjectMediaModel> = selectedFolder.get()?.mediaModels?.toList() ?: emptyList()

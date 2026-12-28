@@ -10,7 +10,7 @@
 ## Aufgabe 2: Festlegungen
 
 * [ ] Bestehende `StatusStore` und `MainWindowStatus` untersuchen
-* [ ] Festlegen: ein Status je Fenstertyp; Schlüssel des Editors beginnen mit `window.image-editor.`
+* [ ] Festlegen: ein Status je Fenstertyp; der Editor liegt unter `imageEditorWindow` in `status.yaml`
 * [ ] Festlegen: gespeichert werden Bounds, maximiert, drei Teiler, gewählte Tabs, Zoom und offene Akkordeon-Gruppen
 * [ ] Festlegen: Status wird beim Schließen jedes Fensters geschrieben; das zuletzt geschlossene gewinnt
 * [ ] Festlegen: Verhalten bei fehlenden oder kaputten Schlüsseln wie beim Hauptfenster
@@ -18,8 +18,8 @@
 ## Aufgabe 3: Status
 
 * [ ] `ImageEditorWindowStatus` mit Standardwerten, Lesen und Schreiben analog `MainWindowStatus` anlegen
-* [ ] `StatusStore` für mehrere Fenstertypen erweitern; Hauptfenster-API bleibt nutzbar oder wird im selben Plan angepasst
-* [ ] Schlüssel fremder Fenster bleiben beim Schreiben unverändert
+* [ ] `StatusStore` für mehrere Fenstertypen erweitern; `status.schema.json` um `imageEditorWindow` ergänzen
+* [ ] Einträge anderer Fenster beim Schreiben aus der gelesenen Datei übernehmen
 
 ## Aufgabe 4: Fenster
 

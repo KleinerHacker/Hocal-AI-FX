@@ -13,6 +13,8 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.application.Application
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -33,7 +35,8 @@ import java.util.UUID
 
 /**
  * Demo of [ProjectTree]: the tree on the left, bound to a sample project the way the main window binds it, and
- * buttons on the right that change the model in every way the component has to follow.
+ * buttons on the right that change the model in every way the component has to follow. A right click on a node opens the
+ * context menu; a label tells the chosen entry, and check boxes disable the entries the way the main window does.
  *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
@@ -44,36 +47,67 @@ class ProjectTreeDemoApplication : Application() {
 
     override fun start(stage: Stage) {
         val tree = ProjectTree()
-        tree.projectProperty().set(project)
-        tree.projectNameProperty().set("Demo Project")
+        tree.projectProperty.set(project)
+        tree.projectNameProperty.set("Demo Project")
         tree.setPrefWidth(300.0)
 
         val selection = Label()
         fun showSelection() {
-            selection.text = "Selected: " + when (val selected = tree.selectedFolderProperty().get()) {
+            selection.text = "Selected: " + when (val selected = tree.selectedFolderProperty.get()) {
                 null -> "nothing"
                 is ProjectProperty -> "the project root"
                 is ProjectFolderModel -> "folder '${selected.name}'"
             }
         }
-        tree.selectedFolderProperty().addListener { _, _, _ -> showSelection() }
+        tree.selectedFolderProperty.addListener { _, _, _ -> showSelection() }
         showSelection()
 
         val visible = CheckBox("Tree visible (off: the tree releases the model)")
         visible.isSelected = true
         tree.visibleProperty().bind(visible.selectedProperty())
 
+        val entry = Label("No menu entry chosen yet")
+        fun chosen(name: String) = EventHandler<ActionEvent> { entry.text = "Chosen: $name" }
+        tree.onNewFolder = chosen("New")
+        tree.onRenameFolder = chosen("Rename")
+        tree.onCutFolder = chosen("Cut")
+        tree.onCopyFolder = chosen("Copy")
+        tree.onPaste = chosen("Paste")
+        tree.onDeleteFolder = chosen("Delete")
+        tree.onShowProperties = chosen("Properties")
+        tree.onMoveFolder = EventHandler { entry.text = "Dropped: folder '${it.folder.name}'" }
+        tree.onMoveMedia = EventHandler { entry.text = "Dropped: media" }
+        val moveDisabled = CheckBox("Moving is forbidden (no dragging)")
+        tree.moveDisabledProperty.bind(moveDisabled.selectedProperty())
+        tree.onDropFiles = EventHandler { event -> entry.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
+        tree.onDragOut = EventHandler { entry.text = "Dragged: folder '${it.folder?.name}'" }
+        val importDisabled = CheckBox("Import is locked (no files from outside)")
+        tree.importDisabledProperty.bind(importDisabled.selectedProperty())
+
+        val changeDisabled = CheckBox("Changing runs (New and Rename off)")
+        tree.changeDisabledProperty.bind(changeDisabled.selectedProperty())
+        val pasteDisabled = CheckBox("Nothing to paste (Paste off)")
+        tree.pasteDisabledProperty.bind(pasteDisabled.selectedProperty())
+        val deleteDisabled = CheckBox("Export runs (Delete off)")
+        tree.deleteDisabledProperty.bind(deleteDisabled.selectedProperty())
+
         val controls = VBox(
             8.0,
             selection,
+            entry,
+            changeDisabled,
+            pasteDisabled,
+            deleteDisabled,
+            moveDisabled,
+            importDisabled,
             Separator(),
             button("Add folder below the selection") { addFolder(tree) },
             button("Remove selected folder") { removeSelected(tree) },
             button("Rename selected node") { renameSelected(tree) },
             button("Add folder past the model, then refresh()") { addPastModel() },
             Separator(),
-            button("Select the project root") { tree.selectedFolderProperty().set(project) },
-            button("Remove the project name (default text)") { tree.projectNameProperty().set(null) },
+            button("Select the project root") { tree.selectedFolderProperty.set(project) },
+            button("Remove the project name (default text)") { tree.projectNameProperty.set(null) },
             button("Replace the content of the project") { project.set(sampleProject()) },
             Separator(),
             visible,
@@ -84,7 +118,7 @@ class ProjectTreeDemoApplication : Application() {
         stage.scene = Scene(BorderPane().also {
             it.left = tree
             it.center = controls
-        }, 760.0, 520.0)
+        }, 760.0, 640.0)
         stage.show()
     }
 
@@ -95,21 +129,21 @@ class ProjectTreeDemoApplication : Application() {
         }
 
     private fun addFolder(tree: ProjectTree) {
-        val target = tree.selectedFolderProperty().get() ?: project
+        val target = tree.selectedFolderProperty.get() ?: project
         target.folders = target.folders + newFolder()
     }
 
     private fun removeSelected(tree: ProjectTree) {
-        val selected = tree.selectedFolderProperty().get() as? ProjectFolderModel ?: return
+        val selected = tree.selectedFolderProperty.get() as? ProjectFolderModel ?: return
         val parent = parentOf(project, selected) ?: return
         val plain = project.pojoOf(selected)
         parent.folders = parent.folders.filter { it !== plain }
     }
 
     private fun renameSelected(tree: ProjectTree) {
-        when (val selected = tree.selectedFolderProperty().get()) {
+        when (val selected = tree.selectedFolderProperty.get()) {
             null -> Unit
-            is ProjectProperty -> tree.projectNameProperty().set("Renamed Project ${++counter}")
+            is ProjectProperty -> tree.projectNameProperty.set("Renamed Project ${++counter}")
             is ProjectFolderModel -> selected.name = "Renamed ${++counter}"
         }
     }

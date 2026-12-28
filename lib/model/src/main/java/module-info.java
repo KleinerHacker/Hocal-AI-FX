@@ -23,6 +23,7 @@ module org.pcsoft.app.hocal.model {
     exports org.pcsoft.app.hocal.model.storage;
     // Operations on the project are reached through the property model library only.
     exports org.pcsoft.app.hocal.model.storage.internal to org.pcsoft.app.hocal.fx.model;
+    exports org.pcsoft.app.hocal.model.project.internal to org.pcsoft.app.hocal.fx.model;
 
     opens org.pcsoft.app.hocal.model.project to tools.jackson.databind;
     opens org.pcsoft.app.hocal.model.project.manifest to tools.jackson.databind;
