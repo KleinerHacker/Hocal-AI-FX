@@ -198,7 +198,7 @@ area; it does not build the finished editor:
 
 | ID    | Implementation Plan                  | Objective                                                                              | Dependencies              |
 |-------|--------------------------------------|----------------------------------------------------------------------------------------|---------------------------|
-| IP-01 | Side Tab Bar Component               | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
+| IP-01 | Side Tab Bar Component (COMPLETED)   | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
 | IP-02 | Edit History Entries                 | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
 | IP-03 | Tool Panel Component                 | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
@@ -212,7 +212,7 @@ area; it does not build the finished editor:
 
 ## 7. Implementation Plans
 
-### IP-01: Side Tab Bar Component
+### IP-01: Side Tab Bar Component (COMPLETED)
 
 **Objective**
 
@@ -599,7 +599,7 @@ IP-03, IP-04.
 
 ```
 FP-002 (completed)
-├── IP-01 Side Tab Bar Component
+├── IP-01 Side Tab Bar Component (COMPLETED)
 ├── IP-05 AI Panel Component
 └── IP-07 Image View Component
 FP-003
