@@ -22,37 +22,37 @@
 
 ## 1. Zwischenablage (`app/ui`)
 
-- [ ] Neue Klasse `SystemClipboard`: eigene Dateien schreiben, Markierung je Programmlauf, fremden Inhalt erkennen
-- [ ] Dateien über vorhandene `DragExport` anlegen und sofort füllen
-- [ ] Vorherige eigene Kopie beim nächsten Kopieren oder Ausschneiden verwerfen
-- [ ] Beim Schließen die Zwischenablage leeren, falls sie noch die eigenen Dateien enthält
-- [ ] Bilddaten ohne neue Abhängigkeit als PNG schreiben (Helfer in `app/util`)
-- [ ] Temporäre PNG nach dem Import sofort löschen
+- [x] Neue Klasse `SystemClipboard`: eigene Dateien schreiben, Markierung je Programmlauf, fremden Inhalt erkennen
+- [x] Dateien über vorhandene `DragExport` anlegen und sofort füllen
+- [x] Vorherige eigene Kopie beim nächsten Kopieren oder Ausschneiden verwerfen
+- [x] Beim Schließen die Zwischenablage leeren, falls sie noch die eigenen Dateien enthält
+- [x] Bilddaten ohne neue Abhängigkeit als PNG schreiben (Helfer in `app/util`)
+- [x] Temporäre PNG nach dem Import sofort löschen
 
 ## 2. Hauptfenster
 
-- [ ] Kopieren und Ausschneiden beschreiben die System-Zwischenablage
-- [ ] Einfügen wählt fremden Inhalt, sonst die interne Zwischenablage
-- [ ] Fremden Inhalt bei Fensterfokus, Tastendruck und Mausklick neu lesen
-- [ ] Einfügen-Schaltflächen und -Menüeinträge auch bei fremdem Inhalt aktivieren
-- [ ] `HocalDialog.confirmCopyOut` als einfacher Alert, mit Demo
+- [x] Kopieren und Ausschneiden beschreiben die System-Zwischenablage
+- [x] Einfügen wählt fremden Inhalt, sonst die interne Zwischenablage
+- [x] Fremden Inhalt bei Fensterfokus, Tastendruck und Mausklick neu lesen
+- [x] Einfügen-Schaltflächen und -Menüeinträge auch bei fremdem Inhalt aktivieren
+- [x] `HocalDialog.confirmCopyOut` als einfacher Alert, mit Demo
 
 ## 3. Tests
 
-- [ ] `MainWindowClipboardIT`: Dateien und Bilddaten einfügen, Meldung, Sperren, Aktivierung
-- [ ] `MainWindowClipboardIT`: Kopieren von Medien und Ordnern, Ausschneiden, Hinweisbox
-- [ ] Vorhandene Fenstertests vor jedem Lauf mit leerer System-Zwischenablage starten
+- [x] `MainWindowClipboardIT`: Dateien und Bilddaten einfügen, Meldung, Sperren, Aktivierung
+- [x] `MainWindowClipboardIT`: Kopieren von Medien und Ordnern, Ausschneiden, Hinweisbox
+- [x] Vorhandene Fenstertests vor jedem Lauf mit leerer System-Zwischenablage starten
 
 ## 4. Texte
 
-- [ ] Englische Schlüssel für Hinweisbox und Namen des eingefügten Bildes
-- [ ] Deutsche Übersetzung ausschließlich per `translator`-Agent
+- [x] Englische Schlüssel für Hinweisbox und Namen des eingefügten Bildes
+- [x] Deutsche Übersetzung ausschließlich per `translator`-Agent
 
 ## 5. Dokumentation und Abschluss
 
-- [ ] Skill `ui-async`: Kopieren nach außen einordnen
-- [ ] `ScreenshotTour` um die Hinweisbox ergänzen
-- [ ] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
-- [ ] Planablage `.claude/plans/implementation/SystemClipboard.md`, nach Abschluss per `git rm` entfernen
-- [ ] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds
+- [x] Skill `ui-async`: Kopieren nach außen einordnen
+- [x] `ScreenshotTour` um die Hinweisbox ergänzen
+- [x] KDoc, `README.md`, `docs/docs/main-window.md`, `CHANGELOG.md`
+- [x] Planablage `.claude/plans/implementation/SystemClipboard.md`, nach Abschluss per `git rm` entfernen
+- [x] Commit und Push auf `claude/festive-einstein-vbdtfb`, keine lokalen Builds
 - [ ] Du probierst Kopieren und Einfügen auf deinem System aus, auch mit Screenshot
