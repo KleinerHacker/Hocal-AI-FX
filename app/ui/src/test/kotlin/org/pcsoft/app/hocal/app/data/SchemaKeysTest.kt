@@ -49,8 +49,10 @@ class SchemaKeysTest {
 
     // The keys Jackson reads into the class and into the data classes of its fields, a map level written as "*".
     private fun classKeys(type: Class<*>, prefix: String = "", seen: Set<Class<*>> = emptySet()): Set<String> {
-        val creator: Executable = type.declaredConstructors.firstOrNull { it.isAnnotationPresent(JsonCreator::class.java) }
-            ?: type.declaredMethods.first { it.isAnnotationPresent(JsonCreator::class.java) }
+        // With defaults for all parameters Kotlin adds an empty constructor that carries the annotation too.
+        val creator: Executable = (type.declaredConstructors.asList<Executable>() + type.declaredMethods)
+            .filter { it.isAnnotationPresent(JsonCreator::class.java) }
+            .maxBy { it.parameterCount }
         return creator.parameters.flatMapTo(sortedSetOf()) { parameter ->
             val key = prefix + parameter.getAnnotation(JsonProperty::class.java).value
             setOf(key) + nestedKeys(parameter.parameterizedType, key, seen + type)
