@@ -12,13 +12,13 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import javafx.scene.Scene
+import javafx.geometry.Point2D
+import javafx.scene.Node
 import javafx.scene.control.ButtonType
 import javafx.scene.control.Label
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeView
 import javafx.scene.layout.FlowPane
-import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -44,15 +44,24 @@ import java.nio.file.Path
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
+import kotlin.io.path.invariantSeparatorsPathString
+import kotlin.io.path.isRegularFile
 
 /**
- * Integration test of media and folders dragged out of the main window. A second window stands for the file manager.
+ * Integration test of media and folders dragged out of the main window.
+ *
+ * The headless toolkit delivers a drag to the window it started in only, so no second window can take the files: the
+ * pointer is released beside the window, as over a file manager, and the files the application made for the drag are read
+ * from its temporary directory.
  */
 @ExtendWith(ApplicationExtension::class)
 class MainWindowDragOutIT {
 
     companion object {
         private var previousLocale: Locale = Locale.getDefault()
+
+        // A point of the screen beside the window.
+        private val OUTSIDE = Point2D(1000.0, 680.0)
 
         /** Fixes the default locale to English before the first window is built. */
         @JvmStatic
@@ -72,13 +81,12 @@ class MainWindowDragOutIT {
 
     private lateinit var window: MainWindow
     private lateinit var directory: Path
-    private lateinit var target: Label
 
     /**
      * Shows the main window at the upper left of the screen with a saved project whose folder "Images" holds the media
-     * "one" and "two", and beside it the window that takes the files.
+     * "one" and "two".
      *
-     * @param stage the stage the test framework provides, used as the file manager
+     * @param stage the stage the test framework provides, not used
      */
     @Start
     fun start(stage: Stage) {
@@ -97,11 +105,6 @@ class MainWindowDragOutIT {
         window.y = 0.0
         window.width = 900.0
         window.height = 600.0
-        target = DragSupport.fileTarget()
-        stage.scene = Scene(StackPane(target), 200.0, 100.0)
-        stage.x = 950.0
-        stage.y = 650.0
-        stage.show()
     }
 
     /** Waits for the operations, closes the window and leaves an empty project behind. */
@@ -145,41 +148,64 @@ class MainWindowDragOutIT {
         return source
     }
 
-    private fun dragOut(source: Label, node: () -> javafx.scene.Node) {
+    private fun dragOut(source: Label, node: () -> Node) {
         DragSupport.clear(source)
-        fx { target.userData = null }
-        DragSupport.drag(node(), target)
+        DragSupport.dragTo(node(), OUTSIDE)
+    }
+
+    // The files the drags left, each with its path below the directory of its drag.
+    private fun exported(): List<Pair<String, Path>> {
+        val root = directory.resolve("drag")
+        return Files.walk(root).use { paths ->
+            paths.filter { it.isRegularFile() && root.relativize(it).nameCount > 2 }
+                .map { root.relativize(it).let { path -> path.subpath(2, path.nameCount).invariantSeparatorsPathString } to it }
+                .sorted(compareBy<Pair<String, Path>> { it.first })
+                .toList()
+        }
     }
 
     /**
-     * Use case: a tile is dragged into the file manager; it arrives as a file named after the medium with its content, and
-     * the project stays as it is.
+     * Use case: a tile is dragged out of the window; it leaves as a file named after the medium with its content, and the
+     * project stays as it is.
      */
     @Test
-    fun aMediumArrivesAsAFile() {
+    fun aMediumLeavesAsAFile() {
         val source = prepare()
 
         dragOut(source) { tile("one") }
 
-        val file = DragSupport.taken(target).single()
-        assertEquals("one.png", file.fileName.toString())
+        val (name, file) = exported().single()
+        assertEquals("one.png", name)
         assertTrue(Files.size(file) > 0)
         assertEquals(listOf("one", "two"), folder().mediaModels.map { it.name })
     }
 
     /**
-     * Use case: a folder is dragged into the file manager; it arrives as a directory with its media.
+     * Use case: a folder is dragged out of the window; it leaves as a directory with its media.
      */
     @Test
-    fun aFolderArrivesAsADirectory() {
+    fun aFolderLeavesAsADirectory() {
         val source = prepare()
 
         dragOut(source) { cell() }
 
-        val result = DragSupport.taken(target).single()
-        assertEquals("Images", result.fileName.toString())
-        assertTrue(Files.size(result.resolve("one.png")) > 0)
-        assertTrue(Files.size(result.resolve("two.png")) > 0)
+        val files = exported()
+        assertEquals(listOf("Images/one.png", "Images/two.png"), files.map { it.first })
+        assertTrue(files.all { Files.size(it.second) > 0 })
+    }
+
+    /**
+     * Use case: a drag that ends inside the window leaves no file behind.
+     */
+    @Test
+    fun aDragInsideTheWindowLeavesNoFile() {
+        val source = prepare()
+        DragSupport.clear(source)
+
+        DragSupport.drag(tile("one"), tile("two"))
+
+        assertEquals(emptyList<Pair<String, Path>>(), exported())
+        assertEquals(listOf("one", "two"), folder().mediaModels.map { it.name })
     }
 
     /**
@@ -192,16 +218,16 @@ class MainWindowDragOutIT {
         val source = prepare()
 
         dragOut(source) { tile("one") }
-        assertEquals(emptyList<Path>(), DragSupport.taken(target))
+        assertEquals(emptyList<Pair<String, Path>>(), exported())
         val first = AlertSupport.shown()
         assertTrue(first.contentText.contains("encrypted"), first.contentText)
         AlertSupport.press(first, ButtonType.OK)
 
         dragOut(source) { tile("one") }
-        assertEquals(listOf("one.png"), DragSupport.taken(target).map { it.fileName.toString() })
+        assertEquals(listOf("one.png"), exported().map { it.first })
 
         dragOut(source) { tile("one") }
-        assertEquals(emptyList<Path>(), DragSupport.taken(target))
+        assertEquals(listOf("one.png"), exported().map { it.first })
         AlertSupport.press(AlertSupport.shown(), ButtonType.CANCEL)
     }
 }

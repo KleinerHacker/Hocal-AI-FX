@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui
 
+import javafx.geometry.Point2D
 import javafx.scene.Scene
 import javafx.scene.Node
 import javafx.scene.control.Label
@@ -87,6 +88,14 @@ object DragSupport {
      */
     fun drag(source: Node, target: Node) {
         FxRobot().drag(source).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(target).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    /**
+     * Drags [source] and releases it at [point] of the screen, also outside of its window. The pointer moves as in [drag].
+     */
+    fun dragTo(source: Node, point: Point2D) {
+        FxRobot().drag(source).moveBy(12.0, 0.0).moveBy(12.0, 0.0).moveTo(point).moveBy(4.0, 0.0).moveBy(-4.0, 0.0).drop()
         WaitForAsyncUtils.waitForFxEvents()
     }
 
