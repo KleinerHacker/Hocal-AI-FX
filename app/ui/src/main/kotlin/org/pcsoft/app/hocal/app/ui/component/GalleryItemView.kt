@@ -27,9 +27,9 @@ import java.util.ResourceBundle
 /**
  * View living in the component itself (`fx:root`).
  *
- * Hands the medium to the preview and shows the name of the view model in the label laid over the preview; a frame over
- * both shows that the tile is selected. All of them follow weak bindings, so nothing is
- * registered at the long-lived model that would have to be released.
+ * Hands the current version of the medium to the thumbnail and shows the name of the view model in the label laid over
+ * it; a frame over both shows that the tile is selected. A tile without a medium shows no thumbnail at all. All of them follow
+ * weak bindings, so nothing is registered at the long-lived model that would have to be released.
  *
  * While the mouse is over the tile it is scaled up around its center by the hover zoom of the view model and drawn
  * above its neighbours, without changing its place in the flow layout; it shrinks back when the mouse leaves.
@@ -39,7 +39,7 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     private lateinit var pnlRoot: StackPane
 
     @FXML
-    private lateinit var prvMedia: MediaPreview
+    private lateinit var thbMedia: EntryThumbnail
 
     @FXML
     private lateinit var lblName: Label
@@ -52,7 +52,8 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        prvMedia.mediaProperty.bind(viewModel.media)
+        thbMedia.entryProperty.bind(viewModel.entry)
+        thbMedia.visibleProperty().bind(viewModel.media.isNotNull())
         lblName.textProperty().bind(viewModel.name)
         rgnSelection.visibleProperty().bind(viewModel.selected)
 

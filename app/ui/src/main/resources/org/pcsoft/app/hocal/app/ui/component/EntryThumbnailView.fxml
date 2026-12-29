@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.StackPane?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<!-- The thumbnail of one version or the icon of its type, with the indicator of its creation over it. -->
+<fx:root type="javafx.scene.layout.StackPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.EntryThumbnailView"
+         fx:id="pnlRoot">
+    <fx:define>
+        <Tooltip fx:id="tipUnsupported" text="%component.mediaPreview.unsupported"/>
+    </fx:define>
+    <StackPane fx:id="pnlContent" minWidth="0.0" minHeight="0.0">
+        <HocalIcon fx:id="imgType" size="32"/>
+    </StackPane>
+    <ProgressIndicator fx:id="prgPending" visible="false" mouseTransparent="true"/>
+</fx:root>

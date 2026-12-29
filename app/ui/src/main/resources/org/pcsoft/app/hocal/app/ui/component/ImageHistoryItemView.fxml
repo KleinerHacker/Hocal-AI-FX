@@ -4,9 +4,9 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.VBox?>
-<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+<?import org.pcsoft.app.hocal.app.ui.component.EntryThumbnail?>
 
-<!-- One version of a history: the icon of its type, its name and in small how long ago it was created. -->
+<!-- One version of a history: its thumbnail or the icon of its type, its name and in small how long ago it was created. -->
 <fx:root type="javafx.scene.layout.HBox"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
@@ -15,7 +15,8 @@
     <padding>
         <Insets top="4.0" right="4.0" bottom="4.0" left="4.0"/>
     </padding>
-    <HocalIcon fx:id="imgType" size="32"/>
+    <EntryThumbnail fx:id="thbEntry" otherIcon="media-other" indicatorSize="24.0"
+                    minWidth="48.0" prefWidth="48.0" maxWidth="48.0" minHeight="36.0" prefHeight="36.0" maxHeight="36.0"/>
     <VBox>
         <Label fx:id="lblName"/>
         <Label fx:id="lblAge" styleClass="history-item-age">

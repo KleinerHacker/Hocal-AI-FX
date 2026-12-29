@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* The tiles of the gallery and the versions in the history of the image editor show thumbnails. They are stored in the
+  project file; missing ones are created in the background, shown by a progress indicator on the tile or version
 * Image editor: a double click on an image in the gallery opens it in a window of its own, one per image, with zoom
   (Ctrl and mouse wheel, 50 to 200 %), the tool "Crop", the filter "Negative" and the history of the image; every change
   is stored at once as a new version. The window remembers its position, size, state, dividers, tab, zoom and open
