@@ -2,11 +2,17 @@
 
 ## [Unreleased]
 
+* Image editor: a double click on an image in the gallery opens it in a window of its own, one per image, with zoom
+  (Ctrl and mouse wheel, 50 to 200 %), the tool "Crop", the filter "Negative" and the history of the image; every change
+  is stored at once as a new version. The window remembers its position, size, state, dividers, tab, zoom and open
+  groups
+* While editor windows are open, "New", "Open" and closing the application ask first, and the question before media are
+  deleted or replaced says if one of them is open; its window then closes
 * The settings window has the new section "History" in the category "Appearance": you choose how often, from 10 to 60
-  seconds (30 by default), the age of the versions in the history of the image editor is updated; the image editor is
-  not part of the application yet; the settings of the gallery tiles stand under the heading "Gallery"
-* The status bar warns "No GPU acceleration" if no OpenCL device is found; the image filters of the image editor,
-  which is not part of the application yet, then run on the processor
+  seconds (30 by default), the age of the versions in the history of the image editor is updated; the settings of the
+  gallery tiles stand under the heading "Gallery"
+* The status bar warns "No GPU acceleration" if no OpenCL device is found; the image filters of the image editor then
+  run on the processor
 * Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
   another application; what leaves the application is not encrypted, also for an encrypted project
 * Media and folders can be dragged out of the window into the file manager: media as files named after them with their

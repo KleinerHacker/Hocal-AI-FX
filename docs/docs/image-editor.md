@@ -1,0 +1,93 @@
+# Image Editor
+
+Double click the tile of an image in the gallery of the [main window](main-window.md) to edit it. The image opens in an
+editor window of its own, with an entry of its own in the task bar. Media of another kind do not open.
+
+```text
++--------------------------------------------------------------+
+| Sunset - Hocal AI                               _  [ ]  X    |
++----+--------------+----------------------+------------+------+
+| T  | Tools        |                      | Filters/AI | F    |
+| o  |  > General   |        image         +------------+ A    |
+| o  |    [Crop]    |                      | History    | H    |
++----+--------------+----------------------+------------+------+
+```
+
+Every image gets one editor window. A double click on an image that is open already brings its window to the front.
+Several images can be open at the same time, and you can go on working in the main window.
+
+## The image
+
+The image in the middle is shown at 100 %. Turn the mouse wheel while holding **Ctrl** to zoom between 50 % and 200 %.
+An image smaller than the space stays in the middle, a larger one can be scrolled.
+
+## Changing the image
+
+Every change is stored at once as a new version of the image in the project, so there is nothing to confirm when you
+close the editor. The original and all earlier versions stay in the project. The change is written to the project file
+when you save the project in the main window. A medium holds at most 100 versions.
+
+Tools and filters are sorted into groups; open a group to see what it holds. They are disabled while the project is
+saved, loaded or moved, or media are imported.
+
+* **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
+  drag; the image is cut when you release the mouse button.
+* **Negative** (filters, group **General**): choose the filter and press **Apply** to invert the colours. Filters run
+  on the graphics card if there is an OpenCL device, otherwise on the processor.
+
+The tab **AI** beside **Filters** has no functions yet.
+
+## History
+
+**History** lists the versions of the image, the newest first, each with an icon for its kind, its name and its age.
+Hold the mouse over the age to see the exact time. How often the ages are brought up to date is set in the settings of
+the main window. The editor always shows and edits the newest version.
+
+## When the image or the project goes away
+
+* A medium that you move to another folder keeps its editor window.
+* A medium that you delete or replace closes its editor window at once. The question of the main window before that
+  says that it is open.
+* **New**, **Open** and closing the main window ask first while editor windows are open. If you go on, the editor
+  windows close once the project is replaced or the application is left. If opening a file fails, they stay open.
+
+## What is remembered
+
+The editor opens the way you closed it last: position, size, maximized or not, the three dividers, the chosen tab, the
+zoom and the open groups. There is one state for all editor windows, so the window closed last wins. The first editor
+is 1200 x 800 and centered over the main window.
+
+The values are kept in the file `status.yaml` in the folder `.hocal-ai` of your home directory, under the key
+`imageEditorWindow`:
+
+```yaml
+imageEditorWindow:
+  bounds:
+    x: 30.0
+    y: 40.0
+    width: 1200.0
+    height: 800.0
+  maximized: false
+  dividers:
+    toolsImage: 0.13
+    imagePanels: 0.85
+    filtersHistory: 0.55
+  tabs:
+    rightTop: filters
+  zoom: 1.0
+  groups:
+    tools: general
+    filters: general
+```
+
+| Key below `imageEditorWindow` | Meaning                                                    | Default    |
+|-------------------------------|------------------------------------------------------------|------------|
+| `bounds.x`, `bounds.y`        | Position of the window; without them it is centered        | none       |
+| `bounds.width`, `.height`     | Size of the window in the normal state                     | 1200 x 800 |
+| `maximized`                   | `true` if the window is maximized                          | `false`    |
+| `dividers.toolsImage`         | Divider between tools and image, from `0.0` to `1.0`       | `0.13`     |
+| `dividers.imagePanels`        | Divider between image and right side, from `0.0` to `1.0`  | `0.85`     |
+| `dividers.filtersHistory`     | Divider between upper panel and history, from `0.0` to `1.0` | `0.55`   |
+| `tabs.rightTop`               | Chosen tab, `filters` or `ai`                              | `filters`  |
+| `zoom`                        | Zoom of the image, from `0.5` to `2.0`                     | `1.0`      |
+| `groups.tools`, `.filters`    | Open group; an empty text for all groups closed            | none       |

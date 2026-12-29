@@ -67,6 +67,12 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   bounds of the normal state afterwards
 * FORBIDDEN: following `x`, `y`, `width` and `height` of a stage by hand
 
+## Media Below A Container - `mediaBelow`
+
+* All media of the project root or of a folder, those of every folder below included, are read with
+  `container.mediaBelow()` (`ui.util.ProjectModels.kt`)
+  * FORBIDDEN: walking `folderModels` by hand for it
+
 ## New helper
 
 * A pattern that appears a second time in `app/ui` becomes a helper in these packages, with its own test, and is

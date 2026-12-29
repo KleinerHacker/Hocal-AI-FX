@@ -62,6 +62,15 @@ description: Basic architecture for a Java FX window component; required to crea
   * Fix the window size?
   * Is an icon required, and if so, which one or should a new one be generated?
 
+## Editor Windows
+
+* `ImageEditorWindow` has NO owner and no modality, so it stands on its own in the task bar
+* Such windows belong to `EditorWindows` (`ui.window`), one per main window: one window per medium, closed when the
+  medium leaves the project or the project is replaced
+  * The main window asks before it replaces the project or closes while one of them is open
+  * A new kind of window on a medium is opened and closed there as well
+  * View models hold no windows, so the registry belongs to the view side
+
 ## Ribbon And Caption Bar (main window)
 
 * The main window is a `Stage` with the `MenuChromePane` of PaneliumFX as its content, the `ChromePane` with a docked

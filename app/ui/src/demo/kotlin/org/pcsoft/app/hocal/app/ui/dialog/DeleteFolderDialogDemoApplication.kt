@@ -37,17 +37,18 @@ class DeleteFolderDialogDemoApplication : Application() {
             button("Delete a folder with a long name") {
                 show(stage, "Holiday pictures of the whole family from the summer at the lake", 12, 1024)
             },
+            button("Delete a folder with an open medium") { show(stage, "Images", 2, 148, open = true) },
             button("Alert without an owner window") { show(null, "Images", 1, 3) },
             result,
         )
         controls.padding = Insets(12.0)
         stage.title = "Delete folder alert demo"
-        stage.scene = Scene(controls, 520.0, 220.0)
+        stage.scene = Scene(controls, 520.0, 260.0)
         stage.show()
     }
 
-    private fun show(owner: Stage?, name: String, folderCount: Int, mediaCount: Int) {
-        result.text = "Deleted: ${HocalDialog.confirmDeleteFolder(owner, name, folderCount, mediaCount)}"
+    private fun show(owner: Stage?, name: String, folderCount: Int, mediaCount: Int, open: Boolean = false) {
+        result.text = "Deleted: ${HocalDialog.confirmDeleteFolder(owner, name, folderCount, mediaCount, open)}"
     }
 
     private fun button(text: String, action: () -> Unit): Button =

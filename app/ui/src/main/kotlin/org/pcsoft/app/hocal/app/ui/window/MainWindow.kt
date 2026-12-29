@@ -41,6 +41,7 @@ import java.util.ResourceBundle
  * the status file before it is shown and writes them back when it is closed; nothing is written while it is in use.
  * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
  * at one quarter.
+ * It opens the editor windows of its media, which remember their state in the same status file, see [EditorWindows].
  * The window loads the settings into [AppSettings] when it is built, and creates the folder of the project templates of
  * the user if it is missing.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
@@ -80,6 +81,7 @@ class MainWindow(
         dividerPosition = view.dividerPosition
         val dragExport = DragExport(dragDirectory)
         view.dragExport = dragExport
+        view.editorWindows = EditorWindows(statusFile)
 
         titleProperty().bind(viewModel.title)
         // "Exit", the close button and Alt+F4 all end in the close request. The view decides: it asks about unsaved changes and

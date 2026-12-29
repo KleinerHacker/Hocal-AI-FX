@@ -61,9 +61,9 @@ class ReplaceMediaDialogIT {
     }
 
     // Shows the alert on the FX thread, lets [act] work on its window and pane, and returns the answer.
-    private fun ask(act: (Stage, DialogPane) -> Unit): Boolean {
+    private fun ask(count: Int = 3, open: Boolean = false, act: (Stage, DialogPane) -> Unit): Boolean {
         val answer = CompletableFuture<Result<Boolean>>()
-        Platform.runLater { answer.complete(runCatching { HocalDialog.confirmReplaceMedia(null, 3) }) }
+        Platform.runLater { answer.complete(runCatching { HocalDialog.confirmReplaceMedia(null, count, open) }) }
         WaitForAsyncUtils.waitForFxEvents()
         val window: Window = Window.getWindows().first { it.isShowing && it.scene?.root is DialogPane }
         act(window as Stage, window.scene.root as DialogPane)
@@ -102,5 +102,23 @@ class ReplaceMediaDialogIT {
         }
         assertEquals(false, cancelled)
         assertEquals(false, ask { window, _ -> Platform.runLater { window.close() } })
+    }
+
+    /**
+     * Use case: a replaced medium is open in an editor window. The alert says in addition that the window is closed, in
+     * the singular for one medium and for several that at least one is open.
+     */
+    @Test
+    fun anOpenMediumIsNoted() {
+        ask(count = 1, open = true) { _, pane ->
+            assertTrue(pane.contentText.endsWith("\n\nThe medium is open in an editor window, which will be closed."))
+            press(pane, ButtonType.CANCEL)
+        }
+        ask(open = true) { _, pane ->
+            assertTrue(
+                pane.contentText.endsWith("\n\nAt least one of the media is open in an editor window, which will be closed."),
+            )
+            press(pane, ButtonType.CANCEL)
+        }
     }
 }

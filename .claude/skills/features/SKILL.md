@@ -23,3 +23,6 @@ description: Index of the completed Feature Plans - what was built, decisions, k
 * FP-004 Application Settings - `.claude/skills/features/FP-004-ApplicationSettings.md`
   * `settings.yaml` and `status.yaml`, settings window, "File" page with project templates and recent files and folders
     (`app/ui`), `ProjectManager.reset` with root folders
+* FP-005 Image Editor Window - `.claude/skills/features/FP-005-ImageEditorWindow.md`
+  * editor window of an image, zoom, side tab bars, tools (crop), filters (negative, GPU and processor, `lib/gpu`),
+    history entries and their names, `EditorWindows`, `imageEditorWindow` in `status.yaml`

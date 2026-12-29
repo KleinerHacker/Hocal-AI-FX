@@ -48,6 +48,7 @@ import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.EntryButton
 import org.pcsoft.app.hocal.app.ui.component.FolderMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.Gallery
+import org.pcsoft.app.hocal.app.ui.component.MediaActivateEvent
 import org.pcsoft.app.hocal.app.ui.component.MediaMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
@@ -57,6 +58,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.util.toErrorText
+import org.pcsoft.app.hocal.app.ui.util.mediaBelow
 import org.pcsoft.app.hocal.app.ui.util.toExportErrorText
 import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.util.displayName
@@ -115,6 +117,9 @@ import java.util.ResourceBundle
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
  * file is loaded a pop-up blocks the window. Before a project is discarded the user is asked what happens with unsaved
  * changes, see [confirmDiscard]; closing the window while an operation runs is asked about as well, see [requestClose].
+ * A double click on an image tile opens its editor window, see [EditorWindows]. While editor windows are open, "New",
+ * "Open" and closing the window ask first whether they may be closed, and a question about removing media says when one
+ * of them is open.
  * A project file that was opened or saved successfully is remembered in [AppSettings], and the size and the zoom of
  * the tiles of the gallery follow the settings.
  * The dialogs are those of [HocalDialog], with the window of the view as parent.
@@ -419,9 +424,15 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         }
     }
 
+    // Editor windows are closed by what follows, which the user agrees to first.
+    private fun confirmEditors(quitting: Boolean, proceed: () -> Unit) {
+        if (!editorWindows.any || HocalDialog.confirmCloseEditors(pnlRoot.window, quitting)) proceed()
+    }
+
     /**
-     * Handles every request to close the window: the close button, Alt+F4 and "Exit". While no operation runs, unsaved
-     * changes are asked about first, see [confirmDiscard], and the window closes. While an operation (save, import,
+     * Handles every request to close the window: the close button, Alt+F4 and "Exit". While editor windows are open, the
+     * user is asked first whether to quit; they are closed only when the window closes. While no operation runs, unsaved
+     * changes are asked about then, see [confirmDiscard], and the window closes. While an operation (save, import,
      * export) runs the user is asked what happens: "Wait and exit" blocks the window with a pop-up until the operation
      * has ended and then closes it - not behind an operation that failed -, "Exit now" aborts the operations and closes
      * the window, with the process staying alive in the background until a project file that is just being replaced is
@@ -429,6 +440,10 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * method does it.
      */
     internal fun requestClose() {
+        confirmEditors(quitting = true, proceed = this::closeWhenReady)
+    }
+
+    private fun closeWhenReady() {
         if (!ProjectManager.isBusy) return confirmDiscard(this::closeWindow)
         when (HocalDialog.confirmCloseWhileBusy(pnlRoot.window)) {
             CloseBusyChoice.WAIT -> waitThenClose()
@@ -440,11 +455,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         }
     }
 
-    // Blocks the window with a pop-up until no operation runs any more, then asks to close again. The result handlers of
+    // Blocks the window with a pop-up until no operation runs any more, then goes on closing. The result handlers of
     // the operations run right after their state was reset, so the decision follows in a later step of the FX thread.
     private fun waitThenClose() {
         errorShown = false
-        if (!ProjectManager.isBusy) return requestClose()
+        if (!ProjectManager.isBusy) return closeWhenReady()
         val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.closing")
         ProjectManager.busy.addListener(object : InvalidationListener {
             override fun invalidated(observable: Observable?) {
@@ -452,13 +467,14 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 ProjectManager.busy.removeListener(this)
                 Platform.runLater {
                     popup.finish()
-                    if (!errorShown) requestClose()
+                    if (!errorShown) closeWhenReady()
                 }
             }
         })
     }
 
     private fun closeWindow() {
+        editorWindows.closeAll()
         pnlRoot.window?.hide()
     }
 
@@ -468,11 +484,13 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     // Starts a new project of the template through the manager: tree, gallery and counts follow it, and the project root
-    // is selected. Unsaved changes are asked about first, see confirmDiscard; the user can cancel.
+    // is selected. Open editor windows and unsaved changes are asked about first; the user can cancel.
     private fun newProject(template: ProjectTemplate) {
-        confirmDiscard {
-            ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
-            viewModel.selectedFolder.set(ProjectManager.projectProperty)
+        confirmEditors(quitting = false) {
+            confirmDiscard {
+                ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
+                viewModel.selectedFolder.set(ProjectManager.projectProperty)
+            }
         }
     }
 
@@ -480,12 +498,13 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * Opens a project file: the user chooses it, is asked for the password if the file needs one, and the file replaces
      * the open project. Cancelling either question leaves the project as it is; a file that cannot be read shows an
      * error and leaves it as it is as well. While the file is read a pop-up blocks the window. The project root is
-     * selected afterwards. Unsaved changes are asked about first, see [confirmDiscard]; the user can cancel. Called by
-     * the button of the caption bar and the entry of the backstage.
+     * selected afterwards. Open editor windows and unsaved changes are asked about first, see [confirmDiscard]; the user
+     * can cancel. The editor windows close once the file has replaced the project. Called by the button of the caption
+     * bar and the entry of the backstage.
      */
     @FXML
     fun open() {
-        confirmDiscard(this::chooseAndLoad)
+        confirmEditors(quitting = false) { confirmDiscard(this::chooseAndLoad) }
     }
 
     private fun chooseAndLoad() {
@@ -598,6 +617,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     private val systemClipboard = SystemClipboard()
 
+    /** The open editor windows; the window sets them. */
+    internal lateinit var editorWindows: EditorWindows
+
     /** The temporary files of what is dragged or copied out; the window sets its own and closes it. */
     internal var dragExport = DragExport()
 
@@ -682,7 +704,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     fun delete() {
         val count = viewModel.selectedMedia.size
-        if (count == 0 || !HocalDialog.confirmDeleteMedia(pnlRoot.window, count)) return
+        val open = editorWindows.isOpen(viewModel.selectedMedia)
+        if (count == 0 || !HocalDialog.confirmDeleteMedia(pnlRoot.window, count, open)) return
         viewModel.deleteSelected()
     }
 
@@ -734,7 +757,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     private fun openRecentFile(file: Path) {
         closeBackstage()
-        confirmDiscard { load(file) }
+        confirmEditors(quitting = false) { confirmDiscard { load(file) } }
     }
 
     private fun saveIntoFolder(folder: Path) {
@@ -745,6 +768,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private fun showSettings() {
         closeBackstage()
         SettingsWindow().apply { initOwner(pnlRoot.window) }.show()
+    }
+
+    // A double click on the tile of an image.
+    @FXML
+    private fun onActivateMedia(event: MediaActivateEvent) {
+        editorWindows.open(event.medium, checkNotNull(pnlRoot.window) { "A tile is shown in a window" })
     }
 
     @FXML
@@ -908,8 +937,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val held = ProjectManager.clipboardProperty.get() as? ProjectClipboard.Media ?: return
         if (!ProjectManager.canPaste(target)) return
         if (held.isCut) return move(ProjectManager.mediaInClipboard(), target)
-        val duplicates = ProjectManager.pasteDuplicates(target).size
-        val conflict = if (duplicates == 0) null else askMediaConflict(duplicates, target) ?: return
+        val duplicates = ProjectManager.pasteDuplicates(target)
+        val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
         blocked<List<ProjectMediaModel>>("dialog.busy.pasting", "window.main.error.paste") {
             viewModel.pasteMedia(target, conflict, it)
         }
@@ -933,6 +962,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             folder.name.orEmpty(),
             statistics.folderCount,
             statistics.mediaCount,
+            editorWindows.isOpen(folder.mediaBelow()),
         )
         if (confirmed) viewModel.deleteFolder(folder)
     }
@@ -951,8 +981,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // The one way media are moved, whether they were dragged or cut and pasted.
     private fun move(media: List<ProjectMediaModel>, target: ProjectContainerModel) {
         if (!ProjectManager.canMoveMedia(media, target)) return
-        val duplicates = ProjectManager.mediaDuplicates(media, target).size
-        val conflict = if (duplicates == 0) null else askMediaConflict(duplicates, target) ?: return
+        val duplicates = ProjectManager.mediaDuplicates(media, target)
+        val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
         blocked<List<ProjectMediaModel>>("dialog.busy.moving", "window.main.error.move") {
             viewModel.moveMedia(media, target, conflict, it)
         }
@@ -987,17 +1017,20 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 FolderConflictChoice.CANCEL -> return null
                 FolderConflictChoice.REPLACE -> {
                     val content = ProjectManager.replacedContent(folder, target)
+                    // The moved folder may lie inside the replaced one; its own media stay.
+                    val moved = folder.mediaBelow().toSet()
                     val confirmed = HocalDialog.confirmReplaceFolder(
                         pnlRoot.window,
                         namesake.name.orEmpty(),
                         content.folderCount,
                         content.mediaCount,
+                        editorWindows.isOpen(namesake.mediaBelow().filter { it !in moved }),
                     )
                     if (confirmed) return FolderConflict.Replace
                 }
                 FolderConflictChoice.MERGE -> {
-                    val duplicates = ProjectManager.mergeDuplicates(folder, namesake).size
-                    if (duplicates == 0) return FolderConflict.Merge()
+                    val duplicates = ProjectManager.mergeDuplicates(folder, namesake)
+                    if (duplicates.isEmpty()) return FolderConflict.Merge()
                     askMediaConflict(duplicates, namesake)?.let { return FolderConflict.Merge(it) }
                 }
                 FolderConflictChoice.RENAME -> {
@@ -1008,16 +1041,17 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         }
     }
 
-    private fun askMediaConflict(count: Int, target: ProjectContainerModel): MediaConflict? {
+    private fun askMediaConflict(duplicates: List<ProjectMediaModel>, target: ProjectContainerModel): MediaConflict? {
         while (true) {
             val choice = HocalDialog.confirmMediaConflict(
                 pnlRoot.window,
-                count,
+                duplicates.size,
                 nameOf(target),
                 ProjectManager.exportingProperty,
             )
             if (choice != MediaConflict.REPLACE) return choice
-            if (HocalDialog.confirmReplaceMedia(pnlRoot.window, count)) return choice
+            val open = editorWindows.isOpen(duplicates)
+            if (HocalDialog.confirmReplaceMedia(pnlRoot.window, duplicates.size, open)) return choice
         }
     }
 

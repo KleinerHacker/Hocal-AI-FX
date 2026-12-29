@@ -50,6 +50,8 @@ object HocalDialog {
 
     private const val PROJECT_EXTENSION = ".hai"
 
+    private const val OPEN_NOTE_FOLDER = "dialog.openInEditor.folder"
+
     // The folder of the last chosen project file, where the next chooser starts.
     private var lastDirectory: File? = null
 
@@ -146,16 +148,18 @@ object HocalDialog {
      *
      * @param owner the window the alert is modal to, `null` for none
      * @param count how many media are deleted; the text names a single medium or the number
+     * @param openInEditor whether one of them is open in an editor window, which the text then says
      * @return `true` only if the user chose Yes
      */
-    fun confirmDeleteMedia(owner: Window?, count: Int): Boolean {
+    fun confirmDeleteMedia(owner: Window?, count: Int, openInEditor: Boolean = false): Boolean {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val message = if (count == 1) {
             bundle.getString("dialog.deleteMedia.message.one")
         } else {
             MessageFormat.format(bundle.getString("dialog.deleteMedia.message.many"), count)
         }
-        val alert = Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.YES, ButtonType.CANCEL)
+        val noted = withOpenNote(message, openInEditor, openNoteKey(count))
+        val alert = Alert(Alert.AlertType.CONFIRMATION, noted, ButtonType.YES, ButtonType.CANCEL)
         alert.title = bundle.getString("dialog.deleteMedia.title")
         alert.headerText = null
         alert.graphic = ImageView(HocalIcons.image("question", 32))
@@ -214,12 +218,20 @@ object HocalDialog {
      * @param name the name of the folder
      * @param folderCount how many folders lie below it
      * @param mediaCount how many media lie in it and below it
+     * @param openInEditor whether one of these media is open in an editor window, which the text then says
      * @return `true` only if the user chose Yes
      */
-    fun confirmDeleteFolder(owner: Window?, name: String, folderCount: Int, mediaCount: Int): Boolean {
+    fun confirmDeleteFolder(
+        owner: Window?,
+        name: String,
+        folderCount: Int,
+        mediaCount: Int,
+        openInEditor: Boolean = false,
+    ): Boolean {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val message = MessageFormat.format(bundle.getString("dialog.deleteFolder.message"), name, folderCount, mediaCount)
-        val alert = Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.YES, ButtonType.CANCEL)
+        val noted = withOpenNote(message, openInEditor, OPEN_NOTE_FOLDER)
+        val alert = Alert(Alert.AlertType.CONFIRMATION, noted, ButtonType.YES, ButtonType.CANCEL)
         alert.title = bundle.getString("dialog.deleteFolder.title")
         alert.headerText = null
         alert.graphic = ImageView(HocalIcons.image("question", 32))
@@ -300,12 +312,20 @@ object HocalDialog {
      * @param name the name of the replaced folder
      * @param folderCount how many folders below it are deleted
      * @param mediaCount how many media are deleted
+     * @param openInEditor whether one of these media is open in an editor window, which the text then says
      * @return `true` only if the user chose Yes
      */
-    fun confirmReplaceFolder(owner: Window?, name: String, folderCount: Int, mediaCount: Int): Boolean {
+    fun confirmReplaceFolder(
+        owner: Window?,
+        name: String,
+        folderCount: Int,
+        mediaCount: Int,
+        openInEditor: Boolean = false,
+    ): Boolean {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val message = MessageFormat.format(bundle.getString("dialog.replaceFolder.message"), name, folderCount, mediaCount)
-        return confirmIrreversible(owner, "dialog.replaceFolder.title", message)
+        val noted = withOpenNote(message, openInEditor, OPEN_NOTE_FOLDER)
+        return confirmIrreversible(owner, "dialog.replaceFolder.title", noted)
     }
 
     /**
@@ -314,12 +334,45 @@ object HocalDialog {
      *
      * @param owner the window the alert is modal to, `null` for none
      * @param count how many media are deleted
+     * @param openInEditor whether one of them is open in an editor window, which the text then says
      * @return `true` only if the user chose Yes
      */
-    fun confirmReplaceMedia(owner: Window?, count: Int): Boolean {
+    fun confirmReplaceMedia(owner: Window?, count: Int, openInEditor: Boolean = false): Boolean {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val message = MessageFormat.format(bundle.getString("dialog.replaceMedia.message"), count)
-        return confirmIrreversible(owner, "dialog.replaceMedia.title", message)
+        val noted = withOpenNote(message, openInEditor, openNoteKey(count))
+        return confirmIrreversible(owner, "dialog.replaceMedia.title", noted)
+    }
+
+    /**
+     * Asks whether the application goes on although editor windows are open and are closed by it, with a question alert
+     * that offers the standard buttons Yes and No and waits until it is closed. No is the default button; ESC and the
+     * close button of the window answer No. It shows the icon `question` as its symbol and as the icon of its window.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @param quitting whether the application is left, otherwise the project is replaced; the text says which
+     * @return `true` only if the user chose Yes
+     */
+    fun confirmCloseEditors(owner: Window?, quitting: Boolean): Boolean {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val key = if (quitting) "dialog.closeEditors.message.quit" else "dialog.closeEditors.message.replace"
+        val alert = Alert(Alert.AlertType.CONFIRMATION, bundle.getString(key), ButtonType.YES, ButtonType.NO)
+        alert.title = bundle.getString("dialog.closeEditors.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).isDefaultButton = false
+        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).isDefaultButton = true
+        if (owner != null) alert.initOwner(owner)
+        return alert.showAndWait().orElse(ButtonType.NO) == ButtonType.YES
+    }
+
+    private fun openNoteKey(count: Int): String = if (count == 1) "dialog.openInEditor.one" else "dialog.openInEditor.many"
+
+    // A question about removing media says in addition that one of them is open, because its editor window closes.
+    private fun withOpenNote(message: String, openInEditor: Boolean, noteKey: String): String {
+        if (!openInEditor) return message
+        return message + "\n\n" + ResourceBundle.getBundle("messages/bundle").getString(noteKey)
     }
 
     // A question with own answers beside Cancel, which is the default, so no key press changes anything.

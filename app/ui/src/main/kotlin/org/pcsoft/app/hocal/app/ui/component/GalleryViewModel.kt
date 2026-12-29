@@ -96,6 +96,9 @@ class GalleryViewModel : ViewModel {
     /** What happens when files from outside are dropped onto the gallery; handed in from outside, `null` for nothing. */
     val onDropFiles: ObjectProperty<EventHandler<FilesDropEvent>?> = SimpleObjectProperty(this, "onDropFiles")
 
+    /** What happens when the user double clicks the tile of an image; handed in from outside, `null` for nothing. */
+    val onActivate: ObjectProperty<EventHandler<MediaActivateEvent>?> = SimpleObjectProperty(this, "onActivate")
+
     /** `true` while the media must not be dragged; handed in from outside. */
     val moveDisabled: BooleanProperty = SimpleBooleanProperty(this, "moveDisabled")
 

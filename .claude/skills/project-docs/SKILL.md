@@ -65,7 +65,7 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
 ### Filters
 
 * An image filter implements `ImageFilter` (`ui.component.provider.editor` of `app/ui`) and is registered in
-  `ImageFilter.standard()`
+  `ImageFilter.standard()`; the steps of a new one are in `.claude/commands/image-filter.md`
 * It brings the same computation twice, as `cpuKernel` in Kotlin and as `gpuKernel`, which returns the OpenCL C source
   with a function `filter_image`; both get the pixels as floats, four per pixel (red, green, blue, alpha), and give the
   same result

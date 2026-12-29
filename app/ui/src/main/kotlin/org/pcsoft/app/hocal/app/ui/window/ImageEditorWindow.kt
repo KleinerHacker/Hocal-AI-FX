@@ -35,7 +35,7 @@ import java.util.ResourceBundle
  *
  * Every change of the image becomes a new version of the medium at once; the window shows the newest one. The window
  * has no owner and is not modal, so it has an entry of its own in the task bar. The [media] is set before the window is
- * shown.
+ * shown; a medium that is moved within the project is given to it again as its new model.
  *
  * Position, size, maximized state, the three dividers, the chosen tab, the zoom and the open groups are remembered, see
  * [ImageEditorWindowStatus]: the window reads them when it is built and writes them when it is closed. There is one
@@ -84,7 +84,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         }
     }
 
-    /** The medium that is edited; set before the window is shown. */
+    /** The medium that is edited; set before the window is shown and again when the medium is moved. */
     val mediaProperty: ObjectProperty<ProjectMediaModel?> get() = viewModel.media
 
     /** Value of [mediaProperty]. */

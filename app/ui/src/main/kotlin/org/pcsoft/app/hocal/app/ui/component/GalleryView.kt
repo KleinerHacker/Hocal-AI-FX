@@ -38,6 +38,7 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
+import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.net.URL
 import java.util.HashMap
@@ -242,6 +243,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                         val plain = !event.isShortcutDown && !event.isShiftDown && event.isStillSincePress
                         if (event.button == MouseButton.PRIMARY && plain) {
                             viewModel.select(medium, toggle = false, range = false)
+                            if (event.clickCount == 2) activate(medium)
                         }
                     }
                     it.addEventHandler(MouseEvent.DRAG_DETECTED) { event -> startDrag(it, medium, event) }
@@ -250,6 +252,12 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         }
         val same = flwMedia.children.size == wanted.size && wanted.indices.all { flwMedia.children[it] === wanted[it] }
         if (!same) flwMedia.children.setAll(wanted)
+    }
+
+    // Only an image can be opened, decided by the extension of its current version like the preview does.
+    private fun activate(medium: ProjectMediaModel) {
+        if (!ImageFiles.isImageExtension(medium.historyModels.lastOrNull()?.extension.orEmpty())) return
+        viewModel.onActivate.get()?.handle(MediaActivateEvent(medium))
     }
 
     private fun startDrag(tile: GalleryItem, medium: ProjectMediaModel, event: MouseEvent) {

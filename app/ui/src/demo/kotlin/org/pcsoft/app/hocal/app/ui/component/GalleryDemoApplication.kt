@@ -78,6 +78,8 @@ class GalleryDemoApplication : Application() {
         val dropped = Label("Drag image files onto the gallery")
         gallery.onDropFiles = EventHandler { event -> dropped.text = "Dropped: " + event.files.joinToString { it.fileName.toString() } }
         gallery.onDragOut = EventHandler { event -> dropped.text = "Dragged: " + event.media.joinToString { it.name ?: "?" } }
+        val activated = Label("Double click the tile of an image")
+        gallery.onActivate = EventHandler { event -> activated.text = "Activated: " + (event.medium.name ?: "?") }
         visible.isSelected = true
         gallery.visibleProperty().bind(visible.selectedProperty())
         bind(project, "project root")
@@ -133,6 +135,7 @@ class GalleryDemoApplication : Application() {
             moveDisabled,
             importDisabled,
             dropped,
+            activated,
             visible,
         )
         controls.padding = Insets(12.0)

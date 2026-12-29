@@ -93,6 +93,9 @@ background, in white. The tiles have a little space between them and cast a thin
 a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type, and an image
 whose content cannot be read, shows an icon saying that the content cannot be displayed.
 
+A double click on the tile of an image opens it in the [image editor](image-editor.md); a tile of another medium does
+nothing on a double click.
+
 ### Selecting media
 
 Click a tile to select it; a coloured frame marks selected tiles. Ctrl+click adds a tile to the selection or
@@ -325,6 +328,10 @@ If you close the window while an operation runs, you are asked what to do:
 * **Cancel** keeps the window open and the operations running.
 
 ## Unsaved changes
+
+While windows of the [image editor](image-editor.md) are open, **New**, **Open** and every way of closing the main window
+ask first whether to go on, because these windows are closed by it; **No**, the default, stops the action. A question
+about deleting or replacing media says in addition if one of them is open, and its editor window closes with it.
 
 When the project has changes that are not saved to a file yet, **New**, **Open** and every way of closing the window
 ask "There are unsaved changes. Save them?". **Yes** saves first - you choose a file if the project has none - and
