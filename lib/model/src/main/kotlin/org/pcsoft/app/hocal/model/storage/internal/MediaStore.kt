@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.model.storage.internal
 
 import java.util.UUID
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
 /**
  * Holds the media content of one open project, addressed by the UUID of the history entry. Every opened or
@@ -69,14 +70,14 @@ interface MediaStore : AutoCloseable {
      *
      * @throws NoSuchElementException if nothing is stored under [id].
      */
-    fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail)
+    fun writeThumbnail(id: UUID, thumbnail: Thumbnail)
 
     /**
      * The thumbnail of the content under [id], or `null` if there is none.
      *
      * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored thumbnail is damaged or lost.
      */
-    fun readThumbnail(id: UUID): StoredThumbnail?
+    fun readThumbnail(id: UUID): Thumbnail?
 
     /**
      * Whether a thumbnail is stored for the content under [id].

@@ -37,6 +37,8 @@ import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [ProjectFileReader].
@@ -405,7 +407,7 @@ class ProjectFileReaderTest {
     fun `versions without a thumbnail are reported`() {
         val source = TestProjects.store()
         val bytes = TestProjects.thumbnails.getValue(TestProjects.ANNA_SECOND)
-        source.writeThumbnail(TestProjects.ANNA_SECOND, StoredThumbnail("image", bytes))
+        source.writeThumbnail(TestProjects.ANNA_SECOND, Thumbnail(ThumbnailType.IMAGE, bytes))
         val store = MemoryMediaStore()
 
         val project = read(TestProjects.fileBytes(store = source), store = store)
@@ -432,19 +434,23 @@ class ProjectFileReaderTest {
     }
 
     /**
-     * Use case: the file holds a thumbnail of another kind. The storage does not look into it and hands it on with the
-     * name of its kind.
+     * Use case: the file holds a thumbnail of a kind nobody knows, for instance of a newer version of the application.
+     * The project opens, the thumbnail is left aside without even being asked about, and the version counts as one
+     * without a thumbnail.
      */
     @Test
-    fun `a thumbnail of another kind is read`() {
+    fun `a thumbnail of an unknown kind is ignored`() {
         val store = MemoryMediaStore()
+        val asked = ArrayList<Thumbnail>()
+        val reader = ProjectFileReader(acceptThumbnail = { asked += it; true })
         val name = "${thumbnailName.removeSuffix("image")}wave"
+        val bytes = TestProjects.plainFile(yaml, folder, file, name to "waveform".toByteArray())
 
-        read(TestProjects.plainFile(yaml, folder, file, name to "waveform".toByteArray()), store = store)
+        val project = reader.read(bytes.inputStream(), store)
 
-        val thumbnail = store.readThumbnail(TestProjects.SUNSET_FIRST)!!
-        assertEquals("wave", thumbnail.kind)
-        assertArrayEquals("waveform".toByteArray(), thumbnail.content)
+        assertTrue(asked.isEmpty())
+        assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
+        assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
     }
 
     /**
@@ -468,14 +474,14 @@ class ProjectFileReaderTest {
     fun `a refused thumbnail is ignored`() {
         val store = MemoryMediaStore()
         val thumbnail = TestProjects.thumbnail("Sunset")
-        val asked = ArrayList<StoredThumbnail>()
+        val asked = ArrayList<Thumbnail>()
         val reader = ProjectFileReader(acceptThumbnail = { asked += it; false })
 
         val bytes = TestProjects.plainFile(yaml, folder, file, thumbnailName to thumbnail)
         val project = reader.read(bytes.inputStream(), store)
 
         assertEquals(smallProject, project)
-        assertEquals("image", asked.single().kind)
+        assertEquals(ThumbnailType.IMAGE, asked.single().type)
         assertArrayEquals(thumbnail, asked.single().content)
         assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
         assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })

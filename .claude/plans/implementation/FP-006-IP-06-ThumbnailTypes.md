@@ -20,11 +20,11 @@
 
 ## Aufgabe 3: `lib/model`
 
-* [x] Media-Store speichert und kopiert je Thumbnail Artname und Inhalt, ohne Arten zu kennen
+* [x] `lib/model` nutzt `lib/thumbnail`; Media-Store speichert und kopiert `Thumbnail` selbst
 * [x] ZIP-Eintrag heißt `<id>.thumb.<art>`; Bilder heißen `.thumb.image`
-* [x] Reader akzeptiert jeden gültigen Artnamen, höchstens ein Thumbnail je Version
-* [x] PNG-Prüfung aus dem Reader entfernen; Prüfung erhält Artname und Inhalt von außen
-* [x] Writer bildet den Namen aus dem gespeicherten Artnamen
+* [x] Reader ignoriert unbekannte Arten, höchstens ein Thumbnail je Version
+* [x] PNG-Prüfung aus dem Reader entfernen; Prüfung erhält das `Thumbnail` von außen
+* [x] Writer bildet den Namen aus der Art
 
 ## Aufgabe 4: `lib/fx-model`
 
@@ -41,9 +41,9 @@
 ## Aufgabe 6: Tests
 
 * [x] Referenzdatei mit Thumbnails auf `.thumb.image` umstellen
-* [x] Andere Art übersteht Speichern, Laden und Kopieren
+* [x] Art übersteht Speichern, Laden und Kopieren
 * [x] Zwei Thumbnails zu einer Version werden abgelehnt
-* [x] Unbekannte Art wird beim Öffnen neu erzeugt
+* [x] Unbekannte Art wird beim Öffnen ignoriert und zählt als fehlend
 * [x] Bestehende Tests von Store, Reader, Writer, Erzeuger und `ProjectManager` anpassen
 * [x] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

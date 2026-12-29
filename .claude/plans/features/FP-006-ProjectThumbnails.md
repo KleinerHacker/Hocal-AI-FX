@@ -88,7 +88,7 @@ thumbnails again at every opening. This feature also builds the missing module `
   thumbnails as bytes with `ImageIO` and never maps them to a displayable image; mapping to a Java FX `Image` is the
   job of `app/ui`; the Java FX exception for `lib/thumbnail` is removed from the architecture rule
 * `lib/fx-model` depends on `lib/thumbnail` (allowed, since the module is free of Java FX) and the `ProjectManager`
-  creates the missing thumbnails itself; `lib/model` stays free of `lib/thumbnail`
+  creates the missing thumbnails itself; `lib/model` takes only `Thumbnail` and `ThumbnailType` from it
 * The architecture rule names this dependency of `lib/fx-model`
 * Thumbnails are never written to disk in the clear: they live in the media store like all content, under the same
   protection
@@ -335,7 +335,7 @@ Prepare the whole thumbnail system for thumbnails that are no pictures and need 
 **Scope**
 
 * In: the kind of a thumbnail in `lib/thumbnail`; a creator states its kind and checks its own thumbnails
-* In: `lib/model` keeps the name of the kind and the bytes and ends the file name with it; it does not know the kinds
+* In: `lib/model` stores the `Thumbnail` itself and ends the file name with its kind; it does not look into it
 * In: the `ProjectManager` hands out the thumbnail with its kind
 * Out: a second kind, any renderer, any user interface
 

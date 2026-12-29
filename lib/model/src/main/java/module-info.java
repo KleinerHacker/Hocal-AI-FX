@@ -17,6 +17,8 @@ module org.pcsoft.app.hocal.model {
     requires org.snakeyaml.engine;
     requires org.pcsoft.app.hocal.crypto;
     requires org.pcsoft.app.hocal.resources;
+    // The thumbnail the storage keeps beside the content.
+    requires transitive org.pcsoft.app.hocal.thumbnail;
 
     exports org.pcsoft.app.hocal.model.project;
     exports org.pcsoft.app.hocal.model.project.manifest;

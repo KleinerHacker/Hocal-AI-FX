@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.model.storage.internal
 
 import java.util.UUID
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
 /**
  * A [MediaStore] in memory, for the tests only.
@@ -21,7 +22,7 @@ import java.util.zip.CRC32
 class MemoryMediaStore : MediaStore {
 
     private val contents = LinkedHashMap<UUID, ByteArray>()
-    private val thumbnails = LinkedHashMap<UUID, StoredThumbnail>()
+    private val thumbnails = LinkedHashMap<UUID, Thumbnail>()
 
     /** The ids content is stored under. */
     val ids: Set<UUID> get() = contents.keys.toSet()
@@ -44,16 +45,16 @@ class MemoryMediaStore : MediaStore {
 
     override fun copy(source: UUID, target: UUID) {
         write(target, contents.getValue(source))
-        thumbnails[source]?.let { thumbnails[target] = StoredThumbnail(it.kind, it.content.copyOf()) }
+        thumbnails[source]?.let { thumbnails[target] = Thumbnail(it.type, it.content.copyOf()) }
     }
 
-    override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
+    override fun writeThumbnail(id: UUID, thumbnail: Thumbnail) {
         if (id !in contents) throw NoSuchElementException("No media content for $id")
-        thumbnails[id] = StoredThumbnail(thumbnail.kind, thumbnail.content.copyOf())
+        thumbnails[id] = Thumbnail(thumbnail.type, thumbnail.content.copyOf())
     }
 
-    override fun readThumbnail(id: UUID): StoredThumbnail? =
-        thumbnails[id]?.let { StoredThumbnail(it.kind, it.content.copyOf()) }
+    override fun readThumbnail(id: UUID): Thumbnail? =
+        thumbnails[id]?.let { Thumbnail(it.type, it.content.copyOf()) }
 
     override fun hasThumbnail(id: UUID): Boolean = id in thumbnails
 

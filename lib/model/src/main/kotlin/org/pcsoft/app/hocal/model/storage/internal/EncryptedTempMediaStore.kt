@@ -23,6 +23,8 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * A [MediaStore] in an own temporary directory below [parent].
@@ -46,7 +48,7 @@ class EncryptedTempMediaStore(
     // Read by several threads at once: a save or an export reads while an import writes.
     private val entries = ConcurrentHashMap<UUID, Entry>()
     // The entries that have a thumbnail, with its kind.
-    private val thumbnails = ConcurrentHashMap<UUID, String>()
+    private val thumbnails = ConcurrentHashMap<UUID, ThumbnailType>()
     @Volatile
     private var closed = false
 
@@ -84,25 +86,25 @@ class EncryptedTempMediaStore(
             throw DamagedProjectFileException("The temporary file of $source is gone", e)
         }
         entries[target] = entry
-        thumbnails[source]?.let { kind ->
+        thumbnails[source]?.let { type ->
             try {
                 Files.copy(thumbnailFile(source), thumbnailFile(target), StandardCopyOption.REPLACE_EXISTING)
-                thumbnails[target] = kind
+                thumbnails[target] = type
             } catch (_: NoSuchFileException) {
                 // A lost thumbnail is no reason to refuse the content; the copy simply has none.
             }
         }
     }
 
-    override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
+    override fun writeThumbnail(id: UUID, thumbnail: Thumbnail) {
         entry(id)
         Files.write(thumbnailFile(id), cipher.encrypt(thumbnail.content))
-        thumbnails[id] = thumbnail.kind
+        thumbnails[id] = thumbnail.type
     }
 
-    override fun readThumbnail(id: UUID): StoredThumbnail? {
+    override fun readThumbnail(id: UUID): Thumbnail? {
         checkOpen()
-        return thumbnails[id]?.let { StoredThumbnail(it, load(thumbnailFile(id), id)) }
+        return thumbnails[id]?.let { Thumbnail(it, load(thumbnailFile(id), id)) }
     }
 
     override fun hasThumbnail(id: UUID): Boolean {

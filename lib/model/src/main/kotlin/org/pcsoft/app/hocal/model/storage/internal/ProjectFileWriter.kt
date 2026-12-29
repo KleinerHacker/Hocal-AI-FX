@@ -31,6 +31,7 @@ import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
 /**
  * Writes a project file: the plain header followed by a ZIP with `manifest.yaml` first and the media files
@@ -149,7 +150,7 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
                 is ZipContent.Version -> writeStored(zip, name, store.read(content.id), store.crc(content.id))
                 is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { thumbnail ->
                     val bytes = thumbnail.content
-                    writeStored(zip, name + thumbnail.kind, bytes, CRC32().apply { update(bytes) }.value)
+                    writeStored(zip, name + thumbnail.type.key, bytes, CRC32().apply { update(bytes) }.value)
                 }
             }
         }
@@ -167,7 +168,7 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
     }
 
     // Only errors of the thumbnail itself are ignored; one of the disk or an interruption still ends the save.
-    private fun readThumbnail(store: MediaStore, id: UUID): StoredThumbnail? =
+    private fun readThumbnail(store: MediaStore, id: UUID): Thumbnail? =
         try {
             store.readThumbnail(id)?.takeIf { it.content.size <= limits.maxThumbnailSize }
         } catch (_: ProjectFileException) {

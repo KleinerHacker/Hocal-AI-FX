@@ -16,11 +16,9 @@ import javafx.collections.ListChangeListener
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.storage.internal.MediaStore
-import org.pcsoft.app.hocal.model.storage.internal.StoredThumbnail
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCreator
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
-import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 import java.util.UUID
 
 /**
@@ -68,14 +66,12 @@ internal class ProjectThumbnails(
         pending.addListener(ListChangeListener<HistoryEntryModel> { requestPending() })
     }
 
-    /** Whether [stored], read from a project file, can be shown; may be called on any thread. */
-    fun isUsable(stored: StoredThumbnail): Boolean = ThumbnailCreator.restore(stored.kind, stored.content) != null
+    /** Whether [thumbnail], read from a project file, can be shown; may be called on any thread. */
+    fun isUsable(thumbnail: Thumbnail): Boolean = ThumbnailCreator.canShow(thumbnail)
 
     /** The thumbnail of [entry], `null` if there is none. */
     // Whatever is in the store was created here or checked when it was loaded.
-    fun read(entry: HistoryEntryModel): Thumbnail? = mediaStore()?.readThumbnail(entry.pojo.id)?.let { stored ->
-        ThumbnailType.forKey(stored.kind)?.let { Thumbnail(it, stored.content) }
-    }
+    fun read(entry: HistoryEntryModel): Thumbnail? = mediaStore()?.readThumbnail(entry.pojo.id)
 
     /**
      * Stores [thumbnail] as the one of [entry], which leaves [missing]. The entry is found by its id, so its medium may
@@ -86,7 +82,7 @@ internal class ProjectThumbnails(
     fun store(entry: HistoryEntryModel, thumbnail: Thumbnail) {
         val id = entry.pojo.id
         val store = mediaStore() ?: throw NoSuchElementException("No media content for $id")
-        store.writeThumbnail(id, StoredThumbnail(thumbnail.type.key, thumbnail.content))
+        store.writeThumbnail(id, thumbnail)
         missing.invalidate()
     }
 

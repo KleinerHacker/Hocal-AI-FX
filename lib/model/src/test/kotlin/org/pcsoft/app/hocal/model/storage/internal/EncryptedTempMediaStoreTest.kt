@@ -27,6 +27,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [EncryptedTempMediaStore].
@@ -246,25 +248,6 @@ class EncryptedTempMediaStoreTest {
     }
 
     /**
-     * Use case: a thumbnail has the name of its kind. The store keeps it with the content, also in a copy, and refuses a
-     * name that could not end a file name.
-     */
-    @Test
-    fun `the kind of a thumbnail is kept`() {
-        EncryptedTempMediaStore(parent).use { store ->
-            val copy = UUID.randomUUID()
-            store.write(id, content)
-            store.writeThumbnail(id, StoredThumbnail("wave", content))
-
-            store.copy(id, copy)
-
-            assertEquals("wave", store.readThumbnail(id)!!.kind)
-            assertEquals("wave", store.readThumbnail(copy)!!.kind)
-            assertThrows(IllegalArgumentException::class.java) { StoredThumbnail("../x", content) }
-        }
-    }
-
-    /**
      * Use case: a thumbnail shows what the content is, so it is protected like the content and no file of the store
      * holds it in the clear.
      */
@@ -327,6 +310,7 @@ class EncryptedTempMediaStoreTest {
             store.copy(id, copy)
             store.copy(id, id)
             assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(copy)!!.content)
+            assertEquals(ThumbnailType.IMAGE, store.readThumbnail(copy)!!.type)
             assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(id)!!.content)
 
             store.write(id, content)
@@ -368,5 +352,5 @@ class EncryptedTempMediaStoreTest {
         }
     }
 
-    private fun image(bytes: ByteArray): StoredThumbnail = StoredThumbnail("image", bytes)
+    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, bytes)
 }

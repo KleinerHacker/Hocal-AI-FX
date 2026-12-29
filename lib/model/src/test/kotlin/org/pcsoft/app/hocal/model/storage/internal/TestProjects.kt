@@ -28,6 +28,8 @@ import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * The reference project of the storage tests, the same one the reference files hold, and helpers to build
@@ -113,7 +115,7 @@ object TestProjects {
 
     /** Like [store], with the thumbnail of every version. */
     fun storeWithThumbnails(): MemoryMediaStore =
-        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, StoredThumbnail("image", bytes)) } }
+        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, Thumbnail(ThumbnailType.IMAGE, bytes)) } }
 
     /** The reference project with the content of [store] as a project file, encrypted if a password is given. */
     fun fileBytes(password: String? = null, store: MediaStore = TestProjects.store()): ByteArray {

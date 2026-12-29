@@ -35,6 +35,8 @@ import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Reads a project file sequentially, without ever seeking in it. The content is compared with the hash of
@@ -49,11 +51,11 @@ import java.util.zip.ZipInputStream
  *
  * @param limits Bounds a file has to keep.
  * @param acceptThumbnail Tells whether a thumbnail is usable. The storage does not look into thumbnails, so by default
- * every one is; a refused one counts as missing.
+ * every one of a known kind is; a refused one counts as missing.
  */
 class ProjectFileReader(
     private val limits: StorageLimits = StorageLimits(),
-    private val acceptThumbnail: (StoredThumbnail) -> Boolean = { true },
+    private val acceptThumbnail: (Thumbnail) -> Boolean = { true },
 ) {
 
     /**
@@ -173,7 +175,9 @@ class ProjectFileReader(
                 is ZipContent.Thumbnail -> {
                     val bytes = readThumbnail(zip, name)
                     // The writer places a thumbnail behind its version; anywhere else it counts as missing.
-                    val thumbnail = bytes?.let { StoredThumbnail(kind, it) }
+                    // A kind nobody knows, for instance of a newer version of the application, counts as missing as well.
+                    val type = ThumbnailType.forKey(kind)
+                    val thumbnail = if (bytes != null && type != null) Thumbnail(type, bytes) else null
                     if (thumbnail != null && content.id in store && acceptThumbnail(thumbnail)) {
                         store.writeThumbnail(content.id, thumbnail)
                     }
