@@ -33,7 +33,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterKernel
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.GeneralOperationGroup
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
@@ -217,9 +216,7 @@ class ImageFilterPanelIT {
         override val textKey = "component.imageFilterPanel.filter.negative"
         override val icon = "negative"
         override val group: ImageOperationGroup = GeneralOperationGroup
-        override val kernel = FilterKernel("settings", "")
-
-        override fun compute(
+        override fun cpuKernel(
             input: FloatArray,
             output: FloatArray,
             width: Int,
@@ -227,6 +224,8 @@ class ImageFilterPanelIT {
             rows: IntRange,
             settings: Map<String, String>,
         ) = Unit
+
+        override fun gpuKernel(settings: Map<String, String>): String = ""
     }
 
     private companion object {

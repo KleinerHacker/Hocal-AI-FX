@@ -59,11 +59,13 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
 
 * An image filter implements `ImageFilter` (`ui.component.provider.editor` of `app/ui`) and is registered in
   `ImageFilter.standard()`
-* It brings a `FilterKernel` and the same computation in `compute` for the processor; both get the pixels as floats,
-  four per pixel (red, green, blue, alpha), and give the same result
+* It brings the same computation twice, as `cpuKernel` in Kotlin and as `gpuKernel`, which returns the OpenCL C source
+  with a function `filter_image`; both get the pixels as floats, four per pixel (red, green, blue, alpha), and give the
+  same result
+* Settings are written into the source as literals (a float as `0.25f`), so both versions take them
 * Only `FilterRuntime` chooses between the two and applies a filter; a filter never does
-* `OpenClFilterExecutorTest` compares both versions of every registered filter; a filter with settings that reach the
-  kernel needs no test of its own for that comparison, but its `parameters` MUST match the arguments of its kernel
+* `OpenClFilterExecutorTest` compares both versions of every registered filter with its default settings; a filter
+  needs no test of its own for that comparison
 * The pipeline installs PoCL so that the kernels run there, and `HOCAL_OPENCL_REQUIRED` makes a missing OpenCL a
   failure; elsewhere the comparison is skipped without OpenCL
 * Linux: the library is asked for as `libOpenCL.so.1`; `libOpenCL.so` exists with the development package only

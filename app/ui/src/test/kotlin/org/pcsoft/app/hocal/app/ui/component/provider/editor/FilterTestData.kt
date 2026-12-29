@@ -19,21 +19,7 @@ internal class ShiftFilter(override val settings: Map<String, String> = mapOf("a
     override val icon: String = "negative"
     override val group: ImageOperationGroup = GeneralOperationGroup
 
-    override val kernel = FilterKernel(
-        "shift",
-        """
-        __kernel void shift(__global const float* input, __global float* output,
-                            const int width, const int height, const float amount) {
-            const size_t pixel = (get_global_id(1) * width + get_global_id(0)) * 4;
-            output[pixel] = input[pixel] + amount;
-            output[pixel + 1] = input[pixel + 1] + amount;
-            output[pixel + 2] = input[pixel + 2] + amount;
-            output[pixel + 3] = input[pixel + 3];
-        }
-        """.trimIndent(),
-    ) { floatArrayOf(it.getValue("amount").toFloat()) }
-
-    override fun compute(
+    override fun cpuKernel(
         input: FloatArray,
         output: FloatArray,
         width: Int,
@@ -46,6 +32,19 @@ internal class ShiftFilter(override val settings: Map<String, String> = mapOf("a
             output[pixel] = if (pixel % 4 == 3) input[pixel] else input[pixel] + amount
         }
     }
+
+    override fun gpuKernel(settings: Map<String, String>): String =
+        """
+        __kernel void filter_image(__global const float* input, __global float* output,
+                                   const int width, const int height) {
+            const float amount = ${settings.getValue("amount").toFloat()}f;
+            const size_t pixel = (get_global_id(1) * width + get_global_id(0)) * 4;
+            output[pixel] = input[pixel] + amount;
+            output[pixel + 1] = input[pixel + 1] + amount;
+            output[pixel + 2] = input[pixel + 2] + amount;
+            output[pixel + 3] = input[pixel + 3];
+        }
+        """.trimIndent()
 }
 
 /** Pixel values of a picture of [width] x [height], different in every channel of every pixel. */

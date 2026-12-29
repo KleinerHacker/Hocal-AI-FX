@@ -19,21 +19,7 @@ data object NegativeFilter : ImageFilter {
     override val icon: String = "negative"
     override val group: ImageOperationGroup = GeneralOperationGroup
 
-    override val kernel = FilterKernel(
-        "negative",
-        """
-        __kernel void negative(__global const float* input, __global float* output,
-                               const int width, const int height) {
-            const size_t pixel = (get_global_id(1) * width + get_global_id(0)) * 4;
-            output[pixel] = 1.0f - input[pixel];
-            output[pixel + 1] = 1.0f - input[pixel + 1];
-            output[pixel + 2] = 1.0f - input[pixel + 2];
-            output[pixel + 3] = input[pixel + 3];
-        }
-        """.trimIndent(),
-    )
-
-    override fun compute(
+    override fun cpuKernel(
         input: FloatArray,
         output: FloatArray,
         width: Int,
@@ -48,4 +34,16 @@ data object NegativeFilter : ImageFilter {
             output[pixel + 3] = input[pixel + 3]
         }
     }
+
+    override fun gpuKernel(settings: Map<String, String>): String =
+        """
+        __kernel void filter_image(__global const float* input, __global float* output,
+                                   const int width, const int height) {
+            const size_t pixel = (get_global_id(1) * width + get_global_id(0)) * 4;
+            output[pixel] = 1.0f - input[pixel];
+            output[pixel + 1] = 1.0f - input[pixel + 1];
+            output[pixel + 2] = 1.0f - input[pixel + 2];
+            output[pixel + 3] = input[pixel + 3];
+        }
+        """.trimIndent()
 }

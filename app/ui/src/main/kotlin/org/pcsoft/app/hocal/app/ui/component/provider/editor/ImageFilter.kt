@@ -16,21 +16,18 @@ import javafx.scene.Node
 
 /**
  * A filter of the image: an [ImageOperation] that computes a new image from all of its pixels. Every filter brings the
- * same computation twice, as a [kernel] for the GPU and as [compute] for the processor; which one runs is decided by the
- * [FilterRuntime] alone, and the runtime is the only way to apply a filter.
+ * same computation twice, as [cpuKernel] for the processor and as [gpuKernel] for the GPU; which one runs is decided by
+ * the [FilterRuntime] alone, and the runtime is the only way to apply a filter.
  *
- * Both versions get the same input: the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), row by
- * row, the width, the height and the settings.
+ * Both get the same input: the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), row by row, the
+ * width, the height and the settings.
  */
 interface ImageFilter : ImageOperation {
-    /** The version for the GPU. */
-    val kernel: FilterKernel
-
     /**
-     * The version for the processor: computes the pixels of the rows [rows] of [output] from [input]. It is called from
-     * several threads at once, each with rows of its own; it may read all of [input].
+     * The computation on the processor: computes the pixels of the rows [rows] of [output] from [input]. It is called
+     * from several threads at once, each with rows of its own; it may read all of [input].
      */
-    fun compute(
+    fun cpuKernel(
         input: FloatArray,
         output: FloatArray,
         width: Int,
@@ -38,6 +35,15 @@ interface ImageFilter : ImageOperation {
         rows: IntRange,
         settings: Map<String, String>,
     )
+
+    /**
+     * The computation on the GPU: the source of an OpenCL C program with the settings written into it.
+     *
+     * Its kernel function is named `filter_image` and takes `__global const float* input`, `__global float* output`,
+     * `const int width` and `const int height`. It runs once per pixel, with `get_global_id(0)` as the column and
+     * `get_global_id(1)` as the row.
+     */
+    fun gpuKernel(settings: Map<String, String>): String
 
     /** The control of the settings, shown below the selected filter; `null` for a filter without settings. */
     val settingsNode: Node? get() = null

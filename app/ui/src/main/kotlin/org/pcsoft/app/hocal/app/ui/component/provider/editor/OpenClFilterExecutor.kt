@@ -34,7 +34,6 @@ import org.lwjgl.opencl.CL10.clGetProgramBuildInfo
 import org.lwjgl.opencl.CL10.clReleaseKernel
 import org.lwjgl.opencl.CL10.clReleaseMemObject
 import org.lwjgl.opencl.CL10.clReleaseProgram
-import org.lwjgl.opencl.CL10.clSetKernelArg1f
 import org.lwjgl.opencl.CL10.clSetKernelArg1i
 import org.lwjgl.opencl.CL10.clSetKernelArg1p
 import org.lwjgl.system.Configuration
@@ -47,15 +46,15 @@ import java.nio.ByteBuffer
 import java.nio.IntBuffer
 
 /**
- * Runs the [FilterKernel] of a filter on an OpenCL device. Context and queue live as long as the application; a program
- * is compiled once per kernel.
+ * Runs [ImageFilter.gpuKernel] on an OpenCL device. Context and queue live as long as the application; a program is
+ * compiled once per source.
  */
 internal class OpenClFilterExecutor private constructor(
     private val device: Long,
     private val context: Long,
     private val queue: Long,
 ) : FilterExecutor {
-    private val programs = HashMap<FilterKernel, Long>()
+    private val programs = HashMap<String, Long>()
 
     override fun run(
         filter: ImageFilter,
@@ -65,7 +64,8 @@ internal class OpenClFilterExecutor private constructor(
         settings: Map<String, String>,
     ): FloatArray {
         val output = FloatArray(input.size)
-        val program = programs[filter.kernel] ?: build(filter.kernel).also { programs[filter.kernel] = it }
+        val code = filter.gpuKernel(settings)
+        val program = programs[code] ?: build(filter.id, code).also { programs[code] = it }
         var source = NULL
         var target = NULL
         var kernel = NULL
@@ -80,15 +80,12 @@ internal class OpenClFilterExecutor private constructor(
                 target = clCreateBuffer(context, CL_MEM_WRITE_ONLY, output.size * 4L, targetError)
                 verify(targetError.get(0), "output buffer")
 
-                kernel = clCreateKernel(program, filter.kernel.name as CharSequence, error)
-                verify(error[0], "kernel ${filter.kernel.name}")
+                kernel = clCreateKernel(program, FUNCTION as CharSequence, error)
+                verify(error[0], "kernel of ${filter.id}")
                 verify(clSetKernelArg1p(kernel, 0, source), "argument input")
                 verify(clSetKernelArg1p(kernel, 1, target), "argument output")
                 verify(clSetKernelArg1i(kernel, 2, width), "argument width")
                 verify(clSetKernelArg1i(kernel, 3, height), "argument height")
-                filter.kernel.parameters(settings).forEachIndexed { index, value ->
-                    verify(clSetKernelArg1f(kernel, 4 + index, value), "parameter $index")
-                }
 
                 val size = stack.mallocPointer(2).put(0, width.toLong()).put(1, height.toLong())
                 verify(clEnqueueNDRangeKernel(queue, kernel, 2, null, size, null, null, null), "execution")
@@ -102,15 +99,15 @@ internal class OpenClFilterExecutor private constructor(
         return output
     }
 
-    private fun build(kernel: FilterKernel): Long = MemoryStack.stackPush().use { stack ->
+    private fun build(id: String, code: String): Long = MemoryStack.stackPush().use { stack ->
         val error = stack.mallocInt(1)
-        val program = clCreateProgramWithSource(context, kernel.source as CharSequence, error)
-        verify(error.get(0), "program ${kernel.name}")
+        val program = clCreateProgramWithSource(context, code as CharSequence, error)
+        verify(error.get(0), "program of $id")
         val result = clBuildProgram(program, device, "" as CharSequence, null, NULL)
         if (result != CL_SUCCESS) {
             val log = buildLog(program)
             clReleaseProgram(program)
-            error("OpenCL program ${kernel.name} cannot be built ($result): $log")
+            error("OpenCL program of $id cannot be built ($result): $log")
         }
         program
     }
@@ -128,6 +125,9 @@ internal class OpenClFilterExecutor private constructor(
     }
 
     companion object {
+        /** The name of the kernel function in the source of every filter. */
+        private const val FUNCTION = "filter_image"
+
         private val logger = LoggerFactory.getLogger(OpenClFilterExecutor::class.java)
 
         /**

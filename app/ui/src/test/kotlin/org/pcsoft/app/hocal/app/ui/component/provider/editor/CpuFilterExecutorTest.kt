@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class CpuFilterExecutorTest {
     /** Records the rows it is asked to compute. */
     private class Recording(private val calls: MutableCollection<IntRange>) : ImageFilter by NegativeFilter {
-        override fun compute(
+        override fun cpuKernel(
             input: FloatArray,
             output: FloatArray,
             width: Int,

@@ -33,7 +33,7 @@ internal class CpuFilterExecutor(
         val count = maxOf(1, minOf(stripes, height))
         IntStream.range(0, count).parallel().forEach { stripe ->
             val rows = height * stripe / count until height * (stripe + 1) / count
-            filter.compute(input, output, width, height, rows, settings)
+            filter.cpuKernel(input, output, width, height, rows, settings)
         }
         return output
     }

@@ -390,8 +390,8 @@ IP-02.
 
 **As Built**
 
-* `ImageFilter` is an `ImageOperation` with a `FilterKernel` and `compute` for the processor; groups are the
-  `ImageOperationGroup` of the tools, `ImageFilter.standard()` is the registration place
+* `ImageFilter` is an `ImageOperation` with `cpuKernel` in Kotlin and `gpuKernel`, the OpenCL C source; groups are
+  the `ImageOperationGroup` of the tools, `ImageFilter.standard()` is the registration place
 * Only `FilterRuntime.apply` applies a filter and returns an `ImageEdit` with `FilterEntryData`; it takes the GPU,
   else the processor, and falls back to the processor if the GPU fails
 * A GPU is preferred, else any OpenCL device runs the kernels; the warning shows only without any device
