@@ -43,6 +43,9 @@ internal class SampleData(work: Path) {
     private val projects: Path = Files.createDirectories(work.resolve("Projects"))
     private val images: Path = Files.createDirectories(work.resolve("import"))
 
+    /** The first of the drawn pictures, a file of 640 x 480 pixels; it exists after [create]. */
+    val firstPicture: Path get() = images.resolve("${PICTURES.first().first}.png")
+
     /**
      * Writes the sample files and leaves the project "holiday" with imported images open in the [ProjectManager].
      *

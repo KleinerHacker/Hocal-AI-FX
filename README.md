@@ -139,7 +139,7 @@ double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by n
 ### Screenshots
 
 Pictures of the main window, the context menu of the folder tree, the pages of the "File" tab, the settings window,
-the folder properties and the dialogs can be taken without a screen, with invented sample data:
+the folder properties, the dialogs and the zoomable image view can be taken without a screen, with invented sample data:
 
 ```shell
 ./gradlew :app:hocal-ui:screenshots

@@ -14,29 +14,39 @@ package org.pcsoft.app.hocal.app.screenshots
 
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.event.Event
+import javafx.geometry.Point2D
+import javafx.scene.Node
+import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
 import javafx.scene.control.TabPane
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeView
+import javafx.scene.image.Image
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.Pane
+import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
+import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
 import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
+import java.nio.file.Files
 import java.text.MessageFormat
 import java.util.ResourceBundle
 
 /**
  * Walks through the application the way a user does and takes a picture of every view: the main window, the context menus
- * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs.
+ * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs,
+ * and the image view of the editor on its own.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -54,6 +64,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         settingsWindow()
         folderProperties()
         dialogs()
+        imageView()
         fx.run { main.hide() }
     }
 
@@ -76,7 +87,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     }
 
     // A tile is selected by the press of the mouse button.
-    private fun press(tile: javafx.scene.Node, control: Boolean) {
+    private fun press(tile: Node, control: Boolean) {
         Event.fireEvent(
             tile,
             MouseEvent(
@@ -194,6 +205,40 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             bundle.getString("window.main.error.reason.password"),
         )
         dialog("dialog-error") { HocalDialog.error(main, error) }
+    }
+
+    // The image view in a window of its own, as the editor window does not exist yet: the crop tool in the middle of a
+    // drag, then the picture at 200 %.
+    private fun imageView() {
+        val image = Files.newInputStream(data.firstPicture).use { Image(it) }
+        lateinit var view: ZoomImageView
+        val window = fx.openWindow {
+            view = ZoomImageView()
+            view.image = image
+            Stage().apply { scene = Scene(view, 800.0, 600.0) }.show()
+        }
+        val tool = ImageTool.standard().first()
+        fx.run {
+            view.interaction = object : ImageInteraction {
+                override val overlay: Node? = tool.overlay
+                override fun press(image: Image, point: Point2D) = tool.press(image, point)
+                override fun drag(image: Image, point: Point2D) = tool.drag(image, point)
+                override fun release(image: Image, point: Point2D) = Unit
+            }
+        }
+        fx.settle()
+        fx.run {
+            tool.press(image, Point2D(150.0, 100.0))
+            tool.drag(image, Point2D(500.0, 380.0))
+        }
+        fx.picture(window, "image-view-crop")
+        fx.run {
+            view.interaction = null
+            view.zoom = 2.0
+        }
+        fx.picture(window, "image-view-zoomed")
+        fx.run { window.hide() }
+        fx.settle()
     }
 
     // Takes the picture of a dialog and closes its window, which answers it like cancelling does.
