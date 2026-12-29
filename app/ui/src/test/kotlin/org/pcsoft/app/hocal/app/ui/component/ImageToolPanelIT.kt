@@ -23,6 +23,7 @@ import javafx.scene.input.KeyCode
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
@@ -187,6 +188,23 @@ class ImageToolPanelIT {
 
     private fun assertExpanded(pane: TitledPane) {
         assertEquals(listOf(pane), panel.panes.filter { it.isExpanded })
+    }
+
+    /**
+     * Use case: the caller reads and writes which group is open. Writing no group closes all of them, writing the id of
+     * a group opens it again.
+     */
+    @Test
+    fun openGroupIsReadAndWritten() {
+        assertEquals("general", panel.expandedGroup)
+
+        fx { panel.expandedGroup = null }
+        assertNull(panel.expandedGroup)
+        assertEquals(emptyList<TitledPane>(), panel.panes.filter { it.isExpanded })
+
+        fx { panel.expandedGroup = "general" }
+        assertEquals("general", panel.expandedGroup)
+        assertEquals(1, panel.panes.count { it.isExpanded })
     }
 
     /** A tool without any effect. */

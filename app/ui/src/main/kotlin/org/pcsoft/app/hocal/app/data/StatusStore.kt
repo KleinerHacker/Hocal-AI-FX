@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.data
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -42,20 +43,59 @@ class StatusStore(
     fun load(): MainWindowStatus {
         val problems = mutableListOf<String>()
         val document = yaml.read(StatusDocument::class.java, problems)
-            ?: return MainWindowStatus.DEFAULT.also(::save)
+            ?: return MainWindowStatus.DEFAULT.also { yaml.write(ApplicationStatus(it)) }
         val status = MainWindowStatus.of(document.mainWindow, problems)
-        problems.forEach { logger.warn("Status file {}: {}", file, it) }
-        logger.info("Status file {} was read", file)
-        logger.debug("Status read from {}: {}", file, status)
+        report(problems, status)
         return status
     }
 
     /**
-     * Writes the status of the main window; the file is written as a whole.
+     * Reads the status of the image editor window. A file that is missing or cannot be read gives the default status
+     * and stays as it is.
+     *
+     * @return the status of the image editor window
+     */
+    fun loadImageEditorWindow(): ImageEditorWindowStatus {
+        val problems = mutableListOf<String>()
+        val document = yaml.read(StatusDocument::class.java, problems) ?: return ImageEditorWindowStatus.DEFAULT
+        val status = ImageEditorWindowStatus.of(document.imageEditorWindow, problems)
+        report(problems, status)
+        return status
+    }
+
+    /**
+     * Writes the status of the main window; the file is written as a whole, the entries of other windows are kept.
      *
      * @param status the status to write
      */
     fun save(status: MainWindowStatus) {
-        yaml.write(ApplicationStatus(status))
+        yaml.write(stored().copy(mainWindow = status))
+    }
+
+    /**
+     * Writes the status of the image editor window; the file is written as a whole, the entries of other windows are
+     * kept.
+     *
+     * @param status the status to write
+     */
+    fun save(status: ImageEditorWindowStatus) {
+        yaml.write(stored().copy(imageEditorWindow = status))
+    }
+
+    // What the file holds at the moment; what is unusable in it was reported when it was loaded.
+    private fun stored(): ApplicationStatus {
+        if (!Files.exists(file)) return ApplicationStatus()
+        val problems = mutableListOf<String>()
+        val document = yaml.read(StatusDocument::class.java, problems) ?: return ApplicationStatus()
+        return ApplicationStatus(
+            mainWindow = MainWindowStatus.of(document.mainWindow, problems),
+            imageEditorWindow = document.imageEditorWindow?.let { ImageEditorWindowStatus.of(it, problems) },
+        )
+    }
+
+    private fun report(problems: List<String>, status: Any) {
+        problems.forEach { logger.warn("Status file {}: {}", file, it) }
+        logger.info("Status file {} was read", file)
+        logger.debug("Status read from {}: {}", file, status)
     }
 }

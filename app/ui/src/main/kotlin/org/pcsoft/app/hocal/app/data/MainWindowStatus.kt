@@ -50,24 +50,14 @@ data class MainWindowStatus(
 
         /** Reads the status from the entry of the main window; every missing or unusable value has its default. */
         internal fun of(document: MainWindowDocument?, problems: MutableList<String>): MainWindowStatus {
-            val bounds = document?.bounds
-            var x = bounds?.x
-            var y = bounds?.y
-            if ((x == null) != (y == null)) {
-                val missing = if (x == null) "x" else "y"
-                val other = if (x == null) "y" else "x"
-                problems += "Key 'mainWindow.bounds.$other': a position needs '$missing' too, it is not used"
-                x = null
-                y = null
-            }
             return MainWindowStatus(
-                bounds = WindowBounds(
-                    x = x,
-                    y = y,
-                    width = bounds?.width
-                        ?.limited("mainWindow.bounds.width", problems, minimum = MIN_WIDTH) ?: DEFAULT_WIDTH,
-                    height = bounds?.height
-                        ?.limited("mainWindow.bounds.height", problems, minimum = MIN_HEIGHT) ?: DEFAULT_HEIGHT,
+                bounds = WindowBounds.of(
+                    document?.bounds,
+                    "mainWindow.bounds",
+                    problems,
+                    DEFAULT.bounds,
+                    MIN_WIDTH,
+                    MIN_HEIGHT,
                 ),
                 maximized = document?.maximized ?: false,
                 dividers = MainWindowDividers.of(document?.dividers, problems),

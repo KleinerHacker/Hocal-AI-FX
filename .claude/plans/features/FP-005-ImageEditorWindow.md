@@ -205,9 +205,9 @@ area; it does not build the finished editor:
 | IP-05 | AI Panel Component (COMPLETED)       | Empty AI panel as a component of its own                                               | FP-002                    |
 | IP-06 | History Panel Component (COMPLETED)  | List with type icon and stored name, the view of the History tab                        | IP-02                     |
 | IP-07 | Image View Component (COMPLETED)     | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
-| IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
+| IP-08 | Editor Window Assembly (COMPLETED)   | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
-| IP-10 | Window Status Extension              | Status of the editor window (once per window type), saving and restoring               | IP-08                     |
+| IP-10 | Window Status Extension (COMPLETED)  | Status of the editor window (once per window type), saving and restoring               | IP-08                     |
 | IP-11 | Project Commands For Tools And Filters | Commands `image-tool` and `image-filter`                                             | IP-03, IP-04              |
 
 ## 7. Implementation Plans
@@ -523,7 +523,7 @@ FP-002 (completed).
 * Written without the component creator
 * No CHANGELOG entry, because no window shows the view; the screenshot tour shows it in a window of its own
 
-### IP-08: Editor Window Assembly
+### IP-08: Editor Window Assembly (COMPLETED)
 
 **Objective**
 
@@ -559,6 +559,16 @@ IP-01 to IP-07.
 * The components stay unaware of each other; only the view and the view model of the window connect them
 * An owner would hide the window from the task bar on some systems
 
+**As Built**
+
+* 1200 x 800, at least 900 x 600, resizable, application icon, centered over the window it is opened from by
+  `centerOver`
+* Filters, AI, tools and history are joined by the view; `ImageToolInteraction` wraps the active tool
+* The sides are narrow by default (dividers at 0.13 and 0.85)
+* Editing is locked while the project is saved, loaded or changed
+* Written without the window creator
+* No CHANGELOG entry, because nothing opens the window yet
+
 ### IP-09: Gallery Double Click And Opening
 
 **Objective**
@@ -572,6 +582,10 @@ A double click on an image tile opens the editor window.
 * In: a registry of the open editor windows by medium, held by the main window side; a second double click on an
   open medium restores (if minimized) and brings its window to the front and focuses it, and creates no window; the
   entry leaves the registry when its window closes
+* In: a medium that leaves the project (it or its folder is deleted, or it is replaced by a move or a paste) closes
+  its editor window at once, without a question of its own
+* In: the confirmation before such a delete or replace says in addition that the medium, or a medium of the folder,
+  is open right now; texts in the bundles, translations by the `translator` agent
 * In: a warning dialog (skill `dialog`) for "New", "Open" and closing the main window while editor windows are open,
   with the buttons "Yes" and "No"; texts in the bundles, translations by the `translator` agent
 * In: closing the main window: the warning first, then the unsaved-changes question of FP-003; only when both allow
@@ -601,7 +615,7 @@ IP-08, FP-003 (real image, gallery selection, dialogs, unsaved-changes question)
 * The gallery only reports; opening a window is the job of the window above it
 * The decision "image" is the same as the one of the media preview provider
 
-### IP-10: Window Status Extension
+### IP-10: Window Status Extension (COMPLETED)
 
 **Objective**
 
@@ -630,6 +644,15 @@ IP-08.
 **Technical Considerations**
 
 * The main window API and tests keep working or are migrated in the same plan
+
+**As Built**
+
+* Delivered together with IP-08
+* One tab is remembered (upper bar on the right), the other bars have one tab only
+* A panel shows at most one group, so one open group per panel is remembered
+* A remembered position wins over `centerOver`
+* `NormalBounds` holds the remembered place for the main window and the editor window
+* No CHANGELOG entry and no MkDocs page, because nothing opens the window yet
 
 ### IP-11: Project Commands For Tools And Filters
 
@@ -678,8 +701,8 @@ FP-003
     ├── IP-04 Filter Panel Component (COMPLETED)
     └── IP-06 History Panel Component (COMPLETED)
 
-IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
-IP-08 ──> IP-10 Window Status Extension
+IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly (COMPLETED)
+IP-08 ──> IP-10 Window Status Extension (COMPLETED)
 IP-08 + FP-003 ──> IP-09 Gallery Double Click And Opening
 IP-03 + IP-04 ──> IP-11 Project Commands For Tools And Filters
 ```

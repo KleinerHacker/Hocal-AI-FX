@@ -16,7 +16,6 @@ import kotlin.concurrent.thread
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
-import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
@@ -26,7 +25,7 @@ import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.StatusStore
-import org.pcsoft.app.hocal.app.data.WindowBounds
+import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.nio.file.Path
 import java.util.ResourceBundle
@@ -64,10 +63,7 @@ class MainWindow(
     private val statusStore = StatusStore(statusFile)
 
     // The bounds of the window in its normal state; a maximized window comes back to them.
-    private var normalX = 0.0
-    private var normalY = 0.0
-    private var normalWidth = MainWindowStatus.DEFAULT_WIDTH
-    private var normalHeight = MainWindowStatus.DEFAULT_HEIGHT
+    private val normalBounds: NormalBounds
 
     init {
         AppSettings.load(settingsFile)
@@ -99,8 +95,13 @@ class MainWindow(
         icons.setAll(HocalIcons.application())
 
         val status = statusStore.load()
-        applyStatus(status)
-        trackBounds()
+        normalBounds = NormalBounds(
+            this,
+            status.bounds,
+            status.maximized,
+            MainWindowStatus.MIN_WIDTH,
+            MainWindowStatus.MIN_HEIGHT,
+        )
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
@@ -118,49 +119,8 @@ class MainWindow(
         }
     }
 
-    /** Gives the stage the remembered size, position and maximized state; without a usable position it centers. */
-    private fun applyStatus(status: MainWindowStatus) {
-        val screens = Screen.getScreens().map { it.visualBounds }
-        val (limitedWidth, limitedHeight) = WindowPlacement.limitSize(
-            status.bounds.width,
-            status.bounds.height,
-            MainWindowStatus.MIN_WIDTH,
-            MainWindowStatus.MIN_HEIGHT,
-            screens,
-        )
-        width = limitedWidth
-        height = limitedHeight
-
-        val left = status.bounds.x
-        val top = status.bounds.y
-        if (left != null && top != null && WindowPlacement.isReachable(left, top, limitedWidth, screens)) {
-            x = left
-            y = top
-        } else {
-            centerOnScreen()
-        }
-        isMaximized = status.maximized
-
-        normalX = x
-        normalY = y
-        normalWidth = width
-        normalHeight = height
-    }
-
-    /**
-     * Follows the bounds of the stage, but only in the normal state: a maximized, minimized or full screen window does
-     * not replace the bounds it comes back to.
-     */
-    private fun trackBounds() {
-        fun isNormal() = !isMaximized && !isIconified && !isFullScreen
-        xProperty().addListener { _, _, value -> if (isNormal()) normalX = value.toDouble() }
-        yProperty().addListener { _, _, value -> if (isNormal()) normalY = value.toDouble() }
-        widthProperty().addListener { _, _, value -> if (isNormal()) normalWidth = value.toDouble() }
-        heightProperty().addListener { _, _, value -> if (isNormal()) normalHeight = value.toDouble() }
-    }
-
     private fun currentStatus() = MainWindowStatus(
-        bounds = WindowBounds(x = normalX, y = normalY, width = normalWidth, height = normalHeight),
+        bounds = normalBounds.current(),
         maximized = isMaximized,
         dividers = MainWindowDividers(treeGallery = dividerPosition.get()),
     )

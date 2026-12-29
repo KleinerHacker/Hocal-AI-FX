@@ -38,6 +38,8 @@ class ImageFilterPanel(
 ) : VBox() {
     private val viewModel: ImageFilterPanelViewModel
 
+    private val view: ImageFilterPanelView
+
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         // fx:root: this instance is both the node and the root of its own FXML file.
@@ -47,10 +49,21 @@ class ImageFilterPanel(
             .load()
         viewModel = tuple.viewModel
         viewModel.runtime = runtime
-        tuple.codeBehind.showFilters(filters)
+        view = tuple.codeBehind
+        view.showFilters(filters)
         // The loader took the fx:id of the root as the id; freed again, so the fx:id of a caller becomes the id.
         id = null
     }
+
+    /**
+     * The id of the open group of filters, `null` while all groups are closed. Writing the id of a group opens it, any
+     * other value closes all.
+     */
+    var expandedGroup: String?
+        get() = view.expandedGroup
+        set(value) {
+            view.expandedGroup = value
+        }
 
     /** The property of [selectedFilter]. */
     val selectedFilterProperty: ReadOnlyObjectProperty<ImageFilter?> get() = viewModel.selectedFilter.readOnlyProperty

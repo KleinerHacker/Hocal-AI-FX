@@ -58,6 +58,13 @@ class ImageFilterPanelView : FxmlView<ImageFilterPanelViewModel>, Initializable 
         btnApply.disableProperty().bind(viewModel.selectedFilter.isNull.or(viewModel.image.isNull))
     }
 
+    /** The open group of the list of filters, see [ImageOperationPanel.expandedGroup]. */
+    var expandedGroup: String?
+        get() = lstFilters.expandedGroup
+        set(value) {
+            lstFilters.expandedGroup = value
+        }
+
     /** Shows [filters] in the list; called once. */
     fun showFilters(filters: List<ImageFilter>) {
         lstFilters.showFilters(filters)

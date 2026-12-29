@@ -61,6 +61,18 @@ abstract class ImageOperationPanel<T : ImageOperation>(
     /** The operation the user has chosen; `null` without any operation and, without preselection, before a choice. */
     val selectedOperation: T? get() = selectedOperationProperty.get()
 
+    /**
+     * The id of the open group, `null` while all groups are closed. Writing the id of a group opens it, any other value
+     * closes all.
+     */
+    var expandedGroup: String?
+        get() = panes.firstOrNull { it.isExpanded }?.let { (it as ImageOperationGroupPane).group?.id }
+        set(value) {
+            val pane = panes.firstOrNull { (it as ImageOperationGroupPane).group?.id == value }
+            panes.forEach { it.isExpanded = it === pane }
+            expandedPane = pane
+        }
+
     /** Shows [operations]; for a subclass that gets its operations after its construction, which does so once. */
     protected fun showOperations(operations: List<T>) {
         view.showOperations(operations, preselected)

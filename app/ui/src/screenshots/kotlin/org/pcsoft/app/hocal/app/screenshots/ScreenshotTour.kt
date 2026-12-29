@@ -14,15 +14,17 @@ package org.pcsoft.app.hocal.app.screenshots
 
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.event.Event
+import javafx.event.EventType
 import javafx.geometry.Point2D
 import javafx.scene.Node
-import javafx.scene.Scene
+import javafx.scene.Parent
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
 import javafx.scene.control.TabPane
+import javafx.scene.control.ToggleButton
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeView
-import javafx.scene.image.Image
+import javafx.scene.image.ImageView
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
@@ -30,20 +32,16 @@ import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
-import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
-import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
 import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
+import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
-import org.pcsoft.app.hocal.model.project.history.CropEntryData
-import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
-import java.nio.file.Files
 import java.text.MessageFormat
 import java.time.Clock
 import java.time.Duration
@@ -52,7 +50,7 @@ import java.util.ResourceBundle
 /**
  * Walks through the application the way a user does and takes a picture of every view: the main window, the context menus
  * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs,
- * and the image view and the history list of the editor on their own.
+ * and the image editor window.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -70,8 +68,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         settingsWindow()
         folderProperties()
         dialogs()
-        imageView()
-        imageHistory()
+        imageEditor()
         fx.run { main.hide() }
     }
 
@@ -214,64 +211,82 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-error") { HocalDialog.error(main, error) }
     }
 
-    // The image view in a window of its own, as the editor window does not exist yet: the crop tool in the middle of a
-    // drag, then the picture at 200 %.
-    private fun imageView() {
-        val image = Files.newInputStream(data.firstPicture).use { Image(it) }
-        lateinit var view: ZoomImageView
-        val window = fx.openWindow {
-            view = ZoomImageView()
-            view.image = image
-            Stage().apply { scene = Scene(view, 800.0, 600.0) }.show()
-        }
-        val tool = ImageTool.standard().first()
-        fx.run {
-            view.interaction = object : ImageInteraction {
-                override val overlay: Node? = tool.overlay
-                override fun press(image: Image, point: Point2D) = tool.press(image, point)
-                override fun drag(image: Image, point: Point2D) = tool.drag(image, point)
-                override fun release(image: Image, point: Point2D) = Unit
-            }
-        }
-        fx.settle()
-        fx.run {
-            tool.press(image, Point2D(150.0, 100.0))
-            tool.drag(image, Point2D(500.0, 380.0))
-        }
-        fx.picture(window, "image-view-crop")
-        fx.run {
-            view.interaction = null
-            view.zoom = 2.0
-        }
-        fx.picture(window, "image-view-zoomed")
-        fx.run { window.hide() }
-        fx.settle()
-    }
-
-    // The history list in a window of its own, with a filtered and a cropped version added to the first picture. The
-    // clock is moved ahead while doing so, so that the versions show different ages.
-    private fun imageHistory() {
-        val content = Files.readAllBytes(data.firstPicture)
+    // The editor window of the first picture, after it was cropped and filtered: the filters with the chosen negative
+    // filter, then a drag with the crop tool, then the AI tab at 200 %. The versions are made in the editor itself, with
+    // the clock moved ahead in between, so that they show different ages in the window opened afterwards.
+    private fun imageEditor() {
         val clock = AppClock.clock
         val later = Duration.ofDays(3)
-        val medium = fx.run {
-            val first = ProjectManager.projectProperty.folderModels[0].mediaModels[0]
-            AppClock.clock = Clock.offset(clock, Duration.ofDays(1))
-            ProjectManager.addHistoryEntry(first, "Negative", content, FilterEntryData("negative"))
-            AppClock.clock = Clock.offset(clock, later.minusMinutes(5))
-            ProjectManager.addHistoryEntry(first, "Crop", content, CropEntryData(0, 0, 320, 240))
+        val medium = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels[0] }
+
+        var window = openEditor(medium)
+        fx.run { AppClock.clock = Clock.offset(clock, Duration.ofDays(1)) }
+        val size = (fx.node(window.scene, "imgImage") as ImageView).image
+        drag(window, Point2D(40.0, 30.0), Point2D(size.width - 40.0, size.height - 30.0), release = true)
+        fx.run { AppClock.clock = Clock.offset(clock, later.minusMinutes(5)) }
+        chooseNegative(window)
+        val apply = fx.node(window.scene, "btnApply") as Button
+        fx.run {
+            apply.fire()
+            window.hide()
             AppClock.clock = Clock.offset(clock, later)
-            first
         }
-        val window = fx.openWindow {
-            val panel = ImageHistoryPanel()
-            panel.media = medium
-            Stage().apply { scene = Scene(panel, 260.0, 200.0) }.show()
-        }
-        fx.picture(window, "image-history")
+        fx.settle()
+
+        window = openEditor(medium)
+        chooseNegative(window)
+        fx.picture(window, "image-editor")
+        drag(window, Point2D(120.0, 80.0), Point2D(420.0, 300.0), release = false)
+        fx.picture(window, "image-editor-crop")
+        // Released where it was pressed, so nothing is cut off.
+        mouse(window, MouseEvent.MOUSE_RELEASED, Point2D(120.0, 80.0))
+        val bar = fx.node(window.scene, "barRightTop") as Parent
+        fx.run { (bar.lookup("#tab-ai") as ToggleButton).fire() }
+        val view = fx.node(window.scene, "imgView") as ZoomImageView
+        fx.run { view.zoom = 2.0 }
+        fx.picture(window, "image-editor-ai")
         fx.run {
             window.hide()
             AppClock.clock = clock
+        }
+        fx.settle()
+    }
+
+    private fun openEditor(medium: ProjectMediaModel): Stage {
+        val window = fx.openWindow {
+            ImageEditorWindow(data.statusFile).apply {
+                media = medium
+                centerOver(main)
+                show()
+            }
+        }
+        fx.settle()
+        return window as Stage
+    }
+
+    private fun chooseNegative(window: Stage) {
+        val button = fx.node(window.scene, "operation-negative") as ToggleButton
+        fx.run { button.fire() }
+    }
+
+    // Drags with the active tool from one pixel of the picture to another.
+    private fun drag(window: Stage, from: Point2D, to: Point2D, release: Boolean) {
+        mouse(window, MouseEvent.MOUSE_PRESSED, from)
+        mouse(window, MouseEvent.MOUSE_DRAGGED, to)
+        if (release) mouse(window, MouseEvent.MOUSE_RELEASED, to)
+    }
+
+    private fun mouse(window: Stage, type: EventType<MouseEvent>, pixel: Point2D) {
+        val picture = fx.node(window.scene, "pnlImage")
+        fx.run {
+            val place = picture.localToScene(pixel)
+            Event.fireEvent(
+                picture,
+                MouseEvent(
+                    type, place.x, place.y, place.x, place.y, MouseButton.PRIMARY, 1, false, false, false, false,
+                    true, false, false, false, false, false, null,
+                ),
+            )
         }
         fx.settle()
     }

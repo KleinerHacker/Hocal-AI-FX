@@ -1,0 +1,569 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.window
+
+import javafx.application.Platform
+import javafx.event.Event
+import javafx.event.EventType
+import javafx.geometry.Point2D
+import javafx.scene.Node
+import javafx.scene.Parent
+import javafx.scene.control.Button
+import javafx.scene.control.ButtonType
+import javafx.scene.control.ListView
+import javafx.scene.control.SplitPane
+import javafx.scene.control.ToggleButton
+import javafx.scene.image.ImageView
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
+import javafx.scene.input.ScrollEvent
+import javafx.scene.layout.Pane
+import javafx.scene.paint.Color
+import javafx.stage.Modality
+import javafx.stage.Stage
+import javafx.util.Duration
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowDividers
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowGroups
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
+import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.data.WindowBounds
+import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
+import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
+import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
+import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
+import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.awt.image.BufferedImage
+import java.nio.file.Files
+import java.nio.file.Path
+import java.text.MessageFormat
+import java.util.ResourceBundle
+import java.util.concurrent.Callable
+import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+
+/**
+ * Integration tests of [ImageEditorWindow]: the window of one medium with its components, used as the user does. The
+ * medium is a red picture of 200 x 100 pixels.
+ */
+@ExtendWith(ApplicationExtension::class)
+class ImageEditorWindowIT {
+    private val bundle = ResourceBundle.getBundle("messages/bundle")
+
+    private lateinit var directory: Path
+    private lateinit var medium: ProjectMediaModel
+    private lateinit var window: ImageEditorWindow
+    private var anchor: Stage? = null
+
+    // A status file of the test, so that the state of the user neither shows nor changes.
+    private val statusFile: Path get() = directory.resolve("status.yaml")
+
+    private val remembered = ImageEditorWindowStatus(
+        bounds = WindowBounds(25.0, 35.0, 1000.0, 700.0),
+        dividers = ImageEditorWindowDividers(0.2, 0.7, 0.4),
+        tabs = ImageEditorWindowTabs(ImageEditorWindowTabs.AI),
+        zoom = 1.5,
+        groups = ImageEditorWindowGroups(tools = "", filters = ""),
+    )
+
+    /** Imports the pictures into an empty project and loads the default settings. */
+    @Start
+    @Suppress("UNUSED_PARAMETER")
+    fun start(stage: Stage) {
+        ProjectManager.reset()
+        directory = Files.createTempDirectory("hocal-editor-window-it")
+        AppSettings.load(directory.resolve("settings.yaml"))
+        val picture = BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB)
+        picture.createGraphics().apply {
+            color = java.awt.Color.RED
+            fillRect(0, 0, WIDTH, HEIGHT)
+            dispose()
+        }
+        val file = directory.resolve("Sunset.png")
+        check(ImageIO.write(picture, "png", file.toFile()))
+        // The start of the file is that of a picture, so it is imported, but it cannot be decoded.
+        val broken = Files.write(directory.resolve("broken.png"), Files.readAllBytes(file).copyOf(40))
+        ProjectManagerSupport.import(ProjectManager.projectProperty, listOf(file, broken))
+        medium = ProjectManager.projectProperty.mediaModels[0]
+    }
+
+    /** Closes the windows and leaves an empty project behind, because the manager is a singleton. */
+    @AfterEach
+    fun resetProject() {
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        fx {
+            if (::window.isInitialized) window.hide()
+            anchor?.hide()
+            ProjectManager.reset()
+        }
+    }
+
+    /**
+     * Use case: the window opens for a medium. It has its default size, can be resized down to its minimum size, shows
+     * the application icons, the three sides and the picture of the medium.
+     */
+    @Test
+    fun opensWithAllSidesAndDefaultSizes() {
+        open()
+
+        assertEquals(1200.0, window.width)
+        assertEquals(800.0, window.height)
+        assertEquals(900.0, window.minWidth)
+        assertEquals(600.0, window.minHeight)
+        assertTrue(window.isResizable)
+        assertEquals(HocalIcons.appSizes.size, window.icons.size)
+        listOf("barLeft", "pnlTools", "imgView", "pnlFilters", "pnlHistory", "barRightTop", "barRightBottom")
+            .forEach { assertTrue(node(it).isVisible, it) }
+        assertEquals(WIDTH.toDouble() to HEIGHT.toDouble(), shownSize())
+        assertEquals(1, historySize())
+        val sides = (node("pnlSplit") as SplitPane).dividerPositions
+        assertEquals(0.13, sides[0], 0.01)
+        assertEquals(0.85, sides[1], 0.01)
+        assertEquals(0.55, (node("pnlRightSplit") as SplitPane).dividerPositions[0], 0.02)
+    }
+
+    /**
+     * Use case: the title names the medium and the application and follows a rename of the medium.
+     */
+    @Test
+    fun titleNamesTheMedium() {
+        open()
+        assertEquals("Sunset - Hocal AI", window.title)
+
+        fx { ProjectManager.renameMedia(medium, "Evening") }
+
+        assertEquals("Evening - Hocal AI", window.title)
+    }
+
+    /**
+     * Use case: the window stands on its own: it is not modal and has no owner, also when it is centered over another
+     * window.
+     */
+    @Test
+    fun isNotModalAndHasNoOwner() {
+        open(centered = true)
+
+        assertEquals(Modality.NONE, window.modality)
+        assertNull(window.owner)
+    }
+
+    /**
+     * Use case: the window is placed over the middle of the window it is opened from.
+     */
+    @Test
+    fun isCenteredOverAnotherWindow() {
+        open(centered = true)
+
+        val other = anchor!!
+        assertEquals(other.x + (other.width - window.width) / 2, window.x, 1.0)
+        assertEquals(other.y + (other.height - window.height) / 2, window.y, 1.0)
+    }
+
+    /**
+     * Use case: the window it is opened from is outside of every screen. The editor window keeps a place it can be
+     * reached at.
+     */
+    @Test
+    fun keepsItsPlaceIfTheMiddleOfTheOtherWindowIsUnreachable() {
+        fx {
+            anchor = Stage().apply {
+                x = -20000.0
+                y = -20000.0
+                width = 400.0
+                height = 300.0
+            }
+            window = ImageEditorWindow(statusFile).also {
+                it.media = medium
+                it.centerOver(anchor!!)
+                it.show()
+            }
+        }
+
+        assertTrue(window.x > -1000.0)
+    }
+
+    /**
+     * Use case: each bar always has a selected tab. Choosing the AI tab shows the AI panel instead of the filters, and
+     * the filter tab brings them back.
+     */
+    @Test
+    fun tabsSwapTheContent() {
+        open()
+        assertTrue(tab("barLeft", "tools").isSelected)
+        assertTrue(tab("barRightTop", "filters").isSelected)
+        assertTrue(tab("barRightBottom", "history").isSelected)
+        assertFalse(node("pnlAi").isVisible)
+
+        fx { tab("barRightTop", "ai").fire() }
+        assertTrue(node("pnlAi").isVisible)
+        assertFalse(node("pnlFilters").isVisible)
+
+        // The selected tab cannot be switched off.
+        fx { tab("barRightTop", "ai").fire() }
+        assertTrue(tab("barRightTop", "ai").isSelected)
+
+        fx { tab("barRightTop", "filters").fire() }
+        assertTrue(node("pnlFilters").isVisible)
+        assertFalse(node("pnlAi").isVisible)
+    }
+
+    /**
+     * Use case: the user drags a region with the crop tool. Everything outside is darkened while dragging; the release
+     * cuts the picture to the region and adds one version named after the tool.
+     */
+    @Test
+    fun croppingCutsThePictureAndAddsAVersion() {
+        open()
+
+        press(Point2D(20.0, 10.0))
+        drag(Point2D(120.0, 60.0))
+        assertTrue(overlayShown())
+        assertEquals(1, medium.historyModels.size)
+
+        release(Point2D(120.0, 60.0))
+
+        assertFalse(overlayShown())
+        assertEquals(2, medium.historyModels.size)
+        assertEquals(bundle.getString("component.imageToolPanel.tool.crop"), medium.historyModels.last().name)
+        assertEquals(100.0 to 50.0, shownSize())
+    }
+
+    /**
+     * Use case: a click with the crop tool holds no pixel, so it changes nothing and adds no version.
+     */
+    @Test
+    fun aClickAddsNoVersion() {
+        open()
+
+        press(Point2D(20.0, 10.0))
+        release(Point2D(20.0, 10.0))
+
+        assertEquals(1, medium.historyModels.size)
+    }
+
+    /**
+     * Use case: the user applies the negative filter. The shown picture changes and one version named after the filter
+     * is added.
+     */
+    @Test
+    fun applyingAFilterChangesThePictureAndAddsAVersion() {
+        open()
+        assertEquals(Color.RED, shownColor())
+
+        applyNegative()
+
+        assertEquals(Color.CYAN, shownColor())
+        assertEquals(2, medium.historyModels.size)
+        assertEquals(bundle.getString("component.imageFilterPanel.filter.negative"), medium.historyModels.last().name)
+    }
+
+    /**
+     * Use case: several edits follow each other. Every change of the picture adds exactly one version, the history list
+     * shows each of them, newest first, and each edit works on the result of the one before.
+     */
+    @Test
+    fun everyChangeAddsExactlyOneVersion() {
+        open()
+
+        applyNegative()
+        assertEquals(2, historySize())
+
+        press(Point2D(0.0, 0.0))
+        drag(Point2D(50.0, 40.0))
+        release(Point2D(50.0, 40.0))
+        assertEquals(3, historySize())
+        assertEquals(50.0 to 40.0, shownSize())
+        assertEquals(Color.CYAN, shownColor())
+
+        fx { apply().fire() }
+        assertEquals(4, historySize())
+        assertEquals(Color.RED, shownColor())
+
+        val names = medium.historyModels.drop(1).map { it.name }
+        val negative = bundle.getString("component.imageFilterPanel.filter.negative")
+        assertEquals(listOf(negative, bundle.getString("component.imageToolPanel.tool.crop"), negative), names)
+    }
+
+    /**
+     * Use case: the user zooms with Ctrl and the mouse wheel over the picture.
+     */
+    @Test
+    fun ctrlAndWheelZoomThePicture() {
+        open()
+        assertEquals(1.0, node("pnlImage").scaleX)
+
+        fx {
+            Event.fireEvent(
+                node("pnlImage"),
+                ScrollEvent(
+                    ScrollEvent.SCROLL, 10.0, 10.0, 10.0, 10.0, false, true, false, false, false, false,
+                    0.0, 40.0, 0.0, 40.0, ScrollEvent.HorizontalTextScrollUnits.NONE, 0.0,
+                    ScrollEvent.VerticalTextScrollUnits.NONE, 0.0, 0, null,
+                ),
+            )
+        }
+
+        assertEquals(1.25, node("pnlImage").scaleX)
+    }
+
+    /**
+     * Use case: the project is being saved. No edit can be stored meanwhile, so the tools and filters are disabled and
+     * dragging on the picture does nothing; afterwards everything works again.
+     */
+    @Test
+    fun editingIsLockedWhileSaving() {
+        open()
+        var disabled = false to false
+        var overlays = -1
+
+        fx {
+            ProjectManager.save(directory.resolve("project.hai"))
+            disabled = node("pnlTools").isDisabled to node("pnlFilters").isDisabled
+            overlays = (node("pnlOverlay") as Pane).children.size
+        }
+
+        assertEquals(true to true, disabled)
+        assertEquals(0, overlays)
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertFalse(node("pnlTools").isDisabled)
+        assertFalse(node("pnlFilters").isDisabled)
+        assertEquals(1, (node("pnlOverlay") as Pane).children.size)
+    }
+
+    /**
+     * Use case: the content of the medium cannot be decoded. The window shows the icon "content cannot be displayed"
+     * instead of an error, and no filter can be applied.
+     */
+    @Test
+    fun unreadableContentShowsTheFallbackIcon() {
+        medium = ProjectManager.projectProperty.mediaModels[1]
+        open()
+
+        assertTrue(node("imgUnsupported").isVisible)
+        fx { negative().fire() }
+        assertTrue(apply().isDisabled)
+        assertEquals(1, medium.historyModels.size)
+    }
+
+    /**
+     * Use case: the history list follows the interval of the settings for the age of the versions, also when it is
+     * changed while the window is open.
+     */
+    @Test
+    fun historyUsesTheRefreshIntervalOfTheSettings() {
+        open()
+        val history = node("pnlHistory") as ImageHistoryPanel
+        assertEquals(Duration.seconds(30.0), history.refreshInterval)
+
+        fx { AppSettings.apply(historyRefreshSeconds = 45) }
+
+        assertEquals(Duration.seconds(45.0), history.refreshInterval)
+    }
+
+    /**
+     * Use case: the medium has the largest number of versions a project file holds. A further edit is not stored and a
+     * message says why.
+     */
+    @Test
+    fun aFullHistoryIsReported() {
+        fx {
+            val content = ProjectManager.resolveContent(medium.historyModels[0]).use { it.readAllBytes() }
+            repeat(999) { ProjectManager.addHistoryEntry(medium, "Crop", content, CropEntryData(0, 0, WIDTH, HEIGHT)) }
+        }
+        open()
+        fx { negative().fire() }
+
+        Platform.runLater { apply().fire() }
+        val alert = AlertSupport.shown()
+        assertEquals(MessageFormat.format(bundle.getString("window.imageEditor.error.full"), 1000), alert.contentText)
+        AlertSupport.press(alert, ButtonType.OK)
+
+        assertEquals(1000, medium.historyModels.size)
+    }
+
+    /**
+     * Use case: the window was closed before. It opens again at the same place and size, with the same three dividers,
+     * the same tab, the same zoom and the same groups, and a remembered place wins over the window it is opened from.
+     */
+    @Test
+    fun opensWithTheRememberedState() {
+        StatusStore(statusFile).save(remembered)
+
+        open(centered = true)
+
+        assertEquals(25.0, window.x, 1.0)
+        assertEquals(35.0, window.y, 1.0)
+        assertEquals(1000.0, window.width, 1.0)
+        assertEquals(700.0, window.height, 1.0)
+        val sides = (node("pnlSplit") as SplitPane).dividerPositions
+        assertEquals(0.2, sides[0], 0.01)
+        assertEquals(0.7, sides[1], 0.01)
+        assertEquals(0.4, (node("pnlRightSplit") as SplitPane).dividerPositions[0], 0.02)
+        assertTrue(tab("barRightTop", "ai").isSelected)
+        assertTrue(node("pnlAi").isVisible)
+        assertEquals(1.5, (node("imgView") as ZoomImageView).zoom)
+        assertNull((node("pnlTools") as ImageToolPanel).expandedGroup)
+        assertNull((node("pnlFilters") as ImageFilterPanel).expandedGroup)
+    }
+
+    /**
+     * Use case: the user arranges the window and closes it. Place, size, dividers, tab, zoom and groups are written to
+     * the status file.
+     */
+    @Test
+    fun writesItsStateWhenItCloses() {
+        open()
+
+        fx {
+            window.x = 45.0
+            window.y = 55.0
+            window.width = 1100.0
+            window.height = 750.0
+        }
+        fx {
+            (node("pnlSplit") as SplitPane).setDividerPositions(0.25, 0.75)
+            (node("pnlRightSplit") as SplitPane).setDividerPositions(0.6)
+            tab("barRightTop", "ai").fire()
+            (node("imgView") as ZoomImageView).zoom = 2.0
+            (node("pnlTools") as ImageToolPanel).expandedGroup = null
+        }
+        fx { window.hide() }
+
+        val written = StatusStore(statusFile).loadImageEditorWindow()
+        assertEquals(45.0, written.bounds.x!!, 1.0)
+        assertEquals(55.0, written.bounds.y!!, 1.0)
+        assertEquals(1100.0, written.bounds.width, 1.0)
+        assertEquals(750.0, written.bounds.height, 1.0)
+        assertFalse(written.maximized)
+        assertEquals(0.25, written.dividers.toolsImage, 0.01)
+        assertEquals(0.75, written.dividers.imagePanels, 0.01)
+        assertEquals(0.6, written.dividers.filtersHistory, 0.02)
+        assertEquals(ImageEditorWindowTabs.AI, written.tabs.rightTop)
+        assertEquals(2.0, written.zoom)
+        assertEquals(ImageEditorWindowGroups("", "general"), written.groups)
+    }
+
+    /** Use case: a maximized window is remembered as maximized, together with the size it comes back to. */
+    @Test
+    fun remembersTheMaximizedState() {
+        StatusStore(statusFile).save(remembered.copy(maximized = true))
+
+        open()
+        assertTrue(window.isMaximized)
+        fx { window.hide() }
+
+        val written = StatusStore(statusFile).loadImageEditorWindow()
+        assertTrue(written.maximized)
+        assertEquals(1000.0, written.bounds.width, 1.0)
+    }
+
+    /** Use case: of two editor windows the one closed last decides how the next one opens. */
+    @Test
+    fun theWindowClosedLastWins() {
+        open()
+        val first = window
+        open()
+
+        fx { (window.scene.lookup("#imgView") as ZoomImageView).zoom = 0.5 }
+        fx { (first.scene.lookup("#imgView") as ZoomImageView).zoom = 1.75 }
+        fx { window.hide() }
+        fx { first.hide() }
+        open()
+
+        assertEquals(1.75, (node("imgView") as ZoomImageView).zoom)
+    }
+
+    // Shows the window for [medium], if asked for over the middle of another window.
+    private fun open(centered: Boolean = false) = fx {
+        window = ImageEditorWindow(statusFile).also { it.media = medium }
+        if (centered) {
+            // Only its bounds count, so it is not shown.
+            anchor = Stage().apply {
+                x = 0.0
+                y = 0.0
+                width = 1280.0
+                height = 800.0
+            }
+            window.centerOver(anchor!!)
+        }
+        window.show()
+    }
+
+    private fun node(id: String): Node = checkNotNull(window.scene.lookup("#$id")) { "No node $id" }
+
+    private fun tab(bar: String, id: String): ToggleButton = (node(bar) as Parent).lookup("#tab-$id") as ToggleButton
+
+    private fun negative(): ToggleButton = node("operation-negative") as ToggleButton
+
+    private fun apply(): Button = node("btnApply") as Button
+
+    private fun applyNegative() {
+        fx { negative().fire() }
+        fx { apply().fire() }
+    }
+
+    private fun shown() = (node("imgImage") as ImageView).image
+
+    private fun shownSize() = shown().width to shown().height
+
+    private fun shownColor(): Color = shown().pixelReader.getColor(0, 0)
+
+    private fun historySize(): Int = (node("lstHistory") as ListView<*>).items.size
+
+    private fun overlayShown(): Boolean = (node("pnlOverlay") as Pane).children.single().isVisible
+
+    private fun press(pixel: Point2D) = mouse(MouseEvent.MOUSE_PRESSED, pixel)
+
+    private fun drag(pixel: Point2D) = mouse(MouseEvent.MOUSE_DRAGGED, pixel)
+
+    private fun release(pixel: Point2D) = mouse(MouseEvent.MOUSE_RELEASED, pixel)
+
+    // Sends the primary button to the picture; the event is given in the coordinates of the scene.
+    private fun mouse(type: EventType<MouseEvent>, pixel: Point2D) = fx {
+        val picture = node("pnlImage")
+        val place = picture.localToScene(pixel)
+        Event.fireEvent(
+            picture,
+            MouseEvent(
+                type, place.x, place.y, place.x, place.y, MouseButton.PRIMARY, 1, false, false, false, false,
+                true, false, false, false, false, false, null,
+            ),
+        )
+    }
+
+    private fun fx(action: () -> Unit) {
+        WaitForAsyncUtils.asyncFx(Callable { action() }).get(30, TimeUnit.SECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    private companion object {
+        const val WIDTH = 200
+        const val HEIGHT = 100
+    }
+}

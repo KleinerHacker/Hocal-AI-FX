@@ -81,6 +81,12 @@ internal class FlagDeserializer : LenientDeserializer<Boolean>("true or false") 
     }
 }
 
+/** Reads a text. */
+internal class TextDeserializer : LenientDeserializer<String>("a text") {
+    override fun value(p: JsonParser, ctxt: DeserializationContext): String? =
+        if (p.currentToken() == JsonToken.VALUE_STRING) p.string else null
+}
+
 /** A list of texts; an entry that is no text or is blank is left out and reported. */
 internal class TextListDeserializer : LenientDeserializer<List<String>>("a list") {
     override fun value(p: JsonParser, ctxt: DeserializationContext): List<String>? {
