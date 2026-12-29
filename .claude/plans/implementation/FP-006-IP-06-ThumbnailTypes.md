@@ -3,7 +3,7 @@
 ## Aufgabe 1: Vorbereitung
 
 * [x] Branch `Feature/Thumbnail-Types` auf dem Stand von PR #53 anlegen
-* [ ] IP-04 im Feature Plan abschließen und dessen Plandatei entfernen
+* [x] IP-04 im Feature Plan abschließen und dessen Plandatei entfernen
 * [x] Diesen Plan als `.claude/plans/implementation/FP-006-IP-06-ThumbnailTypes.md` ablegen
 * [x] IP-06 in Feature Plan, Status und Übersicht eintragen; Reihenfolge vor IP-05
 * [x] Skills `fx-model`, `testing` und `project-docs` laden

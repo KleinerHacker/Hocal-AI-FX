@@ -9,13 +9,13 @@ Status: IN_PROGRESS
 | IP-01 | Thumbnail Module | COMPLETED |
 | IP-02 | Thumbnail Storage In Project File | COMPLETED |
 | IP-03 | Project Manager Thumbnail Access | COMPLETED |
-| IP-04 | Thumbnail Creation | IN_PROGRESS |
+| IP-04 | Thumbnail Creation | COMPLETED |
 | IP-06 | Thumbnail Types | IN_PROGRESS |
 | IP-05 | Thumbnails In Gallery And History | NOT_STARTED |
 
 ## Overall Progress
 
-50%
+67%
 
 ## Notes
 
@@ -27,5 +27,8 @@ completed.
 
 IP-03 is completed: thumbnails are read through the `ProjectManager`, which lists the missing ones. Verified by the
 pipeline only.
+
+IP-04 is completed: every missing thumbnail is created on a background thread, which `lib/thumbnail` owns. Verified by
+the pipeline only.
 
 FP-003 (Project File Operations), which this feature builds on, is completed. The last plan also needs the history list of FP-005.

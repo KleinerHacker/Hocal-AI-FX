@@ -139,7 +139,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 | IP-01 | Thumbnail Module (COMPLETED)         | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
 | IP-02 | Thumbnail Storage In Project File (COMPLETED) | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
 | IP-03 | Project Manager Thumbnail Access (COMPLETED) | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
-| IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread and tells which are pending | IP-01, IP-03          |
+| IP-04 | Automatic Thumbnail Creation (COMPLETED) | `ProjectManager` creates every missing thumbnail itself on a background thread and tells which are pending | IP-01, IP-03          |
 | IP-06 | Thumbnail Types                      | Every thumbnail has a kind and a format; a new kind needs a creator and a renderer only | IP-04 |
 | IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show the stored thumbnail, and an indicator while it is pending | IP-01, IP-03, IP-04, IP-06, FP-003, FP-005 |
 
@@ -268,7 +268,7 @@ IP-02.
 * Storing finds the entry by its id, so a medium that was moved meanwhile still gets its thumbnail
 * A stored thumbnail that is damaged in the temporary media store is an error of `thumbnail(entry)`, not a missing one
 
-### IP-04: Automatic Thumbnail Creation
+### IP-04: Automatic Thumbnail Creation (COMPLETED)
 
 **Objective**
 
@@ -402,7 +402,7 @@ FP-002 (completed)
 FP-003                                  │
 └── IP-02 Thumbnail Storage In Project File (COMPLETED)
     └── IP-03 Project Manager Thumbnail Access (COMPLETED)
-        └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
+        └── IP-04 Automatic Thumbnail Creation (COMPLETED)   (also needs IP-01)
             └── IP-06 Thumbnail Types
                 └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-005)
 ```
