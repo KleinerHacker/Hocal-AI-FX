@@ -40,7 +40,10 @@ data class ImageEditorWindowDividers(
         const val DEFAULT_FILTERS_HISTORY = 0.55
 
         /** Reads the dividers; a missing or unusable position has its default. */
-        internal fun of(document: ImageEditorDividersDocument?, problems: MutableList<String>): ImageEditorWindowDividers {
+        internal fun of(
+            document: ImageEditorDividersDocument?,
+            problems: MutableList<String>,
+        ): ImageEditorWindowDividers {
             fun position(value: Double?, key: String, default: Double) =
                 value?.limited("imageEditorWindow.dividers.$key", problems, 0.0, 1.0) ?: default
 
