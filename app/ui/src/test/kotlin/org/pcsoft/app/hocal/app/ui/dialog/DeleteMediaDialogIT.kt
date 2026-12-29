@@ -63,9 +63,9 @@ class DeleteMediaDialogIT {
     }
 
     /** Shows the alert for [count] media on the FX thread, lets [act] work on its window and pane, and returns the answer. */
-    private fun ask(count: Int, act: (Stage, DialogPane) -> Unit): Boolean {
+    private fun ask(count: Int, open: Boolean = false, act: (Stage, DialogPane) -> Unit): Boolean {
         val answer = CompletableFuture<Boolean>()
-        Platform.runLater { answer.complete(HocalDialog.confirmDeleteMedia(null, count)) }
+        Platform.runLater { answer.complete(HocalDialog.confirmDeleteMedia(null, count, open)) }
         WaitForAsyncUtils.waitForFxEvents()
         val window: Window = Window.getWindows().first { it.isShowing && it.scene?.root is DialogPane }
         act(window as Stage, window.scene.root as DialogPane)
@@ -131,5 +131,29 @@ class DeleteMediaDialogIT {
     @Test
     fun closingTheWindowDoesNotConfirm() {
         assertFalse(ask(2) { window, _ -> Platform.runLater { window.close() } })
+    }
+
+    /**
+     * Use case: a removed medium is open in an editor window. The alert says in addition that the window is closed, in
+     * the singular for one medium and for several that at least one is open.
+     */
+    @Test
+    fun anOpenMediumIsNoted() {
+        ask(1, open = true) { _, pane ->
+            assertEquals(
+                "Delete the selected medium? This cannot be undone.\n\n" +
+                    "The medium is open in an editor window, which will be closed.",
+                pane.contentText,
+            )
+            press(pane, ButtonType.CANCEL)
+        }
+        ask(3, open = true) { _, pane ->
+            assertEquals(
+                "Delete the 3 selected media? This cannot be undone.\n\n" +
+                    "At least one of the media is open in an editor window, which will be closed.",
+                pane.contentText,
+            )
+            press(pane, ButtonType.CANCEL)
+        }
     }
 }

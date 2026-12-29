@@ -43,6 +43,8 @@ object AppSettings {
         ReadOnlyIntegerWrapper(this, "maxOpenRecent", GeneralSettings.DEFAULT_MAX_OPEN_RECENT)
     private val tileScaleValue = ReadOnlyDoubleWrapper(this, "tileScale", AppearanceSettings.DEFAULT_TILE_SCALE)
     private val hoverZoomValue = ReadOnlyDoubleWrapper(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
+    private val historyRefreshSecondsValue =
+        ReadOnlyIntegerWrapper(this, "historyRefreshSeconds", AppearanceSettings.DEFAULT_HISTORY_REFRESH_SECONDS)
 
     /** The opened and the saved project files, newest first; read only. */
     val openRecent: ObservableList<Path> = FXCollections.unmodifiableObservableList(openRecentFiles)
@@ -59,6 +61,9 @@ object AppSettings {
     /** Zoom factor of the tile under the mouse. */
     val hoverZoomProperty: ReadOnlyDoubleProperty = hoverZoomValue.readOnlyProperty
 
+    /** How often, in seconds, the age of the versions in a history is brought up to date. */
+    val historyRefreshSecondsProperty: ReadOnlyIntegerProperty = historyRefreshSecondsValue.readOnlyProperty
+
     /**
      * Reads the settings of [file], which is the file every later change is written into.
      *
@@ -74,6 +79,7 @@ object AppSettings {
         recentlySavedFiles.setAll(files(settings.general.recentlySaved, maximum))
         tileScaleValue.set(settings.appearance.tileScale)
         hoverZoomValue.set(settings.appearance.hoverZoom)
+        historyRefreshSecondsValue.set(settings.appearance.historyRefreshSeconds)
     }
 
     /** Remembers that [file] was opened: it goes to the front of [openRecent]. */
@@ -104,12 +110,14 @@ object AppSettings {
      * @param maxOpenRecent largest number of remembered files per list
      * @param tileScale scale factor of a tile of the gallery
      * @param hoverZoom zoom factor of the tile under the mouse
+     * @param historyRefreshSeconds how often, in seconds, the age of the versions in a history is brought up to date
      * @param clearRecent whether both lists of recent files are emptied, with the same write
      */
     fun apply(
         maxOpenRecent: Int = maxOpenRecentValue.get(),
         tileScale: Double = tileScaleValue.get(),
         hoverZoom: Double = hoverZoomValue.get(),
+        historyRefreshSeconds: Int = historyRefreshSecondsValue.get(),
         clearRecent: Boolean = false,
     ) {
         val maximum = maxOpenRecent.coerceAtLeast(GeneralSettings.MIN_MAX_OPEN_RECENT)
@@ -118,6 +126,12 @@ object AppSettings {
         shorten(recentlySavedFiles, maximum)
         tileScaleValue.set(tileScale.coerceIn(AppearanceSettings.MIN_TILE_SCALE, AppearanceSettings.MAX_TILE_SCALE))
         hoverZoomValue.set(hoverZoom.coerceIn(AppearanceSettings.MIN_HOVER_ZOOM, AppearanceSettings.MAX_HOVER_ZOOM))
+        historyRefreshSecondsValue.set(
+            historyRefreshSeconds.coerceIn(
+                AppearanceSettings.MIN_HISTORY_REFRESH_SECONDS,
+                AppearanceSettings.MAX_HISTORY_REFRESH_SECONDS,
+            ),
+        )
         if (clearRecent) {
             openRecentFiles.clear()
             recentlySavedFiles.clear()
@@ -155,7 +169,7 @@ object AppSettings {
                     recentlySavedFiles.map(Path::toString),
                     maxOpenRecentValue.get(),
                 ),
-                AppearanceSettings(tileScaleValue.get(), hoverZoomValue.get()),
+                AppearanceSettings(tileScaleValue.get(), hoverZoomValue.get(), historyRefreshSecondsValue.get()),
             ),
         )
     }

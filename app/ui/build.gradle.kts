@@ -24,7 +24,12 @@ application {
 
     // JavaFX loads its native graphics library through System::load. Since JDK 24 that is a restricted
     // call and the JVM warns about it unless the calling module is granted native access up front.
-    applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics")
+    // LWJGL (behind lib/gpu) loads its libraries the same way. Its natives live in a module nothing requires, so it is
+    // added here.
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=javafx.graphics,org.lwjgl",
+        "--add-modules=org.lwjgl.natives",
+    )
 }
 
 javafx {
@@ -44,6 +49,12 @@ dependencies {
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
 
     implementation("org.apache.commons:commons-lang3:3.21.0")
+
+    // The image filters run on the GPU; everything native of it is behind this library.
+    implementation(project(":lib:gpu"))
+
+    // The clock of the application, which tells how long ago something happened.
+    implementation(project(":lib:resources"))
 
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
@@ -234,7 +245,8 @@ jlink {
     options.set(
         listOf(
             "--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages",
-            "--add-modules", "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl",
+            "--add-modules",
+            "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl,org.lwjgl.natives",
         )
     )
     launcher {

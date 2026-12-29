@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TextMediaPreviewProvider
+import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.edit
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
@@ -127,7 +128,7 @@ class MediaPreviewIT {
     @Test
     fun historyChangeChangesIcon() {
         val model = media[0]
-        fx { model.history = model.history + entry(900, "mp4") }
+        fx { model.history = model.history + edit(900, "mp4") }
         assertEquals("media-unsupported", icon())
         fx { model.history = listOf(entry(901, "png")) }
         assertEquals("media-image", icon())

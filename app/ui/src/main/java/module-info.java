@@ -23,6 +23,10 @@ module org.pcsoft.app.hocal.ui {
     // PaneliumFX: the window frame (ChromePane) and the ribbon (FXMenuPane) of the main window.
     requires org.pcsoft.framework.panelium.fx;
     requires org.slf4j;
+    // The image filters run on the GPU.
+    requires org.pcsoft.app.hocal.gpu;
+    // The clock of the application.
+    requires org.pcsoft.app.hocal.resources;
     // ImageIO reads the image types of the media previews.
     requires java.desktop;
     requires org.pcsoft.app.hocal.fx.model;

@@ -5,3 +5,8 @@
 .chrome-caption-buttons .chrome-button.max-restore {
     visibility: hidden;
 }
+
+/* The heading of a section within a category of the settings. */
+.settings-heading {
+    -fx-font-weight: bold;
+}

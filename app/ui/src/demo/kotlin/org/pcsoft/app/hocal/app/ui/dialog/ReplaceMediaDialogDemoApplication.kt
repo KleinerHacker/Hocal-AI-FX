@@ -32,6 +32,9 @@ class ReplaceMediaDialogDemoApplication : Application() {
         val controls = VBox(
             8.0,
             button("Replace one medium") { result.text = "Confirmed: ${HocalDialog.confirmReplaceMedia(stage, 1)}" },
+            button("Replace one medium that is open in an editor window") {
+                result.text = "Confirmed: ${HocalDialog.confirmReplaceMedia(stage, 1, true)}"
+            },
             button("Replace many media, without an owner window") {
                 result.text = "Confirmed: ${HocalDialog.confirmReplaceMedia(null, 148)}"
             },
@@ -39,7 +42,7 @@ class ReplaceMediaDialogDemoApplication : Application() {
         )
         controls.padding = Insets(12.0)
         stage.title = "Question before media are replaced demo"
-        stage.scene = Scene(controls, 520.0, 180.0)
+        stage.scene = Scene(controls, 520.0, 220.0)
         stage.show()
     }
 

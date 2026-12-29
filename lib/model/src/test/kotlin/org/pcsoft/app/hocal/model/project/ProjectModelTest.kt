@@ -16,11 +16,14 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.pcsoft.app.hocal.model.internal.AppClock
+import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import org.pcsoft.app.hocal.resources.AppClock
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -107,6 +110,81 @@ class ProjectModelTest {
 
         val c = a.copy(extension = "jpg")
         assertNotEquals(a, c)
+    }
+
+    /**
+     * Use case: a [HistoryEntry] has an empty name unless one is given, and the name takes part in equality.
+     */
+    @Test
+    fun `HistoryEntry name is empty by default and part of equality`() {
+        val entry = HistoryEntry(extension = "png", created = Instant.parse("2026-01-01T10:16:00Z"))
+        assertEquals("", entry.name)
+        assertNotEquals(entry, entry.copy(name = "Negative"))
+    }
+
+    /**
+     * Use case: [FilterEntryData] is a value object - equal by id and settings, without settings by default, and
+     * not affected by later changes of the map it was built from, nor changeable through its own map.
+     */
+    @Test
+    fun `FilterEntryData is an immutable value object`() {
+        val source = mutableMapOf("amount" to "0.5")
+        val data = FilterEntryData("brightness", source)
+        source["mode"] = "soft"
+
+        assertEquals(mapOf("amount" to "0.5"), data.settings)
+        assertEquals(FilterEntryData("brightness", mapOf("amount" to "0.5")), data)
+        assertEquals(FilterEntryData("brightness", mapOf("amount" to "0.5")).hashCode(), data.hashCode())
+        assertNotEquals(FilterEntryData("contrast", data.settings), data)
+        assertNotEquals(FilterEntryData("brightness"), data)
+        assertTrue(FilterEntryData("negative").settings.isEmpty())
+        assertThrows(UnsupportedOperationException::class.java) {
+            (data.settings as MutableMap<String, String>)["mode"] = "soft"
+        }
+    }
+
+    /**
+     * Use case: a filter without an id or a setting without a value cannot be built.
+     */
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun `FilterEntryData rejects an empty id and a missing setting value`() {
+        assertThrows(IllegalArgumentException::class.java) { FilterEntryData("") }
+        val settings = mapOf<String, String?>("amount" to null) as Map<String, String>
+        assertThrows(IllegalArgumentException::class.java) { FilterEntryData("brightness", settings) }
+    }
+
+    /**
+     * Use case: [CropEntryData] is a value object that accepts the smallest area of one pixel at the origin
+     * and rejects a negative origin as well as an area without width or height.
+     */
+    @Test
+    fun `CropEntryData validates its area`() {
+        assertEquals(CropEntryData(0, 0, 1, 1), CropEntryData(0, 0, 1, 1))
+        assertNotEquals(CropEntryData(0, 0, 1, 1), CropEntryData(0, 0, 2, 1))
+        listOf(
+            listOf(-1, 0, 1, 1),
+            listOf(0, -1, 1, 1),
+            listOf(0, 0, 0, 1),
+            listOf(0, 0, 1, 0),
+        ).forEach { (x, y, width, height) ->
+            assertThrows(IllegalArgumentException::class.java) { CropEntryData(x, y, width, height) }
+        }
+    }
+
+    /**
+     * Use case: with a fixed clock, every timestamp a new model object gets by default is that one instant.
+     */
+    @Test
+    fun `new model objects take their timestamps from the clock`() {
+        val instant = Instant.parse("2026-01-01T10:00:00Z")
+        AppClock.clock = Clock.fixed(instant, ZoneOffset.UTC)
+
+        val info = ProjectInfo()
+
+        assertEquals(instant, info.created)
+        assertEquals(instant, info.modified)
+        assertEquals(instant, HistoryEntry().created)
     }
 
     /**

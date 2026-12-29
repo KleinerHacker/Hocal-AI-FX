@@ -93,6 +93,9 @@ background, in white. The tiles have a little space between them and cast a thin
 a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type, and an image
 whose content cannot be read, shows an icon saying that the content cannot be displayed.
 
+A double click on the tile of an image opens it in the [image editor](image-editor.md); a tile of another medium does
+nothing on a double click.
+
 ### Selecting media
 
 Click a tile to select it; a coloured frame marks selected tiles. Ctrl+click adds a tile to the selection or
@@ -136,6 +139,10 @@ While the project is saved, media are imported or exported, the status bar also 
 of the operation (**Saving**, **Importing** or **Exporting**). If several operations run at the same time, the bar names
 one of them and counts the others, for example **Saving +1**. A click on it opens a list of all running operations; the
 list closes by itself when the last operation has ended.
+
+If the application finds no OpenCL device, the status bar shows the warning **No GPU acceleration** on the right. Image
+filters then run on the processor and take longer. OpenCL comes with the driver of the graphics card; installing or
+updating that driver usually removes the warning.
 
 ## Position and size are remembered
 
@@ -190,6 +197,7 @@ general:
 appearance:
   tileScale: 1.0
   hoverZoom: 1.25
+  historyRefreshSeconds: 30
 ```
 
 | Key                     | Meaning                                                          | Default | Range        |
@@ -199,6 +207,7 @@ appearance:
 | `general.maxOpenRecent` | Largest number of files per list; `0` remembers none             | `10`    | `0` or more  |
 | `appearance.tileScale`  | Size of the gallery tiles                                        | `1.0`   | `0.75`-`1.25`|
 | `appearance.hoverZoom`  | Growth of the tile under the mouse, relative to the tile's size  | `1.25`  | `1.0`-`1.5`  |
+| `appearance.historyRefreshSeconds` | How often the age in the history of a medium is updated | `30` | `10`-`60` |
 
 The two lists are filled whenever you open or save a project. A missing or unusable value gets its default, a value
 outside of its range is limited to it.
@@ -319,6 +328,10 @@ If you close the window while an operation runs, you are asked what to do:
 * **Cancel** keeps the window open and the operations running.
 
 ## Unsaved changes
+
+While windows of the [image editor](image-editor.md) are open, **New**, **Open** and every way of closing the main window
+ask first whether to go on, because these windows are closed by it; **No**, the default, stops the action. A question
+about deleting or replacing media says in addition if one of them is open, and its editor window closes with it.
 
 When the project has changes that are not saved to a file yet, **New**, **Open** and every way of closing the window
 ask "There are unsaved changes. Save them?". **Yes** saves first - you choose a file if the project has none - and

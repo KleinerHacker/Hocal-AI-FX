@@ -17,18 +17,14 @@ import javafx.beans.WeakInvalidationListener
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Rectangle2D
 import javafx.scene.Node
+import javafx.scene.image.Image
 import javafx.scene.image.ImageView
-import javafx.scene.image.PixelFormat
-import javafx.scene.image.WritableImage
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
-import java.awt.image.BufferedImage
 import java.util.ResourceBundle
-import javax.imageio.ImageIO
-import javax.imageio.stream.MemoryCacheImageInputStream
 
 /**
  * Preview of the image files: shows the stored picture in the space of the preview, as the [PreviewFit] says.
@@ -48,27 +44,20 @@ class ImageMediaPreviewProvider : MediaPreviewProvider {
 
     override fun createNode(resources: ResourceBundle, entry: HistoryEntryModel?, fit: ObservableValue<PreviewFit>): Node {
         if (entry == null) return createNode(resources)
-        val image: BufferedImage? = try {
-            // The memory based stream keeps the image reader from writing the content to a cache file in the clear.
-            ProjectManager.resolveContent(entry).use { ImageIO.read(MemoryCacheImageInputStream(it)) }
+        val picture = try {
+            ProjectManager.resolveContent(entry).use(ImageFiles::read)
         } catch (_: NoSuchElementException) {
             return createNode(resources)
-        } catch (_: Exception) {
-            null
         }
-        return if (image == null) UnsupportedMediaPreviewProvider().createNode(resources) else contentNode(image, fit)
+        return if (picture == null) UnsupportedMediaPreviewProvider().createNode(resources) else contentNode(picture, fit)
     }
 
     // The picture in a pane of its own that asks for no size, so the picture never keeps the preview from becoming
     // smaller. The picture follows the size of the pane and the fit: [PreviewFit.COVER] shows the centered part of the
     // picture that has the proportions of the pane, [PreviewFit.CONTAIN] the whole picture.
-    private fun contentNode(image: BufferedImage, fit: ObservableValue<PreviewFit>): Node {
-        val width = image.width
-        val height = image.height
-        val picture = WritableImage(width, height)
-        picture.pixelWriter.setPixels(
-            0, 0, width, height, PixelFormat.getIntArgbInstance(), image.getRGB(0, 0, width, height, null, 0, width), 0, width,
-        )
+    private fun contentNode(picture: Image, fit: ObservableValue<PreviewFit>): Node {
+        val width = picture.width.toInt()
+        val height = picture.height.toInt()
         val view = ImageView(picture).apply { isSmooth = true }
         val pane = StackPane(view).apply {
             userData = CONTENT

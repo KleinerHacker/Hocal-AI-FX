@@ -25,7 +25,8 @@ import java.util.ResourceBundle
  * of all media of the project and, behind a separator, the number of media directly in the selected container in its
  * left items. A running save, import or export shows an endless progress indicator with a text in its right items; if
  * several run, the first is named and the others are counted, and a click lists them all in a popup. Its own text and
- * progress stay unused.
+ * progress stay unused. Without GPU acceleration a warning with an icon stands in the right items, see
+ * [gpuAvailableProperty].
  *
  * The caller binds the model of the project to [projectProperty] and the selection to [selectedFolderProperty], for
  * instance the selection of the tree. The component owns no state of its own, calculates both numbers itself and
@@ -74,4 +75,10 @@ class ProjectStatusBar : StatusBar() {
      * their indicators side by side.
      */
     val exportingProperty: BooleanProperty get() = viewModel.exporting
+
+    /**
+     * Whether an OpenCL device runs the image filters; written from outside, the caller binds it. While it is `false`
+     * the bar shows the warning "No GPU acceleration". It is `true` until something else is bound.
+     */
+    val gpuAvailableProperty: BooleanProperty get() = viewModel.gpuAvailable
 }

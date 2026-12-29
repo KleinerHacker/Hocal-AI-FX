@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
+<?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.ZoomImageView?>
+<?import org.pcsoft.framework.panelium.chrome.ChromePane?>
+
+<ChromePane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.ImageEditorWindowView"
+            fx:id="pnlChrome">
+    <!-- The preferred size is that of the window without its frame, so the first layout already has the final size; the
+         split pane would keep the side widths of any other first layout. -->
+    <BorderPane fx:id="pnlRoot" prefWidth="1176.0" prefHeight="742.0">
+        <left>
+            <SideTabBar fx:id="barLeft">
+                <tabs>
+                    <SideTab id="tools" icon="tool" tooltipKey="window.imageEditor.tab.tools"/>
+                </tabs>
+            </SideTabBar>
+        </left>
+        <center>
+            <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
+                <ImageToolPanel fx:id="pnlTools" SplitPane.resizableWithParent="false"/>
+                <ZoomImageView fx:id="imgView"/>
+                <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"
+                           SplitPane.resizableWithParent="false">
+                    <StackPane alignment="TOP_LEFT">
+                        <ImageFilterPanel fx:id="pnlFilters" onApply="#applyFilter"/>
+                        <ImageAiPanel fx:id="pnlAi"/>
+                    </StackPane>
+                    <ImageHistoryPanel fx:id="pnlHistory"/>
+                </SplitPane>
+            </SplitPane>
+        </center>
+        <right>
+            <VBox>
+                <SideTabBar fx:id="barRightTop" side="RIGHT" VBox.vgrow="ALWAYS">
+                    <tabs>
+                        <SideTab id="filters" icon="filter" tooltipKey="window.imageEditor.tab.filters"/>
+                        <SideTab id="ai" icon="ai" tooltipKey="window.imageEditor.tab.ai"/>
+                    </tabs>
+                </SideTabBar>
+                <SideTabBar fx:id="barRightBottom" side="BOTTOM" VBox.vgrow="ALWAYS">
+                    <tabs>
+                        <SideTab id="history" icon="history" tooltipKey="window.imageEditor.tab.history"/>
+                    </tabs>
+                </SideTabBar>
+            </VBox>
+        </right>
+    </BorderPane>
+</ChromePane>

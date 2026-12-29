@@ -14,29 +14,41 @@ package org.pcsoft.app.hocal.app.screenshots
 
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.event.Event
+import javafx.event.EventType
+import javafx.geometry.Point2D
+import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
 import javafx.scene.control.TabPane
-import javafx.scene.control.TreeCell
+import javafx.scene.control.ToggleButton
 import javafx.scene.control.TreeView
-import javafx.scene.input.ContextMenuEvent
+import javafx.scene.image.ImageView
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.Pane
+import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
+import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import java.text.MessageFormat
+import java.time.Clock
+import java.time.Duration
 import java.util.ResourceBundle
 
 /**
- * Walks through the application the way a user does and takes a picture of every view: the main window, the context menus
- * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs.
+ * Walks through the application the way a user does and takes pictures of its windows and dialogs in their states: the
+ * main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs and the image
+ * editor window. A component or a menu gets no picture of its own.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -48,12 +60,11 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     fun run() {
         data.create(fx)
         mainWindow()
-        tileMenu()
-        folderMenu()
         filePages()
         settingsWindow()
         folderProperties()
         dialogs()
+        imageEditor()
         fx.run { main.hide() }
     }
 
@@ -76,7 +87,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     }
 
     // A tile is selected by the press of the mouse button.
-    private fun press(tile: javafx.scene.Node, control: Boolean) {
+    private fun press(tile: Node, control: Boolean) {
         Event.fireEvent(
             tile,
             MouseEvent(
@@ -84,44 +95,6 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
                 true, false, false, true, false, true, null,
             ),
         )
-    }
-
-    // The context menu of the first tile, after its medium was copied, so "Paste" is offered.
-    private fun tileMenu() {
-        fx.run { ProjectManager.copyMedia(listOf(ProjectManager.projectProperty.folderModels[0].mediaModels[0])) }
-        val tile = (fx.node(main.scene, "flwMedia") as Pane).children[0]
-        val menu = fx.openWindow {
-            val position = tile.localToScreen(tile.boundsInLocal.width / 2, tile.boundsInLocal.height / 2)
-            Event.fireEvent(
-                tile,
-                ContextMenuEvent(
-                    ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, position.x, position.y, false, null,
-                ),
-            )
-        }
-        fx.picture(menu, "tile-menu")
-        fx.run { menu.hide() }
-        fx.settle()
-    }
-
-    // The context menu of the folder "Images", a window of its own.
-    private fun folderMenu() {
-        val tree = fx.node(main.scene, "treProject") as TreeView<*>
-        val cell = fx.run {
-            tree.lookupAll(".tree-cell").filterIsInstance<TreeCell<*>>().first { it.treeItem === tree.getTreeItem(1) }
-        }
-        val menu = fx.openWindow {
-            val position = cell.localToScreen(cell.width / 2, cell.height)
-            Event.fireEvent(
-                cell,
-                ContextMenuEvent(
-                    ContextMenuEvent.CONTEXT_MENU_REQUESTED, 5.0, 5.0, position.x, position.y, false, null,
-                ),
-            )
-        }
-        fx.picture(menu, "folder-menu")
-        fx.run { menu.hide() }
-        fx.settle()
     }
 
     // The properties of the folder "Images", one picture per tab.
@@ -178,7 +151,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-busy") { HocalDialog.showBusy(main, "dialog.busy.loading") }
         dialog("dialog-unsaved-changes") { HocalDialog.confirmUnsavedChanges(main) }
         dialog("dialog-close-while-busy") { HocalDialog.confirmCloseWhileBusy(main) }
-        dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3) }
+        dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3, openInEditor = true) }
+        dialog("dialog-close-editors") { HocalDialog.confirmCloseEditors(main, quitting = true) }
         dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
         dialog("dialog-folder-rename") { HocalDialog.renameFolderName(main, "Images", listOf("Videos")) }
         dialog("dialog-media-rename") { HocalDialog.renameMediaName(main, "Sunset", listOf("Forest")) }
@@ -194,6 +168,86 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             bundle.getString("window.main.error.reason.password"),
         )
         dialog("dialog-error") { HocalDialog.error(main, error) }
+    }
+
+    // The editor window of the first picture, after it was cropped and filtered: the filters with the chosen negative
+    // filter, then a drag with the crop tool, then the AI tab at 200 %. The versions are made in the editor itself, with
+    // the clock moved ahead in between, so that they show different ages in the window opened afterwards.
+    private fun imageEditor() {
+        val clock = AppClock.clock
+        val later = Duration.ofDays(3)
+        val medium = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels[0] }
+
+        var window = openEditor(medium)
+        fx.run { AppClock.clock = Clock.offset(clock, Duration.ofDays(1)) }
+        val size = (fx.node(window.scene, "imgImage") as ImageView).image
+        drag(window, Point2D(40.0, 30.0), Point2D(size.width - 40.0, size.height - 30.0), release = true)
+        fx.run { AppClock.clock = Clock.offset(clock, later.minusMinutes(5)) }
+        chooseNegative(window)
+        val apply = fx.node(window.scene, "btnApply") as Button
+        fx.run {
+            apply.fire()
+            window.hide()
+            AppClock.clock = Clock.offset(clock, later)
+        }
+        fx.settle()
+
+        window = openEditor(medium)
+        chooseNegative(window)
+        fx.picture(window, "image-editor")
+        drag(window, Point2D(120.0, 80.0), Point2D(420.0, 300.0), release = false)
+        fx.picture(window, "image-editor-crop")
+        // Released where it was pressed, so nothing is cut off.
+        mouse(window, MouseEvent.MOUSE_RELEASED, Point2D(120.0, 80.0))
+        val bar = fx.node(window.scene, "barRightTop") as Parent
+        fx.run { (bar.lookup("#tab-ai") as ToggleButton).fire() }
+        val view = fx.node(window.scene, "imgView") as ZoomImageView
+        fx.run { view.zoom = 2.0 }
+        fx.picture(window, "image-editor-ai")
+        fx.run {
+            window.hide()
+            AppClock.clock = clock
+        }
+        fx.settle()
+    }
+
+    private fun openEditor(medium: ProjectMediaModel): Stage {
+        val window = fx.openWindow {
+            ImageEditorWindow(data.statusFile).apply {
+                media = medium
+                centerOver(main)
+                show()
+            }
+        }
+        fx.settle()
+        return window as Stage
+    }
+
+    private fun chooseNegative(window: Stage) {
+        val button = fx.node(window.scene, "operation-negative") as ToggleButton
+        fx.run { button.fire() }
+    }
+
+    // Drags with the active tool from one pixel of the picture to another.
+    private fun drag(window: Stage, from: Point2D, to: Point2D, release: Boolean) {
+        mouse(window, MouseEvent.MOUSE_PRESSED, from)
+        mouse(window, MouseEvent.MOUSE_DRAGGED, to)
+        if (release) mouse(window, MouseEvent.MOUSE_RELEASED, to)
+    }
+
+    private fun mouse(window: Stage, type: EventType<MouseEvent>, pixel: Point2D) {
+        val picture = fx.node(window.scene, "pnlImage")
+        fx.run {
+            val place = picture.localToScene(pixel)
+            Event.fireEvent(
+                picture,
+                MouseEvent(
+                    type, place.x, place.y, place.x, place.y, MouseButton.PRIMARY, 1, false, false, false, false,
+                    true, false, false, false, false, false, null,
+                ),
+            )
+        }
+        fx.settle()
     }
 
     // Takes the picture of a dialog and closes its window, which answers it like cancelling does.

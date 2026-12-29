@@ -1,0 +1,5 @@
+/* The age below the name of a version: smaller and paler than the name, also in a selected row. */
+.history-item-age {
+    -fx-font-size: 0.85em;
+    -fx-opacity: 0.7;
+}

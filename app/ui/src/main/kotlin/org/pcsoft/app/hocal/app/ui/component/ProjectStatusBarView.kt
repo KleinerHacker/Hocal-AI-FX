@@ -63,6 +63,9 @@ class ProjectStatusBarView : FxmlView<ProjectStatusBarViewModel>, Initializable 
     @FXML
     private lateinit var rowExporting: HBox
 
+    @FXML
+    private lateinit var lblGpuWarning: Label
+
     @InjectViewModel
     private lateinit var viewModel: ProjectStatusBarViewModel
 
@@ -79,6 +82,8 @@ class ProjectStatusBarView : FxmlView<ProjectStatusBarViewModel>, Initializable 
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         lblTotal.textProperty().bind(viewModel.totalText)
         lblFolder.textProperty().bind(viewModel.folderText)
+        lblGpuWarning.visibleProperty().bind(viewModel.gpuAvailable.not())
+        lblGpuWarning.managedProperty().bind(lblGpuWarning.visibleProperty())
         // The bar names the first running operation and counts the others; a hidden node takes no room.
         boxJobs.visibleProperty().bind(viewModel.anyRunning)
         boxJobs.managedProperty().bind(viewModel.anyRunning)

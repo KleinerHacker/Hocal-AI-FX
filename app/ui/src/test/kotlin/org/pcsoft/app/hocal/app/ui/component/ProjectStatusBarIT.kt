@@ -38,6 +38,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.sampleProject
+import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.testfx.framework.junit5.ApplicationExtension
@@ -616,4 +617,24 @@ class ProjectStatusBarIT {
         assertFalse(shown(box("boxJobs")))
         fx { bar.savingProperty.unbind() }
     }
+
+    /**
+     * Use case: the warning of the missing GPU acceleration is hidden while there is a device, and shows its icon, text
+     * and tooltip without one.
+     */
+    @Test
+    fun warningShowsOnlyWithoutGpuAcceleration() {
+        assertFalse(shown(label("lblGpuWarning")))
+
+        fx { bar.gpuAvailableProperty.set(false) }
+        val warning = label("lblGpuWarning")
+        assertTrue(shown(warning))
+        assertEquals("No GPU acceleration", warning.text)
+        assertTrue(warning.tooltip.text.contains("OpenCL"))
+        assertTrue(warning.graphic is HocalIcon)
+
+        fx { bar.gpuAvailableProperty.set(true) }
+        assertFalse(shown(label("lblGpuWarning")))
+    }
 }
+

@@ -20,7 +20,10 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
+import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.testfx.util.WaitForAsyncUtils
 import java.time.Instant
 import java.util.ListResourceBundle
@@ -40,12 +43,19 @@ internal object MediaPreviewTestData {
     /** Returns the fixed UUID with the number [n]. */
     fun id(n: Long): UUID = UUID(0L, n)
 
-    /** Creates a history entry with fixed id and timestamp and the given [extension]. */
-    fun entry(n: Long, extension: String): HistoryEntry = HistoryEntry(id(n), extension, stamp)
+    /** Creates a history entry with fixed id and timestamp, the given [extension] and [data]. */
+    fun entry(n: Long, extension: String, data: HistoryEntryData = OriginalEntryData): HistoryEntry =
+        HistoryEntry(id(n), extension, stamp, data)
 
-    /** Creates a medium named [name] whose history holds one entry per given extension, in this order. */
+    /** Creates a later history entry, the result of a filter, with fixed values and the given [extension]. */
+    fun edit(n: Long, extension: String): HistoryEntry = entry(n, extension, FilterEntryData("negative"))
+
+    /**
+     * Creates a medium named [name] whose history holds one entry per given extension, in this order: the first one is
+     * the original, every further one the result of a filter.
+     */
     fun medium(n: Long, name: String, vararg extensions: String): ProjectMedia =
-        ProjectMedia(id(n), name, extensions.mapIndexed { i, e -> entry(n * 100 + i, e) }.toMutableList())
+        ProjectMedia(id(n), name, extensions.mapIndexed { i, e -> if (i == 0) entry(n * 100, e) else edit(n * 100 + i, e) }.toMutableList())
 
     /** Creates the model of a project holding the given media; its `mediaModels` hand out the models. */
     fun project(vararg media: ProjectMedia): ProjectProperty =

@@ -27,7 +27,8 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
 properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
 and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
-tree takes the same shortcuts while it has the focus.
+tree takes the same shortcuts while it has the focus. A double click on an image opens the image editor in a window of
+its own, with zoom, a crop tool, a negative filter and the history of the image; every change is a new version.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -45,7 +46,7 @@ tree takes the same shortcuts while it has the focus.
 | Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
-| Settings file with recent files, tile size and hover zoom    | Implemented                |
+| Settings file: recent files, tiles, history refresh interval | Implemented                |
 | Settings window for these values                             | Implemented                |
 | Project templates and recent files and folders               | Implemented                |
 | Managing folders through the context menu of the tree        | Implemented                |
@@ -53,6 +54,7 @@ tree takes the same shortcuts while it has the focus.
 | Cutting, copying and pasting media                           | Implemented                |
 | Renaming media                                               | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
+| Image editor window with zoom, tools, filters and history    | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -62,6 +64,8 @@ tree takes the same shortcuts while it has the focus.
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
+* `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
+* `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
@@ -90,6 +94,9 @@ cd Hocal-AI-FX
 `build` compiles, runs the developer tests and the integration tests (`*IT`) headless, and packs the
 distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 
+Image filters run on the GPU through OpenCL, which comes with the graphics driver. Without an OpenCL device they run
+on the processor, and the tests that compare both are skipped.
+
 ## Run
 
 ```shell
@@ -112,11 +119,20 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoGalleryItem
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
+./gradlew :app:hocal-ui:runDemoSideTabBar
+./gradlew :app:hocal-ui:runDemoSideTabButton
+./gradlew :app:hocal-ui:runDemoImageToolPanel
+./gradlew :app:hocal-ui:runDemoImageFilterPanel
+./gradlew :app:hocal-ui:runDemoImageAiPanel
+./gradlew :app:hocal-ui:runDemoZoomImageView
+./gradlew :app:hocal-ui:runDemoImageHistoryPanel
+./gradlew :app:hocal-ui:runDemoImageHistoryItem
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
 ./gradlew :app:hocal-ui:runDemoFolderPropertiesWindow
 ./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoCloseEditorsDialog
 ./gradlew :app:hocal-ui:runDemoMediaConflictDialog
 ./gradlew :app:hocal-ui:runDemoReplaceFolderDialog
 ./gradlew :app:hocal-ui:runDemoReplaceMediaDialog
@@ -128,7 +144,7 @@ double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by n
 ### Screenshots
 
 Pictures of the main window, the context menu of the folder tree, the pages of the "File" tab, the settings window,
-the folder properties and the dialogs can be taken without a screen, with invented sample data:
+the folder properties, the dialogs, the zoomable image view and the history list can be taken without a screen, with invented sample data:
 
 ```shell
 ./gradlew :app:hocal-ui:screenshots

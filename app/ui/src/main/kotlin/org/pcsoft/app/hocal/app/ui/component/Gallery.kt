@@ -143,6 +143,17 @@ class Gallery : BorderPane() {
         get() = onDropFilesProperty.get()
         set(value) = onDropFilesProperty.set(value)
 
+    /**
+     * What happens when the user double clicks the tile of an image, which asks to open it; written like
+     * [onExportProperty]. A tile of another kind of medium reports nothing.
+     */
+    val onActivateProperty: ObjectProperty<EventHandler<MediaActivateEvent>?> get() = viewModel.onActivate
+
+    /** Value of [onActivateProperty]; the setter is the way an FXML file reaches the property. */
+    var onActivate: EventHandler<MediaActivateEvent>?
+        get() = onActivateProperty.get()
+        set(value) = onActivateProperty.set(value)
+
     /** Whether the media must not be dragged; written from outside, the caller binds it. */
     val moveDisabledProperty: BooleanProperty get() = viewModel.moveDisabled
 

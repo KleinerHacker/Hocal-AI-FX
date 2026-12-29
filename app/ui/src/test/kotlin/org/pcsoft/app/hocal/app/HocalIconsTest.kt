@@ -12,14 +12,19 @@
 
 package org.pcsoft.app.hocal.app
 
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
 import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.testfx.framework.junit5.ApplicationExtension
 
 /**
  * Tests of [HocalIcons].
  */
+@ExtendWith(ApplicationExtension::class)
 class HocalIconsTest {
 
     /**
@@ -74,4 +79,35 @@ class HocalIconsTest {
             assertEquals(32.0, HocalIcons.image(name, 32).width, "Width of $name@32")
         }
     }
+
+    /**
+     * Use case: the side tab bars of the image editor have an icon for every tab: tools, filters, AI and history.
+     */
+    @Test
+    fun sideTabIconsExist() {
+        listOf("tool", "filter", "ai", "history").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
+
+    /**
+     * Use case: every tool of the image editor has its icon.
+     */
+    @Test
+    fun imageToolIconsExist() {
+        ImageTool.standard().forEach {
+            assertEquals(32.0, HocalIcons.image(it.icon, 32).width, "Width of ${it.icon}@32")
+        }
+    }
+
+    /**
+     * Use case: every filter of the image editor and the warning of the status bar have their icon.
+     */
+    @Test
+    fun imageFilterIconsExist() {
+        (ImageFilter.standard().map { it.icon } + "warning").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
 }
+

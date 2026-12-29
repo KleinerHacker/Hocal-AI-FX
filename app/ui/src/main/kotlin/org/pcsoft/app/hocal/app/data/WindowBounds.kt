@@ -30,4 +30,39 @@ data class WindowBounds(
     @get:JsonProperty("y") @get:JsonInclude(JsonInclude.Include.NON_NULL) val y: Double?,
     @get:JsonProperty("width") val width: Double,
     @get:JsonProperty("height") val height: Double,
-)
+) {
+
+    companion object {
+        /**
+         * Reads the bounds of a window: a position is used only if both edges are given, a size is at least the minimum.
+         *
+         * @param document the section as it was read
+         * @param key the key of the section, for the problems
+         * @param defaults the size of a window without a remembered one
+         */
+        internal fun of(
+            document: BoundsDocument?,
+            key: String,
+            problems: MutableList<String>,
+            defaults: WindowBounds,
+            minWidth: Double,
+            minHeight: Double,
+        ): WindowBounds {
+            var x = document?.x
+            var y = document?.y
+            if ((x == null) != (y == null)) {
+                val missing = if (x == null) "x" else "y"
+                val other = if (x == null) "y" else "x"
+                problems += "Key '$key.$other': a position needs '$missing' too, it is not used"
+                x = null
+                y = null
+            }
+            return WindowBounds(
+                x = x,
+                y = y,
+                width = document?.width?.limited("$key.width", problems, minimum = minWidth) ?: defaults.width,
+                height = document?.height?.limited("$key.height", problems, minimum = minHeight) ?: defaults.height,
+            )
+        }
+    }
+}

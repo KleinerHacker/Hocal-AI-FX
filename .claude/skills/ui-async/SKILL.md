@@ -44,6 +44,8 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Export is NOT blocked by save or import, and neither of them is blocked by an export
   * New folder, Rename folder, Rename medium, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
   * Delete folder: locked like Delete
+  * Editing an image in the editor window (changing, synchronous): blocked by save, import, load and move; blocks
+    nothing, it is over at once
   * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
 
 ## State

@@ -31,6 +31,8 @@ val uiProject = ":app:hocal-ui"
 dependencies {
     dokka(project(uiProject))
     dokka(project(":lib:crypto"))
+    dokka(project(":lib:gpu"))
+    dokka(project(":lib:resources"))
     dokka(project(":lib:hocal-model"))
     dokka(project(":lib:hocal-fx-model"))
 }
@@ -123,6 +125,11 @@ subprojects {
         // is derived from it and it has to be allowed by that exact URL.
         allowUrl("'http://opensource.org/licenses/mit-license'") {
             because("MIT")
+        }
+
+        // LWJGL names BSD-3-Clause only by the URL of its own licence page, without an SPDX id.
+        allowUrl("https://www.lwjgl.org/license") {
+            because("BSD-3-Clause")
         }
 
         // SLF4J names MIT only by the URL of the licence text in its POM, without an SPDX id.
