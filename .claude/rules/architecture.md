@@ -16,6 +16,12 @@ name: architecture
     code itself
   * everything that has to do with thumbnail caching goes into 'lib/thumbnail' (`hocal-thumbnail`): the caches in
     memory and in a ZIP file, the conversion of images and the encryption of that file through 'lib/crypto'
+  * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;
+    what a new use of the GPU needs is added there
+    * ONLY 'lib/gpu' depends on LWJGL and calls OpenCL or any other GPU interface
+    * its public API offers objects, `AutoCloseable` where they hold native resources; no LWJGL type and no native
+      handle leaves the module
+    * the source of a kernel stays with the feature that computes with it (`gpuKernel` of an image filter)
 * Java FX lives ONLY in 'app/ui', with exactly two exceptions; every other module is free of it
   * 'lib/fx-model' - on `javafx.base`; from `javafx.graphics` ONLY the package `javafx.application` (`Platform`,
     to recognize the FX thread)

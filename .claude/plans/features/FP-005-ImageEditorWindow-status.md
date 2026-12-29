@@ -9,7 +9,7 @@ Status: IN_PROGRESS
 | IP-01 | Side Tab Bar Component | COMPLETED |
 | IP-02 | Edit History Entries | COMPLETED |
 | IP-03 | Tool Panel Component | COMPLETED |
-| IP-04 | Filter Panel Component | NOT_STARTED |
+| IP-04 | Filter Panel Component | COMPLETED |
 | IP-05 | AI Panel Component | NOT_STARTED |
 | IP-06 | History Panel Component | NOT_STARTED |
 | IP-07 | Image View Component | NOT_STARTED |
@@ -20,7 +20,7 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-27%
+36%
 
 ## Notes
 
@@ -33,5 +33,8 @@ of one demo in `app/ui` is compiled by the pipeline only.
 
 IP-03 is completed: the base of the image operations, the crop tool and `ImageToolPanel`, with demos and tests.
 Verified by the pipeline only.
+
+IP-04 is completed: the image filters with the negative filter on GPU and processor, `ImageFilterPanel` and the GPU
+warning of the status bar. Verified by the pipeline only, the kernels on the software device PoCL.
 
 The history list (IP-06) still depends on FP-006 (Project Thumbnails).

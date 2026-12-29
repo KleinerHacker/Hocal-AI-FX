@@ -137,6 +137,10 @@ of the operation (**Saving**, **Importing** or **Exporting**). If several operat
 one of them and counts the others, for example **Saving +1**. A click on it opens a list of all running operations; the
 list closes by itself when the last operation has ended.
 
+If the application finds no OpenCL device, the status bar shows the warning **No GPU acceleration** on the right. Image
+filters then run on the processor and take longer. OpenCL comes with the driver of the graphics card; installing or
+updating that driver usually removes the warning.
+
 ## Position and size are remembered
 
 The main window opens the way you closed it: at the same position, in the same size, maximized or not, and with the

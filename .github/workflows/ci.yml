@@ -171,8 +171,17 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      # A software implementation of OpenCL, so the kernels of the image filters are compared with their processor
+      # versions; the runners have no GPU.
+      - name: Install OpenCL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
+
       - name: Run developer tests
         env:
+          # OpenCL is installed above, so the comparison of the kernels must not be skipped.
+          HOCAL_OPENCL_REQUIRED: true
           # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
@@ -201,6 +210,13 @@ jobs:
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
+
+      # A software implementation of OpenCL, so the kernels of the image filters are compared with their processor
+      # versions; the runners have no GPU.
+      - name: Install OpenCL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
 
       - name: Run integration tests
         env:

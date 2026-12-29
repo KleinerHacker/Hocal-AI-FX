@@ -54,6 +54,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
@@ -736,6 +737,16 @@ class MainWindowIT {
         assertTrue(split().items[0] is ProjectTree)
         assertTrue(split().items[1] is Gallery)
         assertTrue((window.scene.lookup("#pnlBody") as BorderPane).bottom is ProjectStatusBar)
+    }
+
+    /**
+     * Use case: the status bar warns of the missing GPU acceleration exactly when no OpenCL device was found.
+     */
+    @Test
+    fun statusBarFollowsTheGpuAcceleration() {
+        val statusBar = (window.scene.lookup("#pnlBody") as BorderPane).bottom
+
+        assertEquals(!FilterRuntime.shared.gpuAvailable, statusBar.lookup("#lblGpuWarning").isVisible)
     }
 
     /**

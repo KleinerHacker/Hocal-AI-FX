@@ -201,7 +201,7 @@ area; it does not build the finished editor:
 | IP-01 | Side Tab Bar Component (COMPLETED)   | Vertical icon tab bar, one tab always selected, left, right or bottom                  | FP-002                    |
 | IP-02 | Edit History Entries (COMPLETED)     | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
 | IP-03 | Tool Panel Component (COMPLETED)     | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
-| IP-04 | Filter Panel Component               | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
+| IP-04 | Filter Panel Component (COMPLETED)   | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
 | IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-006             |
 | IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
@@ -349,7 +349,7 @@ IP-02 (data kind `crop`).
 * No CHANGELOG entry, because no window shows the panel yet
 * Cropping at 50 % and 200 % zoom is tested with the image view (IP-07), which forwards the mouse in image pixels
 
-### IP-04: Filter Panel Component
+### IP-04: Filter Panel Component (COMPLETED)
 
 **Objective**
 
@@ -387,6 +387,22 @@ IP-02.
 * Every filter runs on the GPU first (LWJGL, OpenCL), with a parallel CPU version as fallback and a status bar
   warning with icon in the main window
 * The first version may call the GPU execution from the FX thread (section 9)
+
+**As Built**
+
+* `ImageFilter` is an `ImageOperation` with `cpuKernel` in Kotlin and `gpuKernel`, the OpenCL C source; groups are
+  the `ImageOperationGroup` of the tools, `ImageFilter.standard()` is the registration place
+* Only `FilterRuntime.apply` applies a filter and returns an `ImageEdit` with `FilterEntryData`; it takes the GPU,
+  else the processor, and falls back to the processor if the GPU fails
+* A GPU is preferred, else any OpenCL device runs the kernels; the warning shows only without any device
+* `ImageFilterPanel` with `ImageFilterList`: unlike the tools nothing is preselected; "Apply" appears with a
+  selection, needs `imageProperty` and reports to `onApply`
+* The new library `lib/gpu` holds everything native behind `AutoCloseable` objects (`GpuDevice`, `GpuKernel`); the
+  application sees no LWJGL type
+* LWJGL 3.4.3 (BSD-3-Clause, allowed by its licence URL); on Linux the library is loaded as `libOpenCL.so.1`
+* The natives module `org.lwjgl.natives` is added by name; the pipeline does not run `jlink`, the image is unverified
+* The pipeline installs PoCL and fails if the developer tests find no OpenCL
+* Rules and documentation sources of LWJGL OpenCL are in the skill `project-docs`
 
 ### IP-05: AI Panel Component
 
@@ -634,7 +650,7 @@ FP-002 (completed)
 FP-003
 └── IP-02 Edit History Entries (COMPLETED)
     ├── IP-03 Tool Panel Component (COMPLETED)
-    ├── IP-04 Filter Panel Component
+    ├── IP-04 Filter Panel Component (COMPLETED)
     └── IP-06 History Panel Component         (also needs FP-006)
 
 IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly

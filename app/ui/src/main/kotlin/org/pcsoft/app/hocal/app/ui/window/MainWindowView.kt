@@ -51,6 +51,7 @@ import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.MediaMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
@@ -252,6 +253,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         statusBar.savingProperty.bind(viewModel.saving)
         statusBar.importingProperty.bind(viewModel.importing)
         statusBar.exportingProperty.bind(viewModel.exporting)
+        statusBar.gpuAvailableProperty.bind(FilterRuntime.shared.gpuAvailableProperty)
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
         tree.selectedFolderProperty.bindBidirectional(viewModel.selectedFolder)
