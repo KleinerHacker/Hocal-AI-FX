@@ -15,11 +15,14 @@ package org.pcsoft.app.hocal.fx.model
 import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.ListBinding
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ObservableBooleanValue
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -69,6 +72,9 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  * The password of an encrypted project file is kept in memory while that file is held, so [save] writes it encrypted
  * again without asking. It is overwritten as soon as another file is held or the project is reset. A `PasswordField`
  * of the user interface only hands out a `String`, which cannot be wiped; the copy of the manager can.
+ *
+ * A version may have a [thumbnail], which is stored with its content. [entriesWithoutThumbnail] follows the project and
+ * holds the versions that have none.
  *
  * ## Background operations
  *
@@ -417,6 +423,66 @@ object ProjectManager {
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
         return ByteArrayInputStream(current.read(id))
+    }
+
+    // Thumbnails.
+
+    // Follows the project by itself. The media store reports nothing, so whoever stores a thumbnail invalidates it.
+    private val missingThumbnails = object : ListBinding<HistoryEntryModel>() {
+
+        private var current: ObservableList<HistoryEntryModel> = FXCollections.emptyObservableList()
+
+        init {
+            bind(projectProperty)
+        }
+
+        override fun computeValue(): ObservableList<HistoryEntryModel> {
+            val store = mediaStore
+            val missing = mediaBelow(projectProperty).flatMap { it.historyModels }
+                .filter { store == null || !store.hasThumbnail(it.pojo.id) }
+            // Another list is reported as a change, so the same one stays while its entries do: most changes of a
+            // project, a new name for instance, concern no thumbnail. A model is equal to itself only.
+            if (missing != current) {
+                current = FXCollections.unmodifiableObservableList(FXCollections.observableArrayList(missing))
+            }
+            return current
+        }
+    }
+
+    /**
+     * The versions of all media of the open project that have no thumbnail, wherever they come from: an opened file, an
+     * import or an edit. Read-only; it is bound to the project and belongs to the FX thread like it. A version leaves it
+     * as soon as its thumbnail is stored. A medium that is moved gets new models, so its versions are listed with these.
+     */
+    val entriesWithoutThumbnail: ObservableList<HistoryEntryModel> = missingThumbnails
+
+    /**
+     * The thumbnail of the history entry [entry] of the open project, a small PNG, as a stream the caller closes; `null`
+     * if there is none, see [entriesWithoutThumbnail]. It never reaches the caller as a file.
+     *
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored thumbnail is damaged or lost.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun thumbnail(entry: HistoryEntryModel): InputStream? {
+        checkThread()
+        return mediaStore?.readThumbnail(entry.pojo.id)?.let(::ByteArrayInputStream)
+    }
+
+    /**
+     * Stores [content], a PNG, as the thumbnail of [entry], which leaves [entriesWithoutThumbnail]. The next save writes
+     * it, but it is no change of the project: a thumbnail can be created again at any time, so [hasUnsavedChanges] stays
+     * as it is.
+     *
+     * @throws NoSuchElementException if the open project holds no content for the entry.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws IOException if the thumbnail cannot be stored.
+     */
+    internal fun storeThumbnail(entry: HistoryEntryModel, content: ByteArray) {
+        checkThread()
+        val id = entry.pojo.id
+        val store = mediaStore ?: throw NoSuchElementException("No media content for $id")
+        store.writeThumbnail(id, content)
+        missingThumbnails.invalidate()
     }
 
     /**

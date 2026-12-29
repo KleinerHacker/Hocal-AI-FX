@@ -8,7 +8,7 @@ Status: IN_PROGRESS
 |----|---------------------|--------|
 | IP-01 | Thumbnail Module | COMPLETED |
 | IP-02 | Thumbnail Storage In Project File | COMPLETED |
-| IP-03 | Project Manager Thumbnail Access | NOT_STARTED |
+| IP-03 | Project Manager Thumbnail Access | IN_PROGRESS |
 | IP-04 | Thumbnail Creation | NOT_STARTED |
 | IP-05 | Thumbnails In Gallery And History | NOT_STARTED |
 
