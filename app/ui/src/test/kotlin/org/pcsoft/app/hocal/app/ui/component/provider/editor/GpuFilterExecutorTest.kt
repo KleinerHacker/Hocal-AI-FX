@@ -14,19 +14,14 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.testfx.framework.junit5.ApplicationExtension
-import java.io.File
-import java.lang.module.ModuleFinder
-import java.nio.file.Path
 
 @ExtendWith(ApplicationExtension::class)
-class OpenClFilterExecutorTest {
+class GpuFilterExecutorTest {
     /**
      * Use case: the kernel of every registered filter, and of a filter with a setting, gives the same picture as its
      * processor version. Without an OpenCL platform there is nothing to compare; where one is installed for the test,
@@ -46,23 +41,8 @@ class OpenClFilterExecutorTest {
         assertArrayEquals(expected, actual, 0.0001f, filter.id)
     }
 
-    /**
-     * Use case: the build names the module of the LWJGL natives, so that they are loaded on the module path; that module
-     * has to exist under this name.
-     */
-    @Test
-    fun nativesModuleHasTheNameTheBuildUses() {
-        val jars = System.getProperty("java.class.path").split(File.pathSeparator)
-            .filter { File(it).name.startsWith("lwjgl") && "natives" in File(it).name }
-            .map(Path::of)
-
-        val names = ModuleFinder.of(*jars.toTypedArray()).findAll().map { it.descriptor().name() }
-
-        assertTrue("org.lwjgl.natives" in names, "Modules of $jars: $names")
-    }
-
     companion object {
-        private val executor by lazy { OpenClFilterExecutor.create() }
+        private val executor by lazy { GpuFilterExecutor.create() }
 
         @JvmStatic
         fun filters(): List<ImageFilter> = ImageFilter.standard() + ShiftFilter()

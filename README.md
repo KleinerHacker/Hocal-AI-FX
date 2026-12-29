@@ -63,6 +63,7 @@ tree takes the same shortcuts while it has the focus.
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
+* `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation

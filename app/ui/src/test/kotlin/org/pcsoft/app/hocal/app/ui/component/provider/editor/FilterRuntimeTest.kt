@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.testfx.framework.junit5.ApplicationExtension
 
@@ -64,7 +65,7 @@ class FilterRuntimeTest {
      */
     @Test
     fun failingDeviceFallsBackToTheProcessor() {
-        val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> error("Out of device memory") })
+        val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> throw GpuException("Out of device memory") })
 
         val edit = runtime.apply(NegativeFilter, picture, "Negative")
 

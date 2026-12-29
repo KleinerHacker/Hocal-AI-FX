@@ -17,12 +17,13 @@ import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.scene.image.Image
 import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
+import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.slf4j.LoggerFactory
 import kotlin.math.roundToInt
 
 /**
- * Runs the filters: on the GPU if there is an OpenCL device, otherwise on all cores of the processor. It is the only
+ * Runs the filters: on the GPU if there is a usable device, otherwise on all cores of the processor. It is the only
  * way to apply an [ImageFilter], and every applied filter comes with its history data. It is called on the FX thread.
  *
  * @param gpu The execution on the GPU; `null` without a device.
@@ -35,7 +36,7 @@ class FilterRuntime internal constructor(
     /** The property of [gpuAvailable]; it never changes. */
     val gpuAvailableProperty: ReadOnlyBooleanProperty = ReadOnlyBooleanWrapper(gpu != null).readOnlyProperty
 
-    /** Whether an OpenCL device runs the filters. */
+    /** Whether a GPU device runs the filters. */
     val gpuAvailable: Boolean get() = gpuAvailableProperty.get()
 
     /**
@@ -62,7 +63,7 @@ class FilterRuntime internal constructor(
         val device = gpu ?: return cpu.run(filter, input, width, height, settings)
         return try {
             device.run(filter, input, width, height, settings)
-        } catch (exception: RuntimeException) {
+        } catch (exception: GpuException) {
             // A picture may be too large for the device.
             logger.warn("Filter {} failed on the GPU, it runs on the processor", filter.id, exception)
             cpu.run(filter, input, width, height, settings)
@@ -99,7 +100,7 @@ class FilterRuntime internal constructor(
     companion object {
         private val logger = LoggerFactory.getLogger(FilterRuntime::class.java)
 
-        /** The runtime of the application; it looks for the OpenCL device once, when it is first used. */
-        val shared: FilterRuntime by lazy { FilterRuntime(OpenClFilterExecutor.create()) }
+        /** The runtime of the application; it looks for the GPU device once, when it is first used. */
+        val shared: FilterRuntime by lazy { FilterRuntime(GpuFilterExecutor.create()) }
     }
 }

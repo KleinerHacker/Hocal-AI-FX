@@ -397,6 +397,8 @@ IP-02.
 * A GPU is preferred, else any OpenCL device runs the kernels; the warning shows only without any device
 * `ImageFilterPanel` with `ImageFilterList`: unlike the tools nothing is preselected; "Apply" appears with a
   selection, needs `imageProperty` and reports to `onApply`
+* The new library `lib/gpu` holds everything native behind `AutoCloseable` objects (`GpuDevice`, `GpuKernel`); the
+  application sees no LWJGL type
 * LWJGL 3.4.3 (BSD-3-Clause, allowed by its licence URL); on Linux the library is loaded as `libOpenCL.so.1`
 * The natives module `org.lwjgl.natives` is added by name; the pipeline does not run `jlink`, the image is unverified
 * The pipeline installs PoCL and fails if the developer tests find no OpenCL

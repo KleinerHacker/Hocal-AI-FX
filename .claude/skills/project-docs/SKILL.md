@@ -1,6 +1,6 @@
 ---
 name: project-docs
-description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load after any production change to check and adjust the documentation, and before writing or editing README, MkDocs pages or the changelog. Also holds the documentation sources and the rules of LWJGL OpenCL - load before LWJGL or OpenCL code, a kernel or an image filter is created or changed.
+description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load after any production change to check and adjust the documentation, and before writing or editing README, MkDocs pages or the changelog. Also holds the documentation sources and the rules of LWJGL OpenCL - load before lib/gpu, LWJGL or OpenCL code, a kernel or an image filter is created or changed.
 ---
 
 # Documentation
@@ -55,6 +55,13 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
       `modules/samples/src/test/java/org/lwjgl/demo/opencl`
 * FORBIDDEN: reading the JARs of the Gradle cache or decompiling LWJGL
 
+### Library
+
+* Everything that uses the GPU goes through `lib/gpu`, see `architecture.md`
+* `GpuDevice.open()` gives the device, `compile(source, function)` a `GpuKernel` that runs over the pixels of a picture;
+  both are `AutoCloseable`, and every failure of the GPU is a `GpuException`
+* Each native OpenCL object is a `ClObject` of `...gpu.internal`, released by `close`
+
 ### Filters
 
 * An image filter implements `ImageFilter` (`ui.component.provider.editor` of `app/ui`) and is registered in
@@ -64,7 +71,7 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
   same result
 * Settings are written into the source as literals (a float as `0.25f`), so both versions take them
 * Only `FilterRuntime` chooses between the two and applies a filter; a filter never does
-* `OpenClFilterExecutorTest` compares both versions of every registered filter with its default settings; a filter
+* `GpuFilterExecutorTest` compares both versions of every registered filter with its default settings; a filter
   needs no test of its own for that comparison
 * The pipeline installs PoCL so that the kernels run there, and `HOCAL_OPENCL_REQUIRED` makes a missing OpenCL a
   failure; elsewhere the comparison is skipped without OpenCL
@@ -74,4 +81,4 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
 
 * The natives of `org.lwjgl:lwjgl` belong to the module `org.lwjgl.natives`, which nothing requires; it is added by
   name in `app/ui/build.gradle.kts` (`applicationDefaultJvmArgs` and `jlink`)
-* The version and the platform classifier live in `app/ui/build.gradle.kts`
+* The version and the platform classifier of LWJGL live in `lib/gpu/build.gradle.kts`
