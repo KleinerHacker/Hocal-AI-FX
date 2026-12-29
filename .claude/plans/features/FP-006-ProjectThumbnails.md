@@ -134,15 +134,15 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 | ID    | Implementation Plan                  | Objective                                                                        | Dependencies          |
 |-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
-| IP-01 | Thumbnail Module                     | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
-| IP-02 | Thumbnail Storage In Project File    | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
+| IP-01 | Thumbnail Module (COMPLETED)         | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
+| IP-02 | Thumbnail Storage In Project File (COMPLETED) | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
 | IP-03 | Project Manager Thumbnail Access     | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
 | IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread and tells which are pending | IP-01, IP-03          |
 | IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show the stored thumbnail, and an indicator while it is pending | IP-01, IP-03, IP-04, FP-003, FP-005 |
 
 ## 7. Implementation Plans
 
-### IP-01: Thumbnail Module
+### IP-01: Thumbnail Module (COMPLETED)
 
 **Objective**
 
@@ -182,7 +182,7 @@ FP-002 (completed).
 * ImageIO caches in memory only, so no content reaches the disk in the clear
 * `ThumbnailCache` holds up to 32 MiB; the thumbnail not asked for the longest makes room
 
-### IP-02: Thumbnail Storage In Project File
+### IP-02: Thumbnail Storage In Project File (COMPLETED)
 
 **Objective**
 
@@ -337,9 +337,9 @@ IP-01, IP-03, IP-04, FP-003 (real image in tile), FP-005 (history list).
 
 ```
 FP-002 (completed)
-└── IP-01 Thumbnail Module ─────────────┐
+└── IP-01 Thumbnail Module (COMPLETED) ─┐
 FP-003                                  │
-└── IP-02 Thumbnail Storage In Project File
+└── IP-02 Thumbnail Storage In Project File (COMPLETED)
     └── IP-03 Project Manager Thumbnail Access
         └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
             └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-005)
@@ -375,7 +375,7 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 
 ## 10. Feature Completion Criteria
 
-* [ ] Module `lib/thumbnail` exists, is part of build and pipeline, and creates PNG thumbnails of images within the size limit
+* [x] Module `lib/thumbnail` exists, is part of build and pipeline, and creates PNG thumbnails of images within the size limit
 * [ ] A saved project holds `<uuid>.thumb.png` beside every image version; the manifest does not name it
 * [ ] An encrypted project holds its thumbnails encrypted; a damaged or orphan thumbnail file is handled as specified
 * [ ] Every entry without a thumbnail gets one created - an old file, an import, a new history version - and it is written with the next save
