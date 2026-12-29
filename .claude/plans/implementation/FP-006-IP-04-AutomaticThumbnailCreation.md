@@ -4,7 +4,7 @@
 
 * [x] Skills `fx-model`, `ui-tooling`, `ui-async`, `testing` und `project-docs` laden
 * [x] Status von IP-04 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-01 und IP-03 abgeschlossen sind; IP-03 wartet noch auf die Pipeline
+* [x] Prüfen, dass IP-01 und IP-03 abgeschlossen sind
 * [x] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
