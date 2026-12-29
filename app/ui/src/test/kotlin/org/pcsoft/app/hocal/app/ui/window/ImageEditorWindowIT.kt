@@ -55,6 +55,7 @@ import java.text.MessageFormat
 import java.util.ResourceBundle
 import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import javax.imageio.ImageIO
 
 /**
@@ -70,10 +71,26 @@ class ImageEditorWindowIT {
     private lateinit var window: ImageEditorWindow
     private var anchor: Stage? = null
 
+    // TEMPORARY diagnosis of a hanging run.
+    private var watchdog: Thread? = null
+
     /** Imports the pictures into an empty project and loads the default settings. */
     @Start
     @Suppress("UNUSED_PARAMETER")
     fun start(stage: Stage) {
+        watchdog = thread(isDaemon = true) {
+            try {
+                Thread.sleep(90_000)
+            } catch (_: InterruptedException) {
+                return@thread
+            }
+            Thread.getAllStackTraces().forEach { (thread, stack) ->
+                println("WATCHDOG THREAD ${thread.name} ${thread.state}")
+                stack.forEach { println("WATCHDOG     at $it") }
+            }
+            Thread.sleep(5_000)
+            Runtime.getRuntime().halt(42)
+        }
         ProjectManager.reset()
         directory = Files.createTempDirectory("hocal-editor-window-it")
         AppSettings.load(directory.resolve("settings.yaml"))
@@ -85,7 +102,8 @@ class ImageEditorWindowIT {
         }
         val file = directory.resolve("Sunset.png")
         check(ImageIO.write(picture, "png", file.toFile()))
-        val broken = Files.writeString(directory.resolve("broken.png"), "not a picture")
+        // The start of the file is that of a picture, so it is imported, but it cannot be decoded.
+        val broken = Files.write(directory.resolve("broken.png"), Files.readAllBytes(file).copyOf(40))
         ProjectManagerSupport.import(ProjectManager.projectProperty, listOf(file, broken))
         medium = ProjectManager.projectProperty.mediaModels[0]
     }
@@ -99,6 +117,7 @@ class ImageEditorWindowIT {
             anchor?.hide()
             ProjectManager.reset()
         }
+        watchdog?.interrupt()
     }
 
     /**
@@ -385,12 +404,12 @@ class ImageEditorWindowIT {
     private fun open(centered: Boolean = false) = fx {
         window = ImageEditorWindow().also { it.media = medium }
         if (centered) {
+            // Only its bounds count, so it is not shown.
             anchor = Stage().apply {
                 x = 0.0
                 y = 0.0
                 width = 1280.0
                 height = 800.0
-                show()
             }
             window.centerOver(anchor!!)
         }
