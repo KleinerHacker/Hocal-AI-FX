@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.fx.model
 
 import org.junit.jupiter.api.extension.BeforeAllCallback
 import org.junit.jupiter.api.extension.ExtensionContext
+import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
 import java.util.concurrent.Executor
 
 /**
@@ -24,12 +25,12 @@ import java.util.concurrent.Executor
 class NoThumbnailCreation : BeforeAllCallback {
 
     override fun beforeAll(context: ExtensionContext) {
-        ProjectManager.thumbnailExecutor = Executor { }
+        ProjectManager.thumbnails.generator = ThumbnailGenerator(Executor { })
     }
 
     /** What the extension replaces. */
     companion object {
-        /** The executor of the application, for the test that needs the real thread; read before it is replaced. */
-        val original: Executor = ProjectManager.thumbnailExecutor
+        /** The generator of the application, for the test that needs the real thread; read before it is replaced. */
+        val original: ThumbnailGenerator = ProjectManager.thumbnails.generator
     }
 }

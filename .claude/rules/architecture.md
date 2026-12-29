@@ -14,10 +14,11 @@ name: architecture
   * the encryption (block stream cipher of the project file, key derivation, record cipher) goes into 'lib/crypto'
     (`hocal-crypto`), free of every other module; 'lib/model' uses it and maps its errors, but contains no cipher
     code itself
-  * the creation of thumbnails and their cache in memory go into 'lib/thumbnail' (`hocal-thumbnail`), free of every
-    other module and of Java FX; it handles thumbnails as bytes only, their storage belongs to 'lib/model' and their
-    display to 'app/ui'
-    * 'lib/fx-model' uses it to create missing thumbnails; 'lib/model' MUST stay free of it
+  * the creation of thumbnails, its threads and queue included, and their cache in memory go into 'lib/thumbnail'
+    (`hocal-thumbnail`), free of every other module and of Java FX; it handles thumbnails as bytes only, their storage
+    belongs to 'lib/model' and their display to 'app/ui'
+    * 'lib/fx-model' uses it to create missing thumbnails; what connects them with the project is `ProjectThumbnails`,
+      not the `ProjectManager`; 'lib/model' MUST stay free of it
   * what several libraries or the application share and none of them owns goes into 'lib/resources'
     (`hocal-resources`), free of every other module and of Java FX; today the clock `AppClock`
   * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;

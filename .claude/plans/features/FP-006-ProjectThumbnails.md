@@ -262,7 +262,7 @@ IP-02.
   reports a change only if other entries are in it
 * It holds the models of the entries, so it asks the media store itself; `missingThumbnails` of the storage, which
   reports plain entries, has no caller in production code
-* `storeThumbnail` finds the entry by its id, so a medium that was moved meanwhile still gets its thumbnail
+* Storing finds the entry by its id, so a medium that was moved meanwhile still gets its thumbnail
 * A stored thumbnail that is damaged in the temporary media store is an error of `thumbnail(entry)`, not a missing one
 
 ### IP-04: Automatic Thumbnail Creation
@@ -310,9 +310,13 @@ IP-01, IP-03.
 
 **As Built**
 
+* The work is split: `ThumbnailGenerator` of `lib/thumbnail` hides threads, queue and cancelling, the internal
+  `ProjectThumbnails` of `lib/fx-model` connects it with project, media store and FX thread, and the `ProjectManager`
+  only offers the lists and the reading
 * `entriesWithPendingThumbnail` is a list bound to the one of the missing thumbnails; it holds what has content, has a
   creator and has not failed
-* One thumbnail at a time: a picture is decoded completely, so several at once would need several times the memory
+* One thread by default, a parameter of the generator: a picture is decoded completely, so several at once would need
+  several times the memory
 * The media store can be read from the background, so no content is copied on the FX thread
 * Opening a file decodes every stored thumbnail (`ThumbnailCreator.isThumbnail`, handed to the reader); one that is
   damaged or larger than the box counts as missing and is created again

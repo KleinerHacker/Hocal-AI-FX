@@ -121,7 +121,7 @@ class ProjectManagerThumbnailTest {
         val edited = addVersion(medium)
         save("project.hai")
 
-        ProjectManager.storeThumbnail(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
 
         assertArrayEquals(thumbnail, read(medium.historyModels[0]))
         assertNull(read(edited))
@@ -136,7 +136,7 @@ class ProjectManagerThumbnailTest {
     fun `storing a thumbnail keeps unsaved changes`() {
         val medium = addMedium("Sunset")
 
-        ProjectManager.storeThumbnail(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
 
         assertTrue(ProjectManager.hasUnsavedChanges)
     }
@@ -147,7 +147,7 @@ class ProjectManagerThumbnailTest {
      */
     @Test
     fun `thumbnails survive saving and loading`() {
-        ProjectManager.storeThumbnail(addMedium("Sunset").historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(addMedium("Sunset").historyModels[0], thumbnail)
         val file = save("project.hai")
         ProjectManager.reset()
 
@@ -189,13 +189,13 @@ class ProjectManagerThumbnailTest {
     fun `a replaced project takes list and thumbnails along`() {
         val first = addMedium("Sunset").historyModels[0]
         addMedium("Beach")
-        ProjectManager.storeThumbnail(first, thumbnail)
+        ProjectManager.thumbnails.store(first, thumbnail)
 
         ProjectManager.reset()
 
         assertTrue(missing.isEmpty())
         assertNull(ProjectManager.thumbnail(first))
-        assertThrows(NoSuchElementException::class.java) { ProjectManager.storeThumbnail(first, thumbnail) }
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(first, thumbnail) }
     }
 
     /**
@@ -213,7 +213,7 @@ class ProjectManagerThumbnailTest {
         ProjectManager.deleteFolder(folder)
 
         assertEquals(kept.historyModels.toList(), missing)
-        assertThrows(NoSuchElementException::class.java) { ProjectManager.storeThumbnail(inFolder, thumbnail) }
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(inFolder, thumbnail) }
         assertEquals(kept.historyModels.toList(), missing)
     }
 
@@ -230,7 +230,7 @@ class ProjectManagerThumbnailTest {
         val moved = ProjectManager.moveMediaAndWait(listOf(medium), folder).single()
         assertEquals(moved.historyModels.toList(), missing)
 
-        ProjectManager.storeThumbnail(before, thumbnail)
+        ProjectManager.thumbnails.store(before, thumbnail)
         assertTrue(missing.isEmpty())
         assertArrayEquals(thumbnail, read(moved.historyModels[0]))
     }
@@ -243,7 +243,7 @@ class ProjectManagerThumbnailTest {
     fun `copies take over the thumbnail`() {
         val folder = ProjectManager.createFolder(root, "Folder")
         val medium = addMedium("Sunset", folder)
-        ProjectManager.storeThumbnail(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
         val edited = addVersion(medium)
 
         ProjectManager.copyMedia(listOf(medium))
@@ -277,7 +277,7 @@ class ProjectManagerThumbnailTest {
 
             assertThrows(UnsupportedOperationException::class.java) { ProjectManager.entriesWithoutThumbnail.clear() }
 
-            ProjectManager.storeThumbnail(medium.historyModels[0], thumbnail)
+            ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
             assertEquals(2, reports)
         } finally {
             ProjectManager.entriesWithoutThumbnail.removeListener(listener)
@@ -285,16 +285,14 @@ class ProjectManagerThumbnailTest {
     }
 
     /**
-     * Use case: like every operation of the manager, reading and storing belong to the FX thread; a call from another one
-     * is refused and changes nothing.
+     * Use case: like every operation of the manager, reading belongs to the FX thread; a call from another one is refused.
      */
     @Test
-    fun `thumbnails off the FX thread are refused`() {
+    fun `reading a thumbnail off the FX thread is refused`() {
         val entry = addMedium("Sunset").historyModels[0]
         ProjectManager.threadCheck = { false }
 
         assertThrows(IllegalStateException::class.java) { ProjectManager.thumbnail(entry) }
-        assertThrows(IllegalStateException::class.java) { ProjectManager.storeThumbnail(entry, thumbnail) }
 
         assertEquals(listOf(entry), missing)
         ProjectManager.threadCheck = { true }

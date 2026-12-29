@@ -47,7 +47,7 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Editing an image in the editor window (changing, synchronous): blocked by save, import, load and move; blocks
     nothing, it is over at once
   * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
-  * Creation of missing thumbnails (non-changing, started by the `ProjectManager` itself): blocked by nothing and
+  * Creation of missing thumbnails (non-changing, starts by itself): blocked by nothing and
     blocks nothing, it does not count for `busy`; what it reads may be replaced or removed while it runs, its result is
     dropped then
 

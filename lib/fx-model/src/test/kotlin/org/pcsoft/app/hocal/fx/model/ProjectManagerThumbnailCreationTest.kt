@@ -33,6 +33,7 @@ import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
+import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -52,7 +53,7 @@ class ProjectManagerThumbnailCreationTest {
 
     private val originalCheck = ProjectManager.threadCheck
     private val originalDispatcher = ProjectManager.fxDispatcher
-    private val originalExecutor = ProjectManager.thumbnailExecutor
+    private val originalGenerator = ProjectManager.thumbnails.generator
     private val originalTempDir: String? = System.getProperty("java.io.tmpdir")
 
     /** Directory of the test; the image files, project files and temporary files of the media store live below it. */
@@ -76,7 +77,7 @@ class ProjectManagerThumbnailCreationTest {
     fun prepare() {
         ProjectManager.threadCheck = { true }
         ProjectManager.fxDispatcher = { it() }
-        ProjectManager.thumbnailExecutor = Executor { work.add(it) }
+        ProjectManager.thumbnails.generator = ThumbnailGenerator(Executor { work.add(it) })
         ProjectManager.reset()
         System.setProperty("java.io.tmpdir", directory.resolve("tmp").also(Files::createDirectories).toString())
     }
@@ -88,7 +89,7 @@ class ProjectManagerThumbnailCreationTest {
         ProjectManager.abort()
         System.setProperty("java.io.tmpdir", originalTempDir!!)
         ProjectManager.reset()
-        ProjectManager.thumbnailExecutor = originalExecutor
+        ProjectManager.thumbnails.generator = originalGenerator
         ProjectManager.fxDispatcher = originalDispatcher
         ProjectManager.threadCheck = originalCheck
     }
@@ -183,7 +184,7 @@ class ProjectManagerThumbnailCreationTest {
         assertFalse(ProjectManager.loading)
         assertFalse(ProjectManager.isBusy)
         assertEquals(entries.toSet(), pending.toSet())
-        assertEquals(1, work.size)
+        entries.forEach { assertNull(ProjectManager.thumbnail(it)) }
 
         assertEquals(3, finishWork())
         entries.forEach(::assertThumbnail)
@@ -215,7 +216,7 @@ class ProjectManagerThumbnailCreationTest {
     @Test
     fun `a broken thumbnail of a file is created again`() {
         val entry = addMedium("Sunset").historyModels[0]
-        ProjectManager.storeThumbnail(entry, png(100, 50).let { it.copyOf(it.size / 2) })
+        ProjectManager.thumbnails.store(entry, png(100, 50).let { it.copyOf(it.size / 2) })
         val file = save("broken.hai")
         ProjectManager.reset()
         work.clear()
@@ -339,7 +340,8 @@ class ProjectManagerThumbnailCreationTest {
         ProjectManager.reset()
         assertTrue(pending.isEmpty())
         result()
-        assertTrue(work.isEmpty())
+        finishWork()
+        assertTrue(missing.isEmpty())
 
         val entry = addMedium("Forest").historyModels[0]
         assertEquals(1, finishWork())
@@ -431,7 +433,7 @@ class ProjectManagerThumbnailCreationTest {
         ProjectManager.abort()
         val results = LinkedBlockingQueue<Pair<Thread, () -> Unit>>()
         ProjectManager.fxDispatcher = { results.put(Thread.currentThread() to it) }
-        ProjectManager.thumbnailExecutor = NoThumbnailCreation.original
+        ProjectManager.thumbnails.generator = NoThumbnailCreation.original
 
         addVersion(medium)
         repeat(2) {
