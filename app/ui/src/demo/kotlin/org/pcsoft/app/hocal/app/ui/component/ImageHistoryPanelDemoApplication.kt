@@ -57,7 +57,7 @@ class ImageHistoryPanelDemoApplication : Application() {
         panel.media = medium
 
         val selected = Label()
-        selected.textProperty().bind(panel.selectedEntryProperty.map { "Selected: ${it.id}" }.orElse("No selection"))
+        selected.textProperty().bind(panel.selectedEntryProperty.map { "Selected: ${it?.id}" }.orElse("No selection"))
         val visible = CheckBox("Panel visible (off: the panel releases the medium)")
         visible.isSelected = true
         panel.visibleProperty().bind(visible.selectedProperty())
