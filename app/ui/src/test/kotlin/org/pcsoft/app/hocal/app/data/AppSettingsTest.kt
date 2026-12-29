@@ -148,12 +148,13 @@ class AppSettingsTest {
     /** Several values are taken over at once, kept within their limits and written. */
     @Test
     fun applyLimitsAndWritesTheValues() {
-        AppSettings.apply(maxOpenRecent = -1, tileScale = 9.0, hoverZoom = 0.0)
+        AppSettings.apply(maxOpenRecent = -1, tileScale = 9.0, hoverZoom = 0.0, historyRefreshSeconds = 5)
 
         assertEquals(0, AppSettings.maxOpenRecentProperty.get())
         assertEquals(1.25, AppSettings.tileScaleProperty.get())
         assertEquals(1.0, AppSettings.hoverZoomProperty.get())
-        assertEquals(AppearanceSettings(1.25, 1.0), stored().appearance)
+        assertEquals(10, AppSettings.historyRefreshSecondsProperty.get())
+        assertEquals(AppearanceSettings(1.25, 1.0, 10), stored().appearance)
         assertEquals(0, stored().general.maxOpenRecent)
     }
 

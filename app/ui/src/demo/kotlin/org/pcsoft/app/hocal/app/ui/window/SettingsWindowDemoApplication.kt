@@ -46,12 +46,14 @@ class SettingsWindowDemoApplication : Application() {
                     "Maximum of recent files: ${AppSettings.maxOpenRecentProperty.get()}\n" +
                         "Tile scale: ${AppSettings.tileScaleProperty.get()}\n" +
                         "Hover zoom: ${AppSettings.hoverZoomProperty.get()}\n" +
+                        "History refresh: ${AppSettings.historyRefreshSecondsProperty.get()} s\n" +
                         "Recently opened: ${AppSettings.openRecent.size}\n" +
                         "Recently saved: ${AppSettings.recentlySaved.size}"
                 },
                 AppSettings.maxOpenRecentProperty,
                 AppSettings.tileScaleProperty,
                 AppSettings.hoverZoomProperty,
+                AppSettings.historyRefreshSecondsProperty,
                 AppSettings.openRecent,
                 AppSettings.recentlySaved,
             ),

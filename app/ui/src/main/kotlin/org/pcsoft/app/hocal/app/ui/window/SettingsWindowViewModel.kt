@@ -49,6 +49,13 @@ class SettingsWindowViewModel : ViewModel {
     val hoverZoomPercent: DoubleProperty =
         SimpleDoubleProperty(this, "hoverZoomPercent", AppSettings.hoverZoomProperty.get() * PERCENT)
 
+    /** How often, in seconds, the age of the versions in a history is brought up to date. */
+    val historyRefreshSeconds: DoubleProperty = SimpleDoubleProperty(
+        this,
+        "historyRefreshSeconds",
+        AppSettings.historyRefreshSecondsProperty.get().toDouble(),
+    )
+
     private val clearRecentWrapper = ReadOnlyBooleanWrapper(this, "clearRecent", false)
 
     /** Whether the recent files are cleared with OK. */
@@ -69,10 +76,13 @@ class SettingsWindowViewModel : ViewModel {
     }
 
     /** The localized text of [tileScalePercent], built on first use. */
-    val tileScaleText: StringBinding by lazy { percentText(tileScalePercent) }
+    val tileScaleText: StringBinding by lazy { valueText("percent", tileScalePercent) }
 
     /** The localized text of [hoverZoomPercent], built on first use. */
-    val hoverZoomText: StringBinding by lazy { percentText(hoverZoomPercent) }
+    val hoverZoomText: StringBinding by lazy { valueText("percent", hoverZoomPercent) }
+
+    /** The localized text of [historyRefreshSeconds], built on first use. */
+    val historyRefreshText: StringBinding by lazy { valueText("seconds", historyRefreshSeconds) }
 
     /** Remembers that the recent files are to be cleared with OK. */
     fun requestClearRecent() {
@@ -86,13 +96,15 @@ class SettingsWindowViewModel : ViewModel {
             maxOpenRecent = maximum,
             tileScale = tileScalePercent.get().roundToInt() / PERCENT,
             hoverZoom = hoverZoomPercent.get().roundToInt() / PERCENT,
+            historyRefreshSeconds = historyRefreshSeconds.get().roundToInt(),
             clearRecent = clearRecentWrapper.get(),
         )
     }
 
-    private fun percentText(percent: DoubleProperty): StringBinding = Bindings.createStringBinding(
-        { MessageFormat.format(resources.getString("window.settings.appearance.percent"), percent.get().roundToInt()) },
-        percent,
+    // The value of a slider as a whole number with its unit.
+    private fun valueText(unit: String, value: DoubleProperty): StringBinding = Bindings.createStringBinding(
+        { MessageFormat.format(resources.getString("window.settings.appearance.$unit"), value.get().roundToInt()) },
+        value,
     )
 
     private companion object {

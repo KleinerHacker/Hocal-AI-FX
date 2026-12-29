@@ -18,6 +18,8 @@ plugins {
 dependencies {
     // The ciphers of the project file and of the temporary media files; no type of it appears in the public API.
     implementation(project(":lib:crypto"))
+    // The clock the timestamps of new objects come from.
+    implementation(project(":lib:resources"))
     // JSON handling of the project file; the POJOs are read and written through their getters and setters.
     // Part of the API: the module descriptor requires the Jackson annotations, so consumers need them too.
     api("tools.jackson.core:jackson-databind:3.3.1")

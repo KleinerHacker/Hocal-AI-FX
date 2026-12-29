@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* The settings window has the new section "History" in the category "Appearance": you choose how often, from 10 to 60
+  seconds (30 by default), the age of the versions in the history of the image editor is updated; the image editor is
+  not part of the application yet; the settings of the gallery tiles stand under the heading "Gallery"
 * The status bar warns "No GPU acceleration" if no OpenCL device is found; the image filters of the image editor,
   which is not part of the application yet, then run on the processor
 * Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in

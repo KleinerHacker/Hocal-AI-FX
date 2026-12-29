@@ -25,6 +25,8 @@ module org.pcsoft.app.hocal.ui {
     requires org.slf4j;
     // The image filters run on the GPU.
     requires org.pcsoft.app.hocal.gpu;
+    // The clock of the application.
+    requires org.pcsoft.app.hocal.resources;
     // ImageIO reads the image types of the media previews.
     requires java.desktop;
     requires org.pcsoft.app.hocal.fx.model;

@@ -45,9 +45,9 @@ name: development
 
 * Production code MUST NEVER read the current time directly - `Instant.now()`, `LocalDateTime.now()`,
   `System.currentTimeMillis()` and every other reading of the wall clock
-    * In `lib/model` the time ALWAYS comes from `AppClock.now()` (package `org.pcsoft.app.hocal.model.internal`)
-    * `AppClock` stays `internal`; its setter `AppClock.clock` is used by tests ONLY (see the `testing` skill)
-    * Another module cannot reach `AppClock` - the user MUST be asked how it gets the time
+    * In every module the time ALWAYS comes from `AppClock.now()` of `lib/resources` (package
+      `org.pcsoft.app.hocal.resources`)
+    * The setter `AppClock.clock` is used by tests, demos and the screenshot tour ONLY (see the `testing` skill)
 
 ## Building
 

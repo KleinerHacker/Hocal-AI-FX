@@ -102,7 +102,7 @@ area; it does not build the finished editor:
       platform the CPU version runs, split into stripes over all cores, and a warning with an icon appears in the
       status bar of the main window
 * History
-    * list entries newest first or oldest first (decided in IP-06), each with the icon of its type and its name; a selection
+    * list entries newest first, each with the icon of its type and its name; a selection
       is only marked; nothing else
     * the name is a stored field of the history entry; the creator of the entry sets it (the filter name, the tool
       name); an empty name shows the localized name of the data kind (`original` -> "Original")
@@ -203,7 +203,7 @@ area; it does not build the finished editor:
 | IP-03 | Tool Panel Component (COMPLETED)     | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component (COMPLETED)   | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component (COMPLETED)       | Empty AI panel as a component of its own                                               | FP-002                    |
-| IP-06 | History Panel Component              | List with type icon and stored name, the view of the History tab                        | IP-02                     |
+| IP-06 | History Panel Component (COMPLETED)  | List with type icon and stored name, the view of the History tab                        | IP-02                     |
 | IP-07 | Image View Component (COMPLETED)     | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
@@ -437,7 +437,7 @@ FP-002 (completed).
 * `ImageAiPanel` is an empty `fx:root` `VBox` without content or properties, written without the component creator
 * No CHANGELOG entry and no screenshot, because no window shows the panel
 
-### IP-06: History Panel Component
+### IP-06: History Panel Component (COMPLETED)
 
 **Objective**
 
@@ -467,6 +467,18 @@ IP-02.
 
 * No content of an entry is read or decoded in this component
 * The panel is bound to the history list of the medium from outside
+
+**As Built**
+
+* `ImageHistoryPanel` with the properties `media` and `selectedEntry` (read-only); the newest version stands at the top
+* A row is the component `ImageHistoryItem` with view and view model; the icon follows the extension (image or other)
+* Below the name it says how long ago the version was created, the exact time in a tooltip; it moves on while shown
+* For this the clock `AppClock` moved from `lib/model` into the new library `lib/resources`
+* How often the age moves on is the setting `appearance.historyRefreshSeconds` (10 to 60, default 30), in the
+  settings window under "History"; the panel takes it through `refreshIntervalProperty`, which IP-08 binds
+* The list changes entry by entry, so the selection survives a new version
+* Written without the component creator
+* No CHANGELOG entry, because no window shows the list; the screenshot tour shows it in a window of its own
 
 ### IP-07: Image View Component (COMPLETED)
 
@@ -664,7 +676,7 @@ FP-003
 └── IP-02 Edit History Entries (COMPLETED)
     ├── IP-03 Tool Panel Component (COMPLETED)
     ├── IP-04 Filter Panel Component (COMPLETED)
-    └── IP-06 History Panel Component
+    └── IP-06 History Panel Component (COMPLETED)
 
 IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
 IP-08 ──> IP-10 Window Status Extension

@@ -93,7 +93,7 @@ class SettingsWindowIT {
         SettingsStore(settingsFile).save(
             Settings(
                 GeneralSettings(listOf(project("opened")), listOf(project("saved")), 7),
-                AppearanceSettings(0.9, 1.4),
+                AppearanceSettings(0.9, 1.4, 45),
             ),
         )
         AppSettings.load(settingsFile)
@@ -174,6 +174,7 @@ class SettingsWindowIT {
         fx {
             slider("sldTileScale").value = 125.0
             slider("sldHoverZoom").value = 150.0
+            slider("sldHistoryRefresh").value = 60.0
         }
         click("btnClearRecent")
     }
@@ -183,6 +184,7 @@ class SettingsWindowIT {
         assertEquals(7, AppSettings.maxOpenRecentProperty.get())
         assertEquals(0.9, AppSettings.tileScaleProperty.get())
         assertEquals(1.4, AppSettings.hoverZoomProperty.get())
+        assertEquals(45, AppSettings.historyRefreshSecondsProperty.get())
         assertEquals(1, AppSettings.recentlySaved.size)
         assertArrayEquals(content, Files.readAllBytes(settingsFile))
     }
@@ -217,6 +219,8 @@ class SettingsWindowIT {
         assertEquals(140.0, slider("sldHoverZoom").value, 0.001)
         assertEquals("90%", text("lblTileScale"))
         assertEquals("140%", text("lblHoverZoom"))
+        assertEquals(45.0, slider("sldHistoryRefresh").value, 0.001)
+        assertEquals("45 s", text("lblHistoryRefresh"))
         assertFalse(button("btnOk").isDisabled)
     }
 
@@ -275,6 +279,19 @@ class SettingsWindowIT {
         assertEquals(135.0, slider("sldHoverZoom").value, 0.001)
     }
 
+    /** Use case: the interval of the history is set from ten seconds to a minute, in steps of five seconds. */
+    @Test
+    fun historyRefreshGoesFromTenToSixtySeconds() {
+        fx { slider("sldHistoryRefresh").value = slider("sldHistoryRefresh").min }
+        assertEquals("10 s", text("lblHistoryRefresh"))
+
+        fx { slider("sldHistoryRefresh").increment() }
+        assertEquals("15 s", text("lblHistoryRefresh"))
+
+        fx { slider("sldHistoryRefresh").value = slider("sldHistoryRefresh").max }
+        assertEquals("60 s", text("lblHistoryRefresh"))
+    }
+
     /** Use case: OK takes all values over at once, writes them and closes; before OK nothing changes. */
     @Test
     fun okTakesOverAndWritesAllValues() {
@@ -290,9 +307,10 @@ class SettingsWindowIT {
         assertEquals(3, AppSettings.maxOpenRecentProperty.get())
         assertEquals(1.1, AppSettings.tileScaleProperty.get())
         assertEquals(1.5, AppSettings.hoverZoomProperty.get())
+        assertEquals(60, AppSettings.historyRefreshSecondsProperty.get())
         val stored = SettingsStore(settingsFile).load()
         assertEquals(GeneralSettings(emptyList(), emptyList(), 3), stored.general)
-        assertEquals(AppearanceSettings(1.1, 1.5), stored.appearance)
+        assertEquals(AppearanceSettings(1.1, 1.5, 60), stored.appearance)
     }
 
     /** Use case: "Cancel" drops all changes, the wish to clear the recent files included. */

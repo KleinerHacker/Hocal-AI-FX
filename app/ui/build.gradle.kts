@@ -53,6 +53,9 @@ dependencies {
     // The image filters run on the GPU; everything native of it is behind this library.
     implementation(project(":lib:gpu"))
 
+    // The clock of the application, which tells how long ago something happened.
+    implementation(project(":lib:resources"))
+
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
     // The window frame (ChromePane) and the ribbon (FXMenuPane) of the main window; the library has no module descriptor.

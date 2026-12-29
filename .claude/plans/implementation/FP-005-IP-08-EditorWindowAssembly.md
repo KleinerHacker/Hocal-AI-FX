@@ -32,7 +32,8 @@
 * [ ] `imageProperty` des Filter-Panels an das angezeigte Bild binden, `onApply` an die Speicherstelle anschließen
 * [ ] Ergebnis eines Werkzeugs und Anwenden eines Filters über `ProjectManager.addHistoryEntry` mit Namen speichern, neues Bild anzeigen
 * [ ] Eine einzige Stelle speichert jede Bearbeitung; keine Bildänderung ohne History-Eintrag
-* [ ] History-Panel an die Einträge des Mediums binden
+* [ ] `mediaProperty` des History-Panels an das Medium des Fensters binden
+* [ ] `refreshIntervalProperty` des History-Panels an `AppSettings.historyRefreshSecondsProperty` binden
 * [ ] Dekodierfehler beim Lesen des Inhalts zeigt das Fallback-Icon statt Fehler
 
 ## Aufgabe 6: Tests

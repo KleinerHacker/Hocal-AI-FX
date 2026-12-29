@@ -45,7 +45,7 @@ tree takes the same shortcuts while it has the focus.
 | Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
-| Settings file with recent files, tile size and hover zoom    | Implemented                |
+| Settings file: recent files, tiles, history refresh interval | Implemented                |
 | Settings window for these values                             | Implemented                |
 | Project templates and recent files and folders               | Implemented                |
 | Managing folders through the context menu of the tree        | Implemented                |
@@ -64,6 +64,7 @@ tree takes the same shortcuts while it has the focus.
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
+* `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
@@ -123,6 +124,8 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoImageFilterPanel
 ./gradlew :app:hocal-ui:runDemoImageAiPanel
 ./gradlew :app:hocal-ui:runDemoZoomImageView
+./gradlew :app:hocal-ui:runDemoImageHistoryPanel
+./gradlew :app:hocal-ui:runDemoImageHistoryItem
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
@@ -139,7 +142,7 @@ double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by n
 ### Screenshots
 
 Pictures of the main window, the context menu of the folder tree, the pages of the "File" tab, the settings window,
-the folder properties, the dialogs and the zoomable image view can be taken without a screen, with invented sample data:
+the folder properties, the dialogs, the zoomable image view and the history list can be taken without a screen, with invented sample data:
 
 ```shell
 ./gradlew :app:hocal-ui:screenshots

@@ -10,13 +10,11 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.model.internal
+package org.pcsoft.app.hocal.resources
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.pcsoft.app.hocal.model.project.ProjectInfo
-import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -34,7 +32,7 @@ class AppClockTest {
     }
 
     /**
-     * Use case: as long as nobody replaces it, the model takes its time from the UTC system clock.
+     * Use case: as long as nobody replaces it, the application takes its time from the UTC system clock.
      */
     @Test
     fun `the UTC system clock is the default`() {
@@ -42,18 +40,13 @@ class AppClockTest {
     }
 
     /**
-     * Use case: with a fixed clock, every timestamp a new model object gets by default is that one instant.
+     * Use case: with a fixed clock, the current time is that one instant.
      */
     @Test
-    fun `new model objects take their timestamps from the clock`() {
+    fun `the current time comes from the clock`() {
         val instant = Instant.parse("2026-01-01T10:00:00Z")
         AppClock.clock = Clock.fixed(instant, ZoneOffset.UTC)
 
-        val info = ProjectInfo()
-
         assertEquals(instant, AppClock.now())
-        assertEquals(instant, info.created)
-        assertEquals(instant, info.modified)
-        assertEquals(instant, HistoryEntry().created)
     }
 }

@@ -19,11 +19,11 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.pcsoft.app.hocal.model.internal.AppClock
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import org.pcsoft.app.hocal.resources.AppClock
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -170,6 +170,21 @@ class ProjectModelTest {
         ).forEach { (x, y, width, height) ->
             assertThrows(IllegalArgumentException::class.java) { CropEntryData(x, y, width, height) }
         }
+    }
+
+    /**
+     * Use case: with a fixed clock, every timestamp a new model object gets by default is that one instant.
+     */
+    @Test
+    fun `new model objects take their timestamps from the clock`() {
+        val instant = Instant.parse("2026-01-01T10:00:00Z")
+        AppClock.clock = Clock.fixed(instant, ZoneOffset.UTC)
+
+        val info = ProjectInfo()
+
+        assertEquals(instant, info.created)
+        assertEquals(instant, info.modified)
+        assertEquals(instant, HistoryEntry().created)
     }
 
     /**

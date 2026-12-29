@@ -23,8 +23,13 @@ internal fun Double.limited(
 ): Double = coerceIn(minimum, maximum).also { if (it != this) problems += limitedProblem(key, this, it) }
 
 /** The whole number limited to at least [minimum] and to the largest `Int`, reported like the other [limited]. */
-internal fun BigInteger.limited(key: String, problems: MutableList<String>, minimum: Int): Int {
-    val result = coerceIn(minimum.toBigInteger(), Int.MAX_VALUE.toBigInteger()).toInt()
+internal fun BigInteger.limited(
+    key: String,
+    problems: MutableList<String>,
+    minimum: Int,
+    maximum: Int = Int.MAX_VALUE,
+): Int {
+    val result = coerceIn(minimum.toBigInteger(), maximum.toBigInteger()).toInt()
     if (result.toBigInteger() != this) problems += limitedProblem(key, this, result)
     return result
 }

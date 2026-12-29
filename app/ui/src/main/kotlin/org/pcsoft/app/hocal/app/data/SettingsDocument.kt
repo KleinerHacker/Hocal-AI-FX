@@ -44,6 +44,8 @@ internal data class AppearanceDocument @JsonCreator constructor(
     val tileScale: Double?,
     @param:JsonProperty("hoverZoom") @param:JsonDeserialize(using = NumberDeserializer::class)
     val hoverZoom: Double?,
+    @param:JsonProperty("historyRefreshSeconds") @param:JsonDeserialize(using = IntegerDeserializer::class)
+    val historyRefreshSeconds: BigInteger?,
 )
 
 /** Reads the section `general`. */

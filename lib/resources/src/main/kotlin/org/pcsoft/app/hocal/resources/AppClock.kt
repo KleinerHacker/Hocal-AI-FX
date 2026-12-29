@@ -10,21 +10,21 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.model.internal
+package org.pcsoft.app.hocal.resources
 
 import java.time.Clock
 import java.time.Instant
 
 /**
- * The one place the model reads the current time from, so that tests can fix it without a clock being
+ * The one place the application reads the current time from, so that tests can fix it without a clock being
  * passed through the code.
  */
-internal object AppClock {
+object AppClock {
 
     /**
-     * Clock every timestamp of the model is taken from, by default the UTC system clock.
+     * Clock every reading of the current time is taken from, by default the UTC system clock.
      *
-     * The setter exists for tests only: they set a fixed clock to get comparable timestamps and restore
+     * The setter exists for tests, demos and the screenshot tour only: they set a fixed or shifted clock and restore
      * the previous one afterwards. Production code never writes this property.
      */
     @Volatile

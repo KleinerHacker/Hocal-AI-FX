@@ -11,7 +11,7 @@ Status: IN_PROGRESS
 | IP-03 | Tool Panel Component | COMPLETED |
 | IP-04 | Filter Panel Component | COMPLETED |
 | IP-05 | AI Panel Component | COMPLETED |
-| IP-06 | History Panel Component | NOT_STARTED |
+| IP-06 | History Panel Component | COMPLETED |
 | IP-07 | Image View Component | COMPLETED |
 | IP-08 | Editor Window Assembly | NOT_STARTED |
 | IP-09 | Gallery Double Click And Opening | NOT_STARTED |
@@ -20,7 +20,7 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-55%
+64%
 
 ## Notes
 
@@ -42,5 +42,7 @@ IP-05 is completed: the empty `ImageAiPanel` with demo and test. Verified by the
 IP-07 is completed: `ZoomImageView` with `ImageInteraction`, demo, tests and two screenshots. Verified by the
 pipeline only.
 
-The history list (IP-06) shows type icons and no longer waits for FP-006 (Project Thumbnails), which adds the
+IP-06 is completed: `ImageHistoryPanel` with type icon and name per version, newest first, demo, tests and a
+screenshot. Each version is an `ImageHistoryItem` with its age; the clock lives in `lib/resources`. Verified by the
+pipeline only. It does not wait for FP-006 (Project Thumbnails), which adds the
 thumbnails afterwards.
