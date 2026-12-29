@@ -46,8 +46,7 @@ class ImageHistoryPanelView : FxmlView<ImageHistoryPanelViewModel>, Initializabl
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        val bundle = requireNotNull(resources) { "The view is loaded with the bundle of the application" }
-        lstHistory.cellFactory = Callback { ImageHistoryCell(bundle) }
+        lstHistory.cellFactory = Callback { ImageHistoryCell() }
         lstHistory.items = viewModel.entries
         viewModel.selectedEntry.bind(lstHistory.selectionModel.selectedItemProperty())
 

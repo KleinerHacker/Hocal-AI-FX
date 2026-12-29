@@ -471,7 +471,9 @@ IP-02.
 **As Built**
 
 * `ImageHistoryPanel` with the properties `media` and `selectedEntry` (read-only); the newest version stands at the top
-* A row is an `ImageHistoryCell`, laid out in FXML; the icon follows the extension (image or other)
+* A row is the component `ImageHistoryItem` with view and view model; the icon follows the extension (image or other)
+* Below the name it says how long ago the version was created, the exact time in a tooltip; it moves on while shown
+* For this the clock `AppClock` moved from `lib/model` into the new library `lib/resources`
 * The list changes entry by entry, so the selection survives a new version
 * Written without the component creator
 * No CHANGELOG entry, because no window shows the list; the screenshot tour shows it in a window of its own

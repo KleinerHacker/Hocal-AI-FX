@@ -54,9 +54,9 @@ class ImageHistoryPanelIT {
     private lateinit var medium: ProjectMediaModel
 
     private val bundle = ResourceBundle.getBundle("messages/bundle")
-    private val original = bundle.getString("component.imageHistoryPanel.kind.original")
-    private val filter = bundle.getString("component.imageHistoryPanel.kind.filter")
-    private val crop = bundle.getString("component.imageHistoryPanel.kind.crop")
+    private val original = bundle.getString("component.imageHistoryItem.kind.original")
+    private val filter = bundle.getString("component.imageHistoryItem.kind.filter")
+    private val crop = bundle.getString("component.imageHistoryItem.kind.crop")
 
     /**
      * Shows the panel with a medium of four versions: three without a name, one of every kind, and a named one.

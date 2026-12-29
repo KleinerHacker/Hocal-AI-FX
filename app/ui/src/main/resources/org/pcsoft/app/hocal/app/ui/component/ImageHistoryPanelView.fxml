@@ -2,7 +2,7 @@
 
 <?import javafx.scene.control.ListView?>
 
-<!-- The rows are created by the view, one ImageHistoryCell per version. -->
+<!-- The rows are created by the view, one ImageHistoryItem per version. -->
 <fx:root type="javafx.scene.layout.BorderPane"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"

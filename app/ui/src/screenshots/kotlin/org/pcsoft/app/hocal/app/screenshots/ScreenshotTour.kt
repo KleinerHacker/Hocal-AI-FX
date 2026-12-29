@@ -40,10 +40,13 @@ import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import java.nio.file.Files
 import java.text.MessageFormat
+import java.time.Clock
+import java.time.Duration
 import java.util.ResourceBundle
 
 /**
@@ -245,13 +248,19 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.settle()
     }
 
-    // The history list in a window of its own, with a filtered and a cropped version added to the first picture.
+    // The history list in a window of its own, with a filtered and a cropped version added to the first picture. The
+    // clock is moved ahead while doing so, so that the versions show different ages.
     private fun imageHistory() {
         val content = Files.readAllBytes(data.firstPicture)
+        val clock = AppClock.clock
+        val later = Duration.ofDays(3)
         val medium = fx.run {
             val first = ProjectManager.projectProperty.folderModels[0].mediaModels[0]
+            AppClock.clock = Clock.offset(clock, Duration.ofDays(1))
             ProjectManager.addHistoryEntry(first, "Negative", content, FilterEntryData("negative"))
+            AppClock.clock = Clock.offset(clock, later.minusMinutes(5))
             ProjectManager.addHistoryEntry(first, "Crop", content, CropEntryData(0, 0, 320, 240))
+            AppClock.clock = Clock.offset(clock, later)
             first
         }
         val window = fx.openWindow {
@@ -260,7 +269,10 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             Stage().apply { scene = Scene(panel, 260.0, 200.0) }.show()
         }
         fx.picture(window, "image-history")
-        fx.run { window.hide() }
+        fx.run {
+            window.hide()
+            AppClock.clock = clock
+        }
         fx.settle()
     }
 

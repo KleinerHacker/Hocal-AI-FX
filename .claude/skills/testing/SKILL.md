@@ -23,7 +23,7 @@ description: Rules for writing tests - JUnit, TestFX for headless Java FX UI tes
       fixed values, or the clock is fixed
     * The clock is fixed with `AppClock.clock = Clock.fixed(...)`; the previous clock MUST be restored
       afterwards (`@AfterEach`)
-    * `AppClock` is `internal` to `lib/model`, tests of other modules pass fixed timestamps
+    * `AppClock` lives in `lib/resources`, so the tests of every module can fix it
 * A component, a window and a dialog are ONE unit - Component (or Window, Dialog), View, ViewModel and FXML together -
   and MUST be tested as that unit, never part by part
     * The test creates the real component, window or dialog, as the application does, and operates its controls

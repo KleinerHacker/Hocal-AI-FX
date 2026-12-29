@@ -22,8 +22,8 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
 
 /**
- * The history of one medium (Component, View, ViewModel): every version with the icon of its type and its name, the
- * newest one at the top. A version without a name is named after what produced it.
+ * The history of one medium (Component, View, ViewModel): every version as an [ImageHistoryItem], the newest one at the
+ * top.
  *
  * The user can select a version; the selection is only marked and reported. The component owns no medium:
  * [mediaProperty] is written from outside, `null` shows nothing. Its content lives in `ImageHistoryPanelView.fxml`.

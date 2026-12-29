@@ -64,6 +64,7 @@ tree takes the same shortcuts while it has the focus.
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
+* `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
@@ -124,6 +125,7 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoImageAiPanel
 ./gradlew :app:hocal-ui:runDemoZoomImageView
 ./gradlew :app:hocal-ui:runDemoImageHistoryPanel
+./gradlew :app:hocal-ui:runDemoImageHistoryItem
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog

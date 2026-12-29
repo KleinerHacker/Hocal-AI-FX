@@ -16,7 +16,7 @@ import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
-import org.pcsoft.app.hocal.model.internal.AppClock
+import org.pcsoft.app.hocal.resources.AppClock
 import java.time.Instant
 import java.util.UUID
 

@@ -32,6 +32,7 @@ dependencies {
     dokka(project(uiProject))
     dokka(project(":lib:crypto"))
     dokka(project(":lib:gpu"))
+    dokka(project(":lib:resources"))
     dokka(project(":lib:hocal-model"))
     dokka(project(":lib:hocal-fx-model"))
 }

@@ -16,6 +16,7 @@ module org.pcsoft.app.hocal.model {
     requires tools.jackson.dataformat.yaml;
     requires org.snakeyaml.engine;
     requires org.pcsoft.app.hocal.crypto;
+    requires org.pcsoft.app.hocal.resources;
 
     exports org.pcsoft.app.hocal.model.project;
     exports org.pcsoft.app.hocal.model.project.manifest;

@@ -43,5 +43,6 @@ IP-07 is completed: `ZoomImageView` with `ImageInteraction`, demo, tests and two
 pipeline only.
 
 IP-06 is completed: `ImageHistoryPanel` with type icon and name per version, newest first, demo, tests and a
-screenshot. Verified by the pipeline only. It does not wait for FP-006 (Project Thumbnails), which adds the
+screenshot. Each version is an `ImageHistoryItem` with its age; the clock lives in `lib/resources`. Verified by the
+pipeline only. It does not wait for FP-006 (Project Thumbnails), which adds the
 thumbnails afterwards.

@@ -16,6 +16,8 @@ name: architecture
     code itself
   * everything that has to do with thumbnail caching goes into 'lib/thumbnail' (`hocal-thumbnail`): the caches in
     memory and in a ZIP file, the conversion of images and the encryption of that file through 'lib/crypto'
+  * what several libraries or the application share and none of them owns goes into 'lib/resources'
+    (`hocal-resources`), free of every other module and of Java FX; today the clock `AppClock`
   * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;
     what a new use of the GPU needs is added there
     * ONLY 'lib/gpu' depends on LWJGL and calls OpenCL or any other GPU interface
