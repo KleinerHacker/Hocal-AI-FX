@@ -26,12 +26,10 @@ import java.util.ResourceBundle
  * name is named after what produced it.
  *
  * The component owns no version: [entryProperty] is written from outside and may be exchanged at any time, `null` shows
- * nothing. While on screen it brings the age up to date again and again. Nothing of the content of the version is read.
- * Its content lives in `ImageHistoryItemView.fxml`.
- *
- * @param refreshInterval How often the age is brought up to date; only a test passes it.
+ * nothing. While on screen it brings the age up to date again and again, at the rate of [refreshIntervalProperty].
+ * Nothing of the content of the version is read. Its content lives in `ImageHistoryItemView.fxml`.
  */
-class ImageHistoryItem(refreshInterval: Duration = Duration.seconds(30.0)) : HBox() {
+class ImageHistoryItem : HBox() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it
     // only weakly, so a view nobody references would be collected and the age would stand still.
     private val tuple: ViewTuple<ImageHistoryItemView, ImageHistoryItemViewModel>
@@ -45,7 +43,6 @@ class ImageHistoryItem(refreshInterval: Duration = Duration.seconds(30.0)) : HBo
             .root(this)
             .load()
         viewModel = tuple.viewModel
-        viewModel.refreshInterval = refreshInterval
         // The loader took the fx:id of the root as the id; freed again, so the fx:id of a caller becomes the id.
         id = null
     }
@@ -57,4 +54,12 @@ class ImageHistoryItem(refreshInterval: Duration = Duration.seconds(30.0)) : HBo
     var entry: HistoryEntryModel?
         get() = entryProperty.get()
         set(value) = entryProperty.set(value)
+
+    /** How often the age is brought up to date; written from outside, 30 seconds at first. */
+    val refreshIntervalProperty: ObjectProperty<Duration> get() = viewModel.refreshInterval
+
+    /** Value of [refreshIntervalProperty]. */
+    var refreshInterval: Duration
+        get() = refreshIntervalProperty.get()
+        set(value) = refreshIntervalProperty.set(value)
 }

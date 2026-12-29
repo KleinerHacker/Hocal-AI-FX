@@ -58,6 +58,7 @@ class SettingsStoreTest {
         assertEquals(10, defaults.general.maxOpenRecent)
         assertEquals(1.0, defaults.appearance.tileScale)
         assertEquals(1.25, defaults.appearance.hoverZoom)
+        assertEquals(30, defaults.appearance.historyRefreshSeconds)
     }
 
     /** A missing file, also in a folder that does not exist yet, gives the defaults and is created with them. */
@@ -126,14 +127,14 @@ class SettingsStoreTest {
     /** A value outside of its limits is limited to them and reported. */
     @Test
     fun valuesOutsideOfTheLimitsAreLimited() {
-        val low = load("general:\n  maxOpenRecent: -4\nappearance:\n  tileScale: 0.1\n  hoverZoom: 0.5\n")
+        val low = load("general:\n  maxOpenRecent: -4\nappearance:\n  tileScale: 0.1\n  hoverZoom: 0.5\n  historyRefreshSeconds: 5\n")
         assertEquals(0, low.general.maxOpenRecent)
-        assertEquals(AppearanceSettings(0.75, 1.0), low.appearance)
-        assertEquals(3, logger.messages(Level.WARN).size)
+        assertEquals(AppearanceSettings(0.75, 1.0, 10), low.appearance)
+        assertEquals(4, logger.messages(Level.WARN).size)
 
-        val high = load("general:\n  maxOpenRecent: 99999999999\nappearance:\n  tileScale: 3\n  hoverZoom: 9\n")
+        val high = load("general:\n  maxOpenRecent: 99999999999\nappearance:\n  tileScale: 3\n  hoverZoom: 9\n  historyRefreshSeconds: 600\n")
         assertEquals(Int.MAX_VALUE, high.general.maxOpenRecent)
-        assertEquals(AppearanceSettings(1.25, 1.5), high.appearance)
+        assertEquals(AppearanceSettings(1.25, 1.5, 60), high.appearance)
     }
 
     /** A list that is longer than the maximum is shortened; an entry that is no text is left out; both are reported. */
@@ -155,8 +156,8 @@ class SettingsStoreTest {
     /** The schema rejects values outside of the limits, a duplicate and an unknown key. */
     @Test
     fun schemaRejectsInvalidDocuments() {
-        fun errors(general: String, appearance: String = "tileScale: 1.0, hoverZoom: 1.25") =
-            schemaErrors("general: {$general}\nappearance: {$appearance}\n")
+        fun errors(general: String, appearance: String = "tileScale: 1.0, hoverZoom: 1.25", refresh: Int = 30) =
+            schemaErrors("general: {$general}\nappearance: {$appearance, historyRefreshSeconds: $refresh}\n")
 
         val general = "openRecent: [], recentlySaved: [], maxOpenRecent: 10"
         assertTrue(errors(general).isEmpty())
@@ -164,6 +165,8 @@ class SettingsStoreTest {
         assertFalse(errors("openRecent: [], recentlySaved: [], maxOpenRecent: -1").isEmpty())
         assertFalse(errors(general, "tileScale: 2.0, hoverZoom: 1.25").isEmpty())
         assertFalse(errors(general, "tileScale: 1.0, hoverZoom: 1.25, color: red").isEmpty())
+        assertFalse(errors(general, refresh = 5).isEmpty())
+        assertFalse(errors(general, refresh = 61).isEmpty())
     }
 
     /** A target that cannot be written is reported as WARN; nothing is thrown to the caller. */

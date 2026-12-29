@@ -20,11 +20,13 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  *
  * @property tileScale scale factor of a tile of the gallery
  * @property hoverZoom zoom factor of the tile under the mouse, relative to the size of the tile
+ * @property historyRefreshSeconds how often, in seconds, the age of the versions in a history is brought up to date
  */
-@JsonPropertyOrder("tileScale", "hoverZoom")
+@JsonPropertyOrder("tileScale", "hoverZoom", "historyRefreshSeconds")
 data class AppearanceSettings(
     @get:JsonProperty("tileScale") val tileScale: Double = DEFAULT_TILE_SCALE,
     @get:JsonProperty("hoverZoom") val hoverZoom: Double = DEFAULT_HOVER_ZOOM,
+    @get:JsonProperty("historyRefreshSeconds") val historyRefreshSeconds: Int = DEFAULT_HISTORY_REFRESH_SECONDS,
 ) {
 
     companion object {
@@ -46,12 +48,27 @@ data class AppearanceSettings(
         /** Largest zoom factor of the tile under the mouse. */
         const val MAX_HOVER_ZOOM = 1.5
 
+        /** Default interval of the age in a history, in seconds. */
+        const val DEFAULT_HISTORY_REFRESH_SECONDS = 30
+
+        /** Shortest interval of the age in a history, in seconds. */
+        const val MIN_HISTORY_REFRESH_SECONDS = 10
+
+        /** Longest interval of the age in a history, in seconds. */
+        const val MAX_HISTORY_REFRESH_SECONDS = 60
+
         /** Reads the category; every missing or unusable value has its default, every other is kept within its limits. */
         internal fun of(document: AppearanceDocument?, problems: MutableList<String>) = AppearanceSettings(
             tileScale = document?.tileScale
                 ?.limited("appearance.tileScale", problems, MIN_TILE_SCALE, MAX_TILE_SCALE) ?: DEFAULT_TILE_SCALE,
             hoverZoom = document?.hoverZoom
                 ?.limited("appearance.hoverZoom", problems, MIN_HOVER_ZOOM, MAX_HOVER_ZOOM) ?: DEFAULT_HOVER_ZOOM,
+            historyRefreshSeconds = document?.historyRefreshSeconds?.limited(
+                "appearance.historyRefreshSeconds",
+                problems,
+                MIN_HISTORY_REFRESH_SECONDS,
+                MAX_HISTORY_REFRESH_SECONDS,
+            ) ?: DEFAULT_HISTORY_REFRESH_SECONDS,
         )
     }
 }

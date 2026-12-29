@@ -17,6 +17,7 @@ import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.scene.layout.BorderPane
+import javafx.util.Duration
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
@@ -53,6 +54,14 @@ class ImageHistoryPanel : BorderPane() {
     var media: ProjectMediaModel?
         get() = mediaProperty.get()
         set(value) = mediaProperty.set(value)
+
+    /** How often the age of the versions is brought up to date; written from outside, 30 seconds at first. */
+    val refreshIntervalProperty: ObjectProperty<Duration> get() = viewModel.refreshInterval
+
+    /** Value of [refreshIntervalProperty]. */
+    var refreshInterval: Duration
+        get() = refreshIntervalProperty.get()
+        set(value) = refreshIntervalProperty.set(value)
 
     /** The property of [selectedEntry]. */
     val selectedEntryProperty: ReadOnlyObjectProperty<HistoryEntryModel?> get() = viewModel.selectedEntry.readOnlyProperty

@@ -19,6 +19,7 @@ import javafx.scene.control.ListCell
 import javafx.scene.control.ListView
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import javafx.util.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -36,11 +37,17 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import org.pcsoft.app.hocal.resources.AppClock
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.text.MessageFormat
+import java.time.Clock
+import java.time.ZoneOffset
+import java.util.Locale
 import java.util.ResourceBundle
+import java.util.concurrent.TimeUnit
 
 /**
  * Integration test of the history list, shown in a real stage and operated on its real controls.
@@ -136,6 +143,29 @@ class ImageHistoryPanelIT {
         assertEquals(listOf("Negative", "Sunset", crop, filter, original), names())
         assertSame(medium.historyModels[0], panel.selectedEntry)
         assertEquals(listOf(4), list().selectionModel.selectedIndices.toList())
+    }
+
+    /**
+     * Use case: the interval set on the panel reaches its rows, which then bring the age up to date that often.
+     */
+    @Test
+    fun handsTheIntervalToItsRows() {
+        val previousClock = AppClock.clock
+        try {
+            val created = medium.historyModels[0].created!!
+            AppClock.clock = Clock.fixed(created.plusSeconds(3600), ZoneOffset.UTC)
+            fx { panel.refreshInterval = Duration.millis(20.0) }
+            layout()
+
+            AppClock.clock = Clock.fixed(created.plusSeconds(7200), ZoneOffset.UTC)
+
+            val expected = MessageFormat(bundle.getString("component.imageHistoryItem.age.hours"), Locale.getDefault())
+                .format(arrayOf<Any>(2L))
+            val age = rows()[3].graphic.lookup("#lblAge") as Label
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) { age.text == expected }
+        } finally {
+            AppClock.clock = previousClock
+        }
     }
 
     /** Use case: a name written through the model, or past it followed by a refresh, is shown. */

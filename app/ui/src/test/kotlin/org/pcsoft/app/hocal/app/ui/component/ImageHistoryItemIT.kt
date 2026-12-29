@@ -90,7 +90,8 @@ class ImageHistoryItemIT {
             ),
         )
         medium = project.mediaModels[0]
-        item = ImageHistoryItem(Duration.millis(20.0))
+        item = ImageHistoryItem()
+        item.refreshInterval = Duration.millis(20.0)
         item.entry = medium.historyModels[0]
         stage.scene = Scene(StackPane(item), 260.0, 80.0)
         stage.show()
@@ -187,6 +188,20 @@ class ImageHistoryItemIT {
         awaitAge(age("hours", 5))
     }
 
+    /** Use case: another interval is taken over by an item that is already shown. */
+    @Test
+    fun takesOverAnotherIntervalWhileShown() {
+        fx { item.refreshInterval = Duration.hours(1.0) }
+        setClock(now.plus(TimeSpan.ofHours(2)))
+        WaitForAsyncUtils.sleep(200, TimeUnit.MILLISECONDS)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(age("hours", 3), age().text)
+
+        fx { item.refreshInterval = Duration.millis(20.0) }
+
+        awaitAge(age("hours", 5))
+    }
+
     /** Use case: an invisible item stops bringing the age up to date and does so again when shown. */
     @Test
     fun standsStillWhileInvisible() {
@@ -219,6 +234,7 @@ class ImageHistoryItemIT {
 
         assertEquals("pnlEntry", loaded.id)
         assertNull(loaded.entry)
+        assertEquals(Duration.seconds(30.0), loaded.refreshInterval)
     }
 
     private fun assertStandsStillOffScreen(leave: () -> Unit, comeBack: () -> Unit) {

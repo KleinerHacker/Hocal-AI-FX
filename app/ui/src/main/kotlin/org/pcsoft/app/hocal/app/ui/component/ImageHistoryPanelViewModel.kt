@@ -19,6 +19,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import javafx.util.Duration
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -34,6 +35,10 @@ class ImageHistoryPanelViewModel : ViewModel {
 
     /** The medium whose history is shown; writable from outside, `null` for none. */
     val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
+
+    /** How often the rows bring the age of their version up to date; writable from outside. */
+    val refreshInterval: ObjectProperty<Duration> =
+        SimpleObjectProperty(this, "refreshInterval", Duration.seconds(30.0))
 
     /** The versions shown, newest first. */
     val entries: ObservableList<HistoryEntryModel> = FXCollections.observableArrayList()

@@ -45,7 +45,7 @@ tree takes the same shortcuts while it has the focus.
 | Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
-| Settings file with recent files, tile size and hover zoom    | Implemented                |
+| Settings file: recent files, tiles, history refresh interval | Implemented                |
 | Settings window for these values                             | Implemented                |
 | Project templates and recent files and folders               | Implemented                |
 | Managing folders through the context menu of the tree        | Implemented                |

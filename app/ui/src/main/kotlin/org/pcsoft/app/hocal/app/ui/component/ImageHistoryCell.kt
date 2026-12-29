@@ -12,14 +12,18 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.beans.value.ObservableValue
 import javafx.scene.control.ListCell
+import javafx.util.Duration
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 
 /**
  * One row of the list of [ImageHistoryPanel]: an [ImageHistoryItem] that shows the version of the row.
+ *
+ * @param refreshInterval How often the item brings the age up to date.
  */
-internal class ImageHistoryCell : ListCell<HistoryEntryModel>() {
-    private val content = ImageHistoryItem()
+internal class ImageHistoryCell(refreshInterval: ObservableValue<Duration>) : ListCell<HistoryEntryModel>() {
+    private val content = ImageHistoryItem().also { it.refreshIntervalProperty.bind(refreshInterval) }
 
     override fun updateItem(item: HistoryEntryModel?, empty: Boolean) {
         super.updateItem(item, empty)

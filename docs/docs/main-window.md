@@ -194,6 +194,7 @@ general:
 appearance:
   tileScale: 1.0
   hoverZoom: 1.25
+  historyRefreshSeconds: 30
 ```
 
 | Key                     | Meaning                                                          | Default | Range        |
@@ -203,6 +204,7 @@ appearance:
 | `general.maxOpenRecent` | Largest number of files per list; `0` remembers none             | `10`    | `0` or more  |
 | `appearance.tileScale`  | Size of the gallery tiles                                        | `1.0`   | `0.75`-`1.25`|
 | `appearance.hoverZoom`  | Growth of the tile under the mouse, relative to the tile's size  | `1.25`  | `1.0`-`1.5`  |
+| `appearance.historyRefreshSeconds` | How often the age in the history of a medium is updated | `30` | `10`-`60` |
 
 The two lists are filled whenever you open or save a project. A missing or unusable value gets its default, a value
 outside of its range is limited to it.

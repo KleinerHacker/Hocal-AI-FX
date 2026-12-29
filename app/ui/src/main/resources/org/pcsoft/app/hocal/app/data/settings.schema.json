@@ -50,7 +50,7 @@
       "type": "object",
       "description": "Category \"Appearance\".",
       "additionalProperties": false,
-      "required": ["tileScale", "hoverZoom"],
+      "required": ["tileScale", "hoverZoom", "historyRefreshSeconds"],
       "properties": {
         "tileScale": {
           "type": "number",
@@ -65,6 +65,13 @@
           "maximum": 1.5,
           "default": 1.25,
           "description": "Zoom factor of the tile under the mouse, relative to the size of the tile."
+        },
+        "historyRefreshSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60,
+          "default": 30,
+          "description": "How often, in seconds, the age of the versions in a history is brought up to date."
         }
       }
     }

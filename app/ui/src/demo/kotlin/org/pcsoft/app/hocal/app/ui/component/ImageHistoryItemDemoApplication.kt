@@ -20,6 +20,7 @@ import javafx.scene.control.CheckBox
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
+import javafx.util.Duration
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
@@ -28,14 +29,15 @@ import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.resources.AppClock
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
+import java.time.Duration as TimeSpan
 
 /**
  * Demo of [ImageHistoryItem]: one version with buttons that rename it, also past the model, and move the time it was
- * created. The clock stands still, so the ages stay the same; the tooltip of the age names the exact time.
+ * created. The clock stands still until it is moved; the item notices that at its interval. The tooltip of the age names
+ * the exact time.
  *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
@@ -63,6 +65,8 @@ class ImageHistoryItemDemoApplication : Application() {
         val item = ImageHistoryItem()
         item.entry = entry
 
+        val fast = CheckBox("Refresh every 2 seconds (off: every 30)")
+        fast.selectedProperty().addListener { _, _, on -> item.refreshInterval = Duration.seconds(if (on) 2.0 else 30.0) }
         val visible = CheckBox("Item visible")
         visible.isSelected = true
         item.visibleProperty().bind(visible.selectedProperty())
@@ -70,9 +74,9 @@ class ImageHistoryItemDemoApplication : Application() {
         val controls = VBox(
             8.0,
             button("Created just now") { entry.created = stamp },
-            button("Created 5 minutes ago") { entry.created = stamp.minus(Duration.ofMinutes(5)) },
-            button("Created 3 hours ago") { entry.created = stamp.minus(Duration.ofHours(3)) },
-            button("Created 2 weeks ago") { entry.created = stamp.minus(Duration.ofDays(14)) },
+            button("Created 5 minutes ago") { entry.created = stamp.minus(TimeSpan.ofMinutes(5)) },
+            button("Created 3 hours ago") { entry.created = stamp.minus(TimeSpan.ofHours(3)) },
+            button("Created 2 weeks ago") { entry.created = stamp.minus(TimeSpan.ofDays(14)) },
             button("Give it a name") { entry.name = "Sunset" },
             button("Remove the name past the model, then refresh()") {
                 project.pojoOf(medium)!!.history.first().name = ""
@@ -80,6 +84,8 @@ class ImageHistoryItemDemoApplication : Application() {
             },
             button("Show no version") { item.entry = null },
             button("Show the version") { item.entry = entry },
+            button("Move the clock one hour ahead") { AppClock.clock = Clock.offset(AppClock.clock, TimeSpan.ofHours(1)) },
+            fast,
             visible,
         )
         controls.padding = Insets(8.0)
@@ -88,7 +94,7 @@ class ImageHistoryItemDemoApplication : Application() {
         stage.scene = Scene(BorderPane().also {
             it.top = item
             it.bottom = controls
-        }, 360.0, 440.0)
+        }, 360.0, 520.0)
         stage.show()
     }
 

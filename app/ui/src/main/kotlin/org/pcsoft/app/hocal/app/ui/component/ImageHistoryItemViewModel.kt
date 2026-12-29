@@ -48,8 +48,9 @@ class ImageHistoryItemViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
-    /** How often the age is brought up to date while shown; set by the component before it can be shown. */
-    lateinit var refreshInterval: Duration
+    /** How often the age is brought up to date while shown; writable from outside. */
+    val refreshInterval: ObjectProperty<Duration> =
+        SimpleObjectProperty(this, "refreshInterval", Duration.seconds(30.0))
 
     /** The version shown; writable from outside, `null` for none. */
     val entry: ObjectProperty<HistoryEntryModel?> = SimpleObjectProperty(this, "entry")
@@ -89,19 +90,29 @@ class ImageHistoryItemViewModel : ViewModel {
         )
     }
 
+    init {
+        // A running timer takes over another interval at once; while off screen there is none.
+        refreshInterval.addListener { _, _, _ -> if (timer != null) startTimer() }
+    }
+
     /** The component came on screen: brings the age up to date and keeps doing so. */
     fun onShow() {
         refresh()
-        timer = Timeline(KeyFrame(refreshInterval, { refresh() })).apply {
-            cycleCount = Animation.INDEFINITE
-            play()
-        }
+        startTimer()
     }
 
     /** The component left the screen: stops the timer. */
     fun onHide() {
         timer?.stop()
         timer = null
+    }
+
+    private fun startTimer() {
+        timer?.stop()
+        timer = Timeline(KeyFrame(refreshInterval.get(), { refresh() })).apply {
+            cycleCount = Animation.INDEFINITE
+            play()
+        }
     }
 
     private fun refresh() = ticks.set(ticks.get() + 1)
