@@ -12,6 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.beans.NamedArg
+
 /**
  * One tab of a [SideTabBar]. The content that belongs to a tab is not part of the bar.
  *
@@ -19,4 +21,8 @@ package org.pcsoft.app.hocal.app.ui.component
  * @property icon the name of the icon as `HocalIcons` knows it
  * @property tooltipKey the key of the tooltip in the message bundle
  */
-data class SideTab(val id: String, val icon: String, val tooltipKey: String)
+data class SideTab(
+    @NamedArg("id") val id: String,
+    @NamedArg("icon") val icon: String,
+    @NamedArg("tooltipKey") val tooltipKey: String,
+)

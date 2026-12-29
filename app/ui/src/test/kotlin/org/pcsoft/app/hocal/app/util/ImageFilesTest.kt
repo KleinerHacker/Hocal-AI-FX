@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.util
 
 import javafx.scene.image.WritableImage
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -101,5 +102,31 @@ class ImageFilesTest {
         assertEquals(-1, pixel(ImageFormat.BMP))
         assertEquals(-1, pixel(ImageFormat.JPEG))
     }
-}
 
+    /**
+     * Use case: a stored picture is read from a stream with its size and pixels, also in a format Java FX itself does
+     * not read.
+     */
+    @Test
+    fun readGivesThePictureOfTheContent() {
+        val picture = WritableImage(8, 6)
+        picture.pixelWriter.setArgb(1, 2, 0xFF336699.toInt())
+
+        val read = ImageFiles.read(ByteArrayInputStream(ImageFiles.encode(picture, ImageFormat.TIFF)))!!
+
+        assertEquals(8.0 to 6.0, read.width to read.height)
+        assertEquals(0xFF336699.toInt(), read.pixelReader.getArgb(1, 2))
+        assertEquals(0, read.pixelReader.getArgb(0, 0) ushr 24)
+    }
+
+    /**
+     * Use case: content that is no picture, or a damaged one, gives no picture instead of an error.
+     */
+    @Test
+    fun readGivesNothingForContentThatIsNoPicture() {
+        val damaged = ImageFiles.encode(WritableImage(8, 6), ImageFormat.PNG).copyOf(20)
+
+        assertNull(ImageFiles.read(ByteArrayInputStream("not a picture".toByteArray())))
+        assertNull(ImageFiles.read(ByteArrayInputStream(damaged)))
+    }
+}

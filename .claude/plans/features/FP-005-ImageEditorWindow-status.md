@@ -13,7 +13,7 @@ Status: IN_PROGRESS
 | IP-05 | AI Panel Component | COMPLETED |
 | IP-06 | History Panel Component | COMPLETED |
 | IP-07 | Image View Component | COMPLETED |
-| IP-08 | Editor Window Assembly | NOT_STARTED |
+| IP-08 | Editor Window Assembly | IN_PROGRESS |
 | IP-09 | Gallery Double Click And Opening | NOT_STARTED |
 | IP-10 | Window Status Extension | NOT_STARTED |
 | IP-11 | Project Commands For Tools And Filters | NOT_STARTED |

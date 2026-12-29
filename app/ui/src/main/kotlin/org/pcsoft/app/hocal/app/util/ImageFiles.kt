@@ -14,20 +14,24 @@ package org.pcsoft.app.hocal.app.util
 
 import javafx.scene.image.Image
 import javafx.scene.image.PixelFormat
+import javafx.scene.image.WritableImage
 import java.awt.Color
 import java.awt.image.BufferedImage
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
 import javax.imageio.stream.MemoryCacheImageOutputStream
 
 /**
  * Which files are images the application takes: the file chooser of the import, the previews and the files dropped or
- * pasted from outside ask here. It also writes a picture into a file or into bytes, see [ImageFormat].
+ * pasted from outside ask here. It also reads a picture from a stream and writes one into a file or into bytes, see
+ * [ImageFormat].
  */
 internal object ImageFiles {
     /** The file extensions of all supported formats, in lower case. */
@@ -39,6 +43,24 @@ internal object ImageFiles {
     /** Whether [file] is an existing file, not a directory, with the extension of an image. */
     fun isSupported(file: Path): Boolean =
         isImageExtension(file.fileName?.toString().orEmpty().substringAfterLast('.', "")) && Files.isRegularFile(file)
+
+    /**
+     * The picture in [content], in any supported format, or `null` if it cannot be decoded. Nothing is cached on disk,
+     * so decrypted content never reaches it in the clear.
+     */
+    fun read(content: InputStream): Image? {
+        val buffered = try {
+            ImageIO.read(MemoryCacheImageInputStream(content))
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        val width = buffered.width
+        val height = buffered.height
+        val pixels = buffered.getRGB(0, 0, width, height, null, 0, width)
+        return WritableImage(width, height).also {
+            it.pixelWriter.setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width)
+        }
+    }
 
     /**
      * Writes [image] in [format] into [file]. A format without transparency shows the transparent parts white.
