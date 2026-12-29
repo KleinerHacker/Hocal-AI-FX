@@ -29,6 +29,7 @@
 ## Aufgabe 5: Verbindungen
 
 * [ ] Aktives Werkzeug an Overlay und Maus-Hook der Bildkomponente hängen
+* [ ] `imageProperty` des Filter-Panels an das angezeigte Bild binden, `onApply` an die Speicherstelle anschließen
 * [ ] Ergebnis eines Werkzeugs und Anwenden eines Filters über `ProjectManager.addHistoryEntry` mit Namen speichern, neues Bild anzeigen
 * [ ] Eine einzige Stelle speichert jede Bearbeitung; keine Bildänderung ohne History-Eintrag
 * [ ] History-Panel an die Einträge des Mediums binden
