@@ -91,6 +91,9 @@ cd Hocal-AI-FX
 `build` compiles, runs the developer tests and the integration tests (`*IT`) headless, and packs the
 distribution archive. On Windows use `gradlew.bat` instead of `./gradlew`.
 
+Image filters run on the GPU through OpenCL, which comes with the graphics driver. Without an OpenCL device they run
+on the processor, and the tests that compare both are skipped.
+
 ## Run
 
 ```shell
@@ -115,6 +118,8 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
 ./gradlew :app:hocal-ui:runDemoSideTabBar
 ./gradlew :app:hocal-ui:runDemoSideTabButton
+./gradlew :app:hocal-ui:runDemoImageToolPanel
+./gradlew :app:hocal-ui:runDemoImageFilterPanel
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog

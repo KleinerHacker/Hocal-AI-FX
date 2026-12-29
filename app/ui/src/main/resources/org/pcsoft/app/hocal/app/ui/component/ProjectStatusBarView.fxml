@@ -5,9 +5,11 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import org.controlsfx.control.PopOver?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
 <fx:root type="org.controlsfx.control.StatusBar"
          xmlns="http://javafx.com/javafx"
          xmlns:fx="http://javafx.com/fxml"
@@ -53,6 +55,19 @@
         </Label>
     </leftItems>
     <rightItems>
+        <!-- Shown only without GPU acceleration; the image filters then run on the processor. -->
+        <Label fx:id="lblGpuWarning" text="%component.projectStatusBar.gpuWarning" minWidth="-Infinity"
+               visible="false" managed="false">
+            <graphic>
+                <HocalIcon name="warning"/>
+            </graphic>
+            <tooltip>
+                <Tooltip text="%component.projectStatusBar.gpuWarning.tooltip"/>
+            </tooltip>
+            <padding>
+                <Insets right="6.0" left="3.0"/>
+            </padding>
+        </Label>
         <!-- The first running operation and the count of the others; a click opens the popup with the list of all of them. -->
         <HBox fx:id="boxJobs" spacing="6.0" alignment="CENTER_LEFT" visible="false" managed="false"
               onMouseClicked="#onJobsClicked">

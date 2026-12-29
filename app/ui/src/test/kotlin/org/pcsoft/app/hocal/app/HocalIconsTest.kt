@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app
 
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
 import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -98,4 +99,15 @@ class HocalIconsTest {
             assertEquals(32.0, HocalIcons.image(it.icon, 32).width, "Width of ${it.icon}@32")
         }
     }
+
+    /**
+     * Use case: every filter of the image editor and the warning of the status bar have their icon.
+     */
+    @Test
+    fun imageFilterIconsExist() {
+        (ImageFilter.standard().map { it.icon } + "warning").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
 }
+

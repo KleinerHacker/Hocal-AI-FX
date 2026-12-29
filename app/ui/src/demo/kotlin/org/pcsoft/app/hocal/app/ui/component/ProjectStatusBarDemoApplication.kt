@@ -67,6 +67,7 @@ class ProjectStatusBarDemoApplication : Application() {
     private val saving = CheckBox("Save runs")
     private val importing = CheckBox("Import runs")
     private val exporting = CheckBox("Export runs")
+    private val gpu = CheckBox("GPU acceleration (off: warning)")
 
     // An operation of the scenarios: the check box is ticked after [startSeconds] and cleared after [endSeconds].
     private class Run(val box: CheckBox, val startSeconds: Double, val endSeconds: Double)
@@ -93,6 +94,8 @@ class ProjectStatusBarDemoApplication : Application() {
 
     override fun start(stage: Stage) {
         visible.isSelected = true
+        gpu.isSelected = true
+        bar.gpuAvailableProperty.bind(gpu.selectedProperty())
         bar.visibleProperty().bind(visible.selectedProperty())
         bar.savingProperty.bind(saving.selectedProperty())
         bar.importingProperty.bind(importing.selectedProperty())
@@ -128,6 +131,7 @@ class ProjectStatusBarDemoApplication : Application() {
             },
             Separator(),
             visible,
+            gpu,
             Separator(),
             saving,
             importing,

@@ -104,6 +104,8 @@ subprojects {
             "Apache-2.0",
             // ControlsFX
             "BSD-2-Clause",
+            // LWJGL
+            "BSD-3-Clause",
             // SLF4J
             "MIT",
         ).forEach(::allow)

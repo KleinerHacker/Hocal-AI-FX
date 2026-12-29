@@ -9,7 +9,7 @@ Status: IN_PROGRESS
 | IP-01 | Side Tab Bar Component | COMPLETED |
 | IP-02 | Edit History Entries | COMPLETED |
 | IP-03 | Tool Panel Component | COMPLETED |
-| IP-04 | Filter Panel Component | NOT_STARTED |
+| IP-04 | Filter Panel Component | IN_PROGRESS |
 | IP-05 | AI Panel Component | NOT_STARTED |
 | IP-06 | History Panel Component | NOT_STARTED |
 | IP-07 | Image View Component | NOT_STARTED |

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* The status bar warns "No GPU acceleration" if no OpenCL device is found; the image filters of the image editor,
+  which is not part of the application yet, then run on the processor
 * Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in
   another application; what leaves the application is not encrypted, also for an encrypted project
 * Media and folders can be dragged out of the window into the file manager: media as files named after them with their

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageFilterList?>
+
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ImageFilterPanelView"
+         fx:id="pnlRoot" styleClass="image-filter-panel" spacing="8.0">
+    <ImageFilterList fx:id="lstFilters"/>
+    <VBox fx:id="boxSettings"/>
+    <Button fx:id="btnApply" text="%component.imageFilterPanel.apply" onAction="#apply"/>
+</fx:root>

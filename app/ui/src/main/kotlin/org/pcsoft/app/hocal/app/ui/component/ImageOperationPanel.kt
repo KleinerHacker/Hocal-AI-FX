@@ -21,8 +21,9 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
  * A panel of image operations of one kind (Component, View, ViewModel): one [ImageOperationGroupPane] per group, one
  * [ImageOperationButton] per operation. At most one group is open, the first one at first.
  *
- * While there are operations, exactly one of them is selected, the first one at first; choosing another one replaces
- * it. See [selectedOperation].
+ * At most one operation is selected; choosing another one replaces it, and the selection cannot be taken back. A panel
+ * that preselects starts with the first operation selected, otherwise none is selected until the user chooses one.
+ * See [selectedOperation].
  *
  * The panes belong to the component and must not be changed from outside. Its content lives in
  * `ImageOperationPanelView.fxml`. Every kind of operations has a panel of its own that derives from this class,
@@ -30,8 +31,14 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
  *
  * @param T The kind of the operations.
  * @param operations The operations in the order they are shown; the groups follow the order of their first operation.
+ * @param preselected Whether the first operation is selected as soon as the operations are shown.
  */
-abstract class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Accordion() {
+abstract class ImageOperationPanel<T : ImageOperation>(
+    operations: List<T>,
+    private val preselected: Boolean = true,
+) : Accordion() {
+
+    private val view: ImageOperationPanelView
 
     /** The property of [selectedOperation]. */
     val selectedOperationProperty: ReadOnlyObjectProperty<T?>
@@ -41,7 +48,8 @@ abstract class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Ac
         val tuple = FluentViewLoader.fxmlView(ImageOperationPanelView::class.java)
             .root(this)
             .load()
-        tuple.codeBehind.showOperations(operations)
+        view = tuple.codeBehind
+        showOperations(operations)
         // Only buttons of [operations] can be selected, so the selection is always a T.
         @Suppress("UNCHECKED_CAST")
         val selection = tuple.viewModel.selectedOperation.readOnlyProperty as ReadOnlyObjectProperty<T?>
@@ -50,6 +58,11 @@ abstract class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Ac
         id = null
     }
 
-    /** The operation the user has chosen; `null` only without any operation. */
+    /** The operation the user has chosen; `null` without any operation and, without preselection, before a choice. */
     val selectedOperation: T? get() = selectedOperationProperty.get()
+
+    /** Shows [operations]; for a subclass that gets its operations after its construction, which does so once. */
+    protected fun showOperations(operations: List<T>) {
+        view.showOperations(operations, preselected)
+    }
 }

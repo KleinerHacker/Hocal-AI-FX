@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) KleinerHacker alias Pfeiffer C Soft 2026.
+ * This work is licensed under the Apache License, Version 2.0.
+ * You may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at:
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, this software is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and limitations.
+ */
+
+package org.pcsoft.app.hocal.app.ui.component.provider.editor
+
+import java.util.stream.IntStream
+
+/**
+ * Runs the processor version of a filter: the picture is cut into horizontal stripes, which are computed in parallel.
+ *
+ * @param stripes The number of stripes, one per available core; a picture with fewer rows gets one per row.
+ */
+internal class CpuFilterExecutor(
+    private val stripes: Int = Runtime.getRuntime().availableProcessors(),
+) : FilterExecutor {
+    override fun run(
+        filter: ImageFilter,
+        input: FloatArray,
+        width: Int,
+        height: Int,
+        settings: Map<String, String>,
+    ): FloatArray {
+        val output = FloatArray(input.size)
+        val count = maxOf(1, minOf(stripes, height))
+        IntStream.range(0, count).parallel().forEach { stripe ->
+            val rows = height * stripe / count until height * (stripe + 1) / count
+            filter.compute(input, output, width, height, rows, settings)
+        }
+        return output
+    }
+}

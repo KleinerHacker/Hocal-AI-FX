@@ -71,6 +71,9 @@ class ProjectStatusBarViewModel : ViewModel {
     /** `true` while an export runs; written from outside, the caller binds it. */
     val exporting: BooleanProperty = SimpleBooleanProperty(this, "exporting")
 
+    /** `false` without GPU acceleration, which shows the warning; written from outside, the caller binds it. */
+    val gpuAvailable: BooleanProperty = SimpleBooleanProperty(this, "gpuAvailable", true)
+
     /** How many of the three operations run; derived from [saving], [importing] and [exporting]. */
     val runningCount: IntegerBinding =
         Bindings.createIntegerBinding({ listOf(saving, importing, exporting).count { it.get() } }, saving, importing, exporting)

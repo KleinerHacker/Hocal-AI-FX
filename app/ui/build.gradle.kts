@@ -24,7 +24,11 @@ application {
 
     // JavaFX loads its native graphics library through System::load. Since JDK 24 that is a restricted
     // call and the JVM warns about it unless the calling module is granted native access up front.
-    applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics")
+    // LWJGL loads its libraries the same way. Its natives live in a module nothing requires, so it is added here.
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=javafx.graphics,org.lwjgl",
+        "--add-modules=org.lwjgl.natives",
+    )
 }
 
 javafx {
@@ -35,6 +39,17 @@ javafx {
 val testFxVersion = "4.0.18"
 val log4jVersion = "2.26.1"
 val monocleVersion = "21.0.2"
+val lwjglVersion = "3.4.3"
+
+// The LWJGL libraries of the building host, like those of JavaFX.
+val lwjglNatives = when (val host = javafx.platform.classifier) {
+    "linux" -> "natives-linux"
+    "linux-aarch64" -> "natives-linux-arm64"
+    "win" -> "natives-windows"
+    "mac" -> "natives-macos"
+    "mac-aarch64" -> "natives-macos-arm64"
+    else -> throw GradleException("No LWJGL natives for the platform $host")
+}
 
 dependencies {
     // The property models of the project and the ProjectManager; the plain model comes along as an API dependency.
@@ -44,6 +59,11 @@ dependencies {
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
 
     implementation("org.apache.commons:commons-lang3:3.21.0")
+
+    // The image filters run on the GPU through OpenCL; OpenCL itself comes with the graphics driver.
+    implementation("org.lwjgl:lwjgl:${lwjglVersion}")
+    implementation("org.lwjgl:lwjgl-opencl:${lwjglVersion}")
+    runtimeOnly("org.lwjgl:lwjgl:${lwjglVersion}:${lwjglNatives}")
 
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
@@ -234,7 +254,8 @@ jlink {
     options.set(
         listOf(
             "--strip-debug", "--compress", "zip-6", "--no-header-files", "--no-man-pages",
-            "--add-modules", "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl",
+            "--add-modules",
+            "org.apache.logging.log4j.core,org.apache.logging.log4j.slf4j2.impl,org.lwjgl.natives",
         )
     )
     launcher {
