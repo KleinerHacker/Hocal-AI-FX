@@ -85,5 +85,5 @@ demonstrative content per area, not a finished editor.
   wins
 * [x] The commands `image-tool` and `image-filter` exist and describe how to add a tool and a filter
 * [x] Every text exists in English and German; every icon is reachable only through `HocalIcons`
-* [ ] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and
+* [x] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and
   `features` are up to date
