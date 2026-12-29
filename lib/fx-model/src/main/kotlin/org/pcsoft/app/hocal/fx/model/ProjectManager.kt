@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.fx.model
 import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.ListBinding
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
@@ -426,28 +427,34 @@ object ProjectManager {
 
     // Thumbnails.
 
-    private val withoutThumbnail: ObservableList<HistoryEntryModel> = FXCollections.observableArrayList()
+    // Follows the project by itself. The media store reports nothing, so whoever stores a thumbnail invalidates it.
+    private val missingThumbnails = object : ListBinding<HistoryEntryModel>() {
+
+        private var current: ObservableList<HistoryEntryModel> = FXCollections.emptyObservableList()
+
+        init {
+            bind(projectProperty)
+        }
+
+        override fun computeValue(): ObservableList<HistoryEntryModel> {
+            val store = mediaStore
+            val missing = mediaBelow(projectProperty).flatMap { it.historyModels }
+                .filter { store == null || !store.hasThumbnail(it.pojo.id) }
+            // Another list is reported as a change, so the same one stays while its entries do: most changes of a
+            // project, a new name for instance, concern no thumbnail. A model is equal to itself only.
+            if (missing != current) {
+                current = FXCollections.unmodifiableObservableList(FXCollections.observableArrayList(missing))
+            }
+            return current
+        }
+    }
 
     /**
      * The versions of all media of the open project that have no thumbnail, wherever they come from: an opened file, an
-     * import or an edit. Read-only; it follows the project and changes on the FX thread only. A version leaves it as soon
-     * as its thumbnail is stored. A medium that is moved gets new models, so its versions are listed with these.
+     * import or an edit. Read-only; it is bound to the project and belongs to the FX thread like it. A version leaves it
+     * as soon as its thumbnail is stored. A medium that is moved gets new models, so its versions are listed with these.
      */
-    val entriesWithoutThumbnail: ObservableList<HistoryEntryModel> =
-        FXCollections.unmodifiableObservableList(withoutThumbnail)
-
-    init {
-        projectProperty.addListener(InvalidationListener { updateEntriesWithoutThumbnail() })
-    }
-
-    // Every operation changes the media store before it adds something to the project, so the store is up to date here.
-    private fun updateEntriesWithoutThumbnail() {
-        val store = mediaStore
-        val missing = mediaBelow(projectProperty).flatMap { it.historyModels }
-            .filter { store == null || !store.hasThumbnail(it.pojo.id) }
-        // A model is equal to itself only. Most changes of a project, a new name for instance, concern no thumbnail.
-        if (missing != withoutThumbnail) withoutThumbnail.setAll(missing)
-    }
+    val entriesWithoutThumbnail: ObservableList<HistoryEntryModel> = missingThumbnails
 
     /**
      * The thumbnail of the history entry [entry] of the open project, a small PNG, as a stream the caller closes; `null`
@@ -475,8 +482,7 @@ object ProjectManager {
         val id = entry.pojo.id
         val store = mediaStore ?: throw NoSuchElementException("No media content for $id")
         store.writeThumbnail(id, content)
-        // By the id: the medium may have been moved since the caller got the model.
-        withoutThumbnail.removeIf { it.pojo.id == id }
+        missingThumbnails.invalidate()
     }
 
     /**
