@@ -80,9 +80,10 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  *
  * A version may have a [thumbnail], which is stored with its content. [entriesWithoutThumbnail] follows the project and
  * holds the versions that have none. The manager creates these itself, whatever their versions come from, one after the
- * other on a daemon thread; [entriesWithPendingThumbnail] tells which are still to come. This is no operation in the
- * sense of the following section: it blocks nothing, is blocked by nothing, does not count for [busy] and never marks the
- * project as modified. What is not finished when the application ends is created after the next opening.
+ * other on a daemon thread; [entriesWithPendingThumbnail] tells which are still to come. A thumbnail of an opened file
+ * that cannot be decoded counts as missing and is created again. The creation is no operation in the sense of the
+ * following section: it blocks nothing, is blocked by nothing, does not count for [busy] and never marks the project as
+ * modified. What is not finished when the application ends is created after the next opening.
  *
  * ## Background operations
  *
@@ -326,7 +327,9 @@ object ProjectManager {
                     val remembered = if (encrypted) password?.copyOf() else null
                     val store = EncryptedTempMediaStore()
                     try {
-                        Loaded(ProjectFileReader().read(file, store, password), store, remembered)
+                        // A thumbnail that cannot be shown counts as missing, so it is created again.
+                        val reader = ProjectFileReader(acceptThumbnail = { ThumbnailCreator.isThumbnail(it) })
+                        Loaded(reader.read(file, store, password), store, remembered)
                     } catch (e: Throwable) {
                         remembered?.fill('\u0000')
                         release(store)

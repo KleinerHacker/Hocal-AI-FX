@@ -93,8 +93,8 @@ class ProjectManagerThumbnailCreationTest {
         ProjectManager.threadCheck = originalCheck
     }
 
-    private fun png(): ByteArray = ByteArrayOutputStream().also {
-        check(ImageIO.write(BufferedImage(600, 300, BufferedImage.TYPE_INT_RGB), "png", it))
+    private fun png(width: Int = 600, height: Int = 300): ByteArray = ByteArrayOutputStream().also {
+        check(ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", it))
     }.toByteArray()
 
     private fun addMedium(name: String, target: ProjectContainerModel = root): ProjectMediaModel {
@@ -206,6 +206,33 @@ class ProjectManagerThumbnailCreationTest {
         assertTrue(pending.isEmpty())
         assertEquals(0, finishWork())
         ProjectManager.projectProperty.mediaModels[0].historyModels.forEach(::assertThumbnail)
+    }
+
+    /**
+     * Use case: the thumbnail in an opened file begins like a PNG but is cut off, so it could never be shown. It counts
+     * as missing and is created again without the user noticing; after the next save the file holds the new one.
+     */
+    @Test
+    fun `a broken thumbnail of a file is created again`() {
+        val entry = addMedium("Sunset").historyModels[0]
+        ProjectManager.storeThumbnail(entry, png(100, 50).let { it.copyOf(it.size / 2) })
+        val file = save("broken.hai")
+        ProjectManager.reset()
+        work.clear()
+
+        ProjectManager.loadAndWait(file)
+
+        val loaded = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+        assertEquals(listOf(loaded), pending)
+        assertEquals(1, finishWork())
+        assertThumbnail(loaded)
+        assertFalse(ProjectManager.hasUnsavedChanges)
+
+        ProjectManager.saveAndWait(file)
+        ProjectManager.reset()
+        ProjectManager.loadAndWait(file)
+        assertTrue(pending.isEmpty())
+        assertThumbnail(ProjectManager.projectProperty.mediaModels[0].historyModels[0])
     }
 
     /**

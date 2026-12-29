@@ -308,6 +308,17 @@ IP-01, IP-03.
 * Reading the media store from the background thread is checked here; if it is not safe, content is copied first
 * Results are discarded if the entry or the project is gone when they arrive
 
+**As Built**
+
+* `entriesWithPendingThumbnail` is a list bound to the one of the missing thumbnails; it holds what has content, has a
+  creator and has not failed
+* One thumbnail at a time: a picture is decoded completely, so several at once would need several times the memory
+* The media store can be read from the background, so no content is copied on the FX thread
+* Opening a file decodes every stored thumbnail (`ThumbnailCreator.isThumbnail`, handed to the reader); one that is
+  damaged or larger than the box counts as missing and is created again
+* A failed version is tried again after the file was opened anew
+* Messages go to the `System.Logger` of the JDK; `lib/fx-model` has no logging dependency
+
 ### IP-05: Thumbnails In Gallery And History
 
 **Objective**

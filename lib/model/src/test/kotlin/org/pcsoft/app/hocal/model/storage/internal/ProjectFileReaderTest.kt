@@ -436,6 +436,26 @@ class ProjectFileReaderTest {
     }
 
     /**
+     * Use case: whoever opens the file knows more about pictures than the storage and refuses a thumbnail that begins like
+     * a PNG but cannot be decoded. The project opens, and the version counts as one without a thumbnail.
+     */
+    @Test
+    fun `a refused thumbnail is ignored`() {
+        val store = MemoryMediaStore()
+        val thumbnail = TestProjects.thumbnail("Sunset")
+        val asked = ArrayList<ByteArray>()
+        val reader = ProjectFileReader(acceptThumbnail = { asked += it; false })
+
+        val bytes = TestProjects.plainFile(yaml, folder, file, thumbnailName to thumbnail)
+        val project = reader.read(bytes.inputStream(), store)
+
+        assertEquals(smallProject, project)
+        assertArrayEquals(thumbnail, asked.single())
+        assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
+        assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
+    }
+
+    /**
      * Use case: the checksum of the thumbnail inside the ZIP is wrong while the file itself is intact. The thumbnail is
      * ignored, and what stands behind it is still read.
      */
