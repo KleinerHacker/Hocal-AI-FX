@@ -42,7 +42,6 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
-import java.nio.file.Files
 import java.text.MessageFormat
 import java.time.Clock
 import java.time.Duration

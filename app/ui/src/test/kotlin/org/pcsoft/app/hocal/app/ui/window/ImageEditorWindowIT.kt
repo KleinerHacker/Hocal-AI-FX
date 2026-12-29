@@ -53,6 +53,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
+import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
@@ -439,7 +440,7 @@ class ImageEditorWindowIT {
     }
 
     private fun fx(action: () -> Unit) {
-        WaitForAsyncUtils.asyncFx(action).get(30, TimeUnit.SECONDS)
+        WaitForAsyncUtils.asyncFx(Callable { action() }).get(30, TimeUnit.SECONDS)
         WaitForAsyncUtils.waitForFxEvents()
     }
 
