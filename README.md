@@ -27,7 +27,8 @@ opened and saved as `*.hai` files, with or without a password, and image files c
 The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
 properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
 and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
-tree takes the same shortcuts while it has the focus.
+tree takes the same shortcuts while it has the focus. A double click on an image opens the image editor in a window of
+its own, with zoom, a crop tool, a negative filter and the history of the image; every change is a new version.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -53,7 +54,7 @@ tree takes the same shortcuts while it has the focus.
 | Cutting, copying and pasting media                           | Implemented                |
 | Renaming media                                               | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
-| Image editor window with zoom, tools, filters and history    | In progress                |
+| Image editor window with zoom, tools, filters and history    | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -131,6 +132,7 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
 ./gradlew :app:hocal-ui:runDemoFolderPropertiesWindow
 ./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoCloseEditorsDialog
 ./gradlew :app:hocal-ui:runDemoMediaConflictDialog
 ./gradlew :app:hocal-ui:runDemoReplaceFolderDialog
 ./gradlew :app:hocal-ui:runDemoReplaceMediaDialog

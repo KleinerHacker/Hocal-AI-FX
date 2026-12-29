@@ -63,9 +63,9 @@ class DeleteFolderDialogIT {
     }
 
     /** Shows the alert on the FX thread, lets [act] work on its window and pane, and returns the answer. */
-    private fun ask(act: (Stage, DialogPane) -> Unit): Boolean {
+    private fun ask(open: Boolean = false, act: (Stage, DialogPane) -> Unit): Boolean {
         val answer = CompletableFuture<Boolean>()
-        Platform.runLater { answer.complete(HocalDialog.confirmDeleteFolder(null, "Images", 2, 5)) }
+        Platform.runLater { answer.complete(HocalDialog.confirmDeleteFolder(null, "Images", 2, 5, open)) }
         WaitForAsyncUtils.waitForFxEvents()
         val window: Window = Window.getWindows().first { it.isShowing && it.scene?.root is DialogPane }
         act(window as Stage, window.scene.root as DialogPane)
@@ -115,5 +115,18 @@ class DeleteFolderDialogIT {
     @Test
     fun closingTheWindowDoesNotConfirm() {
         assertFalse(ask { window, _ -> Platform.runLater { window.close() } })
+    }
+
+    /** Use case: a medium of the folder is open in an editor window. The alert says in addition that it is closed. */
+    @Test
+    fun anOpenMediumOfTheFolderIsNoted() {
+        ask(open = true) { _, pane ->
+            assertEquals(
+                "Delete the folder 'Images' with all its content? This cannot be undone.\nSubfolders: 2, media: 5\n\n" +
+                    "A medium of this folder is open in an editor window, which will be closed.",
+                pane.contentText,
+            )
+            press(pane, ButtonType.CANCEL)
+        }
     }
 }

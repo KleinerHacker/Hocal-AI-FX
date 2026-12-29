@@ -275,7 +275,8 @@
                                  onDropFiles="#onDropFiles" onDragOut="#onDragOut"/>
                     <!-- The context menu of the tiles lives in the gallery; it hands "Export" and "Delete" over to the window. -->
                     <Gallery fx:id="gallery" onExport="#export" onDelete="#delete" onRename="#renameMedia" onCut="#cut" onCopy="#copy"
-                             onPaste="#paste" onDropFiles="#onDropFiles" onDragOut="#onDragOut"/>
+                             onPaste="#paste" onDropFiles="#onDropFiles" onDragOut="#onDragOut"
+                             onActivate="#onActivateMedia"/>
                 </SplitPane>
             </center>
             <bottom>

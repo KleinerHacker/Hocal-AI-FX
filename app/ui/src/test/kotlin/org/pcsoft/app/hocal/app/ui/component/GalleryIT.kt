@@ -866,4 +866,49 @@ class GalleryIT {
     fun hiddenWindowIgnoresChanges() {
         assertOffScreenIsIgnored({ stage.hide() }, { stage.show() })
     }
+
+    private fun click(node: Node, count: Int, ctrl: Boolean = false) = fx {
+        Event.fireEvent(
+            node,
+            MouseEvent(
+                MouseEvent.MOUSE_CLICKED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, count, false, ctrl && !mac, false,
+                ctrl && mac, false, false, false, true, false, true, null,
+            ),
+        )
+    }
+
+    private fun recordActivations(): List<ProjectMediaModel> {
+        val activated = mutableListOf<ProjectMediaModel>()
+        fx { component.onActivate = EventHandler { activated.add(it.medium) } }
+        return activated
+    }
+
+    /** Use case: a double click on the tile of an image reports the medium to the caller, once. */
+    @Test
+    fun doubleClickOnAnImageReportsIt() {
+        val activated = recordActivations()
+        val picture = sample.mediaModels[0]
+
+        click(tile(picture), 1)
+        click(tile(picture), 2)
+        click(tile(picture), 3)
+
+        assertEquals(listOf(picture), activated)
+    }
+
+    /**
+     * Use case: a single click, a double click with Ctrl and a double click on a video or a medium without a version
+     * report nothing.
+     */
+    @Test
+    fun otherClicksAndOtherMediaReportNothing() {
+        val activated = recordActivations()
+
+        click(tile(sample.mediaModels[0]), 1)
+        click(tile(sample.mediaModels[0]), 2, ctrl = true)
+        click(tile(sample.mediaModels[1]), 2)
+        click(tile(sample.mediaModels[2]), 2)
+
+        assertTrue(activated.isEmpty())
+    }
 }

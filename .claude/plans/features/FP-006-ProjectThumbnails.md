@@ -8,8 +8,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 
 ## 2. Current State
 
-* FP-001 (file format), FP-002 (main window) and FP-003 (file operations) are completed, FP-005 (image editor
-  window) is in progress
+* FP-001 (file format), FP-002 (main window), FP-003 (file operations) and FP-005 (image editor window) are completed
 * The project file is a plain header followed by a ZIP; every medium is a directory `<uuid>` with one file
   `<uuid>.<extension>` per history version; `manifest.yaml` lists folders, media and history entries but no file names
 * The media store of `lib/model` (`storage.internal`) holds the content of each version and never writes it to disk in

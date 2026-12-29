@@ -34,17 +34,19 @@ class DeleteMediaDialogDemoApplication : Application() {
             8.0,
             button("Delete one medium") { show(stage, 1) },
             button("Delete five media") { show(stage, 5) },
+            button("Delete one medium that is open in an editor window") { show(stage, 1, open = true) },
+            button("Delete five media, one of them open") { show(stage, 5, open = true) },
             button("Alert without an owner window") { show(null, 2) },
             result,
         )
         controls.padding = Insets(12.0)
         stage.title = "Delete media alert demo"
-        stage.scene = Scene(controls, 520.0, 190.0)
+        stage.scene = Scene(controls, 520.0, 260.0)
         stage.show()
     }
 
-    private fun show(owner: Stage?, count: Int) {
-        result.text = "Deleted: ${HocalDialog.confirmDeleteMedia(owner, count)}"
+    private fun show(owner: Stage?, count: Int, open: Boolean = false) {
+        result.text = "Deleted: ${HocalDialog.confirmDeleteMedia(owner, count, open)}"
     }
 
     private fun button(text: String, action: () -> Unit): Button =

@@ -34,6 +34,9 @@ class ReplaceFolderDialogDemoApplication : Application() {
             button("Replace a folder") {
                 result.text = "Confirmed: ${HocalDialog.confirmReplaceFolder(stage, "Videos", 2, 148)}"
             },
+            button("Replace a folder with an open medium") {
+                result.text = "Confirmed: ${HocalDialog.confirmReplaceFolder(stage, "Videos", 2, 148, true)}"
+            },
             button("Replace a folder, without an owner window") {
                 result.text = "Confirmed: ${HocalDialog.confirmReplaceFolder(null, "Videos", 0, 0)}"
             },
@@ -41,7 +44,7 @@ class ReplaceFolderDialogDemoApplication : Application() {
         )
         controls.padding = Insets(12.0)
         stage.title = "Question before a folder is replaced demo"
-        stage.scene = Scene(controls, 520.0, 180.0)
+        stage.scene = Scene(controls, 520.0, 220.0)
         stage.show()
     }
 
