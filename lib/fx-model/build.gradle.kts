@@ -27,6 +27,8 @@ javafx {
 dependencies {
     // The plain model types appear in the signatures of the observable wrappers, so they are part of the API.
     api(project(":lib:hocal-model"))
+    // Creates the missing thumbnails; no type of it appears in the public API.
+    implementation(project(":lib:hocal-thumbnail"))
 }
 
 // The module descriptor is the only Java source, while the classes it exports are written in Kotlin.

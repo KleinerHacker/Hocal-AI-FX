@@ -47,8 +47,13 @@ import java.util.zip.ZipInputStream
  * that is unusable, is no error; [missingThumbnails] tells which versions these are.
  *
  * @param limits Bounds a file has to keep.
+ * @param acceptThumbnail Tells whether a PNG is usable as a thumbnail. The storage knows nothing about pictures, so by
+ * default every PNG is; a refused one counts as missing.
  */
-class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
+class ProjectFileReader(
+    private val limits: StorageLimits = StorageLimits(),
+    private val acceptThumbnail: (ByteArray) -> Boolean = { true },
+) {
 
     /**
      * Reads the plain header of the file at [path] only; no password is needed.
@@ -179,7 +184,7 @@ class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
             return null
         }
         val isPng = bytes.size > PNG_SIGNATURE.size && bytes.copyOf(PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
-        return if (isPng) bytes else null
+        return if (isPng && acceptThumbnail(bytes)) bytes else null
     }
 
     // Entry names are never used as paths of the file system; a climbing one is refused all the same.

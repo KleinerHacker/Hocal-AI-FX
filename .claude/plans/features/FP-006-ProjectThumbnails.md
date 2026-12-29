@@ -136,7 +136,7 @@ thumbnails again at every opening. This feature also builds the missing module `
 |-------|--------------------------------------|----------------------------------------------------------------------------------|-----------------------|
 | IP-01 | Thumbnail Module (COMPLETED)         | Module `lib/thumbnail` (no Java FX) with image creator, size box and memory cache, rule update | FP-002              |
 | IP-02 | Thumbnail Storage In Project File (COMPLETED) | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
-| IP-03 | Project Manager Thumbnail Access     | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
+| IP-03 | Project Manager Thumbnail Access (COMPLETED) | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
 | IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread and tells which are pending | IP-01, IP-03          |
 | IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show the stored thumbnail, and an indicator while it is pending | IP-01, IP-03, IP-04, FP-003, FP-005 |
 
@@ -225,7 +225,7 @@ FP-003 (media store with write and read path).
 * `ProjectContainer.missingThumbnails(store)` reports the entries without thumbnail as the public type
   `MissingThumbnails`; the reader still returns the `Project` alone
 
-### IP-03: Project Manager Thumbnail Access
+### IP-03: Project Manager Thumbnail Access (COMPLETED)
 
 **Objective**
 
@@ -255,6 +255,15 @@ IP-02.
 
 * Skill `fx-model` applies; content is a stream, never a path
 * A replaced project drops its thumbnails together with the media store
+
+**As Built**
+
+* `entriesWithoutThumbnail` is a `ListBinding` on the project; it is computed only when it is read or watched and
+  reports a change only if other entries are in it
+* It holds the models of the entries, so it asks the media store itself; `missingThumbnails` of the storage, which
+  reports plain entries, has no caller in production code
+* Storing finds the entry by its id, so a medium that was moved meanwhile still gets its thumbnail
+* A stored thumbnail that is damaged in the temporary media store is an error of `thumbnail(entry)`, not a missing one
 
 ### IP-04: Automatic Thumbnail Creation
 
@@ -299,6 +308,21 @@ IP-01, IP-03.
 * Reading the media store from the background thread is checked here; if it is not safe, content is copied first
 * Results are discarded if the entry or the project is gone when they arrive
 
+**As Built**
+
+* The work is split: `ThumbnailGenerator` of `lib/thumbnail` hides threads, queue and cancelling, the internal
+  `ProjectThumbnails` of `lib/fx-model` connects it with project, media store and FX thread, and the `ProjectManager`
+  only offers the lists and the reading
+* `entriesWithPendingThumbnail` is a list bound to the one of the missing thumbnails; it holds what has content, has a
+  creator and has not failed
+* One thread by default, a parameter of the generator: a picture is decoded completely, so several at once would need
+  several times the memory
+* The media store can be read from the background, so no content is copied on the FX thread
+* Opening a file decodes every stored thumbnail (`ThumbnailCreator.isThumbnail`, handed to the reader); one that is
+  damaged or larger than the box counts as missing and is created again
+* A failed version is tried again after the file was opened anew
+* Messages go to the `System.Logger` of the JDK; `lib/fx-model` has no logging dependency
+
 ### IP-05: Thumbnails In Gallery And History
 
 **Objective**
@@ -340,7 +364,7 @@ FP-002 (completed)
 └── IP-01 Thumbnail Module (COMPLETED) ─┐
 FP-003                                  │
 └── IP-02 Thumbnail Storage In Project File (COMPLETED)
-    └── IP-03 Project Manager Thumbnail Access
+    └── IP-03 Project Manager Thumbnail Access (COMPLETED)
         └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
             └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-005)
 ```

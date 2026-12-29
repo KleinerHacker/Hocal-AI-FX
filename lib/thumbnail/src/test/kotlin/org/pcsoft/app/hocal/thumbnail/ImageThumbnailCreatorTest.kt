@@ -144,6 +144,39 @@ class ImageThumbnailCreatorTest {
     }
 
     /**
+     * Use case: a stored thumbnail is checked before it is used. What a creator made passes, up to the full size of the
+     * box.
+     */
+    @ParameterizedTest
+    @CsvSource("1, 1", "512, 144", "1000, 2000")
+    fun `a created thumbnail is recognized`(width: Int, height: Int) {
+        assertTrue(ThumbnailCreator.isThumbnail(creator.create(picture(width, height).inputStream())))
+    }
+
+    /**
+     * Use case: a stored thumbnail is damaged although it begins like a PNG: it is cut off behind the signature, in
+     * the header or in the pixels. It does not pass, and neither does anything that is no PNG at all.
+     */
+    @Test
+    fun `a damaged thumbnail is refused`() {
+        val thumbnail = picture(100, 50)
+        val damaged = listOf(8, 20, thumbnail.size / 2).map { thumbnail.copyOf(it) }
+
+        for (content in damaged + listOf(ByteArray(0), "no image".toByteArray(), picture(100, 50, "jpg"))) {
+            assertFalse(ThumbnailCreator.isThumbnail(content)) { "Accepted ${content.size} bytes" }
+        }
+    }
+
+    /**
+     * Use case: a picture larger than the box, on either side, was made by something else and is no thumbnail.
+     */
+    @ParameterizedTest
+    @CsvSource("257, 72", "256, 73")
+    fun `a picture outside of the box is no thumbnail`(width: Int, height: Int) {
+        assertFalse(ThumbnailCreator.isThumbnail(picture(width, height)))
+    }
+
+    /**
      * Use case: a stream that fails while it is read is a problem of the source, not of the picture; its own error
      * arrives at the caller.
      */
