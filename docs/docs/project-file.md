@@ -59,8 +59,9 @@ in the clear until the application is closed, see [Main window](main-window.md).
 | What                                | Limit     |
 |-------------------------------------|-----------|
 | One version of a media file         | 512 MiB   |
+| One preview image                   | 1 MiB     |
 | Versions of one media file          | 1,000     |
-| Entries in the file (ZIP entries)   | 100,000   |
+| Entries in the file (ZIP entries), preview images not counted | 100,000   |
 | Description of the project tree     | 16 MiB    |
 | Length of a name                    | 255 characters |
 
@@ -90,8 +91,13 @@ manifest.yaml
 <folder id>/
 <folder id>/<media id>/
 <folder id>/<media id>/<version id>.png
+<folder id>/<media id>/<version id>.thumb.png
 <folder id>/<media id>/<version id>.png
 ```
+
+A version may be followed by a small preview image `<version id>.thumb.png`, always a PNG. It is optional and not
+mentioned in `manifest.yaml`. A preview image that is missing or no PNG does not keep the project from opening; one
+that belongs to no version does.
 
 The real names exist only in `manifest.yaml`, which describes the whole project:
 

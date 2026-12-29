@@ -22,6 +22,8 @@ project(":app:ui").name = "hocal-ui"
 include(":lib:crypto")
 include(":lib:gpu")
 include(":lib:resources")
+include(":lib:thumbnail")
+project(":lib:thumbnail").name = "hocal-thumbnail"
 include(":lib:model")
 project(":lib:model").name = "hocal-model"
 include(":lib:fx-model")

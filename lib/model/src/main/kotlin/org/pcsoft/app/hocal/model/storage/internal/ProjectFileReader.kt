@@ -43,6 +43,9 @@ import java.util.zip.ZipInputStream
  * project being opened. If reading fails, what was already written into it is removed again. A given
  * password array is overwritten before a read function returns.
  *
+ * A version may have a thumbnail in the file, which goes into the store as well. A version without one, or with one
+ * that is unusable, is no error; [missingThumbnails] tells which versions these are.
+ *
  * @param limits Bounds a file has to keep.
  */
 class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
@@ -131,30 +134,52 @@ class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
         return project
     }
 
-    /** Reads the entries behind `manifest.yaml` and returns the names of [layout] the ZIP does not hold. */
+    /**
+     * Reads the entries behind `manifest.yaml` and returns the names of [layout] the ZIP has to hold but does not.
+     */
     private fun readEntries(
         zip: ZipInputStream,
-        layout: Map<String, UUID?>,
+        layout: Map<String, ZipContent>,
         store: MediaStore,
         written: MutableList<UUID>,
     ): Set<String> {
-        if (layout.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
+        val required = layout.filterValues { it !is ZipContent.Thumbnail }.keys
+        if (required.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
         val seen = HashSet<String>()
         while (true) {
             val name = nextEntry(zip)?.name ?: break
             checkPath(name)
-            if (name !in layout) invalid("Unknown ZIP entry '$name'")
+            val content = layout[name] ?: invalid("Unknown ZIP entry '$name'")
             if (!seen.add(name)) invalid("Duplicate ZIP entry '$name'")
-            val id = layout[name]
-            if (id == null) {
-                if (zip.read() >= 0) invalid("The directory entry '$name' has content")
-            } else {
-                val bytes = readBounded(zip, limits.maxMediaSize, name)
-                written.add(id)
-                store.write(id, bytes)
+            when (content) {
+                ZipContent.Directory -> if (zip.read() >= 0) invalid("The directory entry '$name' has content")
+                is ZipContent.Version -> {
+                    val bytes = readBounded(zip, limits.maxMediaSize, name)
+                    written.add(content.id)
+                    store.write(content.id, bytes)
+                }
+                is ZipContent.Thumbnail -> {
+                    val bytes = readThumbnail(zip, name)
+                    // The writer places a thumbnail behind its version; anywhere else it counts as missing.
+                    if (bytes != null && content.id in store) store.writeThumbnail(content.id, bytes)
+                }
             }
         }
-        return layout.keys - seen
+        return required - seen
+    }
+
+    /**
+     * The thumbnail in the current entry, or `null` if it is unusable. That never fails the load, because a thumbnail
+     * can be created again; damage of the file itself is still found by the hash of the header.
+     */
+    private fun readThumbnail(zip: ZipInputStream, name: String): ByteArray? {
+        val bytes = try {
+            readBounded(zip, limits.maxThumbnailSize, name)
+        } catch (_: ZipException) {
+            return null
+        }
+        val isPng = bytes.size > PNG_SIGNATURE.size && bytes.copyOf(PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
+        return if (isPng) bytes else null
     }
 
     // Entry names are never used as paths of the file system; a climbing one is refused all the same.
@@ -178,4 +203,9 @@ class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
     }
 
     private fun invalid(message: String): Nothing = throw InvalidProjectFileException(message)
+
+    private companion object {
+        /** The bytes every PNG begins with. */
+        val PNG_SIGNATURE: ByteArray = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+    }
 }

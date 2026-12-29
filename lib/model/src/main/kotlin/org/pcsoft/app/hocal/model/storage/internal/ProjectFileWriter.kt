@@ -19,6 +19,7 @@ import org.pcsoft.app.hocal.model.project.ProjectFileFormat
 import org.pcsoft.app.hocal.model.project.manifest.ManifestException
 import org.pcsoft.app.hocal.model.project.manifest.ManifestWriter
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import org.pcsoft.app.hocal.model.storage.ProjectFileException
 import java.io.ByteArrayOutputStream
 import java.nio.channels.FileChannel
 import java.nio.channels.SeekableByteChannel
@@ -27,6 +28,7 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.time.LocalDateTime
 import java.util.UUID
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -36,6 +38,9 @@ import java.util.zip.ZipOutputStream
  *
  * The project is validated and compared with the media store before the first byte is written. A given
  * password array is overwritten before a write function returns, so a caller that saves again passes a copy.
+ *
+ * Every thumbnail the store holds is written behind its version. A thumbnail that is damaged or too large is left out
+ * and never fails the save, because it can be created again.
  *
  * @param limits Bounds the written file has to keep.
  */
@@ -107,9 +112,11 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
         }
     }
 
-    private fun checkContent(layout: Map<String, UUID?>, store: MediaStore) {
-        if (layout.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
-        for (id in layout.values.filterNotNull()) {
+    private fun checkContent(layout: Map<String, ZipContent>, store: MediaStore) {
+        if (layout.values.count { it !is ZipContent.Thumbnail } + 1 > limits.maxEntries) {
+            invalid("The project has too many ZIP entries")
+        }
+        for ((id) in layout.values.filterIsInstance<ZipContent.Version>()) {
             if (id !in store) invalid("The media store has no content for $id")
             if (store.size(id) > limits.maxMediaSize) invalid("The media content of $id is too large")
         }
@@ -127,21 +134,44 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
         return bytes.toByteArray()
     }
 
-    private fun writeEntries(zip: ZipOutputStream, yaml: ByteArray, layout: Map<String, UUID?>, store: MediaStore) {
+    private fun writeEntries(
+        zip: ZipOutputStream,
+        yaml: ByteArray,
+        layout: Map<String, ZipContent>,
+        store: MediaStore,
+    ) {
         zip.putNextEntry(entry(ProjectFileFormat.MANIFEST_ENTRY_NAME))
         zip.write(yaml)
         zip.closeEntry()
-        for ((name, id) in layout) {
-            val entry = entry(name)
-            entry.method = ZipEntry.STORED
-            entry.size = id?.let(store::size) ?: 0
-            entry.compressedSize = entry.size
-            entry.crc = id?.let(store::crc) ?: 0
-            zip.putNextEntry(entry)
-            if (id != null) zip.write(store.read(id))
-            zip.closeEntry()
+        for ((name, content) in layout) {
+            when (content) {
+                ZipContent.Directory -> writeStored(zip, name, ByteArray(0), 0)
+                is ZipContent.Version -> writeStored(zip, name, store.read(content.id), store.crc(content.id))
+                is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { bytes ->
+                    writeStored(zip, name, bytes, CRC32().apply { update(bytes) }.value)
+                }
+            }
         }
     }
+
+    private fun writeStored(zip: ZipOutputStream, name: String, content: ByteArray, crc: Long) {
+        val entry = entry(name)
+        entry.method = ZipEntry.STORED
+        entry.size = content.size.toLong()
+        entry.compressedSize = entry.size
+        entry.crc = crc
+        zip.putNextEntry(entry)
+        zip.write(content)
+        zip.closeEntry()
+    }
+
+    // Only errors of the thumbnail itself are ignored; one of the disk or an interruption still ends the save.
+    private fun readThumbnail(store: MediaStore, id: UUID): ByteArray? =
+        try {
+            store.readThumbnail(id)?.takeIf { it.size <= limits.maxThumbnailSize }
+        } catch (_: ProjectFileException) {
+            null
+        }
 
     // A fixed local time: the file does not depend on the time or the time zone it was written in.
     private fun entry(name: String): ZipEntry = ZipEntry(name).apply { setTimeLocal(ENTRY_TIME) }
