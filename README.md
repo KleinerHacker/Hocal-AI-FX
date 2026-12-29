@@ -66,6 +66,7 @@ its own, with zoom, a crop tool, a negative filter and the history of the image;
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
 * `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application
+* `lib/thumbnail` (`hocal-thumbnail`) - the creation of small preview images and their cache in memory
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation

@@ -63,6 +63,19 @@ object TestProjects {
         SUNSET_FIRST to "content of Sunset",
     )
 
+    /** The bytes every PNG begins with. */
+    private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+    /** Content the storage takes for a thumbnail; the storage looks at the signature only. */
+    fun thumbnail(text: String): ByteArray = pngSignature + text.toByteArray()
+
+    /** Thumbnails of the reference project by history entry, one for every version. */
+    val thumbnails: Map<UUID, ByteArray> = mapOf(
+        ANNA_FIRST to thumbnail("thumbnail of Anna version 1"),
+        ANNA_SECOND to thumbnail("thumbnail of Anna version 2"),
+        SUNSET_FIRST to thumbnail("thumbnail of Sunset"),
+    )
+
     /** A fresh instance of the reference project. */
     fun project(): Project {
         fun entry(id: UUID, extension: String, created: String, data: HistoryEntryData = OriginalEntryData, name: String = "") =
@@ -98,11 +111,15 @@ object TestProjects {
     fun store(): MemoryMediaStore =
         MemoryMediaStore().also { store -> contents.forEach { (id, text) -> store.write(id, text.toByteArray()) } }
 
-    /** The reference project as a project file, encrypted if a password is given. */
-    fun fileBytes(password: String? = null): ByteArray {
+    /** Like [store], with the thumbnail of every version. */
+    fun storeWithThumbnails(): MemoryMediaStore =
+        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, bytes) } }
+
+    /** The reference project with the content of [store] as a project file, encrypted if a password is given. */
+    fun fileBytes(password: String? = null, store: MediaStore = TestProjects.store()): ByteArray {
         val path = Files.createTempFile("hocal-test-", ".hai")
         return try {
-            ProjectFileWriter().write(project(), store(), path, password?.toCharArray())
+            ProjectFileWriter().write(project(), store, path, password?.toCharArray())
             Files.readAllBytes(path)
         } finally {
             Files.delete(path)

@@ -176,6 +176,12 @@ FP-002 (completed).
 * A creator interface per media kind keeps audio and video open for later features
 * Cache size is bounded; entries are removed when their key is released
 
+**As Built**
+
+* `ThumbnailCreator.forExtension` finds the creator of a medium or `null`; `ImageThumbnailCreator` is the only one
+* ImageIO caches in memory only, so no content reaches the disk in the clear
+* `ThumbnailCache` holds up to 32 MiB; the thumbnail not asked for the longest makes room
+
 ### IP-02: Thumbnail Storage In Project File
 
 **Objective**
@@ -208,6 +214,16 @@ FP-003 (media store with write and read path).
 * Skills `features` and `testing` apply; the file version stays `1`; the reader accepts the thumbnail file without a version check
 * Thumbnails count against the memory limits like media; they are small and need no extra limit beyond a sane one
 * The naming rule lives in one place of the code, so a later thumbnail kind (video) changes one place
+
+**As Built**
+
+* A thumbnail belongs to the content in the media store: copied with it, dropped when it is replaced or removed
+* Thumbnails have a limit of their own, 1 MiB each, and do not count against the limit of ZIP entries; otherwise a large
+  project that can be saved today could not be saved with its thumbnails any more
+* Reading ignores a thumbnail that is no PNG, has a wrong checksum or stands in front of its version; one above the
+  limit is refused with the file, like every broken limit. Writing leaves out a thumbnail that is damaged or too large
+* `ProjectContainer.missingThumbnails(store)` reports the entries without thumbnail as the public type
+  `MissingThumbnails`; the reader still returns the `Project` alone
 
 ### IP-03: Project Manager Thumbnail Access
 
