@@ -202,7 +202,7 @@ area; it does not build the finished editor:
 | IP-02 | Edit History Entries (COMPLETED)     | History entry `name`, data kinds `filter` and `crop`, `addHistoryEntry`, schema, FX model | FP-003                 |
 | IP-03 | Tool Panel Component (COMPLETED)     | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component (COMPLETED)   | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
-| IP-05 | AI Panel Component                   | Empty AI panel as a component of its own                                               | FP-002                    |
+| IP-05 | AI Panel Component (COMPLETED)       | Empty AI panel as a component of its own                                               | FP-002                    |
 | IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-006             |
 | IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
@@ -404,7 +404,7 @@ IP-02.
 * The pipeline installs PoCL and fails if the developer tests find no OpenCL
 * Rules and documentation sources of LWJGL OpenCL are in the skill `project-docs`
 
-### IP-05: AI Panel Component
+### IP-05: AI Panel Component (COMPLETED)
 
 **Objective**
 
@@ -431,6 +431,11 @@ FP-002 (completed).
 **Technical Considerations**
 
 * Very small plan; the component follows the `component` skill like every other
+
+**As Built**
+
+* `ImageAiPanel` is an empty `fx:root` `VBox` without content or properties, written without the component creator
+* No CHANGELOG entry and no screenshot, because no window shows the panel
 
 ### IP-06: History Panel Component
 
@@ -645,7 +650,7 @@ IP-03, IP-04.
 ```
 FP-002 (completed)
 ├── IP-01 Side Tab Bar Component (COMPLETED)
-├── IP-05 AI Panel Component
+├── IP-05 AI Panel Component (COMPLETED)
 └── IP-07 Image View Component
 FP-003
 └── IP-02 Edit History Entries (COMPLETED)
