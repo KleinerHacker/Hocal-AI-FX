@@ -46,6 +46,7 @@
 * [ ] „Neu“, „Öffnen“ und das Schließen des Hauptfensters warnen nur bei offenen Editor-Fenstern, vor der Abfrage nach ungespeicherten Änderungen
 * [ ] Registrierung schließt nach „Ja“ alle Editor-Fenster, sobald das Projekt ersetzt ist; Schließen schreibt den Fensterstatus wie sonst
 * [ ] Beim Beenden schließen sich nach beiden Zustimmungen alle Editor-Fenster zusammen mit dem Hauptfenster
+* [ ] Rückfragen zum Löschen und Ersetzen nennen zusätzlich, dass betroffene Medien gerade geöffnet sind
 
 ## Aufgabe 7: Tests
 
@@ -57,7 +58,7 @@
 * [ ] Warnung nur bei offenen Editor-Fenstern; Fortfahren schließt alle; Abbrechen und ein fehlgeschlagenes „Öffnen“ lassen sie offen
 * [ ] Beenden mit offenen Editor-Fenstern warnt; „Nein“ lässt alles offen, „Ja“ schließt Editor-Fenster und Hauptfenster
 * [ ] Einfacher Klick ändert die Auswahl, öffnet aber kein Fenster
-* [ ] Löschen von Medium oder Ordner und Ersetzen beim Verschieben oder Einfügen schließen das Editor-Fenster
+* [ ] Löschen und Ersetzen nennen offene Medien; „Ja“ schließt deren Editor-Fenster, „Nein“ lässt sie offen
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 8: Dokumentation, Build und Abschluss
