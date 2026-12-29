@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -28,12 +29,14 @@ import java.nio.file.Path
 class OpenClFilterExecutorTest {
     /**
      * Use case: the kernel of every registered filter, and of a filter with a setting, gives the same picture as its
-     * processor version. Without an OpenCL platform there is nothing to compare.
+     * processor version. Without an OpenCL platform there is nothing to compare; where one is installed for the test,
+     * as in the pipeline, the variable `HOCAL_OPENCL_REQUIRED` turns that into a failure.
      */
     @ParameterizedTest
     @MethodSource("filters")
     fun kernelAndProcessorGiveTheSameResult(filter: ImageFilter) {
         val gpu = executor
+        if (System.getenv("HOCAL_OPENCL_REQUIRED") != null) assertNotNull(gpu, "OpenCL is installed, but not found")
         assumeTrue(gpu != null, "No OpenCL platform")
         val input = testPixels(17, 11)
 

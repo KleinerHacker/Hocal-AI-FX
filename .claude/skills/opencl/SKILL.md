@@ -25,7 +25,9 @@ description: Rules and documentation sources for the image filters that run on t
 * Only `FilterRuntime` chooses between the two and applies a filter; a filter never does
 * `OpenClFilterExecutorTest` compares both versions of every registered filter; a filter with settings that reach the
   kernel needs no test of its own for that comparison, but its `parameters` MUST match the arguments of its kernel
-* The pipeline installs PoCL so that the kernels run there; without OpenCL the comparison is skipped
+* The pipeline installs PoCL so that the kernels run there, and `HOCAL_OPENCL_REQUIRED` makes a missing OpenCL a
+  failure; elsewhere the comparison is skipped without OpenCL
+* Linux: the library is asked for as `libOpenCL.so.1`; `libOpenCL.so` exists with the development package only
 
 ## Build
 

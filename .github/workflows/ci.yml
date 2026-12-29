@@ -180,6 +180,8 @@ jobs:
 
       - name: Run developer tests
         env:
+          # OpenCL is installed above, so the comparison of the kernels must not be skipped.
+          HOCAL_OPENCL_REQUIRED: true
           # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}

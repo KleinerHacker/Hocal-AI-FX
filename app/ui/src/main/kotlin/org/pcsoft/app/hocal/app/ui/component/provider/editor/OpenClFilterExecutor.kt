@@ -37,9 +37,11 @@ import org.lwjgl.opencl.CL10.clReleaseProgram
 import org.lwjgl.opencl.CL10.clSetKernelArg1f
 import org.lwjgl.opencl.CL10.clSetKernelArg1i
 import org.lwjgl.opencl.CL10.clSetKernelArg1p
+import org.lwjgl.system.Configuration
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.system.MemoryUtil.NULL
+import org.lwjgl.system.Platform
 import org.slf4j.LoggerFactory
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
@@ -133,6 +135,7 @@ internal class OpenClFilterExecutor private constructor(
          * OpenCL library, platform or device.
          */
         fun create(): OpenClFilterExecutor? = try {
+            chooseLibrary()
             connect()
         } catch (exception: LinkageError) {
             logger.info("OpenCL cannot be loaded, the filters run on the processor", exception)
@@ -140,6 +143,14 @@ internal class OpenClFilterExecutor private constructor(
         } catch (exception: RuntimeException) {
             logger.info("OpenCL cannot be used, the filters run on the processor", exception)
             null
+        }
+
+        // LWJGL asks Linux for "libOpenCL.so", which only the development package brings; a graphics driver installs
+        // the versioned file alone. Has to happen before the first OpenCL call.
+        private fun chooseLibrary() {
+            if (Platform.get() == Platform.LINUX && Configuration.OPENCL_LIBRARY_NAME.get() == null) {
+                Configuration.OPENCL_LIBRARY_NAME.set("libOpenCL.so.1")
+            }
         }
 
         private fun connect(): OpenClFilterExecutor? {
