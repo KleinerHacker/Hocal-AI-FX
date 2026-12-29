@@ -45,6 +45,7 @@ import org.pcsoft.app.hocal.model.storage.internal.PreparedProjectFile
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileReader
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
 import org.pcsoft.app.hocal.model.storage.internal.StorageLimits
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -78,7 +79,7 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  * A version may have a [thumbnail], which is stored with its content. [entriesWithoutThumbnail] follows the project and
  * holds the versions that have none. They are created in the background without anybody asking for it, wherever their
  * versions come from; [entriesWithPendingThumbnail] tells which are still to come. A thumbnail of an opened file that
- * cannot be decoded counts as missing and is created again. The creation is no operation in the sense of the following
+ * cannot be shown counts as missing and is created again. The creation is no operation in the sense of the following
  * section: it blocks nothing, is blocked by nothing, does not count for [busy] and never marks the project as modified.
  * What is not finished when the application ends is created after the next opening.
  *
@@ -455,15 +456,15 @@ object ProjectManager {
     val entriesWithPendingThumbnail: ObservableList<HistoryEntryModel> = thumbnails.pending
 
     /**
-     * The thumbnail of the history entry [entry] of the open project, a small PNG, as a stream the caller closes; `null`
+     * The thumbnail of the history entry [entry] of the open project with its kind, which decides how it is shown; `null`
      * if there is none, see [entriesWithoutThumbnail]. It never reaches the caller as a file.
      *
      * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored thumbnail is damaged or lost.
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
-    fun thumbnail(entry: HistoryEntryModel): InputStream? {
+    fun thumbnail(entry: HistoryEntryModel): Thumbnail? {
         checkThread()
-        return thumbnails.read(entry)?.let(::ByteArrayInputStream)
+        return thumbnails.read(entry)
     }
 
     /**

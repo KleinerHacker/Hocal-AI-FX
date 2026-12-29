@@ -147,8 +147,9 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
             when (content) {
                 ZipContent.Directory -> writeStored(zip, name, ByteArray(0), 0)
                 is ZipContent.Version -> writeStored(zip, name, store.read(content.id), store.crc(content.id))
-                is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { bytes ->
-                    writeStored(zip, name, bytes, CRC32().apply { update(bytes) }.value)
+                is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { thumbnail ->
+                    val bytes = thumbnail.content
+                    writeStored(zip, name + thumbnail.format, bytes, CRC32().apply { update(bytes) }.value)
                 }
             }
         }
@@ -166,9 +167,9 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
     }
 
     // Only errors of the thumbnail itself are ignored; one of the disk or an interruption still ends the save.
-    private fun readThumbnail(store: MediaStore, id: UUID): ByteArray? =
+    private fun readThumbnail(store: MediaStore, id: UUID): StoredThumbnail? =
         try {
-            store.readThumbnail(id)?.takeIf { it.size <= limits.maxThumbnailSize }
+            store.readThumbnail(id)?.takeIf { it.content.size <= limits.maxThumbnailSize }
         } catch (_: ProjectFileException) {
             null
         }

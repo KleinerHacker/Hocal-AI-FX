@@ -56,7 +56,9 @@ class ImageThumbnailCreatorTest {
         ByteArrayOutputStream().also { check(ImageIO.write(image, format, it)) }.toByteArray()
 
     private fun create(content: ByteArray): BufferedImage {
-        val thumbnail = creator.create(content.inputStream())
+        val created = creator.create(content.inputStream())
+        assertEquals(ThumbnailType.IMAGE to "png", created.type to created.format)
+        val thumbnail = created.content
         assertArrayEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), thumbnail.copyOf(4))
         return ImageIO.read(thumbnail.inputStream())
     }
@@ -150,7 +152,10 @@ class ImageThumbnailCreatorTest {
     @ParameterizedTest
     @CsvSource("1, 1", "512, 144", "1000, 2000")
     fun `a created thumbnail is recognized`(width: Int, height: Int) {
-        assertTrue(ThumbnailCreator.isThumbnail(creator.create(picture(width, height).inputStream())))
+        val created = creator.create(picture(width, height).inputStream())
+
+        assertTrue(creator.isUsable(created))
+        assertNotNull(ThumbnailCreator.restore(created.format, created.content))
     }
 
     /**
@@ -163,7 +168,7 @@ class ImageThumbnailCreatorTest {
         val damaged = listOf(8, 20, thumbnail.size / 2).map { thumbnail.copyOf(it) }
 
         for (content in damaged + listOf(ByteArray(0), "no image".toByteArray(), picture(100, 50, "jpg"))) {
-            assertFalse(ThumbnailCreator.isThumbnail(content)) { "Accepted ${content.size} bytes" }
+            assertNull(ThumbnailCreator.restore("png", content)) { "Accepted ${content.size} bytes" }
         }
     }
 
@@ -173,7 +178,19 @@ class ImageThumbnailCreatorTest {
     @ParameterizedTest
     @CsvSource("257, 72", "256, 73")
     fun `a picture outside of the box is no thumbnail`(width: Int, height: Int) {
-        assertFalse(ThumbnailCreator.isThumbnail(picture(width, height)))
+        assertNull(ThumbnailCreator.restore("png", picture(width, height)))
+    }
+
+    /**
+     * Use case: a stored thumbnail has a format no kind knows, for instance one of a newer version of the application. It
+     * cannot be shown, whatever it holds; a thumbnail cannot even be built with a format that is not its own.
+     */
+    @Test
+    fun `an unknown format is refused`() {
+        assertNull(ThumbnailCreator.restore("wave", picture(10, 10)))
+        assertNull(ThumbnailType.forFormat("wave"))
+        assertEquals(ThumbnailType.IMAGE, ThumbnailType.forFormat("png"))
+        assertThrows(IllegalArgumentException::class.java) { Thumbnail(ThumbnailType.IMAGE, "wave", ByteArray(1)) }
     }
 
     /**

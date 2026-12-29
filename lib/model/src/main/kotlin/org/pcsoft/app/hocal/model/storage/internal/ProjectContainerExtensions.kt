@@ -29,7 +29,7 @@ private fun ProjectContainer.versions(): Sequence<HistoryEntry> =
 /**
  * The ZIP entries of everything below this container, `manifest.yaml` not included: every entry name in
  * writing order, mapped to what the entry holds. Every version is followed by its thumbnail, which the ZIP does not
- * have to hold.
+ * have to hold. The name of a thumbnail is listed without its format, which belongs to the content.
  */
 internal fun ProjectContainer.zipEntries(): Map<String, ZipContent> =
     LinkedHashMap<String, ZipContent>().also { collectZipEntries("", it) }
@@ -46,7 +46,7 @@ private fun ProjectContainer.collectZipEntries(path: String, entries: MutableMap
         for (version in medium.history) {
             // An extension has no dot, so the name of a version is never the one of a thumbnail.
             entries["$mediaPath${version.id}.${version.extension}"] = ZipContent.Version(version.id)
-            entries["$mediaPath${version.id}${ProjectFileFormat.THUMBNAIL_SUFFIX}"] = ZipContent.Thumbnail(version.id)
+            entries["$mediaPath${version.id}${ProjectFileFormat.THUMBNAIL_INFIX}"] = ZipContent.Thumbnail(version.id)
         }
     }
 }

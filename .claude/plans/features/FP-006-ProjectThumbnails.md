@@ -24,8 +24,9 @@ thumbnails again at every opening. This feature also builds the missing module `
 ## 3. Target State
 
 * A new module `lib/thumbnail` creates a thumbnail from the content of an image and keeps created ones in a memory cache
-* The project file holds one thumbnail per history version as `<uuid>.thumb.png`, beside `<uuid>.<extension>` in the
-  directory of the medium, with the same `<uuid>` as the version; the manifest does not name it
+* The project file holds one thumbnail per history version as `<uuid>.thumb.<format>`, beside `<uuid>.<extension>` in
+  the directory of the medium, with the same `<uuid>` as the version; the manifest does not name it
+* A thumbnail has a kind, which decides how it is created, checked and shown; a picture is the only kind so far
 * Saving writes every thumbnail the project holds, loading reads them; an encrypted project encrypts them like every
   other content
 * `ProjectManager` hands out the thumbnail of a history entry as readable content and accepts one for an entry
@@ -44,8 +45,9 @@ thumbnails again at every opening. This feature also builds the missing module `
 ### Functional Requirements
 
 * Thumbnail file
-    * name `<uuid>.thumb.png` with the `<uuid>` of the history entry, in the directory of its medium
-    * PNG inside a box of at most 256 pixels wide and 72 pixels high, aspect ratio kept, never enlarged
+    * name `<uuid>.thumb.<format>` with the `<uuid>` of the history entry, in the directory of its medium
+    * of the kind picture: PNG inside a box of at most 256 pixels wide and 72 pixels high, aspect ratio kept, never
+      enlarged
     * not listed in `manifest.yaml`; the code derives the name from the entry
     * a version without a thumbnail is allowed on reading (old file) and is reported, never an error
 * Storage
@@ -138,7 +140,8 @@ thumbnails again at every opening. This feature also builds the missing module `
 | IP-02 | Thumbnail Storage In Project File (COMPLETED) | `<uuid>.thumb.png` in media store, reader, writer, validation, format description | FP-003              |
 | IP-03 | Project Manager Thumbnail Access (COMPLETED) | Access to thumbnails and observable list of missing ones in `ProjectManager`     | IP-02                 |
 | IP-04 | Automatic Thumbnail Creation         | `ProjectManager` creates every missing thumbnail itself on a background thread and tells which are pending | IP-01, IP-03          |
-| IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show the stored thumbnail, and an indicator while it is pending | IP-01, IP-03, IP-04, FP-003, FP-005 |
+| IP-06 | Thumbnail Types                      | Every thumbnail has a kind and a format; a new kind needs a creator and a renderer only | IP-04 |
+| IP-05 | Thumbnails In Gallery And History    | Gallery tile and history list show the stored thumbnail, and an indicator while it is pending | IP-01, IP-03, IP-04, IP-06, FP-003, FP-005 |
 
 ## 7. Implementation Plans
 
@@ -323,6 +326,38 @@ IP-01, IP-03.
 * A failed version is tried again after the file was opened anew
 * Messages go to the `System.Logger` of the JDK; `lib/fx-model` has no logging dependency
 
+### IP-06: Thumbnail Types
+
+**Objective**
+
+Prepare the whole thumbnail system for thumbnails that are no pictures and need another renderer.
+
+**Scope**
+
+* In: kind and format of a thumbnail in `lib/thumbnail`; a creator states its kind and checks its own thumbnails
+* In: `lib/model` keeps format and bytes and names the file after the format; it does not know the kinds
+* In: the `ProjectManager` hands out the thumbnail with its kind
+* Out: a second kind, any renderer, any user interface
+
+**Affected Areas**
+
+* `lib/thumbnail`, `lib/model`, `lib/fx-model`, tests, format description
+
+**Dependencies**
+
+IP-04.
+
+**Expected Result**
+
+* A new kind needs an implementation of `ThumbnailCreator`, a kind value, an entry in the list of creators and a
+  renderer; storage, project manager and file format stay as they are
+* Files written so far stay readable unchanged
+
+**Technical Considerations**
+
+* A version has exactly one thumbnail file; a kind that needs several files would need another format
+* The creator is chosen by the type of the media file, the renderer by the kind of the thumbnail
+
 ### IP-05: Thumbnails In Gallery And History
 
 **Objective**
@@ -335,6 +370,8 @@ Show the stored thumbnails in the gallery and in the history list.
 * In: the cells of the history list of FP-005 show the thumbnail of their entry instead of the type icon, with the
   same fallback
 * In: tile and cell show a `ProgressIndicator` over the type icon while the thumbnail is pending, smaller in the cell
+* In: one renderer per kind of thumbnail, so far for pictures only; without one the type icon stays
+* In: the screenshots show thumbnails in the gallery and in the history list
 * In: tests; the media preview stays as it is and gets no indicator
 * Out: any other component
 
@@ -344,7 +381,7 @@ Show the stored thumbnails in the gallery and in the history list.
 
 **Dependencies**
 
-IP-01, IP-03, IP-04, FP-003 (real image in tile), FP-005 (history list).
+IP-01, IP-03, IP-04, IP-06, FP-003 (real image in tile), FP-005 (history list).
 
 **Expected Result**
 
@@ -366,10 +403,11 @@ FP-003                                  │
 └── IP-02 Thumbnail Storage In Project File (COMPLETED)
     └── IP-03 Project Manager Thumbnail Access (COMPLETED)
         └── IP-04 Automatic Thumbnail Creation   (also needs IP-01)
-            └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-005)
+            └── IP-06 Thumbnail Types
+                └── IP-05 Thumbnails In Gallery And History (also needs IP-01, FP-003, FP-005)
 ```
 
-IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
+IP-01 and IP-02 run in parallel; IP-06 follows IP-04, and IP-05 follows IP-06.
 
 ## 9. Risks and Open Questions
 
@@ -393,7 +431,7 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 
 ### Assumptions
 
-* PNG is the only thumbnail format now; media of other types (audio, video) are ignored for now, get no stored
+* A picture in PNG is the only kind of thumbnail now; media of other types (audio, video) are ignored for now, get no stored
   thumbnail and show the icon of their type
 * Missing thumbnails are created by the `ProjectManager` whenever they are found missing; old files need no new file version
 
@@ -401,6 +439,7 @@ IP-01 and IP-02 run in parallel; IP-05 follows IP-04.
 
 * [x] Module `lib/thumbnail` exists, is part of build and pipeline, and creates PNG thumbnails of images within the size limit
 * [ ] A saved project holds `<uuid>.thumb.png` beside every image version; the manifest does not name it
+* [ ] A thumbnail carries its kind and format; a further kind needs no change of storage or project manager
 * [ ] An encrypted project holds its thumbnails encrypted; a damaged or orphan thumbnail file is handled as specified
 * [ ] Every entry without a thumbnail gets one created - an old file, an import, a new history version - and it is written with the next save
 * [ ] Gallery tiles and the history list show stored thumbnails; the preview shows the real image

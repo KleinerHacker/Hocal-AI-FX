@@ -46,7 +46,8 @@ class EncryptedTempMediaStore(
     // Read by several threads at once: a save or an export reads while an import writes.
     private val entries = ConcurrentHashMap<UUID, Entry>()
     // The entries that have a thumbnail.
-    private val thumbnails: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+    // The format of every stored thumbnail.
+    private val thumbnails = ConcurrentHashMap<UUID, String>()
     @Volatile
     private var closed = false
 
@@ -84,27 +85,30 @@ class EncryptedTempMediaStore(
             throw DamagedProjectFileException("The temporary file of $source is gone", e)
         }
         entries[target] = entry
-        if (source in thumbnails) {
+        thumbnails[source]?.let { format ->
             try {
                 Files.copy(thumbnailFile(source), thumbnailFile(target), StandardCopyOption.REPLACE_EXISTING)
-                thumbnails.add(target)
+                thumbnails[target] = format
             } catch (_: NoSuchFileException) {
                 // A lost thumbnail is no reason to refuse the content; the copy simply has none.
             }
         }
     }
 
-    override fun writeThumbnail(id: UUID, content: ByteArray) {
+    override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
         entry(id)
-        Files.write(thumbnailFile(id), cipher.encrypt(content))
-        thumbnails.add(id)
+        Files.write(thumbnailFile(id), cipher.encrypt(thumbnail.content))
+        thumbnails[id] = thumbnail.format
     }
 
-    override fun readThumbnail(id: UUID): ByteArray? = if (hasThumbnail(id)) load(thumbnailFile(id), id) else null
+    override fun readThumbnail(id: UUID): StoredThumbnail? {
+        checkOpen()
+        return thumbnails[id]?.let { StoredThumbnail(it, load(thumbnailFile(id), id)) }
+    }
 
     override fun hasThumbnail(id: UUID): Boolean {
         checkOpen()
-        return id in thumbnails
+        return thumbnails.containsKey(id)
     }
 
     override fun remove(id: UUID) {
@@ -139,7 +143,7 @@ class EncryptedTempMediaStore(
     }
 
     private fun removeThumbnail(id: UUID) {
-        if (thumbnails.remove(id)) Files.deleteIfExists(thumbnailFile(id))
+        if (thumbnails.remove(id) != null) Files.deleteIfExists(thumbnailFile(id))
     }
 
     private fun load(file: Path, id: UUID): ByteArray =

@@ -21,7 +21,7 @@ import java.util.zip.CRC32
 class MemoryMediaStore : MediaStore {
 
     private val contents = LinkedHashMap<UUID, ByteArray>()
-    private val thumbnails = LinkedHashMap<UUID, ByteArray>()
+    private val thumbnails = LinkedHashMap<UUID, StoredThumbnail>()
 
     /** The ids content is stored under. */
     val ids: Set<UUID> get() = contents.keys.toSet()
@@ -44,15 +44,16 @@ class MemoryMediaStore : MediaStore {
 
     override fun copy(source: UUID, target: UUID) {
         write(target, contents.getValue(source))
-        thumbnails[source]?.let { thumbnails[target] = it.copyOf() }
+        thumbnails[source]?.let { thumbnails[target] = StoredThumbnail(it.format, it.content.copyOf()) }
     }
 
-    override fun writeThumbnail(id: UUID, content: ByteArray) {
+    override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
         if (id !in contents) throw NoSuchElementException("No media content for $id")
-        thumbnails[id] = content.copyOf()
+        thumbnails[id] = StoredThumbnail(thumbnail.format, thumbnail.content.copyOf())
     }
 
-    override fun readThumbnail(id: UUID): ByteArray? = thumbnails[id]?.copyOf()
+    override fun readThumbnail(id: UUID): StoredThumbnail? =
+        thumbnails[id]?.let { StoredThumbnail(it.format, it.content.copyOf()) }
 
     override fun hasThumbnail(id: UUID): Boolean = id in thumbnails
 

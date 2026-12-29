@@ -93,8 +93,8 @@ class ProjectFileWriterTest {
     @Test
     fun `thumbnails stand behind their versions`() {
         val store = TestProjects.store()
-        store.writeThumbnail(TestProjects.ANNA_FIRST, TestProjects.thumbnails.getValue(TestProjects.ANNA_FIRST))
-        store.writeThumbnail(TestProjects.SUNSET_FIRST, TestProjects.thumbnails.getValue(TestProjects.SUNSET_FIRST))
+        store.writeThumbnail(TestProjects.ANNA_FIRST, StoredThumbnail("png", TestProjects.thumbnails.getValue(TestProjects.ANNA_FIRST)))
+        store.writeThumbnail(TestProjects.SUNSET_FIRST, StoredThumbnail("png", TestProjects.thumbnails.getValue(TestProjects.SUNSET_FIRST)))
 
         val files = entries(TestProjects.fileBytes(store = store)).filterNot { it.isDirectory }.drop(1)
 
@@ -119,7 +119,7 @@ class ProjectFileWriterTest {
     fun `an unusable thumbnail does not fail the save`() {
         val path = directory.resolve("project.hai")
         val broken = object : MediaStore by TestProjects.storeWithThumbnails() {
-            override fun readThumbnail(id: UUID): ByteArray? = throw DamagedProjectFileException("gone")
+            override fun readThumbnail(id: UUID): StoredThumbnail? = throw DamagedProjectFileException("gone")
         }
 
         ProjectFileWriter().write(TestProjects.project(), broken, path)

@@ -12,17 +12,19 @@
 
 package org.pcsoft.app.hocal.thumbnail
 
-import java.io.IOException
 import java.io.InputStream
-import javax.imageio.ImageIO
-import javax.imageio.stream.MemoryCacheImageInputStream
 
 /**
- * Creates the thumbnails of one kind of media. A thumbnail is a PNG of at most [MAX_WIDTH] x [MAX_HEIGHT] pixels.
+ * Creates the thumbnails of one kind of media and tells which stored ones are usable. A new kind needs an implementation
+ * of this interface, its [ThumbnailType] if there is none yet, and an entry in the list of creators.
  *
- * A creator holds no state, so several threads may use it at once.
+ * All creators of the same [type] accept the same thumbnails. A creator holds no state, so several threads may use it at
+ * once.
  */
 interface ThumbnailCreator {
+
+    /** The kind of the thumbnails this creator makes. */
+    val type: ThumbnailType
 
     /**
      * Whether this creator reads files with [extension], given without the dot; capitals do not matter.
@@ -30,22 +32,21 @@ interface ThumbnailCreator {
     fun supports(extension: String): Boolean
 
     /**
-     * Creates the thumbnail of the media file in [content] and returns it as the bytes of a PNG. The ratio of width
-     * and height is kept and nothing is ever enlarged. The stream is read, but left open.
+     * Creates the thumbnail of the media file in [content]. The stream is read, but left open.
      *
      * @throws ThumbnailException if [content] cannot be decoded.
      * @throws java.io.IOException if [content] cannot be read.
      */
-    fun create(content: InputStream): ByteArray
+    fun create(content: InputStream): Thumbnail
 
-    /** The size of a thumbnail and the known creators. */
+    /**
+     * Whether [thumbnail], of the kind of this creator and read from somewhere, can be shown. One that cannot has to be
+     * created again.
+     */
+    fun isUsable(thumbnail: Thumbnail): Boolean
+
+    /** The known creators. */
     companion object {
-        /** Largest width of a thumbnail in pixels. */
-        const val MAX_WIDTH: Int = 256
-
-        /** Largest height of a thumbnail in pixels. */
-        const val MAX_HEIGHT: Int = 72
-
         private val creators: List<ThumbnailCreator> = listOf(ImageThumbnailCreator())
 
         /**
@@ -55,25 +56,13 @@ interface ThumbnailCreator {
         fun forExtension(extension: String): ThumbnailCreator? = creators.firstOrNull { it.supports(extension) }
 
         /**
-         * Whether [content] is a thumbnail as a creator makes it: a PNG of at most [MAX_WIDTH] x [MAX_HEIGHT] pixels that
-         * can be decoded completely. One that is not has to be created again.
+         * The thumbnail that was stored as [content] with [format], or `null` if the format is unknown or the content
+         * cannot be shown.
          */
-        fun isThumbnail(content: ByteArray): Boolean {
-            val reader = ImageIO.getImageReadersByFormatName("png").next()
-            return try {
-                MemoryCacheImageInputStream(content.inputStream()).use { input ->
-                    reader.input = input
-                    // The size comes first: a damaged header may promise a picture that does not fit into the memory.
-                    reader.getWidth(0) <= MAX_WIDTH && reader.getHeight(0) <= MAX_HEIGHT && reader.read(0) != null
-                }
-            } catch (_: IOException) {
-                false
-            } catch (_: RuntimeException) {
-                // The decoder answers some damaged pictures with exceptions of its own arithmetic.
-                false
-            } finally {
-                reader.dispose()
-            }
+        fun restore(format: String, content: ByteArray): Thumbnail? {
+            val type = ThumbnailType.forFormat(format) ?: return null
+            val thumbnail = Thumbnail(type, format, content)
+            return thumbnail.takeIf { creators.any { it.type == type && it.isUsable(thumbnail) } }
         }
     }
 }

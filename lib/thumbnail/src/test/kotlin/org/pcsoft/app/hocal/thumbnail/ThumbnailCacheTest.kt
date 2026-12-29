@@ -29,9 +29,9 @@ class ThumbnailCacheTest {
 
     private var created = 0
 
-    private fun ThumbnailCache.load(id: UUID, size: Int = 10): ByteArray = getOrCreate(id) {
+    private fun ThumbnailCache.load(id: UUID, size: Int = 10): Thumbnail = getOrCreate(id) {
         created++
-        ByteArray(size)
+        Thumbnail(ThumbnailType.IMAGE, "png", ByteArray(size))
     }
 
     /**
@@ -77,7 +77,7 @@ class ThumbnailCacheTest {
         val cache = ThumbnailCache(maxSize = 25)
         cache.load(first)
 
-        assertEquals(26, cache.load(second, 26).size)
+        assertEquals(26, cache.load(second, 26).content.size)
 
         assertEquals(10L, cache.size)
         cache.load(first)

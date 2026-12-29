@@ -17,6 +17,7 @@ import org.pcsoft.app.hocal.crypto.TamperedDataException
 import org.pcsoft.app.hocal.crypto.WrongPasswordException
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.manifest.ManifestException
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
@@ -47,12 +48,12 @@ import java.util.zip.ZipInputStream
  * that is unusable, is no error; [missingThumbnails] tells which versions these are.
  *
  * @param limits Bounds a file has to keep.
- * @param acceptThumbnail Tells whether a PNG is usable as a thumbnail. The storage knows nothing about pictures, so by
- * default every PNG is; a refused one counts as missing.
+ * @param acceptThumbnail Tells whether a thumbnail is usable. The storage does not look into thumbnails, so by default
+ * every one is; a refused one counts as missing.
  */
 class ProjectFileReader(
     private val limits: StorageLimits = StorageLimits(),
-    private val acceptThumbnail: (ByteArray) -> Boolean = { true },
+    private val acceptThumbnail: (StoredThumbnail) -> Boolean = { true },
 ) {
 
     /**
@@ -154,8 +155,14 @@ class ProjectFileReader(
         while (true) {
             val name = nextEntry(zip)?.name ?: break
             checkPath(name)
-            val content = layout[name] ?: invalid("Unknown ZIP entry '$name'")
-            if (!seen.add(name)) invalid("Duplicate ZIP entry '$name'")
+            // A thumbnail is listed without its format, which only the file itself tells.
+            val format = name.substringAfterLast('.', "")
+            val stem = name.removeSuffix(format)
+            val isThumbnail = ProjectNameRules.isValidExtension(format) && layout[stem] is ZipContent.Thumbnail
+            val key = if (isThumbnail) stem else name
+            val content = layout[key]?.takeIf { isThumbnail || it !is ZipContent.Thumbnail }
+                ?: invalid("Unknown ZIP entry '$name'")
+            if (!seen.add(key)) invalid("Duplicate ZIP entry '$name'")
             when (content) {
                 ZipContent.Directory -> if (zip.read() >= 0) invalid("The directory entry '$name' has content")
                 is ZipContent.Version -> {
@@ -166,7 +173,10 @@ class ProjectFileReader(
                 is ZipContent.Thumbnail -> {
                     val bytes = readThumbnail(zip, name)
                     // The writer places a thumbnail behind its version; anywhere else it counts as missing.
-                    if (bytes != null && content.id in store) store.writeThumbnail(content.id, bytes)
+                    val thumbnail = bytes?.let { StoredThumbnail(format, it) }
+                    if (thumbnail != null && content.id in store && acceptThumbnail(thumbnail)) {
+                        store.writeThumbnail(content.id, thumbnail)
+                    }
                 }
             }
         }
@@ -183,8 +193,7 @@ class ProjectFileReader(
         } catch (_: ZipException) {
             return null
         }
-        val isPng = bytes.size > PNG_SIGNATURE.size && bytes.copyOf(PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
-        return if (isPng && acceptThumbnail(bytes)) bytes else null
+        return bytes.takeIf { it.isNotEmpty() }
     }
 
     // Entry names are never used as paths of the file system; a climbing one is refused all the same.
@@ -208,9 +217,4 @@ class ProjectFileReader(
     }
 
     private fun invalid(message: String): Nothing = throw InvalidProjectFileException(message)
-
-    private companion object {
-        /** The bytes every PNG begins with. */
-        val PNG_SIGNATURE: ByteArray = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-    }
 }

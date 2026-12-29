@@ -33,7 +33,10 @@ import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
+import org.pcsoft.app.hocal.model.storage.internal.StoredThumbnail
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -125,7 +128,9 @@ class ProjectManagerThumbnailCreationTest {
     }
 
     private fun assertThumbnail(entry: HistoryEntryModel) {
-        val image = ProjectManager.thumbnail(entry)!!.use { ImageIO.read(it) }
+        val thumbnail = ProjectManager.thumbnail(entry)!!
+        assertEquals(ThumbnailType.IMAGE, thumbnail.type)
+        val image = ImageIO.read(thumbnail.content.inputStream())
         assertEquals(144, image.width)
         assertEquals(72, image.height)
     }
@@ -216,7 +221,8 @@ class ProjectManagerThumbnailCreationTest {
     @Test
     fun `a broken thumbnail of a file is created again`() {
         val entry = addMedium("Sunset").historyModels[0]
-        ProjectManager.thumbnails.store(entry, png(100, 50).let { it.copyOf(it.size / 2) })
+        val cut = png(100, 50).let { it.copyOf(it.size / 2) }
+        ProjectManager.thumbnails.store(entry, Thumbnail(ThumbnailType.IMAGE, "png", cut))
         val file = save("broken.hai")
         ProjectManager.reset()
         work.clear()
@@ -234,6 +240,33 @@ class ProjectManagerThumbnailCreationTest {
         ProjectManager.loadAndWait(file)
         assertTrue(pending.isEmpty())
         assertThumbnail(ProjectManager.projectProperty.mediaModels[0].historyModels[0])
+    }
+
+    /**
+     * Use case: an opened file holds a thumbnail of a kind this application does not know. It counts as missing and is
+     * created again from the picture.
+     */
+    @Test
+    fun `a thumbnail of an unknown format is created again`() {
+        val time = Instant.parse("2026-01-01T10:00:00Z")
+        val picture = HistoryEntry(extension = "png", created = time)
+        val project = Project(
+            info = ProjectInfo(time, time),
+            media = mutableListOf(ProjectMedia(name = "Sunset", history = mutableListOf(picture))),
+        )
+        val file = directory.resolve("newer.hai")
+        EncryptedTempMediaStore(directory).use { store ->
+            store.write(picture.id, png())
+            store.writeThumbnail(picture.id, StoredThumbnail("wave", "waveform".toByteArray()))
+            ProjectFileWriter().write(project, store, file, null)
+        }
+
+        ProjectManager.loadAndWait(file)
+
+        val entry = ProjectManager.projectProperty.mediaModels[0].historyModels[0]
+        assertEquals(listOf(entry), pending)
+        assertEquals(1, finishWork())
+        assertThumbnail(entry)
     }
 
     /**

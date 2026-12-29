@@ -23,8 +23,8 @@ module org.pcsoft.app.hocal.fx.model {
     // The builders of javafx.beans.property.adapter are based on java.beans.
     requires java.desktop;
     requires transitive org.pcsoft.app.hocal.model;
-    // Creates the missing thumbnails.
-    requires org.pcsoft.app.hocal.thumbnail;
+    // Creates the missing thumbnails; a Thumbnail is part of the public signatures.
+    requires transitive org.pcsoft.app.hocal.thumbnail;
 
     exports org.pcsoft.app.hocal.fx.model;
     exports org.pcsoft.app.hocal.fx.model.project;

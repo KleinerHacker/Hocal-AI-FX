@@ -10,11 +10,12 @@ Status: IN_PROGRESS
 | IP-02 | Thumbnail Storage In Project File | COMPLETED |
 | IP-03 | Project Manager Thumbnail Access | COMPLETED |
 | IP-04 | Thumbnail Creation | IN_PROGRESS |
+| IP-06 | Thumbnail Types | IN_PROGRESS |
 | IP-05 | Thumbnails In Gallery And History | NOT_STARTED |
 
 ## Overall Progress
 
-60%
+50%
 
 ## Notes
 

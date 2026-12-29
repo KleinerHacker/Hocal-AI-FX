@@ -44,7 +44,7 @@ class ThumbnailGeneratorTest {
 
     private val work = ArrayDeque<Runnable>()
     private val generator = ThumbnailGenerator(Executor { work.add(it) })
-    private val results = ArrayList<Pair<UUID, Result<ByteArray>>>()
+    private val results = ArrayList<Pair<UUID, Result<Thumbnail>>>()
 
     private fun request(id: UUID, extension: String = "png", read: () -> ByteArray = { picture }) =
         generator.request(id, extension, read) { results += id to it }
@@ -69,7 +69,7 @@ class ThumbnailGeneratorTest {
         finishWork()
 
         assertEquals(listOf(first, second), results.map { it.first })
-        assertTrue(results.all { ThumbnailCreator.isThumbnail(it.second.getOrThrow()) })
+        assertTrue(results.all { ImageThumbnailCreator().isUsable(it.second.getOrThrow()) })
     }
 
     /**
@@ -158,7 +158,7 @@ class ThumbnailGeneratorTest {
     @Test
     fun `several threads work at once`() {
         val barrier = CyclicBarrier(2)
-        val arrived = LinkedBlockingQueue<Result<ByteArray>>()
+        val arrived = LinkedBlockingQueue<Result<Thumbnail>>()
         val parallel = ThumbnailGenerator(2)
         val read = {
             barrier.await(10, TimeUnit.SECONDS)

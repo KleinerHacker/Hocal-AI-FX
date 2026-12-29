@@ -113,7 +113,7 @@ object TestProjects {
 
     /** Like [store], with the thumbnail of every version. */
     fun storeWithThumbnails(): MemoryMediaStore =
-        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, bytes) } }
+        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, StoredThumbnail("png", bytes)) } }
 
     /** The reference project with the content of [store] as a project file, encrypted if a password is given. */
     fun fileBytes(password: String? = null, store: MediaStore = TestProjects.store()): ByteArray {

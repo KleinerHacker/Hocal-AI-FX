@@ -15,17 +15,17 @@ package org.pcsoft.app.hocal.thumbnail
 import java.util.UUID
 
 /**
- * Keeps thumbnails in memory as bytes, addressed by the id of their history entry, up to [maxSize] bytes in total. If
+ * Keeps thumbnails in memory, addressed by the id of their history entry, up to [maxSize] bytes in total. If
  * there is no room left, the thumbnails that were not asked for the longest are dropped.
  *
- * Several threads may use a cache at once. The arrays are handed out without a copy and must not be changed.
+ * Several threads may use a cache at once. The thumbnails are handed out as they are held.
  *
  * @property maxSize Largest number of bytes held; a single thumbnail larger than that is not kept.
  */
 class ThumbnailCache(val maxSize: Long = DEFAULT_MAX_SIZE) {
 
     // In the order of the last access, the oldest first.
-    private val entries = LinkedHashMap<UUID, ByteArray>(16, 0.75f, true)
+    private val entries = LinkedHashMap<UUID, Thumbnail>(16, 0.75f, true)
 
     init {
         require(maxSize > 0) { "The cache needs a positive size" }
@@ -41,12 +41,12 @@ class ThumbnailCache(val maxSize: Long = DEFAULT_MAX_SIZE) {
      * nothing is kept. [create] runs outside of the lock, so a slow one does not hold up other threads; two threads
      * that miss the same thumbnail at the same time may both create it.
      */
-    fun getOrCreate(id: UUID, create: () -> ByteArray): ByteArray = get(id) ?: create().also { put(id, it) }
+    fun getOrCreate(id: UUID, create: () -> Thumbnail): Thumbnail = get(id) ?: create().also { put(id, it) }
 
     /** Drops the thumbnail kept under [id], if there is any. */
     @Synchronized
     fun remove(id: UUID) {
-        entries.remove(id)?.let { size -= it.size }
+        entries.remove(id)?.let { size -= it.content.size }
     }
 
     /** Drops every thumbnail. */
@@ -57,17 +57,17 @@ class ThumbnailCache(val maxSize: Long = DEFAULT_MAX_SIZE) {
     }
 
     @Synchronized
-    private fun get(id: UUID): ByteArray? = entries[id]
+    private fun get(id: UUID): Thumbnail? = entries[id]
 
     @Synchronized
-    private fun put(id: UUID, thumbnail: ByteArray) {
+    private fun put(id: UUID, thumbnail: Thumbnail) {
         remove(id)
-        if (thumbnail.size > maxSize) return
+        if (thumbnail.content.size > maxSize) return
         entries[id] = thumbnail
-        size += thumbnail.size
+        size += thumbnail.content.size
         val oldest = entries.values.iterator()
         while (size > maxSize) {
-            size -= oldest.next().size
+            size -= oldest.next().content.size
             oldest.remove()
         }
     }
