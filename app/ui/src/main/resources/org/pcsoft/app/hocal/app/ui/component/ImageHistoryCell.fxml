@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<!-- One version of the history list: the icon of its type and its name. -->
+<HBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" alignment="CENTER_LEFT" spacing="8.0">
+    <padding>
+        <Insets top="4.0" right="4.0" bottom="4.0" left="4.0"/>
+    </padding>
+    <HocalIcon fx:id="imgType" size="32"/>
+    <Label fx:id="lblName"/>
+</HBox>

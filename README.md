@@ -123,6 +123,7 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoImageFilterPanel
 ./gradlew :app:hocal-ui:runDemoImageAiPanel
 ./gradlew :app:hocal-ui:runDemoZoomImageView
+./gradlew :app:hocal-ui:runDemoImageHistoryPanel
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
@@ -139,7 +140,7 @@ double click. `./gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by n
 ### Screenshots
 
 Pictures of the main window, the context menu of the folder tree, the pages of the "File" tab, the settings window,
-the folder properties, the dialogs and the zoomable image view can be taken without a screen, with invented sample data:
+the folder properties, the dialogs, the zoomable image view and the history list can be taken without a screen, with invented sample data:
 
 ```shell
 ./gradlew :app:hocal-ui:screenshots

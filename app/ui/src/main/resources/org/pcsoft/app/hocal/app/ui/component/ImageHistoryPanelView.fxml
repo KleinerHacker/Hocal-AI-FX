@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ListView?>
+
+<!-- The rows are created by the view, one ImageHistoryCell per version. -->
+<fx:root type="javafx.scene.layout.BorderPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanelView"
+         fx:id="pnlRoot" styleClass="image-history-panel">
+    <center>
+        <ListView fx:id="lstHistory"/>
+    </center>
+</fx:root>

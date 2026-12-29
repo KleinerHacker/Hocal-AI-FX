@@ -30,6 +30,7 @@ import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
@@ -37,6 +38,8 @@ import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import java.nio.file.Files
@@ -46,7 +49,7 @@ import java.util.ResourceBundle
 /**
  * Walks through the application the way a user does and takes a picture of every view: the main window, the context menus
  * of the tiles and of the folder tree, the pages of the "File" tab, the settings window, the folder properties and the dialogs,
- * and the image view of the editor on its own.
+ * and the image view and the history list of the editor on their own.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -65,6 +68,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         folderProperties()
         dialogs()
         imageView()
+        imageHistory()
         fx.run { main.hide() }
     }
 
@@ -237,6 +241,25 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             view.zoom = 2.0
         }
         fx.picture(window, "image-view-zoomed")
+        fx.run { window.hide() }
+        fx.settle()
+    }
+
+    // The history list in a window of its own, with a filtered and a cropped version added to the first picture.
+    private fun imageHistory() {
+        val content = Files.readAllBytes(data.firstPicture)
+        val medium = fx.run {
+            val first = ProjectManager.projectProperty.folderModels[0].mediaModels[0]
+            ProjectManager.addHistoryEntry(first, "Negative", content, FilterEntryData("negative"))
+            ProjectManager.addHistoryEntry(first, "Crop", content, CropEntryData(0, 0, 320, 240))
+            first
+        }
+        val window = fx.openWindow {
+            val panel = ImageHistoryPanel()
+            panel.media = medium
+            Stage().apply { scene = Scene(panel, 260.0, 200.0) }.show()
+        }
+        fx.picture(window, "image-history")
         fx.run { window.hide() }
         fx.settle()
     }
