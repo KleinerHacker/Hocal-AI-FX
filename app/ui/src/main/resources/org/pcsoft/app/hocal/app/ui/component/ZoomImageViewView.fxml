@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.shape.Rectangle?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<!-- The content takes at least the size of the viewport, so a smaller picture lies in its middle. -->
+<fx:root type="javafx.scene.control.ScrollPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ZoomImageViewView"
+         fx:id="pnlRoot" fitToWidth="true" fitToHeight="true">
+    <fx:define>
+        <Tooltip fx:id="tipUnsupported" text="%component.mediaPreview.unsupported"/>
+    </fx:define>
+    <content>
+        <StackPane>
+            <!-- The group takes the size of the scaled picture, the pane in it keeps the pixels of the picture. -->
+            <Group fx:id="grpImage">
+                <Pane fx:id="pnlImage" pickOnBounds="true"
+                      onMousePressed="#press" onMouseDragged="#drag" onMouseReleased="#release">
+                    <clip>
+                        <Rectangle fx:id="recImage"/>
+                    </clip>
+                    <ImageView fx:id="imgImage"/>
+                    <Pane fx:id="pnlOverlay" managed="false" mouseTransparent="true"/>
+                </Pane>
+            </Group>
+            <HocalIcon fx:id="imgUnsupported" size="32" name="media-unsupported" visible="false"/>
+        </StackPane>
+    </content>
+</fx:root>

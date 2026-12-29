@@ -122,6 +122,7 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoImageToolPanel
 ./gradlew :app:hocal-ui:runDemoImageFilterPanel
 ./gradlew :app:hocal-ui:runDemoImageAiPanel
+./gradlew :app:hocal-ui:runDemoZoomImageView
 ./gradlew :app:hocal-ui:runDemoSettingsWindow
 ./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
