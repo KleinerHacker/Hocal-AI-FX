@@ -104,8 +104,6 @@ subprojects {
             "Apache-2.0",
             // ControlsFX
             "BSD-2-Clause",
-            // LWJGL
-            "BSD-3-Clause",
             // SLF4J
             "MIT",
         ).forEach(::allow)
@@ -125,6 +123,11 @@ subprojects {
         // is derived from it and it has to be allowed by that exact URL.
         allowUrl("'http://opensource.org/licenses/mit-license'") {
             because("MIT")
+        }
+
+        // LWJGL names BSD-3-Clause only by the URL of its own licence page, without an SPDX id.
+        allowUrl("https://www.lwjgl.org/license") {
+            because("BSD-3-Clause")
         }
 
         // SLF4J names MIT only by the URL of the licence text in its POM, without an SPDX id.
