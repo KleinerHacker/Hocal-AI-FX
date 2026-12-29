@@ -17,7 +17,9 @@
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.ImageEditorWindowView"
             fx:id="pnlChrome">
-    <BorderPane fx:id="pnlRoot">
+    <!-- The preferred size is that of the window without its frame, so the first layout already has the final size; the
+         split pane would keep the side widths of any other first layout. -->
+    <BorderPane fx:id="pnlRoot" prefWidth="1176.0" prefHeight="742.0">
         <left>
             <SideTabBar fx:id="barLeft">
                 <tabs>
@@ -26,7 +28,7 @@
             </SideTabBar>
         </left>
         <center>
-            <SplitPane fx:id="pnlSplit" dividerPositions="0.2, 0.76">
+            <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
                 <ImageToolPanel fx:id="pnlTools" SplitPane.resizableWithParent="false"/>
                 <ZoomImageView fx:id="imgView"/>
                 <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"

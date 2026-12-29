@@ -21,6 +21,7 @@ import javafx.scene.Parent
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.ListView
+import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
 import javafx.scene.image.ImageView
 import javafx.scene.input.MouseButton
@@ -55,7 +56,6 @@ import java.text.MessageFormat
 import java.util.ResourceBundle
 import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 import javax.imageio.ImageIO
 
 /**
@@ -71,26 +71,10 @@ class ImageEditorWindowIT {
     private lateinit var window: ImageEditorWindow
     private var anchor: Stage? = null
 
-    // TEMPORARY diagnosis of a hanging run.
-    private var watchdog: Thread? = null
-
     /** Imports the pictures into an empty project and loads the default settings. */
     @Start
     @Suppress("UNUSED_PARAMETER")
     fun start(stage: Stage) {
-        watchdog = thread(isDaemon = true) {
-            try {
-                Thread.sleep(90_000)
-            } catch (_: InterruptedException) {
-                return@thread
-            }
-            Thread.getAllStackTraces().forEach { (thread, stack) ->
-                println("WATCHDOG THREAD ${thread.name} ${thread.state}")
-                stack.forEach { println("WATCHDOG     at $it") }
-            }
-            Thread.sleep(5_000)
-            Runtime.getRuntime().halt(42)
-        }
         ProjectManager.reset()
         directory = Files.createTempDirectory("hocal-editor-window-it")
         AppSettings.load(directory.resolve("settings.yaml"))
@@ -117,7 +101,6 @@ class ImageEditorWindowIT {
             anchor?.hide()
             ProjectManager.reset()
         }
-        watchdog?.interrupt()
     }
 
     /**
@@ -138,6 +121,10 @@ class ImageEditorWindowIT {
             .forEach { assertTrue(node(it).isVisible, it) }
         assertEquals(WIDTH.toDouble() to HEIGHT.toDouble(), shownSize())
         assertEquals(1, historySize())
+        val sides = (node("pnlSplit") as SplitPane).dividerPositions
+        assertEquals(0.13, sides[0], 0.01)
+        assertEquals(0.85, sides[1], 0.01)
+        assertEquals(0.55, (node("pnlRightSplit") as SplitPane).dividerPositions[0], 0.02)
     }
 
     /**
