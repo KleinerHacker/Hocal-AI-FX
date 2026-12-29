@@ -4,7 +4,7 @@
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-06 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-02 und FP-006 mit Thumbnail-Zugriff und automatischer Erzeugung abgeschlossen sind
+* [ ] Prüfen, dass IP-02 abgeschlossen ist
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
@@ -12,21 +12,19 @@
 * [ ] Agent `component-explore` starten; Galerie-Kachel und Vorschau als Vorlage untersuchen
 * [ ] Festlegen: Panel bindet von außen an die History-Liste eines Mediums; es hält keinen Projektzustand
 * [ ] Festlegen: Name ist das gespeicherte Feld des Eintrags; ein leerer Name zeigt den Namen der Datenart, `original` als „Original“
-* [ ] Festlegen: Thumbnail kommt aus `ProjectManager.thumbnail` (FP-006); in `app/ui` wird nichts skaliert
+* [ ] Festlegen: Zelle zeigt das Icon des Medientyps; gespeicherte Thumbnails ergänzt später FP-006
 * [ ] Festlegen: Auswahl wird nur angezeigt; keine weitere Funktion und keine weiteren Werte der Einträge
 
 ## Aufgabe 3: Komponente
 
 * [ ] Agent `component-creator` starten; `ImageHistoryPanel` mit View, ViewModel und FXML anlegen
-* [ ] `ListView` mit eigener Zelle aus Thumbnail und Name aufbauen
+* [ ] `ListView` mit eigener Zelle aus Icon und Name aufbauen
 * [ ] Einzelauswahl als Eigenschaft nach außen melden
 * [ ] Neue Einträge erscheinen ohne erneutes Öffnen; Registrierung folgt dem Bildschirmzustand
 
-## Aufgabe 4: Thumbnails
+## Aufgabe 4: Icon
 
-* [ ] Thumbnail über `ProjectManager.thumbnail` lesen und als `Image` darstellen
-* [ ] Eintrag ohne Thumbnail zeigt das Typ-Icon, bis es erzeugt ist; danach erscheint das Thumbnail von selbst
-* [ ] Dargestellte Bilder beim Ausblenden freigeben
+* [ ] Icon zur Endung des Eintrags über `HocalIcons` zeigen; kein Inhalt wird gelesen oder skaliert
 
 ## Aufgabe 5: Texte, Demo
 
@@ -35,11 +33,10 @@
 
 ## Aufgabe 6: Tests
 
-* [ ] Alle Einträge eines Mediums erscheinen mit Thumbnail und Name
+* [ ] Alle Einträge eines Mediums erscheinen mit Icon und Name
 * [ ] Ein neuer Eintrag erscheint ohne erneutes Öffnen
 * [ ] Auswahl wird markiert und nach außen gemeldet
 * [ ] Gespeicherter Name wird angezeigt; leerer Name zeigt den Namen der Datenart
-* [ ] Eintrag ohne Thumbnail zeigt das Typ-Icon und erhält es später
 * [ ] Registrierung wird beim Ausblenden wieder gelöst
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

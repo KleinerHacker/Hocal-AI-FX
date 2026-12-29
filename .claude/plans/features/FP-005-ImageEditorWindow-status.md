@@ -10,9 +10,9 @@ Status: IN_PROGRESS
 | IP-02 | Edit History Entries | COMPLETED |
 | IP-03 | Tool Panel Component | COMPLETED |
 | IP-04 | Filter Panel Component | COMPLETED |
-| IP-05 | AI Panel Component | IN_PROGRESS |
+| IP-05 | AI Panel Component | COMPLETED |
 | IP-06 | History Panel Component | NOT_STARTED |
-| IP-07 | Image View Component | NOT_STARTED |
+| IP-07 | Image View Component | COMPLETED |
 | IP-08 | Editor Window Assembly | NOT_STARTED |
 | IP-09 | Gallery Double Click And Opening | NOT_STARTED |
 | IP-10 | Window Status Extension | NOT_STARTED |
@@ -20,7 +20,7 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-36%
+55%
 
 ## Notes
 
@@ -37,4 +37,10 @@ Verified by the pipeline only.
 IP-04 is completed: the image filters with the negative filter on GPU and processor, `ImageFilterPanel` and the GPU
 warning of the status bar. Verified by the pipeline only, the kernels on the software device PoCL.
 
-The history list (IP-06) still depends on FP-006 (Project Thumbnails).
+IP-05 is completed: the empty `ImageAiPanel` with demo and test. Verified by the pipeline only.
+
+IP-07 is completed: `ZoomImageView` with `ImageInteraction`, demo, tests and two screenshots. Verified by the
+pipeline only.
+
+The history list (IP-06) shows type icons and no longer waits for FP-006 (Project Thumbnails), which adds the
+thumbnails afterwards.

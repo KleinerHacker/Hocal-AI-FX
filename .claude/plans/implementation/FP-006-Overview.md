@@ -12,7 +12,7 @@
 * IP-02 - Thumbnail Storage In Project File - `FP-006-IP-02-ThumbnailStorageInProjectFile.md`
 * IP-03 - Project Manager Thumbnail Access - `FP-006-IP-03-ProjectManagerThumbnailAccess.md`
 * IP-04 - Automatic Thumbnail Creation - `FP-006-IP-04-AutomaticThumbnailCreation.md`
-* IP-05 - Thumbnails In Gallery - `FP-006-IP-05-ThumbnailsInGallery.md`
+* IP-05 - Thumbnails In Gallery And History - `FP-006-IP-05-ThumbnailsInGalleryAndHistory.md`
 
 ## Reihenfolge
 
@@ -21,5 +21,5 @@
 * 1. IP-02 - Voraussetzung: FP-003; läuft parallel zu IP-01
 * 2. IP-03 - Voraussetzung: IP-02
 * 3. IP-04 - Voraussetzung: IP-01, IP-03
-* 4. IP-05 - Voraussetzung: IP-01, IP-03, IP-04, FP-003
+* 4. IP-05 - Voraussetzung: IP-01, IP-03, IP-04, FP-003, History-Liste aus FP-005
 * Der Plan, der als letzter fertig wird, führt die Feature Completion aus

@@ -10,7 +10,7 @@ Status: NOT_STARTED
 | IP-02 | Thumbnail Storage In Project File | NOT_STARTED |
 | IP-03 | Project Manager Thumbnail Access | NOT_STARTED |
 | IP-04 | Thumbnail Creation | NOT_STARTED |
-| IP-05 | Thumbnails In Gallery | NOT_STARTED |
+| IP-05 | Thumbnails In Gallery And History | NOT_STARTED |
 
 ## Overall Progress
 
@@ -18,5 +18,5 @@ Status: NOT_STARTED
 
 ## Notes
 
-Feature Plan created. No implementation plan has been started yet. This feature depends on FP-003 (Project File
-Operations), not completed. The history list of FP-005 depends on this feature.
+Feature Plan created. No implementation plan has been started yet. FP-003 (Project File
+Operations), which this feature builds on, is completed. The last plan also needs the history list of FP-005.
