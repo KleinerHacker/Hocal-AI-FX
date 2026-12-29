@@ -2,7 +2,7 @@
 
 ## Aufgabe 1: Vorbereitung
 
-* [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
+* [ ] Skills `ui-styling`, `ui-tooling`, `ui-async`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-05 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
 * [ ] Prüfen, dass IP-01, IP-03, IP-04 und FP-003 mit echtem Bild in der Kachel abgeschlossen sind
 * [ ] Prüfen, dass die History-Liste aus FP-005 vorhanden ist
@@ -13,6 +13,8 @@
 * [ ] Agent `component-explore` starten; `GalleryItem` und Medien-Vorschau untersuchen
 * [ ] Festlegen: Kachel liest das Thumbnail über `ProjectManager.thumbnail`; die Vorschau zeigt weiter das echte Bild
 * [ ] Festlegen: Eintrag ohne Thumbnail zeigt das Typ-Icon, bis es erzeugt ist; danach wechselt die Kachel von selbst
+* [ ] Festlegen: `ProgressIndicator` liegt über dem Typ-Icon, solange das Thumbnail aussteht; in der History-Liste kleiner
+* [ ] Festlegen: Indikator folgt nur dem Zustand „ausstehend“ des `ProjectManager`, nicht der Liste der fehlenden
 * [ ] Festlegen: gelesene Bytes werden über den Cache von `lib/thumbnail` nur einmal dekodiert
 
 ## Aufgabe 3: Kachel
@@ -20,22 +22,27 @@
 * [ ] `GalleryItemViewModel` liest das Thumbnail des aktuellen Eintrags und stellt es als `Image` bereit
 * [ ] Kachel zeigt das Thumbnail; ohne Thumbnail oder bei Fehler das Typ-Icon
 * [ ] Kachel wechselt auf das Thumbnail, sobald der Eintrag die Liste der fehlenden verlässt
+* [ ] Kachel zeigt den Indikator, solange das Thumbnail aussteht; nach einem Fehler bleibt nur das Typ-Icon
+* [ ] Zustand „ausstehend“ nur beobachten, solange die Kachel auf dem Bildschirm ist
 * [ ] Dekodiertes Bild beim Verlassen des Bildschirms freigeben, nach Skill `fx-component-lifecycle`
 
 ## Aufgabe 4: History-Liste
 
 * [ ] Zelle von `ImageHistoryPanel` zeigt das Thumbnail ihres Eintrags statt des Typ-Icons
 * [ ] Ohne Thumbnail oder bei Fehler bleibt das Typ-Icon; danach wechselt die Zelle von selbst
+* [ ] Zelle zeigt den Indikator wie die Kachel; eine wiederverwendete Zelle folgt ihrem neuen Eintrag
 * [ ] Dekodierte Bilder der Zellen beim Ausblenden freigeben
 
 ## Aufgabe 5: Tests
 
 * [ ] Kachel eines Bildes mit Thumbnail zeigt es
-* [ ] Kachel ohne Thumbnail zeigt das Icon und wechselt nach der Erzeugung
+* [ ] Kachel mit ausstehendem Thumbnail zeigt Icon und Indikator; nach der Erzeugung nur das Thumbnail
+* [ ] Fehlgeschlagene Erzeugung beendet den Indikator; das Icon bleibt
 * [ ] Nicht lesbares Thumbnail zeigt das Icon
-* [ ] Andere Medienarten zeigen unverändert ihr Icon
-* [ ] Vorschau zeigt weiter das echte Bild
-* [ ] History-Liste zeigt Thumbnails; ein Eintrag ohne Thumbnail erhält es später
+* [ ] Andere Medienarten zeigen unverändert ihr Icon und nie einen Indikator
+* [ ] Vorschau zeigt weiter das echte Bild, ohne Indikator
+* [ ] History-Liste zeigt Thumbnails; ein ausstehender Eintrag zeigt den Indikator und erhält es später
+* [ ] Laufende Erzeugung erscheint nicht in der Statusleiste und löst beim Beenden keine Rückfrage aus
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss
