@@ -204,7 +204,7 @@ area; it does not build the finished editor:
 | IP-04 | Filter Panel Component (COMPLETED)   | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component (COMPLETED)       | Empty AI panel as a component of its own                                               | FP-002                    |
 | IP-06 | History Panel Component              | List with type icon and stored name, the view of the History tab                        | IP-02                     |
-| IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
+| IP-07 | Image View Component (COMPLETED)     | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
 | IP-10 | Window Status Extension              | Status of the editor window (once per window type), saving and restoring               | IP-08                     |
@@ -468,7 +468,7 @@ IP-02.
 * No content of an entry is read or decoded in this component
 * The panel is bound to the history list of the medium from outside
 
-### IP-07: Image View Component
+### IP-07: Image View Component (COMPLETED)
 
 **Objective**
 
@@ -501,6 +501,15 @@ FP-002 (completed).
 * Centring: the content node minimum size is bound to the viewport size
 * Overlay and mouse hook are an interface, the view knows no tool
 * Only the primary mouse button is forwarded; a crop drag at 50 % and 200 % zoom is tested here
+
+**As Built**
+
+* `ZoomImageView` is a `ScrollPane` with the properties `image`, `zoom` and `interaction`; zoom steps are 50, 75,
+  100, 125, 150, 175 and 200 %, a written value is limited to this range
+* The picture is centred by `fitToWidth` and `fitToHeight`, without a binding to the size of the viewport
+* Overlay and mouse hook are one interface, `ImageInteraction`; the window wraps the active tool in it
+* Written without the component creator
+* No CHANGELOG entry, because no window shows the view; the screenshot tour shows it in a window of its own
 
 ### IP-08: Editor Window Assembly
 
@@ -650,7 +659,7 @@ IP-03, IP-04.
 FP-002 (completed)
 ├── IP-01 Side Tab Bar Component (COMPLETED)
 ├── IP-05 AI Panel Component (COMPLETED)
-└── IP-07 Image View Component
+└── IP-07 Image View Component (COMPLETED)
 FP-003
 └── IP-02 Edit History Entries (COMPLETED)
     ├── IP-03 Tool Panel Component (COMPLETED)
