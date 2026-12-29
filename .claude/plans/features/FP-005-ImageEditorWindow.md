@@ -400,7 +400,7 @@ IP-02.
 * LWJGL 3.4.3 (BSD-3-Clause, allowed by its licence URL); on Linux the library is loaded as `libOpenCL.so.1`
 * The natives module `org.lwjgl.natives` is added by name; the pipeline does not run `jlink`, the image is unverified
 * The pipeline installs PoCL and fails if the developer tests find no OpenCL
-* Rules and documentation sources are in the skill `opencl`
+* Rules and documentation sources of LWJGL OpenCL are in the skill `project-docs`
 
 ### IP-05: AI Panel Component
 
