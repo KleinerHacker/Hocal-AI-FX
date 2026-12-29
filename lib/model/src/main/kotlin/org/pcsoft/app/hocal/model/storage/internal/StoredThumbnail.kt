@@ -15,16 +15,16 @@ package org.pcsoft.app.hocal.model.storage.internal
 import org.pcsoft.app.hocal.model.project.ProjectNameRules
 
 /**
- * A thumbnail as the storage keeps it: the bytes of one file and the extension that tells what they are. The storage does
- * not look into it.
+ * A thumbnail as the storage keeps it: the bytes of one file and the name of its kind, which ends the name of the file.
+ * The storage neither looks into the bytes nor knows the kinds.
  *
- * @property format the file extension, without the dot.
+ * @property kind the name of the kind, formed like a file extension.
  * @property content the bytes of the file.
- * @throws IllegalArgumentException if the format is no valid extension.
+ * @throws IllegalArgumentException if the kind cannot be a file extension.
  */
-class StoredThumbnail(val format: String, val content: ByteArray) {
+class StoredThumbnail(val kind: String, val content: ByteArray) {
 
     init {
-        require(ProjectNameRules.isValidExtension(format)) { "Invalid format: '$format'" }
+        require(ProjectNameRules.isValidExtension(kind)) { "Invalid kind: '$kind'" }
     }
 }

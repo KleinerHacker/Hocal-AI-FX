@@ -16,12 +16,6 @@ package org.pcsoft.app.hocal.thumbnail
  * A created thumbnail.
  *
  * @property type the kind, which decides how it is shown.
- * @property format the file extension that tells how [content] is encoded, one of the formats of [type].
  * @property content the bytes of the thumbnail; they are handed out without a copy and must not be changed.
  */
-class Thumbnail(val type: ThumbnailType, val format: String, val content: ByteArray) {
-
-    init {
-        require(format in type.formats) { "'$format' is no format of $type" }
-    }
-}
+class Thumbnail(val type: ThumbnailType, val content: ByteArray)

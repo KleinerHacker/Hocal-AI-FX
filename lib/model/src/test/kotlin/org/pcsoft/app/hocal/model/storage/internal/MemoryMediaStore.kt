@@ -44,16 +44,16 @@ class MemoryMediaStore : MediaStore {
 
     override fun copy(source: UUID, target: UUID) {
         write(target, contents.getValue(source))
-        thumbnails[source]?.let { thumbnails[target] = StoredThumbnail(it.format, it.content.copyOf()) }
+        thumbnails[source]?.let { thumbnails[target] = StoredThumbnail(it.kind, it.content.copyOf()) }
     }
 
     override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
         if (id !in contents) throw NoSuchElementException("No media content for $id")
-        thumbnails[id] = StoredThumbnail(thumbnail.format, thumbnail.content.copyOf())
+        thumbnails[id] = StoredThumbnail(thumbnail.kind, thumbnail.content.copyOf())
     }
 
     override fun readThumbnail(id: UUID): StoredThumbnail? =
-        thumbnails[id]?.let { StoredThumbnail(it.format, it.content.copyOf()) }
+        thumbnails[id]?.let { StoredThumbnail(it.kind, it.content.copyOf()) }
 
     override fun hasThumbnail(id: UUID): Boolean = id in thumbnails
 

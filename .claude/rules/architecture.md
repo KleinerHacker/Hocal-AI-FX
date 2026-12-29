@@ -18,7 +18,7 @@ name: architecture
     (`hocal-thumbnail`), free of every other module and of Java FX; it handles thumbnails as bytes only, their storage
     belongs to 'lib/model' and their display to 'app/ui'
     * what is specific to one kind of thumbnail lives there in an implementation of `ThumbnailCreator`; 'lib/model'
-      keeps format and bytes only and MUST NOT know the kinds
+      keeps the name of the kind and the bytes only and MUST NOT know the kinds
     * 'lib/fx-model' uses it to create missing thumbnails; what connects them with the project is `ProjectThumbnails`,
       not the `ProjectManager`; 'lib/model' MUST stay free of it
   * what several libraries or the application share and none of them owns goes into 'lib/resources'

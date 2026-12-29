@@ -29,7 +29,7 @@ private fun ProjectContainer.versions(): Sequence<HistoryEntry> =
 /**
  * The ZIP entries of everything below this container, `manifest.yaml` not included: every entry name in
  * writing order, mapped to what the entry holds. Every version is followed by its thumbnail, which the ZIP does not
- * have to hold. The name of a thumbnail is listed without its format, which belongs to the content.
+ * have to hold. The name of a thumbnail is listed without its kind, which belongs to the content.
  */
 internal fun ProjectContainer.zipEntries(): Map<String, ZipContent> =
     LinkedHashMap<String, ZipContent>().also { collectZipEntries("", it) }

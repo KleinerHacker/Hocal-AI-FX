@@ -45,8 +45,7 @@ class EncryptedTempMediaStore(
     private val cipher = RecordCipher.newKey().let { key -> RecordCipher(key).also { key.fill(0) } }
     // Read by several threads at once: a save or an export reads while an import writes.
     private val entries = ConcurrentHashMap<UUID, Entry>()
-    // The entries that have a thumbnail.
-    // The format of every stored thumbnail.
+    // The entries that have a thumbnail, with its kind.
     private val thumbnails = ConcurrentHashMap<UUID, String>()
     @Volatile
     private var closed = false
@@ -85,10 +84,10 @@ class EncryptedTempMediaStore(
             throw DamagedProjectFileException("The temporary file of $source is gone", e)
         }
         entries[target] = entry
-        thumbnails[source]?.let { format ->
+        thumbnails[source]?.let { kind ->
             try {
                 Files.copy(thumbnailFile(source), thumbnailFile(target), StandardCopyOption.REPLACE_EXISTING)
-                thumbnails[target] = format
+                thumbnails[target] = kind
             } catch (_: NoSuchFileException) {
                 // A lost thumbnail is no reason to refuse the content; the copy simply has none.
             }
@@ -98,7 +97,7 @@ class EncryptedTempMediaStore(
     override fun writeThumbnail(id: UUID, thumbnail: StoredThumbnail) {
         entry(id)
         Files.write(thumbnailFile(id), cipher.encrypt(thumbnail.content))
-        thumbnails[id] = thumbnail.format
+        thumbnails[id] = thumbnail.kind
     }
 
     override fun readThumbnail(id: UUID): StoredThumbnail? {

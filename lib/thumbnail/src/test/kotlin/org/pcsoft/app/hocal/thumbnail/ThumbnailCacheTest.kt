@@ -31,7 +31,7 @@ class ThumbnailCacheTest {
 
     private fun ThumbnailCache.load(id: UUID, size: Int = 10): Thumbnail = getOrCreate(id) {
         created++
-        Thumbnail(ThumbnailType.IMAGE, "png", ByteArray(size))
+        Thumbnail(ThumbnailType.IMAGE, ByteArray(size))
     }
 
     /**

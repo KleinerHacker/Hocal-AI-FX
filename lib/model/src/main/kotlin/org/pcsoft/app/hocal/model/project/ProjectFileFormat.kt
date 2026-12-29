@@ -24,8 +24,8 @@ object ProjectFileFormat {
     const val MANIFEST_ENTRY_NAME: String = "manifest.yaml"
 
     /**
-     * What stands between the id of a history entry and the format in the name of its thumbnail in the project ZIP, as
-     * in `<id>.thumb.png`.
+     * What stands between the id of a history entry and the kind in the name of its thumbnail in the project ZIP, as in
+     * `<id>.thumb.image`.
      */
     const val THUMBNAIL_INFIX: String = ".thumb."
 

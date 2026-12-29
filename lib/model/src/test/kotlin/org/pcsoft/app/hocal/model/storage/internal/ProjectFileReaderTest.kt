@@ -54,7 +54,7 @@ class ProjectFileReaderTest {
         val yaml = "manifest.yaml" to ManifestWriter.writeString(smallProject).toByteArray()
         val folder = "${TestProjects.SUNSET}/" to ByteArray(0)
         val file = "${TestProjects.SUNSET}/${TestProjects.SUNSET_FIRST}.png" to "pixels".toByteArray()
-        val thumbnailName = "${TestProjects.SUNSET}/${TestProjects.SUNSET_FIRST}.thumb.png"
+        val thumbnailName = "${TestProjects.SUNSET}/${TestProjects.SUNSET_FIRST}.thumb.image"
     }
 
     @TempDir
@@ -405,7 +405,7 @@ class ProjectFileReaderTest {
     fun `versions without a thumbnail are reported`() {
         val source = TestProjects.store()
         val bytes = TestProjects.thumbnails.getValue(TestProjects.ANNA_SECOND)
-        source.writeThumbnail(TestProjects.ANNA_SECOND, StoredThumbnail("png", bytes))
+        source.writeThumbnail(TestProjects.ANNA_SECOND, StoredThumbnail("image", bytes))
         val store = MemoryMediaStore()
 
         val project = read(TestProjects.fileBytes(store = source), store = store)
@@ -432,28 +432,28 @@ class ProjectFileReaderTest {
     }
 
     /**
-     * Use case: the file holds a thumbnail of another kind. The storage does not look into it and hands it on with its
-     * format.
+     * Use case: the file holds a thumbnail of another kind. The storage does not look into it and hands it on with the
+     * name of its kind.
      */
     @Test
-    fun `a thumbnail of another format is read`() {
+    fun `a thumbnail of another kind is read`() {
         val store = MemoryMediaStore()
-        val name = "${thumbnailName.removeSuffix("png")}wave"
+        val name = "${thumbnailName.removeSuffix("image")}wave"
 
         read(TestProjects.plainFile(yaml, folder, file, name to "waveform".toByteArray()), store = store)
 
         val thumbnail = store.readThumbnail(TestProjects.SUNSET_FIRST)!!
-        assertEquals("wave", thumbnail.format)
+        assertEquals("wave", thumbnail.kind)
         assertArrayEquals("waveform".toByteArray(), thumbnail.content)
     }
 
     /**
-     * Use case: a version has one thumbnail. A second one of another format, and a name without a format, are refused.
+     * Use case: a version has one thumbnail. A second one of another kind, and a name without a kind, are refused.
      */
     @Test
-    fun `a second thumbnail and one without a format are refused`() {
+    fun `a second thumbnail and one without a kind are refused`() {
         val content = TestProjects.thumbnail("Sunset")
-        val stem = thumbnailName.removeSuffix("png")
+        val stem = thumbnailName.removeSuffix("image")
 
         assertRefused<InvalidProjectFileException>(
             TestProjects.plainFile(yaml, folder, file, thumbnailName to content, "${stem}wave" to content),
@@ -475,7 +475,7 @@ class ProjectFileReaderTest {
         val project = reader.read(bytes.inputStream(), store)
 
         assertEquals(smallProject, project)
-        assertEquals("png", asked.single().format)
+        assertEquals("image", asked.single().kind)
         assertArrayEquals(thumbnail, asked.single().content)
         assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
         assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
@@ -531,8 +531,8 @@ class ProjectFileReaderTest {
     @Test
     fun `orphan and duplicate thumbnails are refused`() {
         val content = TestProjects.thumbnail("Sunset")
-        val orphan = "${TestProjects.SUNSET}/${TestProjects.ANNA_FIRST}.thumb.png"
-        val misplaced = "${TestProjects.SUNSET_FIRST}.thumb.png"
+        val orphan = "${TestProjects.SUNSET}/${TestProjects.ANNA_FIRST}.thumb.image"
+        val misplaced = "${TestProjects.SUNSET_FIRST}.thumb.image"
         assertRefused<InvalidProjectFileException>(TestProjects.plainFile(yaml, folder, file, orphan to content))
         assertRefused<InvalidProjectFileException>(TestProjects.plainFile(yaml, folder, file, misplaced to content))
 

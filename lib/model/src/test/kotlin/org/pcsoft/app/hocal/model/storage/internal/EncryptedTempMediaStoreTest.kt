@@ -246,11 +246,11 @@ class EncryptedTempMediaStoreTest {
     }
 
     /**
-     * Use case: thumbnails of another kind are stored with another format. The store keeps the format with the content,
-     * also in a copy.
+     * Use case: a thumbnail has the name of its kind. The store keeps it with the content, also in a copy, and refuses a
+     * name that could not end a file name.
      */
     @Test
-    fun `the format of a thumbnail is kept`() {
+    fun `the kind of a thumbnail is kept`() {
         EncryptedTempMediaStore(parent).use { store ->
             val copy = UUID.randomUUID()
             store.write(id, content)
@@ -258,8 +258,8 @@ class EncryptedTempMediaStoreTest {
 
             store.copy(id, copy)
 
-            assertEquals("wave", store.readThumbnail(id)!!.format)
-            assertEquals("wave", store.readThumbnail(copy)!!.format)
+            assertEquals("wave", store.readThumbnail(id)!!.kind)
+            assertEquals("wave", store.readThumbnail(copy)!!.kind)
             assertThrows(IllegalArgumentException::class.java) { StoredThumbnail("../x", content) }
         }
     }
@@ -368,5 +368,5 @@ class EncryptedTempMediaStoreTest {
         }
     }
 
-    private fun image(bytes: ByteArray): StoredThumbnail = StoredThumbnail("png", bytes)
+    private fun image(bytes: ByteArray): StoredThumbnail = StoredThumbnail("image", bytes)
 }

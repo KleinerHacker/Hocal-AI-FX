@@ -10,21 +10,21 @@
 
 ## Aufgabe 2: `lib/thumbnail`
 
-* [x] `ThumbnailType` ergänzen, vorerst nur `IMAGE`; jede Art kennt ihre Dateiformate
-* [x] `Thumbnail` ergänzen: Art, Format und Inhalt
+* [x] `ThumbnailType` ergänzen, vorerst nur `IMAGE`; jede Art hat einen Namen für die Projektdatei
+* [x] `Thumbnail` ergänzen: Art und Inhalt, ohne Format
 * [x] Interface `ThumbnailCreator` bündelt Art, Dateitypen, Erzeugen und Prüfen
 * [x] Prüfung von `IMAGE` in `ImageThumbnailCreator` verschieben: PNG in 256 x 72
 * [x] Neue Art braucht nur: Implementierung, Art-Wert, ein Eintrag in der Erzeuger-Liste
-* [x] Unbekanntes Format gilt als unbrauchbar
+* [x] Unbekannte Art gilt als unbrauchbar
 * [x] `ThumbnailGenerator` und `ThumbnailCache` arbeiten mit `Thumbnail`
 
 ## Aufgabe 3: `lib/model`
 
-* [x] Media-Store speichert und kopiert je Thumbnail Format und Inhalt, ohne Arten zu kennen
-* [x] ZIP-Eintrag heißt `<id>.thumb.<format>`; Bilder behalten `.thumb.png`
-* [x] Reader akzeptiert jedes gültige Format, höchstens ein Thumbnail je Version
-* [x] PNG-Prüfung aus dem Reader entfernen; Prüfung erhält Format und Inhalt von außen
-* [x] Writer bildet den Namen aus dem gespeicherten Format
+* [x] Media-Store speichert und kopiert je Thumbnail Artname und Inhalt, ohne Arten zu kennen
+* [x] ZIP-Eintrag heißt `<id>.thumb.<art>`; Bilder heißen `.thumb.image`
+* [x] Reader akzeptiert jeden gültigen Artnamen, höchstens ein Thumbnail je Version
+* [x] PNG-Prüfung aus dem Reader entfernen; Prüfung erhält Artname und Inhalt von außen
+* [x] Writer bildet den Namen aus dem gespeicherten Artnamen
 
 ## Aufgabe 4: `lib/fx-model`
 
@@ -40,10 +40,10 @@
 
 ## Aufgabe 6: Tests
 
-* [x] Referenzdatei mit PNG-Thumbnails bleibt unverändert lesbar und byteweise gleich
-* [x] Anderes Format übersteht Speichern, Laden und Kopieren
+* [x] Referenzdatei mit Thumbnails auf `.thumb.image` umstellen
+* [x] Andere Art übersteht Speichern, Laden und Kopieren
 * [x] Zwei Thumbnails zu einer Version werden abgelehnt
-* [x] Unbekanntes Format wird beim Öffnen neu erzeugt
+* [x] Unbekannte Art wird beim Öffnen neu erzeugt
 * [x] Bestehende Tests von Store, Reader, Writer, Erzeuger und `ProjectManager` anpassen
 * [x] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

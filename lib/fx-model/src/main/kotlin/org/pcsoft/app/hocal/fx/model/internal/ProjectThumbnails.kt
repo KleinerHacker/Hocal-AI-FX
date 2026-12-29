@@ -69,12 +69,12 @@ internal class ProjectThumbnails(
     }
 
     /** Whether [stored], read from a project file, can be shown; may be called on any thread. */
-    fun isUsable(stored: StoredThumbnail): Boolean = ThumbnailCreator.restore(stored.format, stored.content) != null
+    fun isUsable(stored: StoredThumbnail): Boolean = ThumbnailCreator.restore(stored.kind, stored.content) != null
 
     /** The thumbnail of [entry], `null` if there is none. */
     // Whatever is in the store was created here or checked when it was loaded.
     fun read(entry: HistoryEntryModel): Thumbnail? = mediaStore()?.readThumbnail(entry.pojo.id)?.let { stored ->
-        ThumbnailType.forFormat(stored.format)?.let { Thumbnail(it, stored.format, stored.content) }
+        ThumbnailType.forKey(stored.kind)?.let { Thumbnail(it, stored.content) }
     }
 
     /**
@@ -86,7 +86,7 @@ internal class ProjectThumbnails(
     fun store(entry: HistoryEntryModel, thumbnail: Thumbnail) {
         val id = entry.pojo.id
         val store = mediaStore() ?: throw NoSuchElementException("No media content for $id")
-        store.writeThumbnail(id, StoredThumbnail(thumbnail.format, thumbnail.content))
+        store.writeThumbnail(id, StoredThumbnail(thumbnail.type.key, thumbnail.content))
         missing.invalidate()
     }
 

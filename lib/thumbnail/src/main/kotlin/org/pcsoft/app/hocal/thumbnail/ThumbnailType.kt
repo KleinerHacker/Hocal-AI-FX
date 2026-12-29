@@ -15,16 +15,18 @@ package org.pcsoft.app.hocal.thumbnail
 /**
  * The kinds of thumbnails. The kind decides how a thumbnail is shown; a new kind needs a [ThumbnailCreator] of its own.
  *
- * @property formats the file extensions, without the dot and in lower case, a thumbnail of this kind is stored with.
+ * How the content of a kind is encoded is a matter of its creator and its renderer alone.
+ *
+ * @property key the name, in lower case letters and digits, the kind is stored under.
  */
-enum class ThumbnailType(val formats: Set<String>) {
+enum class ThumbnailType(val key: String) {
 
     /** A still picture. */
-    IMAGE(setOf("png"));
+    IMAGE("image");
 
-    /** Finds a kind by a format. */
+    /** Finds a kind by its name. */
     companion object {
-        /** The kind whose thumbnails are stored with [format], `null` if none is. */
-        fun forFormat(format: String): ThumbnailType? = entries.firstOrNull { format in it.formats }
+        /** The kind stored under [key], `null` if none is. */
+        fun forKey(key: String): ThumbnailType? = entries.firstOrNull { it.key == key }
     }
 }

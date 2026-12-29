@@ -149,7 +149,7 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
                 is ZipContent.Version -> writeStored(zip, name, store.read(content.id), store.crc(content.id))
                 is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { thumbnail ->
                     val bytes = thumbnail.content
-                    writeStored(zip, name + thumbnail.format, bytes, CRC32().apply { update(bytes) }.value)
+                    writeStored(zip, name + thumbnail.kind, bytes, CRC32().apply { update(bytes) }.value)
                 }
             }
         }

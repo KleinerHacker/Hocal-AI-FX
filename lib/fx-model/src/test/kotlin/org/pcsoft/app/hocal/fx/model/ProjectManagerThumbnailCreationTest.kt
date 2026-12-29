@@ -222,7 +222,7 @@ class ProjectManagerThumbnailCreationTest {
     fun `a broken thumbnail of a file is created again`() {
         val entry = addMedium("Sunset").historyModels[0]
         val cut = png(100, 50).let { it.copyOf(it.size / 2) }
-        ProjectManager.thumbnails.store(entry, Thumbnail(ThumbnailType.IMAGE, "png", cut))
+        ProjectManager.thumbnails.store(entry, Thumbnail(ThumbnailType.IMAGE, cut))
         val file = save("broken.hai")
         ProjectManager.reset()
         work.clear()
@@ -247,7 +247,7 @@ class ProjectManagerThumbnailCreationTest {
      * created again from the picture.
      */
     @Test
-    fun `a thumbnail of an unknown format is created again`() {
+    fun `a thumbnail of an unknown kind is created again`() {
         val time = Instant.parse("2026-01-01T10:00:00Z")
         val picture = HistoryEntry(extension = "png", created = time)
         val project = Project(

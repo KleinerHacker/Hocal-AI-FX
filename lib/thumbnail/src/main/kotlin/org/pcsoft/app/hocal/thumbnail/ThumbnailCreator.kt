@@ -56,12 +56,12 @@ interface ThumbnailCreator {
         fun forExtension(extension: String): ThumbnailCreator? = creators.firstOrNull { it.supports(extension) }
 
         /**
-         * The thumbnail that was stored as [content] with [format], or `null` if the format is unknown or the content
+         * The thumbnail that was stored as [content] under [key], or `null` if no kind has that name or the content
          * cannot be shown.
          */
-        fun restore(format: String, content: ByteArray): Thumbnail? {
-            val type = ThumbnailType.forFormat(format) ?: return null
-            val thumbnail = Thumbnail(type, format, content)
+        fun restore(key: String, content: ByteArray): Thumbnail? {
+            val type = ThumbnailType.forKey(key) ?: return null
+            val thumbnail = Thumbnail(type, content)
             return thumbnail.takeIf { creators.any { it.type == type && it.isUsable(thumbnail) } }
         }
     }

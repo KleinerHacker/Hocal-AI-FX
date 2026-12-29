@@ -94,7 +94,7 @@ class ProjectManagerThumbnailTest {
 
     private fun read(entry: HistoryEntryModel): ByteArray? = ProjectManager.thumbnail(entry)?.content
 
-    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, "png", bytes)
+    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, bytes)
 
     private fun save(name: String): Path = directory.resolve(name).also { ProjectManager.saveAndWait(it) }
 

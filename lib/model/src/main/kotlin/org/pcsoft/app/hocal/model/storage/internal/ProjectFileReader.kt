@@ -155,10 +155,10 @@ class ProjectFileReader(
         while (true) {
             val name = nextEntry(zip)?.name ?: break
             checkPath(name)
-            // A thumbnail is listed without its format, which only the file itself tells.
-            val format = name.substringAfterLast('.', "")
-            val stem = name.removeSuffix(format)
-            val isThumbnail = ProjectNameRules.isValidExtension(format) && layout[stem] is ZipContent.Thumbnail
+            // A thumbnail is listed without its kind, which only the file itself tells.
+            val kind = name.substringAfterLast('.', "")
+            val stem = name.removeSuffix(kind)
+            val isThumbnail = ProjectNameRules.isValidExtension(kind) && layout[stem] is ZipContent.Thumbnail
             val key = if (isThumbnail) stem else name
             val content = layout[key]?.takeIf { isThumbnail || it !is ZipContent.Thumbnail }
                 ?: invalid("Unknown ZIP entry '$name'")
@@ -173,7 +173,7 @@ class ProjectFileReader(
                 is ZipContent.Thumbnail -> {
                     val bytes = readThumbnail(zip, name)
                     // The writer places a thumbnail behind its version; anywhere else it counts as missing.
-                    val thumbnail = bytes?.let { StoredThumbnail(format, it) }
+                    val thumbnail = bytes?.let { StoredThumbnail(kind, it) }
                     if (thumbnail != null && content.id in store && acceptThumbnail(thumbnail)) {
                         store.writeThumbnail(content.id, thumbnail)
                     }

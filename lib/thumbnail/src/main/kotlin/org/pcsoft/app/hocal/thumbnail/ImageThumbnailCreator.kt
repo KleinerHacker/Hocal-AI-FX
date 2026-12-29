@@ -38,7 +38,7 @@ class ImageThumbnailCreator : ThumbnailCreator {
 
     override fun supports(extension: String): Boolean = extension.lowercase(Locale.ROOT) in extensions
 
-    override fun create(content: InputStream): Thumbnail = Thumbnail(type, FORMAT, encode(shrink(decode(content))))
+    override fun create(content: InputStream): Thumbnail = Thumbnail(type, encode(shrink(decode(content))))
 
     // A PNG inside the box that can be decoded completely.
     override fun isUsable(thumbnail: Thumbnail): Boolean {
