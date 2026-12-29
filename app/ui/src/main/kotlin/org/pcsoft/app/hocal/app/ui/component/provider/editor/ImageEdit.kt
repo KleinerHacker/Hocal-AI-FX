@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import javafx.scene.image.Image
 import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.ImageFormat
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 
 /**
@@ -30,5 +31,5 @@ class ImageEdit(
     val image: Image,
 ) {
     /** The changed image as PNG, the content of the history entry. */
-    val content: ByteArray = ImageFiles.encodePng(image)
+    val content: ByteArray = ImageFiles.encode(image, ImageFormat.PNG)
 }

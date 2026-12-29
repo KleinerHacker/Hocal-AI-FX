@@ -25,12 +25,13 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
  * it. See [selectedOperation].
  *
  * The panes belong to the component and must not be changed from outside. Its content lives in
- * `ImageOperationPanelView.fxml`. A panel for a kind of operations derives from this class, see [ImageToolPanel].
+ * `ImageOperationPanelView.fxml`. Every kind of operations has a panel of its own that derives from this class,
+ * see [ImageToolPanel].
  *
  * @param T The kind of the operations.
  * @param operations The operations in the order they are shown; the groups follow the order of their first operation.
  */
-open class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Accordion() {
+abstract class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Accordion() {
 
     /** The property of [selectedOperation]. */
     val selectedOperationProperty: ReadOnlyObjectProperty<T?>

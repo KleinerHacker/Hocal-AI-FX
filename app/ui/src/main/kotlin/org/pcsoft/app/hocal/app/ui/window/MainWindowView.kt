@@ -39,6 +39,7 @@ import javafx.scene.input.KeyCombination
 import javafx.scene.layout.VBox
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.ImageFormat
 import org.pcsoft.app.hocal.app.ui.component.FilesDropEvent
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
@@ -888,7 +889,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             .map { if (it == 1) base else "$base ($it)" }
             .first { it.lowercase() !in taken }
         val file = try {
-            dragExport.emptyDirectory().resolve("$name.png").also { ImageFiles.writePng(image, it) }
+            dragExport.emptyDirectory().resolve("$name.png").also { ImageFiles.write(image, it, ImageFormat.PNG) }
         } catch (e: IOException) {
             return showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
         }
