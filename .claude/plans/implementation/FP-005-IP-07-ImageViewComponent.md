@@ -31,6 +31,7 @@
 
 * [ ] Overlay-Platz über dem Bild in Bildkoordinaten anbieten
 * [ ] Maus-Hook leitet Ereignisse in Bildkoordinaten an einen von außen gesetzten Handler weiter
+* [ ] Nur die linke Maustaste an den Handler weiterleiten
 * [ ] Demo `ZoomImageViewDemo` im Quellsatz `demo` anlegen
 
 ## Aufgabe 6: Tests
@@ -40,6 +41,7 @@
 * [ ] Mausrad ohne Strg ändert den Zoom nicht und scrollt
 * [ ] Kleines Bild bleibt bei jedem Zoom zentriert
 * [ ] Maus-Hook liefert Bildkoordinaten, die zum Zoom passen
+* [ ] Ziehen mit dem Zuschneiden-Werkzeug liefert bei 50 % und 200 % das richtige Rechteck
 * [ ] Overlay liegt auf derselben Bildfläche bei jedem Zoom
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 

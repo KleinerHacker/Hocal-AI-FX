@@ -8,7 +8,7 @@ Status: IN_PROGRESS
 |----|---------------------|--------|
 | IP-01 | Side Tab Bar Component | COMPLETED |
 | IP-02 | Edit History Entries | COMPLETED |
-| IP-03 | Tool Panel Component | NOT_STARTED |
+| IP-03 | Tool Panel Component | COMPLETED |
 | IP-04 | Filter Panel Component | NOT_STARTED |
 | IP-05 | AI Panel Component | NOT_STARTED |
 | IP-06 | History Panel Component | NOT_STARTED |
@@ -20,7 +20,7 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-18%
+27%
 
 ## Notes
 
@@ -30,5 +30,8 @@ the cloud session cannot build `app/ui` without a GitHub Packages token for Pane
 IP-02 is completed: the name of a history entry, the data kinds `filter` and `crop` and
 `ProjectManager.addHistoryEntry`. `lib/model` and `lib/fx-model` are built and tested in the cloud session; the change
 of one demo in `app/ui` is compiled by the pipeline only.
+
+IP-03 is completed: the base of the image operations, the crop tool and `ImageToolPanel`, with demos and tests.
+Verified by the pipeline only.
 
 The history list (IP-06) still depends on FP-006 (Project Thumbnails).

@@ -12,17 +12,24 @@
 
 package org.pcsoft.app.hocal.app.util
 
+import javafx.scene.image.WritableImage
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.fx.model.ImportFailure
 import org.pcsoft.app.hocal.fx.model.ImportFailureReason
+import org.testfx.framework.junit5.ApplicationExtension
+import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import javax.imageio.ImageIO
 
 /**
  * Tests of [ImageFiles].
  */
+@ExtendWith(ApplicationExtension::class)
 class ImageFilesTest {
 
     /**
@@ -49,4 +56,50 @@ class ImageFilesTest {
             failures,
         )
     }
+
+    /**
+     * Use case: the supported formats are exactly what the runtime reads, and each of them can be written.
+     */
+    @Test
+    fun formatsMatchTheImageSupportOfTheRuntime() {
+        assertEquals(ImageIO.getReaderFileSuffixes().map { it.lowercase() }.toSet(), ImageFiles.extensions)
+        ImageFormat.entries.forEach {
+            assertTrue(ImageIO.getImageWritersByFormatName(it.formatName).hasNext(), "Writer of $it")
+        }
+    }
+
+    /**
+     * Use case: a picture is turned into bytes or a file of every format and can be read again.
+     */
+    @Test
+    fun everyFormatIsEncodedAndWritten(@TempDir directory: Path) {
+        val picture = WritableImage(8, 6)
+
+        ImageFormat.entries.forEach { format ->
+            val encoded = ImageIO.read(ByteArrayInputStream(ImageFiles.encode(picture, format)))
+            assertEquals(8 to 6, encoded.width to encoded.height, "Encoded $format")
+
+            val file = directory.resolve("picture.${format.extensions.first()}")
+            ImageFiles.write(picture, file, format)
+            val written = ImageIO.read(file.toFile())
+            assertEquals(8 to 6, written.width to written.height, "Written $format")
+        }
+    }
+
+    /**
+     * Use case: PNG keeps the transparency of a picture; a format without transparency shows it white.
+     */
+    @Test
+    fun transparencyBecomesWhiteWithoutAlpha() {
+        // A new picture is transparent everywhere.
+        val picture = WritableImage(8, 8)
+
+        fun pixel(format: ImageFormat) =
+            ImageIO.read(ByteArrayInputStream(ImageFiles.encode(picture, format))).getRGB(0, 0)
+
+        assertEquals(0, pixel(ImageFormat.PNG) ushr 24)
+        assertEquals(-1, pixel(ImageFormat.BMP))
+        assertEquals(-1, pixel(ImageFormat.JPEG))
+    }
 }
+

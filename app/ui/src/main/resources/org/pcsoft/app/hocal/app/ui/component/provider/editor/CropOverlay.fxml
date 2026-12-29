@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.shape.Path?>
+
+<!-- The look of the crop tool: darkens the image around the dragged shape; coordinates are image pixels. -->
+<Path xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" mouseTransparent="true" visible="false"
+      fill="#00000099" fillRule="EVEN_ODD" stroke="$null"/>
