@@ -47,6 +47,9 @@ description: Rules for operations of the Java FX UI that run in the background -
   * Editing an image in the editor window (changing, synchronous): blocked by save, import, load and move; blocks
     nothing, it is over at once
   * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
+  * Creation of missing thumbnails (non-changing, started by the `ProjectManager` itself): blocked by nothing and
+    blocks nothing, it does not count for `busy`; what it reads may be replaced or removed while it runs, its result is
+    dropped then
 
 ## State
 
@@ -82,6 +85,8 @@ description: Rules for operations of the Java FX UI that run in the background -
     with its indicator, and the popup closes with the last operation
   * A new operation adds its row to the popup in the FXML and its property to the status bar; the order of the rows is
     the order of naming
+* Exception: the creation of missing thumbnails has NO row in the status bar and is neither asked about nor waited for
+  at closing; its state is the list `entriesWithPendingThumbnail` of the `ProjectManager`, shown at the entry itself
 * The status bar is a component bound from outside, it gets one property per operation like its other values
 * No progress value, no progress dialog and no cancelling, unless a plan asks for it explicitly
 * A close request of the user while ANY operation (save, import, export, load) runs is never ignored and never carried

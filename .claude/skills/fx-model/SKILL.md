@@ -184,6 +184,8 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 ## Testing
 
 * Load the `testing` skill before writing the tests
+* The tests of the library create no thumbnails in the background: the extension `NoThumbnailCreation` is registered for
+  all of them; a test about the creation sets `thumbnailExecutor` itself and restores it
 * EVERY FX model and holder gets a test class of its own, watched through bindings the way a view watches it
 * For EVERY FX model a test MUST prove for ALL fields
   * The value is read from the wrapped POJO
