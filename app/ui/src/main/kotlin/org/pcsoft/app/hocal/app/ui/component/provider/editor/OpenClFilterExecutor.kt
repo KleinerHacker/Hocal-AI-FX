@@ -70,12 +70,12 @@ internal class OpenClFilterExecutor private constructor(
         try {
             MemoryStack.stackPush().use { stack ->
                 val error = IntArray(1)
-                val flags = CL_MEM_READ_ONLY.toLong() or CL_MEM_COPY_HOST_PTR.toLong()
+                val flags = CL_MEM_READ_ONLY or CL_MEM_COPY_HOST_PTR
                 source = clCreateBuffer(context, flags, input, error)
                 verify(error[0], "input buffer")
 
                 val targetError = stack.mallocInt(1)
-                target = clCreateBuffer(context, CL_MEM_WRITE_ONLY.toLong(), output.size * 4L, targetError)
+                target = clCreateBuffer(context, CL_MEM_WRITE_ONLY, output.size * 4L, targetError)
                 verify(targetError.get(0), "output buffer")
 
                 kernel = clCreateKernel(program, filter.kernel.name as CharSequence, error)
@@ -149,7 +149,7 @@ internal class OpenClFilterExecutor private constructor(
                 val platforms = stack.mallocPointer(count.get(0))
                 verify(clGetPlatformIDs(platforms, null as IntBuffer?), "platforms")
 
-                for (type in listOf(CL_DEVICE_TYPE_GPU.toLong(), CL_DEVICE_TYPE_ALL.toLong())) {
+                for (type in listOf(CL_DEVICE_TYPE_GPU, CL_DEVICE_TYPE_ALL)) {
                     for (index in 0 until platforms.capacity()) {
                         val platform = platforms.get(index)
                         val devices = stack.mallocInt(1)
