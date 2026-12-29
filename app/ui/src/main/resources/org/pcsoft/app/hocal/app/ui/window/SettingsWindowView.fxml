@@ -49,6 +49,7 @@
                     </HBox>
                 </VBox>
                 <VBox fx:id="pnlAppearance" spacing="8.0">
+                    <Label text="%window.settings.appearance.gallery" styleClass="settings-heading"/>
                     <Label text="%window.settings.appearance.tileScale" labelFor="$sldTileScale"/>
                     <HBox spacing="8.0" alignment="CENTER_LEFT">
                         <Slider fx:id="sldTileScale" min="75.0" max="125.0" blockIncrement="5.0" majorTickUnit="5.0"
