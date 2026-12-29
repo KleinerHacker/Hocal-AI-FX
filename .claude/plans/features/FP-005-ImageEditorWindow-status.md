@@ -39,4 +39,5 @@ warning of the status bar. Verified by the pipeline only, the kernels on the sof
 
 IP-05 is completed: the empty `ImageAiPanel` with demo and test. Verified by the pipeline only.
 
-The history list (IP-06) still depends on FP-006 (Project Thumbnails).
+The history list (IP-06) shows type icons and no longer waits for FP-006 (Project Thumbnails), which adds the
+thumbnails afterwards.

@@ -23,11 +23,10 @@
 ## Reihenfolge
 
 * 0. FP-003 vollständig abgeschlossen - Voraussetzung für IP-02 und IP-09; FP-002 ist abgeschlossen
-* 0. FP-006 (Thumbnails) abgeschlossen - Voraussetzung für IP-06
 * 1. IP-01, IP-02, IP-05, IP-07 - ohne Voraussetzung untereinander; laufen parallel
 * 2. IP-03 - Voraussetzung: IP-02; läuft parallel zu IP-04 und IP-06
 * 2. IP-04 - Voraussetzung: IP-02; läuft parallel zu IP-03 und IP-06
-* 2. IP-06 - Voraussetzung: IP-02, FP-006; läuft parallel zu IP-03 und IP-04
+* 2. IP-06 - Voraussetzung: IP-02; läuft parallel zu IP-03 und IP-04
 * 3. IP-08 - Voraussetzung: IP-01 bis IP-07
 * 4. IP-09 - Voraussetzung: IP-08, FP-003; läuft parallel zu IP-10
 * 4. IP-10 - Voraussetzung: IP-08; läuft parallel zu IP-09

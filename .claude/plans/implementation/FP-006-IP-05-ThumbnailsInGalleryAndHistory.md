@@ -1,10 +1,11 @@
-# FP-006 IP-05: Thumbnails In Gallery
+# FP-006 IP-05: Thumbnails In Gallery And History
 
 ## Aufgabe 1: Vorbereitung
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-05 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
 * [ ] Prüfen, dass IP-01, IP-03, IP-04 und FP-003 mit echtem Bild in der Kachel abgeschlossen sind
+* [ ] Prüfen, dass die History-Liste aus FP-005 vorhanden ist
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
 ## Aufgabe 2: Festlegungen
@@ -21,16 +22,23 @@
 * [ ] Kachel wechselt auf das Thumbnail, sobald der Eintrag die Liste der fehlenden verlässt
 * [ ] Dekodiertes Bild beim Verlassen des Bildschirms freigeben, nach Skill `fx-component-lifecycle`
 
-## Aufgabe 4: Tests
+## Aufgabe 4: History-Liste
+
+* [ ] Zelle von `ImageHistoryPanel` zeigt das Thumbnail ihres Eintrags statt des Typ-Icons
+* [ ] Ohne Thumbnail oder bei Fehler bleibt das Typ-Icon; danach wechselt die Zelle von selbst
+* [ ] Dekodierte Bilder der Zellen beim Ausblenden freigeben
+
+## Aufgabe 5: Tests
 
 * [ ] Kachel eines Bildes mit Thumbnail zeigt es
 * [ ] Kachel ohne Thumbnail zeigt das Icon und wechselt nach der Erzeugung
 * [ ] Nicht lesbares Thumbnail zeigt das Icon
 * [ ] Andere Medienarten zeigen unverändert ihr Icon
 * [ ] Vorschau zeigt weiter das echte Bild
+* [ ] History-Liste zeigt Thumbnails; ein Eintrag ohne Thumbnail erhält es später
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
 
-## Aufgabe 5: Dokumentation, Build und Abschluss
+## Aufgabe 6: Dokumentation, Build und Abschluss
 
 * [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc prüfen; CHANGELOG-Eintrag ergänzen
 * [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen

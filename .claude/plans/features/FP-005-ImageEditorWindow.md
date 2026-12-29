@@ -9,7 +9,7 @@ area; it does not build the finished editor:
 
 * left: tab "Tools" with a crop tool (it really cuts the image), grouped in an accordion
 * right top: tab "Filters" with a negative filter (demo), grouped in an accordion, and an empty tab "AI"
-* right bottom: tab "History" with a list of the history entries (thumbnail and stored name only)
+* right bottom: tab "History" with a list of the history entries (icon of the type and stored name only)
 * two project commands (`.claude/commands`) that describe how a further tool and a further filter are added
 
 ## 2. Current State
@@ -21,7 +21,7 @@ area; it does not build the finished editor:
 * `Gallery` / `GalleryItem` (`app/ui`, `ui.component`) show one tile per medium; no activation (double click) event
 * `HistoryEntry` carries `id`, `extension`, `created` and `data`; the only `HistoryEntryData` kind is `original`
   (static `@JsonTypeInfo` mapping, `manifest.schema.json` describes it); there is no name and no other kind
-* FP-006 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`
+* FP-006 (Project Thumbnails, planned) gives every history entry a stored thumbnail, created by the `ProjectManager`; it follows this feature and adds them to the history list
 * `MainWindow` is the only window; its state (bounds, maximized, divider position) is kept by `StatusStore` and
   `MainWindowStatus` in `app/ui` (`data`), the YAML file `status.yaml` with the entry `mainWindow`, described by
   `status.schema.json`; both classes are written for the main window only
@@ -49,7 +49,7 @@ area; it does not build the finished editor:
 * "Filters": accordion of filter groups; selecting a filter shows its settings below it and an "Apply" button;
   group "General" holds "Negative" (no settings); apply creates a new history entry
 * "AI": empty
-* "History": list of the history entries of the medium, each with its stored thumbnail and its stored name;
+* "History": list of the history entries of the medium, each with the icon of its type and its stored name;
   selectable; the selection is only marked, nothing else happens
 * Every state value of the window (bounds, maximized, divider positions, selected tab per bar, zoom factor,
   expanded accordion group) is saved ONCE for the window type, not per window instance: the window that is closed
@@ -102,12 +102,12 @@ area; it does not build the finished editor:
       platform the CPU version runs, split into stripes over all cores, and a warning with an icon appears in the
       status bar of the main window
 * History
-    * list entries newest first or oldest first (decided in IP-06), each with its thumbnail and its name; a selection
+    * list entries newest first or oldest first (decided in IP-06), each with the icon of its type and its name; a selection
       is only marked; nothing else
     * the name is a stored field of the history entry; the creator of the entry sets it (the filter name, the tool
       name); an empty name shows the localized name of the data kind (`original` -> "Original")
-    * the thumbnail is the stored one of the entry, taken from the `ProjectManager` (FP-006); this feature scales
-      nothing itself
+    * an entry shows the icon of its type; this feature reads and scales no thumbnail, stored thumbnails come with
+      FP-006
     * edited versions are written as PNG
 * Window state
     * all values above are written to the status file under the entry `imageEditorWindow`; reading and writing follow
@@ -189,8 +189,8 @@ area; it does not build the finished editor:
   `ProjectManager.addHistoryEntry` with `CropEntryData`
 * Filter: selection in the filter panel -> settings node of the filter and "Apply" -> `ImageFilter.apply(image,
   settings)` -> result encoded -> `ProjectManager.addHistoryEntry` -> the history list and the shown image follow
-* History: the history of the medium is a list of entry models -> the history panel shows the stored thumbnail
-  (`ProjectManager`, FP-006) and the stored name
+* History: the history of the medium is a list of entry models -> the history panel shows the icon of the type
+  and the stored name
 * State: window close -> view reads bounds, dividers, selected tabs, zoom, expanded group -> `StatusStore` writes the
   status of the editor window type
 
@@ -203,7 +203,7 @@ area; it does not build the finished editor:
 | IP-03 | Tool Panel Component (COMPLETED)     | Accordion of tool groups, tool abstraction, crop tool that cuts the image              | IP-02                     |
 | IP-04 | Filter Panel Component (COMPLETED)   | Accordion of filter groups, settings, Apply button, negative filter (demo)             | IP-02                     |
 | IP-05 | AI Panel Component (COMPLETED)       | Empty AI panel as a component of its own                                               | FP-002                    |
-| IP-06 | History Panel Component              | List with stored thumbnail and name, the view of the History tab                       | IP-02, FP-006             |
+| IP-06 | History Panel Component              | List with type icon and stored name, the view of the History tab                        | IP-02                     |
 | IP-07 | Image View Component                 | Image rendering, Ctrl + wheel zoom 50-200 %, centring, slot for overlays and tools     | FP-002                    |
 | IP-08 | Editor Window Assembly               | Window that joins all components, tab bars, splitters, connections                     | IP-01 to IP-07            |
 | IP-09 | Gallery Double Click And Opening     | Activation event of the gallery, opening the window from the main window               | IP-08, FP-003             |
@@ -445,12 +445,11 @@ The list of the history entries with the view of the History tab.
 
 **Scope**
 
-* In: `ImageHistoryPanel` with a `ListView`, a cell of thumbnail and name, a selectable list; the name is the stored
+* In: `ImageHistoryPanel` with a `ListView`, a cell of type icon and name, a selectable list; the name is the stored
   name of the entry, an empty name shows the localized name of its data kind
-* In: the thumbnail is the stored one from `ProjectManager.thumbnail` (FP-006); an entry without thumbnail shows the
-  icon of the type until it is created
+* In: every entry shows the icon of its type
 * In: demo, tests, bundles
-* Out: restoring, deleting, renaming, further entry values
+* Out: restoring, deleting, renaming, further entry values, thumbnails (FP-006)
 
 **Affected Areas**
 
@@ -458,15 +457,15 @@ The list of the history entries with the view of the History tab.
 
 **Dependencies**
 
-IP-02, FP-006 (access to the stored thumbnail and their automatic creation).
+IP-02.
 
 **Expected Result**
 
-* All entries of a medium are listed; a new entry appears without reopening and gets its thumbnail shortly after
+* All entries of a medium are listed; a new entry appears without reopening
 
 **Technical Considerations**
 
-* No scaling or decoding of the full content happens in this component
+* No content of an entry is read or decoded in this component
 * The panel is bound to the history list of the medium from outside
 
 ### IP-07: Image View Component
@@ -656,7 +655,7 @@ FP-003
 └── IP-02 Edit History Entries (COMPLETED)
     ├── IP-03 Tool Panel Component (COMPLETED)
     ├── IP-04 Filter Panel Component (COMPLETED)
-    └── IP-06 History Panel Component         (also needs FP-006)
+    └── IP-06 History Panel Component
 
 IP-01 + IP-03 + IP-04 + IP-05 + IP-06 + IP-07 ──> IP-08 Editor Window Assembly
 IP-08 ──> IP-10 Window Status Extension
@@ -664,7 +663,7 @@ IP-08 + FP-003 ──> IP-09 Gallery Double Click And Opening
 IP-03 + IP-04 ──> IP-11 Project Commands For Tools And Filters
 ```
 
-IP-01, IP-02, IP-05 and IP-07 start in parallel; IP-03, IP-04 and IP-06 follow IP-02 (IP-06 also needs FP-006);
+IP-01, IP-02, IP-05 and IP-07 start in parallel; IP-03, IP-04 and IP-06 follow IP-02;
 IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-04 are done.
 
 ## 9. Risks and Open Questions
@@ -675,7 +674,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * Every operation that changes the image creates a history entry, always
 * Selecting a history entry only marks it
 * The name of a history entry is a stored field of `HistoryEntry`
-* The history list uses the stored thumbnails of FP-006, no scaling in this feature
+* The history list shows type icons and does not wait for FP-006, which adds the stored thumbnails afterwards
 * Apply of a filter and the crop set the unsaved-changes flag
 * A medium that is already open in an editor window is never opened a second time; its window comes to the front
 * "New" and "Open" close every open editor window, after a warning in which the user chooses to go on or to cancel
@@ -691,7 +690,6 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 
 ### Risks
 
-* FP-006 is not finished; IP-06 cannot start before the thumbnail access of the history entries exists
 * Zoom and centring inside a `ScrollPane` are known to be fiddly (viewport size bindings, scroll bars flicker);
   to be solved and tested in IP-07
 * A filter on a large image takes time on the FX thread; accepted for the demo, to be moved when FP-003 or a later
@@ -722,7 +720,7 @@ IP-09 and IP-10 run in parallel after IP-08; IP-11 can start once IP-03 and IP-0
 * [ ] The crop tool in group "General" darkens the outside while dragging and cuts the image on release, adding a history entry
 * [ ] The negative filter in group "General" shows an Apply button and adds a history entry when applied; no operation changes the image without an entry
 * [ ] Tools and filters are shown in an accordion of groups; the tab "AI" is empty
-* [ ] The history list shows the stored thumbnail and the stored name per entry and can be selected
+* [ ] The history list shows the icon of the type and the stored name per entry and can be selected
 * [ ] Window state, divider positions, selected tabs and zoom are saved once for the window type; the last closed
   window wins
 * [ ] The commands `image-tool` and `image-filter` exist and describe how to add a tool and a filter
