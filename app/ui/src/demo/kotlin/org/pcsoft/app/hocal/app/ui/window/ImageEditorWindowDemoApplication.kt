@@ -65,7 +65,8 @@ class ImageEditorWindowDemoApplication : Application() {
     }
 
     private fun open(owner: Stage) {
-        val window = ImageEditorWindow()
+        // A status file of the demo, so that it does not change that of the user.
+        val window = ImageEditorWindow(folder.resolve("status.yaml"))
         window.media = medium
         window.centerOver(owner)
         window.show()

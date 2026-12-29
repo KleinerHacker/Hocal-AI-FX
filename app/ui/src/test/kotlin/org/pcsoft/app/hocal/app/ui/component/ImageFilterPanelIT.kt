@@ -71,6 +71,21 @@ class ImageFilterPanelIT {
         stage.show()
     }
 
+    /**
+     * Use case: the caller reads and writes which group of filters is open. Writing no group closes all of them,
+     * writing the id of a group opens it again.
+     */
+    @Test
+    fun openGroupIsReadAndWritten() {
+        assertEquals("general", panel.expandedGroup)
+
+        fx { panel.expandedGroup = null }
+        assertNull(panel.expandedGroup)
+
+        fx { panel.expandedGroup = "general" }
+        assertEquals("general", panel.expandedGroup)
+    }
+
     /** Use case: the group "General" is open and shows the negative filter; no filter is selected. */
     @Test
     fun showsTheNegativeFilterInTheGeneralGroup() {

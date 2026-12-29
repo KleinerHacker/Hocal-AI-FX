@@ -13,14 +13,14 @@ Status: IN_PROGRESS
 | IP-05 | AI Panel Component | COMPLETED |
 | IP-06 | History Panel Component | COMPLETED |
 | IP-07 | Image View Component | COMPLETED |
-| IP-08 | Editor Window Assembly | IN_PROGRESS |
+| IP-08 | Editor Window Assembly | COMPLETED |
 | IP-09 | Gallery Double Click And Opening | NOT_STARTED |
-| IP-10 | Window Status Extension | NOT_STARTED |
+| IP-10 | Window Status Extension | COMPLETED |
 | IP-11 | Project Commands For Tools And Filters | NOT_STARTED |
 
 ## Overall Progress
 
-64%
+82%
 
 ## Notes
 
@@ -46,3 +46,9 @@ IP-06 is completed: `ImageHistoryPanel` with type icon and name per version, new
 screenshot. Each version is an `ImageHistoryItem` with its age; the clock lives in `lib/resources`. Verified by the
 pipeline only. It does not wait for FP-006 (Project Thumbnails), which adds the
 thumbnails afterwards.
+
+IP-08 is completed: `ImageEditorWindow` with its view and view model, demo, tests and three screenshots. Verified by
+the pipeline only.
+
+IP-10 is completed, delivered with IP-08: the entry `imageEditorWindow` of the status file with bounds, maximized
+state, three dividers, tab, zoom and open groups. Verified by the pipeline only.

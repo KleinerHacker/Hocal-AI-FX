@@ -60,6 +60,13 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
 * FORBIDDEN: setting `StageStyle.TRANSPARENT`, the scene fill and `attachStage` by hand
 * The rules of the frame are in the `window` skill
 
+## Remembered Place Of A Window - `NormalBounds`
+
+* A window that remembers its bounds uses `NormalBounds(stage, bounds, maximized, minWidth, minHeight)`
+  (`ui.util.NormalBounds.kt`) before it is shown: it applies them, limited to the screens, and `current()` gives the
+  bounds of the normal state afterwards
+* FORBIDDEN: following `x`, `y`, `width` and `height` of a stage by hand
+
 ## New helper
 
 * A pattern that appears a second time in `app/ui` becomes a helper in these packages, with its own test, and is

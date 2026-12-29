@@ -41,8 +41,17 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowDividers
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowGroups
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
+import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
+import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
+import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
@@ -70,6 +79,17 @@ class ImageEditorWindowIT {
     private lateinit var medium: ProjectMediaModel
     private lateinit var window: ImageEditorWindow
     private var anchor: Stage? = null
+
+    // A status file of the test, so that the state of the user neither shows nor changes.
+    private val statusFile: Path get() = directory.resolve("status.yaml")
+
+    private val remembered = ImageEditorWindowStatus(
+        bounds = WindowBounds(25.0, 35.0, 1000.0, 700.0),
+        dividers = ImageEditorWindowDividers(0.2, 0.7, 0.4),
+        tabs = ImageEditorWindowTabs(ImageEditorWindowTabs.AI),
+        zoom = 1.5,
+        groups = ImageEditorWindowGroups(tools = "", filters = ""),
+    )
 
     /** Imports the pictures into an empty project and loads the default settings. */
     @Start
@@ -177,7 +197,7 @@ class ImageEditorWindowIT {
                 width = 400.0
                 height = 300.0
             }
-            window = ImageEditorWindow().also {
+            window = ImageEditorWindow(statusFile).also {
                 it.media = medium
                 it.centerOver(anchor!!)
                 it.show()
@@ -387,9 +407,101 @@ class ImageEditorWindowIT {
         assertEquals(1000, medium.historyModels.size)
     }
 
+    /**
+     * Use case: the window was closed before. It opens again at the same place and size, with the same three dividers,
+     * the same tab, the same zoom and the same groups, and a remembered place wins over the window it is opened from.
+     */
+    @Test
+    fun opensWithTheRememberedState() {
+        StatusStore(statusFile).save(remembered)
+
+        open(centered = true)
+
+        assertEquals(25.0, window.x, 1.0)
+        assertEquals(35.0, window.y, 1.0)
+        assertEquals(1000.0, window.width, 1.0)
+        assertEquals(700.0, window.height, 1.0)
+        val sides = (node("pnlSplit") as SplitPane).dividerPositions
+        assertEquals(0.2, sides[0], 0.01)
+        assertEquals(0.7, sides[1], 0.01)
+        assertEquals(0.4, (node("pnlRightSplit") as SplitPane).dividerPositions[0], 0.02)
+        assertTrue(tab("barRightTop", "ai").isSelected)
+        assertTrue(node("pnlAi").isVisible)
+        assertEquals(1.5, (node("imgView") as ZoomImageView).zoom)
+        assertNull((node("pnlTools") as ImageToolPanel).expandedGroup)
+        assertNull((node("pnlFilters") as ImageFilterPanel).expandedGroup)
+    }
+
+    /**
+     * Use case: the user arranges the window and closes it. Place, size, dividers, tab, zoom and groups are written to
+     * the status file.
+     */
+    @Test
+    fun writesItsStateWhenItCloses() {
+        open()
+
+        fx {
+            window.x = 45.0
+            window.y = 55.0
+            window.width = 1100.0
+            window.height = 750.0
+        }
+        fx {
+            (node("pnlSplit") as SplitPane).setDividerPositions(0.25, 0.75)
+            (node("pnlRightSplit") as SplitPane).setDividerPositions(0.6)
+            tab("barRightTop", "ai").fire()
+            (node("imgView") as ZoomImageView).zoom = 2.0
+            (node("pnlTools") as ImageToolPanel).expandedGroup = null
+        }
+        fx { window.hide() }
+
+        val written = StatusStore(statusFile).loadImageEditorWindow()
+        assertEquals(45.0, written.bounds.x!!, 1.0)
+        assertEquals(55.0, written.bounds.y!!, 1.0)
+        assertEquals(1100.0, written.bounds.width, 1.0)
+        assertEquals(750.0, written.bounds.height, 1.0)
+        assertFalse(written.maximized)
+        assertEquals(0.25, written.dividers.toolsImage, 0.01)
+        assertEquals(0.75, written.dividers.imagePanels, 0.01)
+        assertEquals(0.6, written.dividers.filtersHistory, 0.02)
+        assertEquals(ImageEditorWindowTabs.AI, written.tabs.rightTop)
+        assertEquals(2.0, written.zoom)
+        assertEquals(ImageEditorWindowGroups("", "general"), written.groups)
+    }
+
+    /** Use case: a maximized window is remembered as maximized, together with the size it comes back to. */
+    @Test
+    fun remembersTheMaximizedState() {
+        StatusStore(statusFile).save(remembered.copy(maximized = true))
+
+        open()
+        assertTrue(window.isMaximized)
+        fx { window.hide() }
+
+        val written = StatusStore(statusFile).loadImageEditorWindow()
+        assertTrue(written.maximized)
+        assertEquals(1000.0, written.bounds.width, 1.0)
+    }
+
+    /** Use case: of two editor windows the one closed last decides how the next one opens. */
+    @Test
+    fun theWindowClosedLastWins() {
+        open()
+        val first = window
+        open()
+
+        fx { (window.scene.lookup("#imgView") as ZoomImageView).zoom = 0.5 }
+        fx { (first.scene.lookup("#imgView") as ZoomImageView).zoom = 1.75 }
+        fx { window.hide() }
+        fx { first.hide() }
+        open()
+
+        assertEquals(1.75, (node("imgView") as ZoomImageView).zoom)
+    }
+
     // Shows the window for [medium], if asked for over the middle of another window.
     private fun open(centered: Boolean = false) = fx {
-        window = ImageEditorWindow().also { it.media = medium }
+        window = ImageEditorWindow(statusFile).also { it.media = medium }
         if (centered) {
             // Only its bounds count, so it is not shown.
             anchor = Stage().apply {

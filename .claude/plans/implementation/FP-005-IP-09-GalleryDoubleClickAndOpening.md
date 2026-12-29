@@ -30,7 +30,7 @@
 
 * [ ] `MainWindowViewModel` reagiert auf das Ereignis und erzeugt das Editor-Fenster für das Medium
 * [ ] Fenster wird nicht doppelt für denselben Klick geöffnet
-* [ ] Editor-Fenster vor dem Anzeigen mit `centerOver` über dem Hauptfenster platzieren
+* [ ] Editor-Fenster vor dem Anzeigen mit `centerOver` platzieren; eine gemerkte Position hat Vorrang
 
 ## Aufgabe 5: Registrierung
 
@@ -64,6 +64,7 @@
 ## Aufgabe 8: Dokumentation, Build und Abschluss
 
 * [ ] Skill `project-docs` anwenden; README, MkDocs, KDoc prüfen; CHANGELOG-Eintrag ergänzen
+* [ ] MkDocs: gemerkten Zustand des Editorfensters und den Eintrag `imageEditorWindow` beschreiben
 * [ ] Build über einen Agenten mit dem voll qualifizierten Gradle-Ziel `:app:hocal-ui:build` ausführen
 * [ ] Fehler beheben und das Ergebnis des Builds melden
 * [ ] Statusdatei: IP-09 auf `COMPLETED`, Fortschritt und Gesamtstatus neu berechnen

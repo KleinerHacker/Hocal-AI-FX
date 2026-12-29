@@ -66,7 +66,10 @@ class ImageFilterPanelDemoApplication : Application() {
             result.text = "Image reset"
         }
 
-        val controls = HBox(8.0, hasImage, reset, result)
+        val groups = Button("Open or close the group")
+        groups.setOnAction { panel.expandedGroup = if (panel.expandedGroup == null) "general" else null }
+
+        val controls = HBox(8.0, hasImage, reset, groups, result)
         controls.padding = Insets(8.0)
 
         stage.title = "ImageFilterPanel demo"

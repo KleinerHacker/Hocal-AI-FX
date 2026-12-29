@@ -17,10 +17,16 @@ import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.SplitPane
 import javafx.scene.image.Image
 import javafx.scene.layout.BorderPane
 import javafx.util.Duration
 import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowDividers
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowGroups
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
+import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
@@ -46,6 +52,12 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
 
     @FXML
     private lateinit var barRightTop: SideTabBar
+
+    @FXML
+    private lateinit var pnlSplit: SplitPane
+
+    @FXML
+    private lateinit var pnlRightSplit: SplitPane
 
     @FXML
     private lateinit var pnlTools: ImageToolPanel
@@ -93,6 +105,34 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
             ),
         )
     }
+
+    /** Restores what can be set before the window is shown: the chosen tab, the zoom and the open groups. */
+    fun restore(status: ImageEditorWindowStatus) {
+        barRightTop.selectedTab = barRightTop.tabs.first { it.id == status.tabs.rightTop }
+        imgView.zoom = status.zoom
+        status.groups.tools?.let { pnlTools.expandedGroup = it }
+        status.groups.filters?.let { pnlFilters.expandedGroup = it }
+    }
+
+    /** Sets the dividers; they keep their place only if the window already has its final size. */
+    fun restoreDividers(dividers: ImageEditorWindowDividers) {
+        pnlSplit.setDividerPositions(dividers.toolsImage, dividers.imagePanels)
+        pnlRightSplit.setDividerPositions(dividers.filtersHistory)
+    }
+
+    /** What is remembered of the window: its [bounds] and [maximized] state and what its content shows. */
+    fun status(bounds: WindowBounds, maximized: Boolean) = ImageEditorWindowStatus(
+        bounds = bounds,
+        maximized = maximized,
+        dividers = ImageEditorWindowDividers(
+            toolsImage = pnlSplit.dividerPositions[0],
+            imagePanels = pnlSplit.dividerPositions[1],
+            filtersHistory = pnlRightSplit.dividerPositions[0],
+        ),
+        tabs = ImageEditorWindowTabs(checkNotNull(barRightTop.selectedTab).id),
+        zoom = imgView.zoom,
+        groups = ImageEditorWindowGroups(pnlTools.expandedGroup.orEmpty(), pnlFilters.expandedGroup.orEmpty()),
+    )
 
     /** Called by the FXML loader when the user applies a filter. */
     @FXML

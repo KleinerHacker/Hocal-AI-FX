@@ -13,13 +13,20 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
+import javafx.application.Platform
 import javafx.beans.property.ObjectProperty
 import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.Window
+import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.data.AppHome
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
+import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import java.nio.file.Path
 import java.util.ResourceBundle
 
 /**
@@ -30,31 +37,51 @@ import java.util.ResourceBundle
  * has no owner and is not modal, so it has an entry of its own in the task bar. The [media] is set before the window is
  * shown.
  *
+ * Position, size, maximized state, the three dividers, the chosen tab, the zoom and the open groups are remembered, see
+ * [ImageEditorWindowStatus]: the window reads them when it is built and writes them when it is closed. There is one
+ * state for all editor windows, so the one closed last wins. Without a remembered state the window is 1200 x 800.
+ *
  * Its content lives in `ImageEditorWindowView.fxml`.
+ *
+ * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  */
-class ImageEditorWindow : Stage() {
+class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     private val viewModel: ImageEditorWindowViewModel
+
+    private val statusStore = StatusStore(statusFile)
+
+    // The bounds of the window in its normal state; a maximized window comes back to them.
+    private val normalBounds: NormalBounds
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(ImageEditorWindowView::class.java).resourceBundle(bundle).load()
         viewModel = tuple.viewModel
+        val view = tuple.codeBehind
         // The frame of PaneliumFX draws the window itself; this has to happen before the window is shown.
         useChromeFrame(tuple.view)
         titleProperty().bind(viewModel.title)
-        val (limitedWidth, limitedHeight) = WindowPlacement.limitSize(
-            DEFAULT_WIDTH,
-            DEFAULT_HEIGHT,
-            MIN_WIDTH,
-            MIN_HEIGHT,
-            screens(),
-        )
-        width = limitedWidth
-        height = limitedHeight
-        minWidth = MIN_WIDTH
-        minHeight = MIN_HEIGHT
+        minWidth = ImageEditorWindowStatus.MIN_WIDTH
+        minHeight = ImageEditorWindowStatus.MIN_HEIGHT
         isResizable = true
         icons.setAll(HocalIcons.application())
+
+        val status = statusStore.loadImageEditorWindow()
+        normalBounds = NormalBounds(
+            this,
+            status.bounds,
+            status.maximized,
+            ImageEditorWindowStatus.MIN_WIDTH,
+            ImageEditorWindowStatus.MIN_HEIGHT,
+        )
+        view.restore(status)
+        // Event handlers, so that a caller can still use `onShown` and `onHidden`.
+        // The split panes keep the widths of their sides while they are resized, so the remembered positions are set
+        // once the window is shown with its final size.
+        addEventHandler(WindowEvent.WINDOW_SHOWN) { Platform.runLater { view.restoreDividers(status.dividers) } }
+        addEventHandler(WindowEvent.WINDOW_HIDDEN) {
+            statusStore.save(view.status(normalBounds.current(), isMaximized))
+        }
     }
 
     /** The medium that is edited; set before the window is shown. */
@@ -67,23 +94,16 @@ class ImageEditorWindow : Stage() {
 
     /**
      * Places the window over the middle of [anchor] without making [anchor] its owner; called before the window is
-     * shown. If the window could not be reached there, it keeps its default place.
+     * shown. A window with a remembered position stays there, and if it could not be reached over [anchor], it keeps
+     * its default place.
      */
     fun centerOver(anchor: Window) {
+        if (normalBounds.positionRestored) return
         val left = anchor.x + (anchor.width - width) / 2
         val top = anchor.y + (anchor.height - height) / 2
-        if (WindowPlacement.isReachable(left, top, width, screens())) {
+        if (WindowPlacement.isReachable(left, top, width, Screen.getScreens().map { it.visualBounds })) {
             x = left
             y = top
         }
-    }
-
-    private fun screens() = Screen.getScreens().map { it.visualBounds }
-
-    private companion object {
-        const val DEFAULT_WIDTH = 1200.0
-        const val DEFAULT_HEIGHT = 800.0
-        const val MIN_WIDTH = 900.0
-        const val MIN_HEIGHT = 600.0
     }
 }

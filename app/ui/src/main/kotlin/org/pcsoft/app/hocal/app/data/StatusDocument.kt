@@ -18,11 +18,54 @@ import tools.jackson.databind.annotation.JsonDeserialize
 
 /**
  * `status.yaml` as it is read: the structure of the file, every value missing that the file does not give or that is
- * unusable. [MainWindowStatus] is what the application works with.
+ * unusable. [MainWindowStatus] and [ImageEditorWindowStatus] are what the application works with.
  */
 internal data class StatusDocument @JsonCreator constructor(
     @param:JsonProperty("mainWindow") @param:JsonDeserialize(using = MainWindowSectionDeserializer::class)
     val mainWindow: MainWindowDocument?,
+    @param:JsonProperty("imageEditorWindow")
+    @param:JsonDeserialize(using = ImageEditorWindowSectionDeserializer::class)
+    val imageEditorWindow: ImageEditorWindowDocument?,
+)
+
+/** The entry `imageEditorWindow` of `status.yaml`, see [ImageEditorWindowStatus]. */
+internal data class ImageEditorWindowDocument @JsonCreator constructor(
+    @param:JsonProperty("bounds") @param:JsonDeserialize(using = BoundsSectionDeserializer::class)
+    val bounds: BoundsDocument?,
+    @param:JsonProperty("maximized") @param:JsonDeserialize(using = FlagDeserializer::class)
+    val maximized: Boolean?,
+    @param:JsonProperty("dividers") @param:JsonDeserialize(using = ImageEditorDividersSectionDeserializer::class)
+    val dividers: ImageEditorDividersDocument?,
+    @param:JsonProperty("tabs") @param:JsonDeserialize(using = ImageEditorTabsSectionDeserializer::class)
+    val tabs: ImageEditorTabsDocument?,
+    @param:JsonProperty("zoom") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val zoom: Double?,
+    @param:JsonProperty("groups") @param:JsonDeserialize(using = ImageEditorGroupsSectionDeserializer::class)
+    val groups: ImageEditorGroupsDocument?,
+)
+
+/** The section `dividers` of the editor window, see [ImageEditorWindowDividers]. */
+internal data class ImageEditorDividersDocument @JsonCreator constructor(
+    @param:JsonProperty("toolsImage") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val toolsImage: Double?,
+    @param:JsonProperty("imagePanels") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val imagePanels: Double?,
+    @param:JsonProperty("filtersHistory") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val filtersHistory: Double?,
+)
+
+/** The section `tabs` of the editor window, see [ImageEditorWindowTabs]. */
+internal data class ImageEditorTabsDocument @JsonCreator constructor(
+    @param:JsonProperty("rightTop") @param:JsonDeserialize(using = TextDeserializer::class)
+    val rightTop: String?,
+)
+
+/** The section `groups` of the editor window, see [ImageEditorWindowGroups]. */
+internal data class ImageEditorGroupsDocument @JsonCreator constructor(
+    @param:JsonProperty("tools") @param:JsonDeserialize(using = TextDeserializer::class)
+    val tools: String?,
+    @param:JsonProperty("filters") @param:JsonDeserialize(using = TextDeserializer::class)
+    val filters: String?,
 )
 
 /** The entry `mainWindow` of `status.yaml`, see [MainWindowStatus]. */
@@ -51,6 +94,22 @@ internal data class DividersDocument @JsonCreator constructor(
 
 /** Reads the entry `mainWindow`. */
 internal class MainWindowSectionDeserializer : SectionDeserializer<MainWindowDocument>(MainWindowDocument::class.java)
+
+/** Reads the entry `imageEditorWindow`. */
+internal class ImageEditorWindowSectionDeserializer :
+    SectionDeserializer<ImageEditorWindowDocument>(ImageEditorWindowDocument::class.java)
+
+/** Reads the section `dividers` of the editor window. */
+internal class ImageEditorDividersSectionDeserializer :
+    SectionDeserializer<ImageEditorDividersDocument>(ImageEditorDividersDocument::class.java)
+
+/** Reads the section `tabs` of the editor window. */
+internal class ImageEditorTabsSectionDeserializer :
+    SectionDeserializer<ImageEditorTabsDocument>(ImageEditorTabsDocument::class.java)
+
+/** Reads the section `groups` of the editor window. */
+internal class ImageEditorGroupsSectionDeserializer :
+    SectionDeserializer<ImageEditorGroupsDocument>(ImageEditorGroupsDocument::class.java)
 
 /** Reads the section `bounds`. */
 internal class BoundsSectionDeserializer : SectionDeserializer<BoundsDocument>(BoundsDocument::class.java)

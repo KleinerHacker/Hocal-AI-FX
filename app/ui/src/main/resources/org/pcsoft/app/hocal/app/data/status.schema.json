@@ -9,6 +9,9 @@
   "properties": {
     "mainWindow": {
       "$ref": "#/$defs/mainWindow"
+    },
+    "imageEditorWindow": {
+      "$ref": "#/$defs/imageEditorWindow"
     }
   },
   "$defs": {
@@ -75,6 +78,127 @@
           "maximum": 1,
           "default": 0.25,
           "description": "Position of the divider between the project tree and the gallery, as a part of the width."
+        }
+      }
+    },
+    "imageEditorWindow": {
+      "type": "object",
+      "description": "State of the image editor window, taken from the one closed last. Missing until one was closed.",
+      "additionalProperties": false,
+      "required": ["bounds", "maximized", "dividers", "tabs", "zoom", "groups"],
+      "properties": {
+        "bounds": {
+          "$ref": "#/$defs/imageEditorWindowBounds"
+        },
+        "maximized": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the window was maximized."
+        },
+        "dividers": {
+          "$ref": "#/$defs/imageEditorWindowDividers"
+        },
+        "tabs": {
+          "$ref": "#/$defs/imageEditorWindowTabs"
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2,
+          "default": 1,
+          "description": "Zoom factor of the picture, 1 for 100 %."
+        },
+        "groups": {
+          "$ref": "#/$defs/imageEditorWindowGroups"
+        }
+      }
+    },
+    "imageEditorWindowBounds": {
+      "type": "object",
+      "description": "Position and size of the window in its normal state. Without 'x' and 'y' the window is placed over the main window; they are given together or not at all.",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "dependentRequired": {
+        "x": ["y"],
+        "y": ["x"]
+      },
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Left edge of the window."
+        },
+        "y": {
+          "type": "number",
+          "description": "Top edge of the window."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 900,
+          "default": 1200,
+          "description": "Width of the window."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 600,
+          "default": 800,
+          "description": "Height of the window."
+        }
+      }
+    },
+    "imageEditorWindowDividers": {
+      "type": "object",
+      "description": "Positions of the three dividers of the window, each as a part of its split pane.",
+      "additionalProperties": false,
+      "required": ["toolsImage", "imagePanels", "filtersHistory"],
+      "properties": {
+        "toolsImage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.13,
+          "description": "Divider between the tools and the picture, from the left."
+        },
+        "imagePanels": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.85,
+          "description": "Divider between the picture and the panels on the right, from the left."
+        },
+        "filtersHistory": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.55,
+          "description": "Divider between the filter or AI panel and the history, from the top."
+        }
+      }
+    },
+    "imageEditorWindowTabs": {
+      "type": "object",
+      "description": "Chosen tabs of the bars that have more than one tab.",
+      "additionalProperties": false,
+      "required": ["rightTop"],
+      "properties": {
+        "rightTop": {
+          "enum": ["filters", "ai"],
+          "default": "filters",
+          "description": "Tab of the upper bar on the right."
+        }
+      }
+    },
+    "imageEditorWindowGroups": {
+      "type": "object",
+      "description": "Open group of each operation panel by its id; an empty text closes all, a missing one leaves the panel as it starts.",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "string",
+          "description": "Open group of the tool panel."
+        },
+        "filters": {
+          "type": "string",
+          "description": "Open group of the filter panel."
         }
       }
     }

@@ -254,7 +254,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
 
     private fun openEditor(medium: ProjectMediaModel): Stage {
         val window = fx.openWindow {
-            ImageEditorWindow().apply {
+            ImageEditorWindow(data.statusFile).apply {
                 media = medium
                 centerOver(main)
                 show()

@@ -12,13 +12,17 @@
 
 package org.pcsoft.app.hocal.app.data
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 
 /**
  * The document of the status file `status.yaml`, described by `status.schema.json`: one entry per window.
  *
  * @property mainWindow the state of the main window
+ * @property imageEditorWindow the state of the image editor window; `null` until one was closed
  */
 data class ApplicationStatus(
     @get:JsonProperty("mainWindow") val mainWindow: MainWindowStatus = MainWindowStatus(),
+    @get:JsonProperty("imageEditorWindow") @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val imageEditorWindow: ImageEditorWindowStatus? = null,
 )

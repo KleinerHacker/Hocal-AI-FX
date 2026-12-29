@@ -83,7 +83,10 @@ class ImageToolPanelDemoApplication : Application() {
             result.text = "Image reset"
         }
 
-        val controls = HBox(8.0, Label("Zoom %"), zoom, reset, result)
+        val groups = Button("Open or close the group")
+        groups.setOnAction { panel.expandedGroup = if (panel.expandedGroup == null) "general" else null }
+
+        val controls = HBox(8.0, Label("Zoom %"), zoom, reset, groups, result)
         controls.padding = Insets(8.0)
 
         stage.title = "ImageToolPanel demo"
