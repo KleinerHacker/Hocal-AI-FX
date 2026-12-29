@@ -572,6 +572,8 @@ A double click on an image tile opens the editor window.
 * In: a registry of the open editor windows by medium, held by the main window side; a second double click on an
   open medium restores (if minimized) and brings its window to the front and focuses it, and creates no window; the
   entry leaves the registry when its window closes
+* In: a medium that leaves the project (it or its folder is deleted, or it is replaced by a move or a paste) closes
+  its editor window at once, without a question
 * In: a warning dialog (skill `dialog`) for "New", "Open" and closing the main window while editor windows are open,
   with the buttons "Yes" and "No"; texts in the bundles, translations by the `translator` agent
 * In: closing the main window: the warning first, then the unsaved-changes question of FP-003; only when both allow
