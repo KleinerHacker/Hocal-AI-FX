@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.TOOLTIP_KEY
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.CropTool
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
 import org.pcsoft.app.hocal.model.project.history.CropEntryData

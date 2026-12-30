@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.sampleProject
 import org.pcsoft.app.hocal.app.ui.HocalIcon

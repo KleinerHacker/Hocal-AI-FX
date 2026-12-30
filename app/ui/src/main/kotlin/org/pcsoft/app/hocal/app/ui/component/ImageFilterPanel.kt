@@ -29,7 +29,7 @@ import java.util.ResourceBundle
  * Applying computes a new picture from [image] and reports it to [onApply]; [image] is not changed by the component.
  * Its content lives in `ImageFilterPanelView.fxml`.
  *
- * @param filters The filters in the order they are shown; only tests and demos pass it.
+ * @param filters The filters in the order they are shown; only tests pass it.
  * @param runtime Applies the filters; only tests pass it.
  */
 class ImageFilterPanel(

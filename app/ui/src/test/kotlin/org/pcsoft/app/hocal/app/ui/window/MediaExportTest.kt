@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
 import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
 import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager

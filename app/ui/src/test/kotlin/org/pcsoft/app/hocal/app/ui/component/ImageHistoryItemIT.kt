@@ -25,10 +25,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.HocalIcon
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.id
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.project
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.entry
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.id
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.project
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.ProjectMedia

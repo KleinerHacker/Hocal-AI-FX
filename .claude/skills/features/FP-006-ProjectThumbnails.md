@@ -57,7 +57,6 @@ so that a large project does not render its previews again at every opening.
   reason; otherwise they are created again at the next opening
 * One picture is created at a time; neither the time for a large project nor the growth of the file is measured
 * The thumbnail of a deleted version stays in the cache, at most 32 MiB in all, until the project is replaced
-* The component `MediaPreview` is used by no view of the application any more
 * `ProjectContainer.missingThumbnails(store)` of `lib/model` has no caller in production code
 
 ## Completion Criteria

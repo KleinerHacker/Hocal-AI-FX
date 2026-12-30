@@ -16,13 +16,12 @@ menu, toolbar, project tree, gallery of media tiles and status bar, every part a
     * `org.pcsoft.app.hocal.app.ui` - helpers: `FxNodes.kt` (`Node.showingBinding()`), `FxThread.kt`
       (`runOnFxThread`), `ReentryGuard`, `HocalIcon` (icon in FXML)
     * `ui.window` - `MainWindow`, `MainWindowView`, `MainWindowViewModel`, `MainWindowView.fxml`
-    * `ui.component` - `ProjectTree`, `MediaPreview`, `Gallery`, `GalleryItem`, `ProjectStatusBar`, each with view,
+    * `ui.component` - `ProjectTree`, `Gallery`, `GalleryItem`, `ProjectStatusBar`, each with view,
       view model and FXML (`fx:root`)
-    * `ui.component.provider.preview` - `MediaPreviewProvider` with `ImageMediaPreviewProvider` and
-      `UnsupportedMediaPreviewProvider`
+      * The component `MediaPreview` and its providers were removed after FP-006, when no view used them any more
     * resources: `messages/bundle.properties` (English) and `bundle_de.properties` (German), `icons/*.png`
       (`<name>@<size>.png`, flat), `log4j2.xml`
-    * source set `demo` (`app/ui/src/demo/kotlin`): a demo per component, started with
+    * source set `demo` (`app/ui/src/demo/kotlin`): a demo per window and dialog (first one per component), started with
       `gradlew :app:hocal-ui:runDemo -Pdemo=<Name>`; compiled by `check`, skipped by Kover and Dokka
 * `lib/fx-model` (`hocal-fx-model`)
     * `ProjectManager` in `org.pcsoft.app.hocal.fx.model`, public and exported; the module now requires
@@ -90,7 +89,7 @@ menu, toolbar, project tree, gallery of media tiles and status bar, every part a
   project root is selected
 * [x] Tree, preview, gallery and status bar are components of their own, bound from outside and without own project
   state
-* [x] Each of the four components has a demo in the source set `demo`
+* [x] Each of the four components has a demo in the source set `demo` (later replaced by the demos of the windows)
 * [x] Every text exists in English and German; every icon is reachable only through `HocalIcons`
 * [x] `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG and the skills `window` and
   `component` are up to date

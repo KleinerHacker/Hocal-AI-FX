@@ -53,5 +53,5 @@ Needed if the tool changes the image and no existing `HistoryEntryData` describe
 * Skills before the change: `ui-styling`, `ui-tooling`, `testing`, `project-docs`
 * Tests: a developer test of the tool like `CropToolTest`, and its use in the panel and the editor window
   (`ImageToolPanelIT`, `ImageEditorWindowIT`)
-* Demo: `ImageToolPanelDemo` shows the registered tools; extend it if the tool needs more to be tried
+* Demo: none of its own; `ImageEditorWindowDemo` opens the real editor, which offers every registered tool
 * Documentation: `docs/docs/image-editor.md`, `CHANGELOG.md`, the screenshot tour

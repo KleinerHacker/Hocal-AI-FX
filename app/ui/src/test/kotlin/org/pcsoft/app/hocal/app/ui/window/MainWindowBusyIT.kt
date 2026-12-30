@@ -42,7 +42,7 @@ import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.testfx.framework.junit5.ApplicationExtension

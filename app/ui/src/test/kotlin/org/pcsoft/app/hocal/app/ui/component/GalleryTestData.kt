@@ -31,7 +31,7 @@ internal object GalleryTestData {
 
     /** Creates a folder with fixed id holding the given media and sub folders. */
     fun folder(n: Long, name: String, media: List<ProjectMedia> = emptyList(), folders: List<ProjectFolder> = emptyList()): ProjectFolder =
-        ProjectFolder(MediaPreviewTestData.id(n), name, folders.toMutableList(), media.toMutableList())
+        ProjectFolder(MediaTestData.id(n), name, folders.toMutableList(), media.toMutableList())
 
     /** Creates the model of a project with the given media in the root and the given folders. */
     fun project(media: List<ProjectMedia>, folders: List<ProjectFolder> = emptyList()): ProjectProperty =

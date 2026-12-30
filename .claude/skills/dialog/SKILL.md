@@ -55,9 +55,8 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
   the wrapping of a text or a window that does not grow with its content
 * EVERY dialog MUST be reachable in a demo, with one button per variant (buttons and details pane); the demo
   rules (source set `demo`, never started by `build`, `check` or `test`, never shipped, started only by the
-  user) are those of the "Demo" section of the `component` skill
-  * The build creates `runDemo<Name>` tasks for the package `ui.component` only; before the first dialog demo the
-    user MUST be asked how the build is extended for `ui.dialog`
+  user) are those of the "Demo" section of the `window` skill
+  * A button of the demo opens the dialog through `HocalDialog`, as the application does
 * After a dialog was created or changed, the user MUST be asked to look at it in the demo, in the
   light and in the dark colour scheme
 
@@ -82,7 +81,7 @@ description: Basic architecture of a Java FX alert (dialog) component; required 
   wiped; this limit is named in the KDoc
 * The package `ui.dialog` is opened to `javafx.fxml` and `de.saxsys.mvvmfx` in `module-info.java`
 * Demos of dialogs live in `src/demo/kotlin/.../ui/dialog`; the build creates `runDemo<Name>` for both demo packages
-  (`ui.component`, `ui.dialog`), and `-Pdemo=<Name>` finds the package by the name
+  (`ui.dialog`, `ui.window`), and `-Pdemo=<Name>` finds the package by the name
 * The icon of a dialog window is set with `useIcon(name)` (`ui.dialog`); the icons `lock`, `error` and `question` exist,
   only in their light variant; the plain alerts show `error` and `question` as their symbol too
 * A wrong input is shown by the validation of ControlsFX (`ValidationSupport`: a marker with a tooltip at the field),

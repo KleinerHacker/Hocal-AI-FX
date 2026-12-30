@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.DragSupport
 import org.pcsoft.app.hocal.app.ui.component.Gallery
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
 import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager

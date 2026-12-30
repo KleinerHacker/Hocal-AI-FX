@@ -49,6 +49,13 @@ name: development
       `org.pcsoft.app.hocal.resources`)
     * The setter `AppClock.clock` is used by tests, demos and the screenshot tour ONLY (see the `testing` skill)
 
+## Demos
+
+* A demo shows REAL windows and REAL dialogs of the application ONLY
+    * FORBIDDEN: a demo of a single component
+    * FORBIDDEN: a window, a dialog or a control in a demo that rebuilds or repeats one of the application
+* Details are in the "Demo" section of the `window` skill, which MUST be loaded before a demo is created or changed
+
 ## Building
 
 * A build MUST always be performed with the Gradle task `build` after every change

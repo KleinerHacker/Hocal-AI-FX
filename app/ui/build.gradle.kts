@@ -112,7 +112,7 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     filter { includeTestsMatching("*IT") }
 }
 
-// The demos of the components and dialogs live in a source set of their own, neither "main" nor "test": they see
+// The demos of the windows and dialogs live in a source set of their own, neither "main" nor "test": they see
 // the production code and its runtime classpath, but nothing depends on them and they never ship.
 val demoSourceSet = sourceSets.create("demo") {
     compileClasspath += sourceSets.main.get().output
@@ -124,9 +124,9 @@ configurations.named("demoRuntimeOnly") { extendsFrom(configurations.runtimeOnly
 
 // A demo opens a window, so it is started by hand only. It runs on the class path like the tests, so the module
 // descriptor does not apply to it.
-// The packages of the demo source set, one per kind of demo: the components, the dialogs and the windows.
+// The packages of the demo source set, one per kind of demo: the dialogs and the windows. A
+// component has no demo of its own; it is seen in the window it belongs to.
 val demoPackages = listOf(
-    "org.pcsoft.app.hocal.app.ui.component",
     "org.pcsoft.app.hocal.app.ui.dialog",
     "org.pcsoft.app.hocal.app.ui.window",
 )
@@ -134,7 +134,7 @@ val demoPackages = listOf(
 fun demoDirectory(demoPackage: String): File = file("src/demo/kotlin/" + demoPackage.replace('.', '/'))
 
 // One task per demo, found from the files `<Name>Demo.kt` of the source set: the Gradle tool window of the IDE
-// lists every demo in the group "demo" (for example runDemoProjectTree) and starts it with a double click.
+// lists every demo in the group "demo" (for example runDemoMainWindow) and starts it with a double click.
 // The name of a demo must be unique over all packages, because the task name carries no package.
 val demos: Map<String, String> = linkedMapOf<String, String>().also { found ->
     demoPackages.forEach { demoPackage ->
@@ -160,11 +160,11 @@ demos.forEach { (demo, demoPackage) ->
     }
 }
 
-// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=ProjectTree (component) or
-// -Pdemo=PasswordPromptDialog (dialog) or -Pdemo=SettingsWindow (window); the package follows from the file `<Name>Demo.kt`.
+// The same by property for the command line: gradlew :app:hocal-ui:runDemo -Pdemo=MainWindow (window) or
+// -Pdemo=PasswordPromptDialog (dialog); the package follows from the file `<Name>Demo.kt`.
 tasks.register<JavaExec>("runDemo") {
     group = "demo"
-    description = "Starts a demo of a component, dialog or window: -Pdemo=<Name>, for example -Pdemo=ProjectTree"
+    description = "Starts a demo of a window or dialog: -Pdemo=<Name>, for example -Pdemo=MainWindow"
     classpath = demoSourceSet.runtimeClasspath
     mainClass.set(
         providers.gradleProperty("demo")

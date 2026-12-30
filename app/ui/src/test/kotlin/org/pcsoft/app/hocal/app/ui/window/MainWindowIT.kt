@@ -51,7 +51,7 @@ import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBarTestData.media
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime

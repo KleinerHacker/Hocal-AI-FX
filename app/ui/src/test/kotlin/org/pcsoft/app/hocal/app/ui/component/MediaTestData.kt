@@ -13,9 +13,6 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.application.Platform
-import javafx.scene.Node
-import javafx.scene.control.Label
-import org.pcsoft.app.hocal.app.ui.component.provider.preview.MediaPreviewProvider
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
@@ -26,19 +23,14 @@ import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.testfx.util.WaitForAsyncUtils
 import java.time.Instant
-import java.util.ListResourceBundle
-import java.util.ResourceBundle
 import java.util.UUID
 
-/** Fixed test data and the helper to act on the FX thread, shared by the tests of the media preview. */
-internal object MediaPreviewTestData {
+/** Fixed test data and the helper to act on the FX thread, shared by the tests of the components and windows. */
+internal object MediaTestData {
     private val stamp: Instant = Instant.parse("2026-01-01T10:00:00Z")
 
     /** Key under which `Tooltip.install` keeps the tooltip in the properties of a node. */
     const val TOOLTIP_KEY = "javafx.scene.control.Tooltip"
-
-    /** Text of the fallback tooltip in the bundle of the view model tests. */
-    const val UNSUPPORTED_TEXT = "Sample unsupported text"
 
     /** Returns the fixed UUID with the number [n]. */
     fun id(n: Long): UUID = UUID(0L, n)
@@ -60,18 +52,6 @@ internal object MediaPreviewTestData {
     /** Creates the model of a project holding the given media; its `mediaModels` hand out the models. */
     fun project(vararg media: ProjectMedia): ProjectProperty =
         ProjectProperty(Project(ProjectInfo(stamp, stamp), mutableListOf(), media.toMutableList()))
-
-    /** A bundle with a fixed text for the fallback tooltip. */
-    fun bundle(): ResourceBundle = object : ListResourceBundle() {
-        override fun getContents(): Array<Array<Any>> =
-            arrayOf(arrayOf("component.mediaPreview.unsupported", UNSUPPORTED_TEXT))
-    }
-
-    /** A further provider that handles "txt" and shows a label. */
-    class TextMediaPreviewProvider : MediaPreviewProvider {
-        override fun handles(extension: String): Boolean = extension == "txt"
-        override fun createNode(resources: ResourceBundle): Node = Label("Sample text").apply { userData = "text" }
-    }
 
     /** Runs [action] on the FX thread and waits until everything it triggered is processed. */
     fun fx(action: () -> Unit) {

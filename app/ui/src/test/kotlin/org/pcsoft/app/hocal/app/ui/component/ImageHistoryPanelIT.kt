@@ -26,10 +26,10 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.id
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.project
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.entry
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.id
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.project
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.Shown
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx

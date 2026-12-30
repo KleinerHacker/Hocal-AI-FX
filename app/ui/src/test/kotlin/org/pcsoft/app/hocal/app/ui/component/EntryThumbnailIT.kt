@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.Shown
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.lastImported
@@ -135,7 +135,7 @@ class EntryThumbnailIT {
      */
     @Test
     fun versionWithoutThumbnailShowsTheIconOfItsType() {
-        val project = MediaPreviewTestData.project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"))
+        val project = MediaTestData.project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"))
         val (image, video) = project.mediaModels.map { it.historyModels.single() }
 
         fx { thumbnail.entry = image }

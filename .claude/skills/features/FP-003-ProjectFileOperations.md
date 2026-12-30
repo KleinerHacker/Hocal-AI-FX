@@ -25,10 +25,10 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
     * `ui.window` - `MainWindow`, `MainWindowView` (all actions), `MainWindowViewModel` (bindings of the entries),
       `MediaExport` (plans an export: file names, collisions)
     * `ui.component` - `ProjectStatusBar` (indicators and popup), `Gallery`, `GalleryItem` (selection, context menu,
-      tile design), `MediaPreview` (real picture, `PreviewFit`)
+      tile design)
     * `ui.dialog` - password prompt and password choice, export collision dialog, busy pop-up `BusyDialog`;
       `HocalDialog` (the registry of all dialogs, alerts and file choosers)
-    * source set `demo`: a demo per dialog and component; `runDemo<Name>` tasks
+    * source set `demo`: a demo per dialog and window; `runDemo<Name>` tasks
 
 ### ProjectManager
 
@@ -91,11 +91,10 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
   All" (Ctrl+A) and "Select None"; the title and the project tree show an asterisk behind the
   name while there are unsaved changes
 
-### Media preview and gallery tiles
+### Gallery tiles
 
-* `ImageMediaPreviewProvider` decodes the real picture of the current version with `ImageIO` (through a memory based
-  stream, converted to a `WritableImage` without `javafx.swing`); content that cannot be decoded shows the fallback
-  icon; a version without stored content keeps the image icon
+* The tiles show the stored thumbnails of FP-006; the component `MediaPreview`, which decoded the picture itself, was
+  removed when no view used it any more
 * The tiles look alike: `PreviewFit.COVER` (default) fills the tile and cuts in the middle, `CONTAIN` is the former
   fitting; the name lies in white on half transparent black; each tile has a shadow of 5 pixels, a gap of 10 pixels and
   grows to 1.25 times under the mouse (drawn above its neighbours inside the gallery)
@@ -122,8 +121,6 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
 
 * No progress value, no progress dialog and no cancelling of a single operation; "Exit now" aborts all of them
 * The `PasswordField` offers a `String`, which cannot be wiped; the dialogs copy it into a `CharArray` at once
-* `MediaPreview` decodes a picture again on every bind, without a cache; gallery and history show the stored
-  thumbnails of FP-006 instead
 * The dialogs of the system (file and folder choosers) cannot be operated by a test, so the flows of the view are
   covered by the tests of the manager, the planning and the state of the entries; the pop-up of "Wait and exit" and an
   error during that wait are not covered by a test

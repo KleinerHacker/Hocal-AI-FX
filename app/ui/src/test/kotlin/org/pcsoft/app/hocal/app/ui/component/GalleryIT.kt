@@ -44,8 +44,8 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.thumbnail
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
