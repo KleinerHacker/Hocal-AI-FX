@@ -4,7 +4,7 @@
 
 * [ ] Skills `ui-styling`, `ui-tooling`, `ui-async`, `component`, `fx-component-lifecycle`, `testing` und `project-docs` laden
 * [ ] Status von IP-05 in der Statusdatei des Feature Plans auf `IN_PROGRESS` setzen
-* [ ] Prüfen, dass IP-01, IP-03, IP-04 und FP-003 mit echtem Bild in der Kachel abgeschlossen sind
+* [ ] Prüfen, dass IP-01, IP-03, IP-04, IP-06 und FP-003 mit echtem Bild in der Kachel abgeschlossen sind
 * [ ] Prüfen, dass die History-Liste aus FP-005 vorhanden ist
 * [ ] Agenten starten nur aus der Hauptsitzung, nie aus einem Agenten heraus
 
@@ -12,6 +12,7 @@
 
 * [ ] Agent `component-explore` starten; `GalleryItem` und Medien-Vorschau untersuchen
 * [ ] Festlegen: Kachel liest das Thumbnail über `ProjectManager.thumbnail`; die Vorschau zeigt weiter das echte Bild
+* [ ] Festlegen: ein Renderer je `ThumbnailType`, zuerst nur für Bilder; ohne Renderer bleibt das Typ-Icon
 * [ ] Festlegen: Eintrag ohne Thumbnail zeigt das Typ-Icon, bis es erzeugt ist; danach wechselt die Kachel von selbst
 * [ ] Festlegen: `ProgressIndicator` liegt über dem Typ-Icon, solange das Thumbnail aussteht; in der History-Liste kleiner
 * [ ] Festlegen: Indikator folgt nur dem Zustand „ausstehend“ des `ProjectManager`, nicht der Liste der fehlenden
@@ -44,6 +45,7 @@
 * [ ] History-Liste zeigt Thumbnails; ein ausstehender Eintrag zeigt den Indikator und erhält es später
 * [ ] Laufende Erzeugung erscheint nicht in der Statusleiste und löst beim Beenden keine Rückfrage aus
 * [ ] Jede Testmethode mit ausführlichem KDoc versehen, Testdaten in Englisch
+* [ ] Screenshots: Beispieldaten so ergänzen, dass Galerie und History-Liste Thumbnails zeigen
 
 ## Aufgabe 6: Dokumentation, Build und Abschluss
 

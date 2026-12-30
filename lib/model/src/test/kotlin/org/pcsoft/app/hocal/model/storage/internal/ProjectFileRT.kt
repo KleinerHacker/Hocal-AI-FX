@@ -69,7 +69,7 @@ class ProjectFileRT {
         assertEquals(TestProjects.project(), project)
         assertEquals(TestProjects.contents.keys, store.ids)
         assertEquals(TestProjects.thumbnails.keys, store.thumbnailIds)
-        TestProjects.thumbnails.forEach { (id, bytes) -> assertArrayEquals(bytes, store.readThumbnail(id)) }
+        TestProjects.thumbnails.forEach { (id, bytes) -> assertArrayEquals(bytes, store.readThumbnail(id)!!.content) }
         assertEquals(emptyList<Any>(), project.missingThumbnails(store).entries)
     }
 

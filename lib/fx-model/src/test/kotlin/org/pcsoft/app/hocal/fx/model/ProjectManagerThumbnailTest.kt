@@ -29,6 +29,8 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -90,7 +92,9 @@ class ProjectManagerThumbnailTest {
     private fun addVersion(medium: ProjectMediaModel): HistoryEntryModel =
         ProjectManager.addHistoryEntry(medium, "Negative", png(2), FilterEntryData("negative"))
 
-    private fun read(entry: HistoryEntryModel): ByteArray? = ProjectManager.thumbnail(entry)?.use { it.readAllBytes() }
+    private fun read(entry: HistoryEntryModel): ByteArray? = ProjectManager.thumbnail(entry)?.content
+
+    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, bytes)
 
     private fun save(name: String): Path = directory.resolve(name).also { ProjectManager.saveAndWait(it) }
 
@@ -121,7 +125,7 @@ class ProjectManagerThumbnailTest {
         val edited = addVersion(medium)
         save("project.hai")
 
-        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], image(thumbnail))
 
         assertArrayEquals(thumbnail, read(medium.historyModels[0]))
         assertNull(read(edited))
@@ -136,7 +140,7 @@ class ProjectManagerThumbnailTest {
     fun `storing a thumbnail keeps unsaved changes`() {
         val medium = addMedium("Sunset")
 
-        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], image(thumbnail))
 
         assertTrue(ProjectManager.hasUnsavedChanges)
     }
@@ -147,7 +151,7 @@ class ProjectManagerThumbnailTest {
      */
     @Test
     fun `thumbnails survive saving and loading`() {
-        ProjectManager.thumbnails.store(addMedium("Sunset").historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(addMedium("Sunset").historyModels[0], image(thumbnail))
         val file = save("project.hai")
         ProjectManager.reset()
 
@@ -189,13 +193,13 @@ class ProjectManagerThumbnailTest {
     fun `a replaced project takes list and thumbnails along`() {
         val first = addMedium("Sunset").historyModels[0]
         addMedium("Beach")
-        ProjectManager.thumbnails.store(first, thumbnail)
+        ProjectManager.thumbnails.store(first, image(thumbnail))
 
         ProjectManager.reset()
 
         assertTrue(missing.isEmpty())
         assertNull(ProjectManager.thumbnail(first))
-        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(first, thumbnail) }
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(first, image(thumbnail)) }
     }
 
     /**
@@ -213,7 +217,7 @@ class ProjectManagerThumbnailTest {
         ProjectManager.deleteFolder(folder)
 
         assertEquals(kept.historyModels.toList(), missing)
-        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(inFolder, thumbnail) }
+        assertThrows(NoSuchElementException::class.java) { ProjectManager.thumbnails.store(inFolder, image(thumbnail)) }
         assertEquals(kept.historyModels.toList(), missing)
     }
 
@@ -230,7 +234,7 @@ class ProjectManagerThumbnailTest {
         val moved = ProjectManager.moveMediaAndWait(listOf(medium), folder).single()
         assertEquals(moved.historyModels.toList(), missing)
 
-        ProjectManager.thumbnails.store(before, thumbnail)
+        ProjectManager.thumbnails.store(before, image(thumbnail))
         assertTrue(missing.isEmpty())
         assertArrayEquals(thumbnail, read(moved.historyModels[0]))
     }
@@ -243,7 +247,7 @@ class ProjectManagerThumbnailTest {
     fun `copies take over the thumbnail`() {
         val folder = ProjectManager.createFolder(root, "Folder")
         val medium = addMedium("Sunset", folder)
-        ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
+        ProjectManager.thumbnails.store(medium.historyModels[0], image(thumbnail))
         val edited = addVersion(medium)
 
         ProjectManager.copyMedia(listOf(medium))
@@ -277,7 +281,7 @@ class ProjectManagerThumbnailTest {
 
             assertThrows(UnsupportedOperationException::class.java) { ProjectManager.entriesWithoutThumbnail.clear() }
 
-            ProjectManager.thumbnails.store(medium.historyModels[0], thumbnail)
+            ProjectManager.thumbnails.store(medium.historyModels[0], image(thumbnail))
             assertEquals(2, reports)
         } finally {
             ProjectManager.entriesWithoutThumbnail.removeListener(listener)

@@ -32,6 +32,8 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [ProjectFileWriter].
@@ -93,18 +95,18 @@ class ProjectFileWriterTest {
     @Test
     fun `thumbnails stand behind their versions`() {
         val store = TestProjects.store()
-        store.writeThumbnail(TestProjects.ANNA_FIRST, TestProjects.thumbnails.getValue(TestProjects.ANNA_FIRST))
-        store.writeThumbnail(TestProjects.SUNSET_FIRST, TestProjects.thumbnails.getValue(TestProjects.SUNSET_FIRST))
+        store.writeThumbnail(TestProjects.ANNA_FIRST, Thumbnail(ThumbnailType.IMAGE, TestProjects.thumbnails.getValue(TestProjects.ANNA_FIRST)))
+        store.writeThumbnail(TestProjects.SUNSET_FIRST, Thumbnail(ThumbnailType.IMAGE, TestProjects.thumbnails.getValue(TestProjects.SUNSET_FIRST)))
 
         val files = entries(TestProjects.fileBytes(store = store)).filterNot { it.isDirectory }.drop(1)
 
         assertEquals(
             listOf(
                 "${TestProjects.ANNA_FIRST}.png",
-                "${TestProjects.ANNA_FIRST}.thumb.png",
+                "${TestProjects.ANNA_FIRST}.thumb.image",
                 "${TestProjects.ANNA_SECOND}.png",
                 "${TestProjects.SUNSET_FIRST}.png",
-                "${TestProjects.SUNSET_FIRST}.thumb.png",
+                "${TestProjects.SUNSET_FIRST}.thumb.image",
             ),
             files.map { it.name.substringAfterLast('/') },
         )
@@ -119,7 +121,7 @@ class ProjectFileWriterTest {
     fun `an unusable thumbnail does not fail the save`() {
         val path = directory.resolve("project.hai")
         val broken = object : MediaStore by TestProjects.storeWithThumbnails() {
-            override fun readThumbnail(id: UUID): ByteArray? = throw DamagedProjectFileException("gone")
+            override fun readThumbnail(id: UUID): Thumbnail? = throw DamagedProjectFileException("gone")
         }
 
         ProjectFileWriter().write(TestProjects.project(), broken, path)

@@ -27,6 +27,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [EncryptedTempMediaStore].
@@ -236,11 +238,11 @@ class EncryptedTempMediaStoreTest {
             assertFalse(store.hasThumbnail(id))
             assertNull(store.readThumbnail(id))
 
-            store.writeThumbnail(id, "first".toByteArray())
-            store.writeThumbnail(id, "second".toByteArray())
+            store.writeThumbnail(id, image("first".toByteArray()))
+            store.writeThumbnail(id, image("second".toByteArray()))
 
             assertTrue(store.hasThumbnail(id))
-            assertArrayEquals("second".toByteArray(), store.readThumbnail(id))
+            assertArrayEquals("second".toByteArray(), store.readThumbnail(id)!!.content)
             assertArrayEquals(content, store.read(id))
         }
     }
@@ -253,7 +255,7 @@ class EncryptedTempMediaStoreTest {
     fun `no thumbnail is written in the clear`() {
         EncryptedTempMediaStore(parent).use { store ->
             store.write(id, content)
-            store.writeThumbnail(id, "clear thumbnail".toByteArray())
+            store.writeThumbnail(id, image("clear thumbnail".toByteArray()))
 
             val files = Files.list(store.directory).use { it.toList() }
 
@@ -268,7 +270,7 @@ class EncryptedTempMediaStoreTest {
     @Test
     fun `a thumbnail needs content`() {
         EncryptedTempMediaStore(parent).use { store ->
-            assertThrows(NoSuchElementException::class.java) { store.writeThumbnail(id, content) }
+            assertThrows(NoSuchElementException::class.java) { store.writeThumbnail(id, image(content)) }
             assertFalse(store.hasThumbnail(id))
         }
     }
@@ -283,7 +285,7 @@ class EncryptedTempMediaStoreTest {
             val steps = listOf<() -> Unit>({ store.write(id, content) }, { store.remove(id) }, { store.clear() })
             for (step in steps) {
                 store.write(id, content)
-                store.writeThumbnail(id, content)
+                store.writeThumbnail(id, image(content))
 
                 step()
 
@@ -303,12 +305,13 @@ class EncryptedTempMediaStoreTest {
         EncryptedTempMediaStore(parent).use { store ->
             val copy = UUID.randomUUID()
             store.write(id, content)
-            store.writeThumbnail(id, "thumbnail".toByteArray())
+            store.writeThumbnail(id, image("thumbnail".toByteArray()))
 
             store.copy(id, copy)
             store.copy(id, id)
-            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(copy))
-            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(id))
+            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(copy)!!.content)
+            assertEquals(ThumbnailType.IMAGE, store.readThumbnail(copy)!!.type)
+            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(id)!!.content)
 
             store.write(id, content)
             store.copy(id, copy)
@@ -326,7 +329,7 @@ class EncryptedTempMediaStoreTest {
             val copy = UUID.randomUUID()
             val file = store.directory.resolve("$id.thumb")
             store.write(id, content)
-            store.writeThumbnail(id, content)
+            store.writeThumbnail(id, image(content))
 
             Files.write(file, ByteArray(100))
             assertThrows(TamperedProjectFileException::class.java) { store.readThumbnail(id) }
@@ -348,4 +351,6 @@ class EncryptedTempMediaStoreTest {
             assertEquals(Path.of(System.getProperty("java.io.tmpdir")), store.directory.parent)
         }
     }
+
+    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, bytes)
 }

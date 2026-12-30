@@ -17,8 +17,11 @@ name: architecture
   * the creation of thumbnails, its threads and queue included, and their cache in memory go into 'lib/thumbnail'
     (`hocal-thumbnail`), free of every other module and of Java FX; it handles thumbnails as bytes only, their storage
     belongs to 'lib/model' and their display to 'app/ui'
+    * what is specific to one kind of thumbnail lives there in an implementation of `ThumbnailCreator`; 'lib/model'
+      stores a `Thumbnail` as it is and MUST NOT look into its content
+    * 'lib/model' uses `Thumbnail` and `ThumbnailType` only, never a creator, the generator or the cache
     * 'lib/fx-model' uses it to create missing thumbnails; what connects them with the project is `ProjectThumbnails`,
-      not the `ProjectManager`; 'lib/model' MUST stay free of it
+      not the `ProjectManager`
   * what several libraries or the application share and none of them owns goes into 'lib/resources'
     (`hocal-resources`), free of every other module and of Java FX; today the clock `AppClock`
   * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;

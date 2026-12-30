@@ -91,13 +91,15 @@ manifest.yaml
 <folder id>/
 <folder id>/<media id>/
 <folder id>/<media id>/<version id>.png
-<folder id>/<media id>/<version id>.thumb.png
+<folder id>/<media id>/<version id>.thumb.image
 <folder id>/<media id>/<version id>.png
 ```
 
-A version may be followed by a small preview image `<version id>.thumb.png`, always a PNG. It is optional and not
-mentioned in `manifest.yaml`. A preview image that is missing or no PNG does not keep the project from opening; one
-that belongs to no version does.
+A version may be followed by a small preview, its thumbnail `<version id>.thumb.<kind>`. It is optional and not
+mentioned in `manifest.yaml`; a version has at most one. The end of the name tells what kind of preview it is. The
+application currently writes one kind, a preview picture, named `.thumb.image`. A thumbnail that is missing, damaged
+or of an unknown kind does not keep the project from opening; one that belongs to no version, or a second one for the
+same version, does.
 
 The real names exist only in `manifest.yaml`, which describes the whole project:
 

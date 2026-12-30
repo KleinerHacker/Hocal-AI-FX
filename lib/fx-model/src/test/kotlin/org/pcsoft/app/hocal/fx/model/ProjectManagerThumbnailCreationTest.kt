@@ -33,7 +33,9 @@ import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -125,7 +127,9 @@ class ProjectManagerThumbnailCreationTest {
     }
 
     private fun assertThumbnail(entry: HistoryEntryModel) {
-        val image = ProjectManager.thumbnail(entry)!!.use { ImageIO.read(it) }
+        val thumbnail = ProjectManager.thumbnail(entry)!!
+        assertEquals(ThumbnailType.IMAGE, thumbnail.type)
+        val image = ImageIO.read(thumbnail.content.inputStream())
         assertEquals(144, image.width)
         assertEquals(72, image.height)
     }
@@ -216,7 +220,8 @@ class ProjectManagerThumbnailCreationTest {
     @Test
     fun `a broken thumbnail of a file is created again`() {
         val entry = addMedium("Sunset").historyModels[0]
-        ProjectManager.thumbnails.store(entry, png(100, 50).let { it.copyOf(it.size / 2) })
+        val cut = png(100, 50).let { it.copyOf(it.size / 2) }
+        ProjectManager.thumbnails.store(entry, Thumbnail(ThumbnailType.IMAGE, cut))
         val file = save("broken.hai")
         ProjectManager.reset()
         work.clear()

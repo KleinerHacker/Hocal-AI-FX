@@ -42,10 +42,10 @@ class ThumbnailGenerator(private val executor: Executor) {
      * requested before, whatever came of it, is ignored until the next [cancelAll], so nothing is created twice.
      *
      * @param read the content of the medium; called on a thread of the generator, when it is the turn of this medium.
-     * @param onResult called once on a thread of the generator with the thumbnail as the bytes of a PNG or with the
+     * @param onResult called once on a thread of the generator with the thumbnail or with the
      * failure: a [ThumbnailException] if the content cannot be decoded or no creator knows the type, or what [read] threw.
      */
-    fun request(id: UUID, extension: String, read: () -> ByteArray, onResult: (Result<ByteArray>) -> Unit) {
+    fun request(id: UUID, extension: String, read: () -> ByteArray, onResult: (Result<Thumbnail>) -> Unit) {
         val current = round
         if (!current.add(id)) return
         executor.execute {
@@ -64,7 +64,7 @@ class ThumbnailGenerator(private val executor: Executor) {
         round = newRound()
     }
 
-    private fun create(extension: String, read: () -> ByteArray): ByteArray {
+    private fun create(extension: String, read: () -> ByteArray): Thumbnail {
         val creator = ThumbnailCreator.forExtension(extension)
             ?: throw ThumbnailException("Media of the type '$extension' get no thumbnail")
         return creator.create(read().inputStream())
