@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.testfx.framework.junit5.ApplicationExtension

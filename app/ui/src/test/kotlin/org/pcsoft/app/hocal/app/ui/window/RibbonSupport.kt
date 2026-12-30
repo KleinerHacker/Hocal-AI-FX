@@ -16,7 +16,7 @@ import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
 

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.pcsoft.app.hocal.fx.model.TypeStatistics

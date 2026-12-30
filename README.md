@@ -113,34 +113,30 @@ the application; entries whose features do not exist yet are disabled. The texts
 
 ### Demos
 
-Every user interface component, dialog and window of its own has a small demo that shows it without the main window,
-with buttons that change what it shows. The demos live in the source set `app/ui/src/demo`. Start one by naming it:
+Every window and every dialog has a demo that opens the real one, exactly as the application builds it, with sample data
+instead of the files of the user. A single component has no demo of its own; it is seen in the window it belongs to.
+The demos live in the source set `app/ui/src/demo`. Start one by naming it:
 
 ```shell
-./gradlew :app:hocal-ui:runDemoProjectTree
-./gradlew :app:hocal-ui:runDemoMediaPreview
-./gradlew :app:hocal-ui:runDemoGalleryItem
-./gradlew :app:hocal-ui:runDemoEntryThumbnail
-./gradlew :app:hocal-ui:runDemoPictureView
-./gradlew :app:hocal-ui:runDemoGallery
-./gradlew :app:hocal-ui:runDemoProjectStatusBar
-./gradlew :app:hocal-ui:runDemoSideTabBar
-./gradlew :app:hocal-ui:runDemoSideTabButton
-./gradlew :app:hocal-ui:runDemoImageToolPanel
-./gradlew :app:hocal-ui:runDemoImageFilterPanel
-./gradlew :app:hocal-ui:runDemoImageAiPanel
-./gradlew :app:hocal-ui:runDemoZoomImageView
-./gradlew :app:hocal-ui:runDemoImageHistoryPanel
-./gradlew :app:hocal-ui:runDemoImageHistoryItem
-./gradlew :app:hocal-ui:runDemoSettingsWindow
-./gradlew :app:hocal-ui:runDemoFolderNameDialog
-./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
+./gradlew :app:hocal-ui:runDemoMainWindow
+./gradlew :app:hocal-ui:runDemoImageEditorWindow
 ./gradlew :app:hocal-ui:runDemoFolderPropertiesWindow
-./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoSettingsWindow
+./gradlew :app:hocal-ui:runDemoBusyDialog
+./gradlew :app:hocal-ui:runDemoCloseBusyDialog
 ./gradlew :app:hocal-ui:runDemoCloseEditorsDialog
+./gradlew :app:hocal-ui:runDemoDeleteFolderDialog
+./gradlew :app:hocal-ui:runDemoDeleteMediaDialog
+./gradlew :app:hocal-ui:runDemoErrorDialog
+./gradlew :app:hocal-ui:runDemoExportCollisionDialog
+./gradlew :app:hocal-ui:runDemoFolderConflictDialog
+./gradlew :app:hocal-ui:runDemoFolderNameDialog
 ./gradlew :app:hocal-ui:runDemoMediaConflictDialog
+./gradlew :app:hocal-ui:runDemoPasswordChoiceDialog
+./gradlew :app:hocal-ui:runDemoPasswordPromptDialog
 ./gradlew :app:hocal-ui:runDemoReplaceFolderDialog
 ./gradlew :app:hocal-ui:runDemoReplaceMediaDialog
+./gradlew :app:hocal-ui:runDemoUnsavedChangesDialog
 ```
 
 Every demo is a task of its own in the group `demo`, so the Gradle tool window of the IDE lists it and starts it with a

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
-import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.io.ByteArrayInputStream
 import java.io.InputStream

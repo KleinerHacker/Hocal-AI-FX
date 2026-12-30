@@ -254,7 +254,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         if (!same) flwMedia.children.setAll(wanted)
     }
 
-    // Only an image can be opened, decided by the extension of its current version like the preview does.
+    // Only an image can be opened, decided by the extension of its current version like the thumbnail does.
     private fun activate(medium: ProjectMediaModel) {
         if (!ImageFiles.isImageExtension(medium.historyModels.lastOrNull()?.extension.orEmpty())) return
         viewModel.onActivate.get()?.handle(MediaActivateEvent(medium))

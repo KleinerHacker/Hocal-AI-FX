@@ -10,16 +10,11 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui.component
+package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.application.Application
 
-/**
- * Entry point of the demo of [ProjectStatusBar]; start it with `gradlew :app:hocal-ui:runDemo -Pdemo=ProjectStatusBar`.
- *
- * The Java FX application itself is [ProjectStatusBarDemoApplication], because the launcher must not be a subclass
- * of it when the demo runs on the class path.
- */
+/** Starts the demo of the [MainWindow]. */
 fun main(args: Array<String>) {
-    Application.launch(ProjectStatusBarDemoApplication::class.java, *args)
+    Application.launch(MainWindowDemoApplication::class.java, *args)
 }

@@ -61,7 +61,7 @@ description: Basic architecture for a Java FX component (NOT a window); required
     * A state that the component writes itself and the caller keeps in step is bound both ways:
       `tree.selectedFolderProperty.bindBidirectional(viewModel.selectedFolder)`
     * The order follows the dependency: the property that the others need (the project) is bound first
-    * Only tests and demos write a property directly with `set`
+    * Only tests write a property directly with `set`
   * The view model of the caller offers
     * a model that never changes (the project) NOT at all: the view of the caller creates the BINDING without
       dependencies itself (`Bindings.createObjectBinding({ ProjectManager.projectProperty })`), never a property that
@@ -105,29 +105,5 @@ description: Basic architecture for a Java FX component (NOT a window); required
 
 ## Demo
 
-* EVERY component MUST come with a demo that shows it on its own, without the main window, created in the SAME
-  change set as the component; `GalleryItemDemo.kt` and `GalleryItemDemoApplication.kt` are the template
-* The demo lives in the source set `demo` of `app/ui`, in `app/ui/src/demo/kotlin` - NEVER in `main` or `test`
-  * It sees the production code and its runtime classpath; nothing depends on it and it never ships
-  * The package of the component is mirrored: `org.pcsoft.app.hocal.app.ui.component`
-  * `<Component>Demo.kt` holds ONLY the top level `fun main`
-  * The Java FX `Application` is the class `<Component>DemoApplication` in a file of its own
-    (the launcher MUST NOT be a subclass of `Application` while the demo runs on the class path)
-  * FORBIDDEN: a test class in the source set
-* The demo binds the component the way the real window does (a property with `bind`; the demo owns the state it
-  writes, so it may use `set` for that) and offers controls for EVERY change
-  the component has to follow
-  * For a bound model: add, remove, rename, write past the model and call `refresh()`, select from
-    outside, switch the component invisible; exchange the object of the holder and bind `null` only where the
-    application can produce it
-  * Sample data is fixed; the demo reads no clock
-  * The texts of a demo are plain English, no I18N; a demo is a tool of the developer, no part of
-    the application
-* It is started with the task `runDemo<Component>` of the group `demo`, for example `gradlew :app:hocal-ui:runDemoGalleryItem`
-  * The build creates one task per file `<Component>Demo.kt` of the source set, so a new demo needs no build change
-    and the Gradle tool window of the IDE lists it for a double click
-  * `gradlew :app:hocal-ui:runDemo -Pdemo=<Component>` does the same by name; without the property it fails with
-    a hint
-  * FORBIDDEN: a session or an agent starts a demo; only the user does, because it opens a window
-  * FORBIDDEN: `build`, `check` or `test` starting a demo, or another task depending on a demo task
-* `check` compiles the demo, so it keeps up with the component; Kover and Dokka exclude the source set
+* A component has NO demo of its own; it is looked at in the demo of the window or dialog it belongs to, see the "Demo"
+  section of the `window` skill

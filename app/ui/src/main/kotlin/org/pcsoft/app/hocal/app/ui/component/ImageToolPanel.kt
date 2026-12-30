@@ -19,7 +19,7 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
  * The panel of the image tools: an [ImageOperationPanel] of the tools used with the mouse on the image. Exactly one
  * tool is active, the first one at first.
  *
- * @param tools The tools in the order they are shown; only tests and demos pass it.
+ * @param tools The tools in the order they are shown; only tests pass it.
  */
 class ImageToolPanel(tools: List<ImageTool> = ImageTool.standard()) : ImageOperationPanel<ImageTool>(tools) {
 

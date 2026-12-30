@@ -20,7 +20,7 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 
 /**
  * Finds the plain project or folder behind [target] by walking the model tree and the plain tree side by side.
- * A model hides its plain object, so this serves a write past the model only, which a test or a demo makes to
+ * A model hides its plain object, so this serves a write past the model only, which a test makes to
  * show that `refresh()` picks it up.
  */
 internal fun ProjectProperty.pojoOf(target: ProjectContainerModel): ProjectContainer? {

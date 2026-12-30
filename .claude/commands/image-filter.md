@@ -51,5 +51,5 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 * Skills before the change: `ui-styling`, `testing`, `project-docs` (holds the rules and sources of OpenCL)
 * Tests: a developer test of the filter like `NegativeFilterTest`, and its use in the panel and the editor window
   (`ImageFilterPanelIT`, `ImageEditorWindowIT`)
-* Demo: `ImageFilterPanelDemo` shows the registered filters; extend it if the filter needs more to be tried
+* Demo: none of its own; `ImageEditorWindowDemo` opens the real editor, which offers every registered filter
 * Documentation: `docs/docs/image-editor.md`, `CHANGELOG.md`, the screenshot tour

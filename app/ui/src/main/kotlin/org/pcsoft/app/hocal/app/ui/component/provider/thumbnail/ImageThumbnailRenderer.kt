@@ -20,7 +20,7 @@ import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
- * Shows the thumbnail of a picture. It fills the space like the preview does with [PreviewFit.COVER].
+ * Shows the thumbnail of a picture. It fills the whole space, see [PreviewFit.COVER].
  */
 class ImageThumbnailRenderer : ThumbnailRenderer {
 

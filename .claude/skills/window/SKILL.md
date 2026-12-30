@@ -1,6 +1,6 @@
 ---
 name: window
-description: Basic architecture for a Java FX window component; required to create or edit Java FX windows.
+description: Basic architecture for a Java FX window component; required to create or edit Java FX windows. Also holds the rules of the demos - load before a demo of a window or dialog is created or changed.
 ---
 
 # Java FX Windows
@@ -123,6 +123,35 @@ description: Basic architecture for a Java FX window component; required to crea
   (`Bindings.createObjectBinding({ ProjectManager.projectProperty })` in `MainWindowView.initialize`); the state the
   user chooses (the selection) is a property of the view model (`MainWindowViewModel.selectedFolder`), whose start
   value the view sets in `initialize`; a property that holds a `ProjectProperty` is FORBIDDEN
+
+## Demo
+
+* A demo shows REAL windows and REAL dialogs of the application ONLY, built as the application builds them
+  * FORBIDDEN: a demo of a single component, and a window or dialog the demo puts together itself out of components
+  * FORBIDDEN: a control of the demo that repeats one of the application (zoom, select, rename, save); such an action is
+    tried in the real window that offers it
+  * Allowed beside the real window: a small stage with buttons that open it, one per variant, where it needs an owner or
+    has variants; and sample data in place of the files of the user
+* EVERY window and EVERY dialog MUST come with a demo, created in the SAME change set; `MainWindowDemo.kt` and
+  `MainWindowDemoApplication.kt` are the template
+* The demo lives in the source set `demo` of `app/ui`, in `app/ui/src/demo/kotlin` - NEVER in `main` or `test`
+  * It sees the production code and its runtime classpath; nothing depends on it and it never ships
+  * The package is mirrored: `ui.window` or `ui.dialog`
+  * `<Name>Demo.kt` holds ONLY the top level `fun main`
+  * The Java FX `Application` is the class `<Name>DemoApplication` in a file of its own
+    (the launcher MUST NOT be a subclass of `Application` while the demo runs on the class path)
+  * FORBIDDEN: a test class in the source set
+* Files (settings, status, templates, projects) are written into a new temporary folder, NEVER to those of the user;
+  a window that needs a project gets the one of `DemoProject`, imported through the `ProjectManager`
+  * Sample data is fixed; the demo itself reads no clock
+  * The texts of the demo itself are plain English, no I18N; a demo is a tool of the developer
+* It is started with the task `runDemo<Name>` of the group `demo`, for example `gradlew :app:hocal-ui:runDemoMainWindow`
+  * The build creates one task per file `<Name>Demo.kt` of the source set, so a new demo needs no build change
+    and the Gradle tool window of the IDE lists it for a double click
+  * `gradlew :app:hocal-ui:runDemo -Pdemo=<Name>` does the same by name; without the property it fails with a hint
+  * FORBIDDEN: a session or an agent starts a demo; only the user does, because it opens a window
+  * FORBIDDEN: `build`, `check` or `test` starting a demo, or another task depending on a demo task
+* `check` compiles the demos, so they keep up with the application; Kover and Dokka exclude the source set
 
 ## Location
 

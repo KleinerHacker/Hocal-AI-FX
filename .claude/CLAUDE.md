@@ -17,6 +17,7 @@
   * `fx-component-lifecycle` - before a view registers or deregisters anything global (listener,
     subscription, timer) or `showingBinding` is touched
   * `component`, `dialog`, `window` - before a Java FX component, dialog or window is created or changed
+  * `window` - also before a demo is created or changed, demos of dialogs included
   * `icons` - before an icon is drawn, moved, renamed, registered or referenced
   * `fx-model` - before a POJO in `lib/model` is added, removed or changed in its fields, and
     before an FX model in `lib/fx-model` is created or changed
