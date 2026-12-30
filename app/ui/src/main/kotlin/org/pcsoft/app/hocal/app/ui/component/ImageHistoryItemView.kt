@@ -20,7 +20,6 @@ import javafx.fxml.Initializable
 import javafx.scene.control.Label
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.HBox
-import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
 import java.util.ResourceBundle
@@ -28,15 +27,15 @@ import java.util.ResourceBundle
 /**
  * View living in the component itself (`fx:root`).
  *
- * Binds the icon, the two lines and the tooltip to the view model; the timer of the view model follows the screen state
- * of the component.
+ * Binds the thumbnail, the two lines and the tooltip to the view model; the timer of the view model follows the
+ * screen state of the component.
  */
 class ImageHistoryItemView : FxmlView<ImageHistoryItemViewModel>, Initializable {
     @FXML
     private lateinit var pnlRoot: HBox
 
     @FXML
-    private lateinit var imgType: HocalIcon
+    private lateinit var thbEntry: EntryThumbnail
 
     @FXML
     private lateinit var lblName: Label
@@ -58,8 +57,7 @@ class ImageHistoryItemView : FxmlView<ImageHistoryItemViewModel>, Initializable 
         lblName.textProperty().bind(viewModel.name)
         lblAge.textProperty().bind(viewModel.age)
         tipCreated.textProperty().bind(viewModel.created)
-        // The icon node offers no property to bind, so its name is written; an empty item keeps the last one unseen.
-        viewModel.icon.subscribe { icon -> if (icon != null) imgType.name = icon }
+        thbEntry.entryProperty.bind(viewModel.entry)
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }

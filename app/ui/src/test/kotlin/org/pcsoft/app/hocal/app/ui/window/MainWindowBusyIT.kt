@@ -40,6 +40,8 @@ import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -350,5 +352,21 @@ class MainWindowBusyIT {
         AlertSupport.press(pane, ButtonType.NO)
 
         assertFalse(window.isShowing)
+    }
+
+    /**
+     * Use case: thumbnails are still being created. That is no operation of the application: the status bar shows none,
+     * and nothing that would make closing the window ask about a running operation is running.
+     */
+    @Test
+    fun creatingThumbnailsIsNoRunningOperation() {
+        val statusBarShowsJobs = onImported(image("two.png")) {
+            assertFalse(ProjectManager.entriesWithPendingThumbnail.isEmpty())
+            assertFalse(ProjectManager.isBusy)
+            window.scene.lookup("#boxJobs").isVisible
+        }
+
+        assertFalse(statusBarShowsJobs)
+        awaitThumbnails()
     }
 }

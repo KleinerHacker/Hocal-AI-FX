@@ -20,16 +20,24 @@ import javafx.scene.control.ListView
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import javafx.util.Duration
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.id
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.project
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.Shown
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.picture
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.pictureBytes
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.shown
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -42,6 +50,7 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Files
 import java.text.MessageFormat
 import java.time.Clock
 import java.time.ZoneOffset
@@ -101,7 +110,7 @@ class ImageHistoryPanelIT {
         layout()
 
         assertEquals(listOf("Sunset", crop, filter, original), names())
-        assertEquals(List(4) { "media-image" }, rows().map { (it.graphic.lookup("#imgType") as HocalIcon).name })
+        assertEquals(List(4) { "media-image" }, rows().map { ThumbnailTestData.icon(it.graphic) })
         assertNull(panel.selectedEntry)
     }
 
@@ -250,4 +259,41 @@ class ImageHistoryPanelIT {
         panel.lookupAll(".list-cell").filterIsInstance<ListCell<*>>().filter { !it.isEmpty }.sortedBy { it.index }
 
     private fun names(): List<String> = rows().map { (it.graphic.lookup("#lblName") as Label).text }
+
+    /** Leaves an empty project behind, because the manager is a singleton. */
+    @AfterEach
+    fun resetProject() {
+        fx { ProjectManager.reset() }
+    }
+
+    /**
+     * Use case: every version with a thumbnail shows it in its row. A version added later shows the icon and the
+     * indicator until its thumbnail arrives.
+     */
+    @Test
+    fun showsTheThumbnailsOfTheVersions() {
+        val directory = Files.createTempDirectory("hocal-history-panel-it")
+        try {
+            val imported = onImported(picture(directory, "picture.png")) {
+                ProjectManager.projectProperty.mediaModels.last().also { panel.media = it }
+            }
+            awaitThumbnails()
+            layout()
+            assertEquals(listOf(Shown(null, picture = true, indicator = false)), onFx { rows().map { shown(it.graphic) } })
+
+            val pending = onFx {
+                ProjectManager.addHistoryEntry(imported, "", pictureBytes(), FilterEntryData("negative"))
+                panel.applyCss()
+                panel.layout()
+                shown(rows()[0].graphic)
+            }
+            awaitThumbnails()
+            layout()
+
+            assertEquals(Shown("media-image", picture = false, indicator = true), pending)
+            assertEquals(List(2) { Shown(null, picture = true, indicator = false) }, onFx { rows().map { shown(it.graphic) } })
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
 }

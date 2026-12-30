@@ -21,8 +21,9 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
 
 /**
- * The content of one tile of the gallery (Component, View, ViewModel): the preview of a medium, filling the whole
- * item with its content centered, and the name of the medium laid over its lower edge at the bottom left.
+ * The content of one tile of the gallery (Component, View, ViewModel): the thumbnail of the current version of a
+ * medium, see [EntryThumbnail], filling the whole item, and the name of the medium laid over its lower edge at the
+ * bottom left.
  *
  * The component owns no medium: [mediaProperty] is written from outside and may be exchanged at any time, which
  * is how the gallery hands a medium to it; `null` leaves the item empty. [selectedProperty] is written from outside

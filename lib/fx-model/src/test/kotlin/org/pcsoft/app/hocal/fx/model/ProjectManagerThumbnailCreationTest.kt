@@ -451,4 +451,89 @@ class ProjectManagerThumbnailCreationTest {
         medium.historyModels.forEach(::assertThumbnail)
         assertTrue(pending.isEmpty())
     }
+
+    /**
+     * Use case: a view follows the thumbnail of one version. It waits while the thumbnail is pending, is available when
+     * the background work is done, and every further version has a state of its own.
+     */
+    @Test
+    fun `the state of a version follows the creation`() {
+        val medium = addMedium("Sunset")
+        val original = medium.historyModels[0].thumbnailStateProperty
+        assertEquals(ThumbnailState.PENDING, original.get())
+
+        finishWork()
+        assertEquals(ThumbnailState.AVAILABLE, original.get())
+
+        val edited = addVersion(medium).thumbnailStateProperty
+        assertEquals(ThumbnailState.PENDING, edited.get())
+        assertEquals(ThumbnailState.AVAILABLE, original.get())
+
+        finishWork()
+        assertEquals(ThumbnailState.AVAILABLE, edited.get())
+    }
+
+    /**
+     * Use case: a folder with a picture is copied and pasted. The copy brings its thumbnail along, so it is available at
+     * once, although the lists of missing and pending thumbnails do not change.
+     */
+    @Test
+    fun `a pasted copy has its thumbnail at once`() {
+        val folder = ProjectManager.createFolder(root, "Folder")
+        addMedium("Sunset", folder)
+        finishWork()
+
+        ProjectManager.copyFolder(folder)
+        val copy = ProjectManager.pasteFolder(root)
+
+        assertEquals(ThumbnailState.AVAILABLE, copy.mediaModels[0].historyModels[0].thumbnailState)
+        assertEquals(0, finishWork())
+    }
+
+    /**
+     * Use case: a saved project is opened again. The versions that come with their thumbnail are available at once.
+     */
+    @Test
+    fun `the versions of an opened file are available`() {
+        addVersion(addMedium("Sunset"))
+        finishWork()
+        val file = save("states.hai")
+        ProjectManager.reset()
+
+        ProjectManager.loadAndWait(file)
+
+        val loaded = ProjectManager.projectProperty.mediaModels[0].historyModels
+        assertEquals(List(2) { ThumbnailState.AVAILABLE }, loaded.map { it.thumbnailState })
+    }
+
+    /**
+     * Use case: the thumbnail of a version cannot be created. Its state ends as missing, no longer pending.
+     */
+    @Test
+    fun `the state of a failed version is missing`() {
+        val medium = addMedium("Sunset")
+        finishWork()
+        val state = addVersion(medium, png().copyOf(40)).thumbnailStateProperty
+        assertEquals(ThumbnailState.PENDING, state.get())
+
+        finishWork()
+
+        assertEquals(ThumbnailState.MISSING, state.get())
+    }
+
+    /**
+     * Use case: a thumbnail that was read is kept in memory. Nothing of it stays there when the project is replaced, so
+     * the content of a closed project does not remain.
+     */
+    @Test
+    fun `the cache is emptied with the project`() {
+        val entry = addMedium("Sunset").historyModels[0]
+        finishWork()
+        assertThumbnail(entry)
+        assertTrue(ProjectManager.thumbnails.cache.size > 0)
+
+        ProjectManager.reset()
+
+        assertEquals(0L, ProjectManager.thumbnails.cache.size)
+    }
 }

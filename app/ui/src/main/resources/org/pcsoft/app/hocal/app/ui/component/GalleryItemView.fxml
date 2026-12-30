@@ -6,7 +6,7 @@
 <?import javafx.scene.effect.DropShadow?>
 <?import javafx.scene.paint.Color?>
 <?import javafx.scene.layout.StackPane?>
-<?import org.pcsoft.app.hocal.app.ui.component.MediaPreview?>
+<?import org.pcsoft.app.hocal.app.ui.component.EntryThumbnail?>
 
 <fx:root type="javafx.scene.layout.StackPane"
          xmlns="http://javafx.com/javafx"
@@ -20,7 +20,7 @@
             </color>
         </DropShadow>
     </effect>
-    <MediaPreview fx:id="prvMedia" maxWidth="Infinity" maxHeight="Infinity"/>
+    <EntryThumbnail fx:id="thbMedia" maxWidth="Infinity" maxHeight="Infinity"/>
     <!-- Fixed colours: the name lies over a picture, so it must read the same in the light and the dark scheme. -->
     <Label fx:id="lblName" maxWidth="Infinity" maxHeight="-Infinity"
            style="-fx-background-color: rgba(0, 0, 0, 0.5); -fx-text-fill: white;"

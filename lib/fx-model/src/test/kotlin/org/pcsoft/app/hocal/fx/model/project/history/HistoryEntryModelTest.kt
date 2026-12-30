@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.fx.model.ChangeRecorder
+import org.pcsoft.app.hocal.fx.model.ThumbnailState
 import org.pcsoft.app.hocal.fx.model.project.CREATED
 import org.pcsoft.app.hocal.fx.model.project.LATER
 import org.pcsoft.app.hocal.fx.model.project.LATEST
@@ -53,6 +54,20 @@ class HistoryEntryModelTest {
     }
 
     private fun watchRoot() = ChangeRecorder().also { it.watch("entry", model) { pojo } }
+
+    /**
+     * Use case: the thumbnail of the version is created in the background. Its state changes, but that is no change of the
+     * project, so neither the model nor its parent is told.
+     */
+    @Test
+    fun `the thumbnail state reports nothing on the model`() {
+        assertEquals(ThumbnailState.MISSING, model.thumbnailState)
+
+        model.thumbnailState = ThumbnailState.PENDING
+
+        assertEquals(ThumbnailState.PENDING, model.thumbnailStateProperty.get())
+        assertEquals(0, parentEvents)
+    }
 
     /**
      * Use case: the fields show the wrapped entry.

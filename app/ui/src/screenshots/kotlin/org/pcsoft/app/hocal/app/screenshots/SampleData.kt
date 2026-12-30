@@ -72,6 +72,7 @@ internal class SampleData(work: Path) {
             ProjectManager.import(ProjectManager.projectProperty.folderModels[0], files) { it.getOrThrow() }
         }
         fx.await("the import") { !ProjectManager.isBusy }
+        fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
         val imported = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels.size }
         check(imported == PICTURES.size) { "Only $imported of ${PICTURES.size} pictures were imported" }
 

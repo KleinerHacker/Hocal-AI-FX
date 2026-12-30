@@ -12,25 +12,30 @@
 
 package org.pcsoft.app.hocal.fx.model.internal
 
+import javafx.beans.InvalidationListener
+import javafx.beans.property.SimpleIntegerProperty
 import javafx.collections.ListChangeListener
+import org.pcsoft.app.hocal.fx.model.ThumbnailState
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.storage.internal.MediaStore
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailCache
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCreator
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
 import java.util.UUID
 
 /**
  * The thumbnails of the open project: it finds the versions that have none, has them created by a [ThumbnailGenerator]
- * and puts the results into the media store. Everything here but [isUsable] belongs to the FX thread.
+ * and puts the results into the media store. It keeps [HistoryEntryModel.thumbnailState] of every version up to date.
+ * Everything here but [isUsable] belongs to the FX thread.
  *
  * @param project the holder of the open project.
  * @param mediaStore the media store of the open project, `null` as long as it has none.
  * @param dispatch hands an action over to the FX thread.
  */
 internal class ProjectThumbnails(
-    project: ProjectProperty,
+    private val project: ProjectProperty,
     private val mediaStore: () -> MediaStore?,
     private val dispatch: (() -> Unit) -> Unit,
 ) {
@@ -40,30 +45,41 @@ internal class ProjectThumbnails(
     /** Creates the thumbnails. Only the tests of this library replace it, most of them to have none created at all. */
     var generator: ThumbnailGenerator = ThumbnailGenerator()
 
+    /** The thumbnails read last, so that one is not read from the media store again and again; emptied by [cancel]. */
+    val cache = ThumbnailCache()
+
     // The versions of the open project that need no further try: the result is there, or there will never be one.
     private val finished = HashSet<UUID>()
 
     // Stands for the open project; a result that was requested for another one is dropped.
     private var run = Any()
 
-    /** The versions of the project that have no thumbnail. The media store reports nothing, so [store] invalidates it. */
-    val missing = HistoryEntryList(project) {
+    // Counts the results. The media store and [finished] report nothing themselves, so the lists depend on this count.
+    private val results = SimpleIntegerProperty()
+
+    /** The versions of the project that have no thumbnail. */
+    val missing = HistoryEntryList(project, results) {
         val store = mediaStore()
         project.mediaBelow().flatMap { it.historyModels }.filter { store == null || !store.hasThumbnail(it.pojo.id) }
     }
 
     /** Those of [missing] whose thumbnail is still to come. */
-    val pending = HistoryEntryList(missing) {
+    val pending = HistoryEntryList(missing, results) {
         val store = mediaStore()
         missing.filter {
             val id = it.pojo.id
-            store != null && id in store && id !in finished && isSupported(it)
+            store != null && id in store && id !in finished && ThumbnailCreator.forExtension(it.pojo.extension) != null
         }
     }
 
     init {
         // A list change listener: it reads the list on every change, so the next change is reported as well.
         pending.addListener(ListChangeListener<HistoryEntryModel> { requestPending() })
+        // Not the lists: a new version that brings its thumbnail along, a pasted copy, leaves them as they are.
+        // Registered after the lists, so they are up to date when this runs.
+        val refresh = InvalidationListener { refreshStates() }
+        project.addListener(refresh)
+        results.addListener(refresh)
     }
 
     /** Whether [thumbnail], read from a project file, can be shown; may be called on any thread. */
@@ -71,7 +87,12 @@ internal class ProjectThumbnails(
 
     /** The thumbnail of [entry], `null` if there is none. */
     // Whatever is in the store was created here or checked when it was loaded.
-    fun read(entry: HistoryEntryModel): Thumbnail? = mediaStore()?.readThumbnail(entry.pojo.id)
+    fun read(entry: HistoryEntryModel): Thumbnail? {
+        val store = mediaStore() ?: return null
+        val id = entry.pojo.id
+        if (!store.hasThumbnail(id)) return null
+        return cache.getOrCreate(id) { requireNotNull(store.readThumbnail(id)) }
+    }
 
     /**
      * Stores [thumbnail] as the one of [entry], which leaves [missing]. The entry is found by its id, so its medium may
@@ -83,7 +104,8 @@ internal class ProjectThumbnails(
         val id = entry.pojo.id
         val store = mediaStore() ?: throw NoSuchElementException("No media content for $id")
         store.writeThumbnail(id, thumbnail)
-        missing.invalidate()
+        cache.remove(id)
+        countResult()
     }
 
     /**
@@ -93,6 +115,7 @@ internal class ProjectThumbnails(
     fun cancel() {
         run = Any()
         finished.clear()
+        cache.clear()
         generator.cancelAll()
     }
 
@@ -115,15 +138,22 @@ internal class ProjectThumbnails(
         if (mediaStore()?.contains(id) != true) return
         result.mapCatching { store(entry, it) }.onFailure {
             logger.log(System.Logger.Level.WARNING, "The thumbnail of $id cannot be created", it)
-            pending.invalidate()
+            countResult()
         }
     }
 
-    private fun isSupported(entry: HistoryEntryModel): Boolean {
-        val extension = entry.pojo.extension
-        if (ThumbnailCreator.forExtension(extension) != null) return true
-        finished.add(entry.pojo.id)
-        logger.log(System.Logger.Level.INFO, "No thumbnail for ${entry.pojo.id}: media of the type '$extension' get none")
-        return false
+    private fun countResult() = results.set(results.get() + 1)
+
+    // A model reports only a state that differs from the one it had.
+    private fun refreshStates() {
+        val store = mediaStore()
+        val waiting = pending.toHashSet()
+        for (entry in project.mediaBelow().flatMap { it.historyModels }) {
+            entry.thumbnailState = when {
+                store?.hasThumbnail(entry.pojo.id) == true -> ThumbnailState.AVAILABLE
+                entry in waiting -> ThumbnailState.PENDING
+                else -> ThumbnailState.MISSING
+            }
+        }
     }
 }

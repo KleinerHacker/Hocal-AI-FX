@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.StackPane?>
+
+<!-- A picture laid into the space of the component; it asks for no size of its own. -->
+<fx:root type="javafx.scene.layout.StackPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.PictureViewView"
+         fx:id="pnlRoot" minWidth="0.0" minHeight="0.0" prefWidth="0.0" prefHeight="0.0">
+    <ImageView fx:id="imgPicture" smooth="true"/>
+</fx:root>

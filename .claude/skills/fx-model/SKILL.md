@@ -87,6 +87,16 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
   a `ChangeListener` is FORBIDDEN: it compares with `equals`, so it misses the exchange against an equal object and
   a change inside the wrapped object
 
+## State Beside The Fields
+
+* A model MAY carry a read-only property that is no field of its POJO: a state of the running application about exactly
+  that object, e.g. `HistoryEntryModel.thumbnailStateProperty`
+  * A `ReadOnlyObjectWrapper` of the model with a `var` whose setter is `internal`; only this module writes it
+  * NOT registered in `BeanFields`, never saved and not read by `refresh()`
+  * Its change reports NOTHING on the model, because it is no change of the project
+  * Its default holds for a model nothing has written yet; whoever owns the state writes it for every new model too
+  * A test proves that writing it leaves the model quiet
+
 ## Nested Models
 
 * A field with a single nested POJO that has a model of its own (`Project.info`) is exposed as

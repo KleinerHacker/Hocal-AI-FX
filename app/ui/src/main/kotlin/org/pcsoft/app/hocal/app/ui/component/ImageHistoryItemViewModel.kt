@@ -23,7 +23,6 @@ import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.util.Duration
-import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.util.ageBetween
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
@@ -58,14 +57,6 @@ class ImageHistoryItemViewModel : ViewModel {
     // Counted up whenever the age has to be read again.
     private val ticks = SimpleIntegerProperty()
     private var timer: Timeline? = null
-
-    /** The name of the icon of the type of the version. */
-    val icon: ObservableValue<String?> = derived { model ->
-        Bindings.createStringBinding(
-            { if (ImageFiles.isImageExtension(model.extension.orEmpty())) "media-image" else "media-other" },
-            model.extensionProperty,
-        )
-    }
 
     /** The stored name of the version, else the name of what produced it. */
     val name: ObservableValue<String?> = derived { model ->

@@ -15,7 +15,6 @@ package org.pcsoft.app.hocal.app.ui.component
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Label
-import javafx.scene.image.ImageView
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -47,9 +46,9 @@ internal object GalleryTestData {
     /** The name label inside [item]. */
     fun nameLabel(item: GalleryItem): Label = item.lookup("#lblName") as Label
 
-    /** The preview inside [item]. */
-    fun preview(item: GalleryItem): MediaPreview = descendants(item).filterIsInstance<MediaPreview>().first()
+    /** The thumbnail inside [item]. */
+    fun thumbnail(item: GalleryItem): EntryThumbnail = descendants(item).filterIsInstance<EntryThumbnail>().first()
 
-    /** The user data of the icon the preview of [item] shows, `null` if it shows none. */
-    fun icon(item: GalleryItem): Any? = (preview(item).center as? ImageView)?.userData
+    /** The name of the icon the thumbnail of [item] shows, `null` if it shows none. */
+    fun icon(item: GalleryItem): String? = ThumbnailTestData.icon(item)
 }
