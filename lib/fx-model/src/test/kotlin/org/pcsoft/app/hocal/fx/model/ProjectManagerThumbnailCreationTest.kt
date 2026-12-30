@@ -451,4 +451,56 @@ class ProjectManagerThumbnailCreationTest {
         medium.historyModels.forEach(::assertThumbnail)
         assertTrue(pending.isEmpty())
     }
+
+    /**
+     * Use case: a view follows the thumbnail of one version. It waits while the thumbnail is pending, is available when
+     * the background work is done, and every further version has a state of its own.
+     */
+    @Test
+    fun `the state of a version follows the creation`() {
+        val medium = addMedium("Sunset")
+        val original = ProjectManager.thumbnailState(medium.historyModels[0])
+        assertEquals(ThumbnailState.PENDING, original.get())
+
+        finishWork()
+        assertEquals(ThumbnailState.AVAILABLE, original.get())
+
+        val edited = ProjectManager.thumbnailState(addVersion(medium))
+        assertEquals(ThumbnailState.PENDING, edited.get())
+        assertEquals(ThumbnailState.AVAILABLE, original.get())
+
+        finishWork()
+        assertEquals(ThumbnailState.AVAILABLE, edited.get())
+    }
+
+    /**
+     * Use case: the thumbnail of a version cannot be created. Its state ends as missing, no longer pending.
+     */
+    @Test
+    fun `the state of a failed version is missing`() {
+        val medium = addMedium("Sunset")
+        finishWork()
+        val state = ProjectManager.thumbnailState(addVersion(medium, png().copyOf(40)))
+        assertEquals(ThumbnailState.PENDING, state.get())
+
+        finishWork()
+
+        assertEquals(ThumbnailState.MISSING, state.get())
+    }
+
+    /**
+     * Use case: a thumbnail that was read is kept in memory. Nothing of it stays there when the project is replaced, so
+     * the content of a closed project does not remain.
+     */
+    @Test
+    fun `the cache is emptied with the project`() {
+        val entry = addMedium("Sunset").historyModels[0]
+        finishWork()
+        assertThumbnail(entry)
+        assertTrue(ProjectManager.thumbnails.cache.size > 0)
+
+        ProjectManager.reset()
+
+        assertEquals(0L, ProjectManager.thumbnails.cache.size)
+    }
 }

@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.id
@@ -111,7 +110,7 @@ class ImageHistoryPanelIT {
         layout()
 
         assertEquals(listOf("Sunset", crop, filter, original), names())
-        assertEquals(List(4) { "media-image" }, rows().map { (it.graphic.lookup("#imgType") as HocalIcon).name })
+        assertEquals(List(4) { "media-image" }, rows().map { ThumbnailTestData.icon(it.graphic) })
         assertNull(panel.selectedEntry)
     }
 

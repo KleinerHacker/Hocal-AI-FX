@@ -312,7 +312,7 @@ class GalleryItemIT {
         val label = nameLabel(item).localToScene(nameLabel(item).boundsInLocal)
         assertTrue(label.minX >= area.minX - 0.5 && label.maxX <= area.maxX + 0.5)
         assertTrue(label.minY >= area.minY + area.height / 2 && label.maxY <= area.maxY + 0.5)
-        val icon = item.lookup("#imgType")
+        val icon = item.lookup("#lblType")
         val iconBounds = icon.localToScene(icon.boundsInLocal)
         assertTrue(iconBounds.width > 0.0 && iconBounds.height > 0.0)
         assertTrue(iconBounds.minX >= -0.5 && iconBounds.maxX <= 132.5 && iconBounds.minY >= -0.5 && iconBounds.maxY <= 142.5)

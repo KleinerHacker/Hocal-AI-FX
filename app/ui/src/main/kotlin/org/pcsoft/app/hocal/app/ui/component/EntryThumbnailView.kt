@@ -17,6 +17,7 @@ import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.BooleanBinding
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.Label
 import javafx.scene.control.ProgressIndicator
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.StackPane
@@ -29,8 +30,8 @@ import java.util.ResourceBundle
 /**
  * View living in the component itself (`fx:root`).
  *
- * Shows either the node the renderer of the thumbnail builds or the icon of the view model, and the progress indicator
- * over it; the registration at the `ProjectManager` follows the screen state of the component.
+ * Shows either the node the renderer of the thumbnail builds or the icon of the view model, in a label that carries its
+ * tooltip, and the progress indicator over it; the registration at the `ProjectManager` follows the screen state of the component.
  */
 class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
     @FXML
@@ -38,6 +39,9 @@ class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
 
     @FXML
     private lateinit var pnlContent: StackPane
+
+    @FXML
+    private lateinit var lblType: Label
 
     @FXML
     private lateinit var imgType: HocalIcon
@@ -59,7 +63,8 @@ class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         // The icon node offers no property to bind, so its name is written.
-        viewModel.icon.subscribe { name -> showIcon(name) }
+        viewModel.icon.subscribe { name -> imgType.name = name }
+        lblType.tooltipProperty().bind(viewModel.unsupported.map { if (it) tipUnsupported else null })
         viewModel.thumbnail.addListener { _, _, _ -> showContent() }
         prgPending.visibleProperty().bind(viewModel.pending)
         prgPending.maxWidthProperty().bind(viewModel.indicatorSize)
@@ -75,18 +80,9 @@ class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
         showContent()
     }
 
-    private fun showIcon(name: String) {
-        imgType.name = name
-        if (name == UNSUPPORTED_ICON) Tooltip.install(imgType, tipUnsupported) else Tooltip.uninstall(imgType, tipUnsupported)
-    }
-
     private fun showContent() {
         val thumbnail = viewModel.thumbnail.get()
         val node = thumbnail?.let { renderers.firstOrNull { renderer -> renderer.type == it.type }?.createNode(it) }
-        pnlContent.children.setAll(node ?: imgType)
-    }
-
-    private companion object {
-        const val UNSUPPORTED_ICON = "media-unsupported"
+        pnlContent.children.setAll(node ?: lblType)
     }
 }

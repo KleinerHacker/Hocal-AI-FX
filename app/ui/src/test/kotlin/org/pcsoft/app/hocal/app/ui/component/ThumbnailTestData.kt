@@ -14,10 +14,10 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.application.Platform
 import javafx.scene.Node
+import javafx.scene.control.Label
 import javafx.scene.control.ProgressIndicator
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.app.ui.HocalIcon
-import org.pcsoft.app.hocal.app.ui.component.provider.preview.ImageMediaPreviewProvider
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.testfx.util.WaitForAsyncUtils
@@ -44,10 +44,13 @@ internal object ThumbnailTestData {
 
     /** What the thumbnail inside [node] shows. */
     fun shown(node: Node): Shown = Shown(
-        (node.lookup("#imgType") as HocalIcon?)?.name,
-        (node.lookup("#pnlContent") as StackPane).children.any { it.userData == ImageMediaPreviewProvider.CONTENT },
+        icon(node),
+        (node.lookup("#pnlContent") as StackPane).children.any { it is PictureView },
         (node.lookup("#prgPending") as ProgressIndicator).isVisible,
     )
+
+    /** The name of the icon the thumbnail inside [node] shows, `null` if it shows none. */
+    fun icon(node: Node): String? = ((node.lookup("#lblType") as Label?)?.graphic as HocalIcon?)?.name
 
     /** The bytes of a small picture in PNG. */
     fun pictureBytes(): ByteArray {

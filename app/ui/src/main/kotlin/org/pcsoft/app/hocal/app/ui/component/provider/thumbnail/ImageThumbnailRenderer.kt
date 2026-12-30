@@ -14,25 +14,18 @@ package org.pcsoft.app.hocal.app.ui.component.provider.thumbnail
 
 import javafx.scene.Node
 import org.pcsoft.app.hocal.app.ui.component.PictureView
-import org.pcsoft.app.hocal.app.ui.component.provider.preview.ImageMediaPreviewProvider
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
- * Shows the thumbnail of a picture. It fills the space like the preview does with [PreviewFit.COVER], and its node has
- * the same `userData`, [ImageMediaPreviewProvider.CONTENT].
+ * Shows the thumbnail of a picture. It fills the space like the preview does with [PreviewFit.COVER].
  */
 class ImageThumbnailRenderer : ThumbnailRenderer {
 
     override val type: ThumbnailType = ThumbnailType.IMAGE
 
     override fun createNode(thumbnail: Thumbnail): Node? =
-        ImageFiles.read(thumbnail.content.inputStream())?.let { picture ->
-            PictureView().apply {
-                image = picture
-                userData = ImageMediaPreviewProvider.CONTENT
-            }
-        }
+        ImageFiles.read(thumbnail.content.inputStream())?.let { picture -> PictureView().apply { image = picture } }
 }

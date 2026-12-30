@@ -22,7 +22,7 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
  * A read-only list of versions that is computed from [sources] and follows them. It reports a change only if other
  * versions are in it than before; most changes of a project, a new name for instance, leave it as it is.
  *
- * @param sources what the list depends on; whoever changes something else it depends on calls [invalidate].
+ * @param sources everything the list depends on.
  * @param compute the versions, in their order.
  */
 internal class HistoryEntryList(

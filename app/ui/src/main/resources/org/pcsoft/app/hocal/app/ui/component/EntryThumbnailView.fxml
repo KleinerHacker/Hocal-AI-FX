@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.StackPane?>
@@ -15,7 +16,11 @@
         <Tooltip fx:id="tipUnsupported" text="%component.mediaPreview.unsupported"/>
     </fx:define>
     <StackPane fx:id="pnlContent" minWidth="0.0" minHeight="0.0">
-        <HocalIcon fx:id="imgType" size="32"/>
+        <Label fx:id="lblType">
+            <graphic>
+                <HocalIcon fx:id="imgType" size="32"/>
+            </graphic>
+        </Label>
     </StackPane>
     <ProgressIndicator fx:id="prgPending" visible="false" mouseTransparent="true"/>
 </fx:root>

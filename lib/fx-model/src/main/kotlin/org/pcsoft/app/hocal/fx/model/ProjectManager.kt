@@ -78,7 +78,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  *
  * A version may have a [thumbnail], which is stored with its content. [entriesWithoutThumbnail] follows the project and
  * holds the versions that have none. They are created in the background without anybody asking for it, wherever their
- * versions come from; [entriesWithPendingThumbnail] tells which are still to come. A thumbnail of an opened file that
+ * versions come from; [entriesWithPendingThumbnail] tells which are still to come, and [thumbnailState] tells it for one
+ * version, which is what a view follows. A thumbnail of an opened file that
  * cannot be shown counts as missing and is created again. The creation is no operation in the sense of the following
  * section: it blocks nothing, is blocked by nothing, does not count for [busy] and never marks the project as modified.
  * What is not finished when the application ends is created after the next opening.
@@ -465,6 +466,18 @@ object ProjectManager {
     fun thumbnail(entry: HistoryEntryModel): Thumbnail? {
         checkThread()
         return thumbnails.read(entry)
+    }
+
+    /**
+     * Where the thumbnail of the history entry [entry] stands, see [ThumbnailState]. The property follows every change
+     * as long as the caller holds the model of the version. Following it costs nothing for the other versions, unlike
+     * searching [entriesWithoutThumbnail] and [entriesWithPendingThumbnail]. Read-only; it belongs to the FX thread.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun thumbnailState(entry: HistoryEntryModel): ReadOnlyObjectProperty<ThumbnailState> {
+        checkThread()
+        return thumbnails.state(entry)
     }
 
     /**

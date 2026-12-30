@@ -14,11 +14,13 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.control.Label
 import javafx.scene.control.ProgressIndicator
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
@@ -39,6 +41,7 @@ import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.ResourceBundle
 import java.util.concurrent.TimeUnit
 
 /**
@@ -140,9 +143,13 @@ class EntryThumbnailIT {
 
         fx { thumbnail.entry = video }
         assertEquals(Shown("media-unsupported", picture = false, indicator = false), now())
+        val label = thumbnail.lookup("#lblType") as Label
+        val expected = ResourceBundle.getBundle("messages/bundle").getString("component.mediaPreview.unsupported")
+        assertEquals(expected, label.tooltip.text)
 
         fx { thumbnail.otherIcon = "media-other" }
         assertEquals(Shown("media-other", picture = false, indicator = false), now())
+        assertNull(label.tooltip)
 
         fx { thumbnail.entry = null }
         assertEquals(Shown("media-other", picture = false, indicator = false), now())

@@ -98,7 +98,7 @@ class MediaPreviewContentIT {
     // The thumbnail of the loaded version is created after loading, so the tile has its picture a moment later.
     private fun tilePicture(): ImageView {
         awaitThumbnails()
-        return onFx { imageOf((tile.lookup("#pnlContent") as StackPane).children.single()) }
+        return onFx { tile.lookup("#imgPicture") as ImageView }
     }
 
     /**

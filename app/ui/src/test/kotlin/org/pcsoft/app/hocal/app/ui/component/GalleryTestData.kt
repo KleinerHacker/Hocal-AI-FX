@@ -15,7 +15,6 @@ package org.pcsoft.app.hocal.app.ui.component
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Label
-import org.pcsoft.app.hocal.app.ui.HocalIcon
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -51,5 +50,5 @@ internal object GalleryTestData {
     fun thumbnail(item: GalleryItem): EntryThumbnail = descendants(item).filterIsInstance<EntryThumbnail>().first()
 
     /** The name of the icon the thumbnail of [item] shows, `null` if it shows none. */
-    fun icon(item: GalleryItem): String? = (item.lookup("#imgType") as HocalIcon?)?.name
+    fun icon(item: GalleryItem): String? = ThumbnailTestData.icon(item)
 }
