@@ -28,7 +28,7 @@ interface StartupStep {
      * Does the job. It runs on the startup background thread and must finish on its own: no endless wait, no waiting
      * for the user. Work on the toolkit or on state of the FX thread does not belong here.
      *
-     * @param context takes what the step hands over, under a [StartupKey] of its own
+     * @param context takes what the step hands over, named by its type
      */
     fun run(context: StartupContext)
 }

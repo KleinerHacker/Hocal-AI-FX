@@ -13,10 +13,8 @@
 package org.pcsoft.app.hocal.app.startup.step
 
 import org.pcsoft.app.hocal.app.data.AppHome
-import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.startup.StartupContext
-import org.pcsoft.app.hocal.app.startup.StartupKey
 import org.pcsoft.app.hocal.app.startup.StartupStep
 import java.nio.file.Path
 
@@ -31,11 +29,6 @@ class LoadTemplatesStep(private val directory: Path = AppHome.templatesDirectory
     override fun run(context: StartupContext) {
         val store = ProjectTemplateStore(directory)
         store.createDirectory()
-        context[TEMPLATES] = store.load()
-    }
-
-    companion object {
-        /** The project templates, those of the application and those of the user. */
-        val TEMPLATES = StartupKey<List<ProjectTemplate>>("templates")
+        context.put(store.load())
     }
 }

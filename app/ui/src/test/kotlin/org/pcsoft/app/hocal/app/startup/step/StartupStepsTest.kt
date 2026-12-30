@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.data.StatusStore
@@ -44,7 +45,7 @@ class StartupStepsTest {
 
         LoadSettingsStep(file).run(context)
 
-        assertEquals(settings, context[LoadSettingsStep.SETTINGS])
+        assertEquals(settings, context.get<Settings>())
     }
 
     /** Use case: the remembered state of the main window is at hand for the first window. */
@@ -57,7 +58,7 @@ class StartupStepsTest {
 
         LoadStatusStep(file).run(context)
 
-        assertEquals(status, context[LoadStatusStep.STATUS])
+        assertEquals(status, context.get<MainWindowStatus>())
     }
 
     /**
@@ -67,16 +68,18 @@ class StartupStepsTest {
     @Test
     fun templatesAreRead() {
         val directory = folder.resolve("templates")
-        val context = StartupContext()
-        LoadTemplatesStep(directory).run(context)
+        val first = StartupContext()
+        LoadTemplatesStep(directory).run(first)
         assertTrue(Files.isDirectory(directory))
-        val builtIn = context[LoadTemplatesStep.TEMPLATES].size
+        val builtIn = first.get<List<ProjectTemplate>>().size
 
         Files.writeString(directory.resolve("film.yaml"), "name: Short film\nfolders: []\n")
-        LoadTemplatesStep(directory).run(context)
+        val second = StartupContext()
+        LoadTemplatesStep(directory).run(second)
 
-        assertEquals(builtIn + 1, context[LoadTemplatesStep.TEMPLATES].size)
-        assertEquals("Short film", context[LoadTemplatesStep.TEMPLATES].last().name)
+        val templates = second.get<List<ProjectTemplate>>()
+        assertEquals(builtIn + 1, templates.size)
+        assertEquals("Short film", templates.last().name)
     }
 
     /** Use case: without a file of their own, the steps work with those of the application folder. */
@@ -93,8 +96,8 @@ class StartupStepsTest {
 
             listOf(LoadSettingsStep(), LoadStatusStep(), LoadTemplatesStep()).forEach { it.run(context) }
 
-            assertEquals(settings, context[LoadSettingsStep.SETTINGS])
-            assertEquals(status, context[LoadStatusStep.STATUS])
+            assertEquals(settings, context.get<Settings>())
+            assertEquals(status, context.get<MainWindowStatus>())
             assertTrue(Files.isDirectory(AppHome.templatesDirectory))
         } finally {
             System.setProperty("user.home", home)

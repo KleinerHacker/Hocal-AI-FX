@@ -13,10 +13,8 @@
 package org.pcsoft.app.hocal.app.startup.step
 
 import org.pcsoft.app.hocal.app.data.AppHome
-import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.startup.StartupContext
-import org.pcsoft.app.hocal.app.startup.StartupKey
 import org.pcsoft.app.hocal.app.startup.StartupStep
 import java.nio.file.Path
 
@@ -29,11 +27,6 @@ class LoadStatusStep(private val file: Path = AppHome.statusFile) : StartupStep 
     override val messageKey = "window.splash.step.status"
 
     override fun run(context: StartupContext) {
-        context[STATUS] = StatusStore(file).load()
-    }
-
-    companion object {
-        /** The remembered state of the main window. */
-        val STATUS = StartupKey<MainWindowStatus>("status")
+        context.put(StatusStore(file).load())
     }
 }

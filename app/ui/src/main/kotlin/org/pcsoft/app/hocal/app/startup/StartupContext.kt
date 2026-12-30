@@ -13,42 +13,47 @@
 package org.pcsoft.app.hocal.app.startup
 
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.reflect.KType
+import kotlin.reflect.typeOf
 
 /**
- * What the [StartupStep]s of one start hand over to each other and to the first window, as values named by a
- * [StartupKey]. The context knows no step: a new step brings its own keys and changes nothing here.
+ * What the [StartupStep]s of one start hand over to each other and to the first window. A value is named by its type, its
+ * type arguments included, so the context knows no step and whoever reads a value needs its type only. There is one value
+ * per type: a step that would hand over a type another one uses already brings a class of its own for it.
  *
  * The values are written by the steps on the startup thread and may be read by a later step, or once [Startup.run] has
  * reported the end.
  */
 class StartupContext {
-    private val values = ConcurrentHashMap<StartupKey<*>, Any>()
+    private val values = ConcurrentHashMap<KType, Any>()
 
     // Set by [Startup] for the step that runs; outside of a start a report goes nowhere.
     internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
 
     /**
-     * Hands over a value; one written before under the same key is replaced.
+     * Hands over a value under the type it is declared with.
      *
-     * @param key what the value is
+     * @param T the type the value is read with
      * @param value the value
+     * @throws IllegalStateException if a value of that type has been handed over already
      */
-    operator fun <T : Any> set(key: StartupKey<T>, value: T) {
-        values[key] = value
-    }
+    inline fun <reified T : Any> put(value: T) = put(typeOf<T>(), value)
 
     /**
-     * The value handed over under [key].
+     * The value handed over as [T].
      *
-     * @param key what is asked for
+     * @param T the type asked for
      * @throws IllegalStateException if no step has handed over such a value
      */
-    operator fun <T : Any> get(key: StartupKey<T>): T {
-        // Only set writes into the map, and it takes a value of the type of its key only.
-        @Suppress("UNCHECKED_CAST")
-        val value = values[key] as T?
-        return checkNotNull(value) { "No step of the start has handed over '${key.name}'" }
+    inline fun <reified T : Any> get(): T = get(typeOf<T>()) as T
+
+    @PublishedApi
+    internal fun put(type: KType, value: Any) {
+        check(values.putIfAbsent(type, value) == null) { "A step of the start has handed over $type already" }
     }
+
+    @PublishedApi
+    internal fun get(type: KType): Any = checkNotNull(values[type]) { "No step of the start has handed over $type" }
 
     /**
      * Tells the splash how far the running step is, for a step that can measure it. Until a step calls this, the bar of

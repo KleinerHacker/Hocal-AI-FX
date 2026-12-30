@@ -13,10 +13,8 @@
 package org.pcsoft.app.hocal.app.startup.step
 
 import org.pcsoft.app.hocal.app.data.AppHome
-import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.startup.StartupContext
-import org.pcsoft.app.hocal.app.startup.StartupKey
 import org.pcsoft.app.hocal.app.startup.StartupStep
 import java.nio.file.Path
 
@@ -29,11 +27,6 @@ class LoadSettingsStep(private val file: Path = AppHome.settingsFile) : StartupS
     override val messageKey = "window.splash.step.settings"
 
     override fun run(context: StartupContext) {
-        context[SETTINGS] = SettingsStore(file).load()
-    }
-
-    companion object {
-        /** The settings read from the file. */
-        val SETTINGS = StartupKey<Settings>("settings")
+        context.put(SettingsStore(file).load())
     }
 }

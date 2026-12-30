@@ -196,26 +196,40 @@ class StartupTest {
         )
     }
 
-    /** Use case: what a step hands over is read with its key, by a later step or by the first window. */
+    /** The data of a made up step. */
+    private data class Plugins(val names: List<String>)
+
+    /** Use case: what a step hands over is read by its type, the type arguments included. */
     @Test
-    fun valuesAreHandedOverByTheirKey() {
+    fun valuesAreHandedOverByTheirType() {
         val context = StartupContext()
-        val count = StartupKey<Int>("count")
-        val other = StartupKey<Int>("count")
 
-        context[count] = 1
-        context[count] = 2
-        context[other] = 3
+        context.put(Plugins(listOf("a")))
+        context.put(listOf("b"))
+        context.put(listOf(1))
 
-        assertEquals(2, context[count])
-        assertEquals(3, context[other])
+        assertEquals(Plugins(listOf("a")), context.get<Plugins>())
+        assertEquals(listOf("b"), context.get<List<String>>())
+        assertEquals(listOf(1), context.get<List<Int>>())
     }
 
-    /** Use case: a value that no step has handed over is an error that names what is missing. */
+    /** Use case: two values of one type would overwrite each other, so the second one is refused. */
+    @Test
+    fun secondValueOfATypeIsRefused() {
+        val context = StartupContext()
+        context.put(Plugins(listOf("a")))
+
+        val failure = assertThrows(IllegalStateException::class.java) { context.put(Plugins(listOf("b"))) }
+
+        assertTrue(failure.message!!.contains("Plugins"), failure.message)
+        assertEquals(Plugins(listOf("a")), context.get<Plugins>())
+    }
+
+    /** Use case: a value that no step has handed over is an error that names its type. */
     @Test
     fun missingValueIsNamed() {
-        val failure = assertThrows(IllegalStateException::class.java) { StartupContext()[StartupKey<String>("plugins")] }
+        val failure = assertThrows(IllegalStateException::class.java) { StartupContext().get<Plugins>() }
 
-        assertTrue(failure.message!!.contains("plugins"), failure.message)
+        assertTrue(failure.message!!.contains("Plugins"), failure.message)
     }
 }
