@@ -24,6 +24,8 @@ import javafx.scene.control.ListView
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
 import javafx.scene.image.ImageView
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.ScrollEvent
@@ -55,6 +57,7 @@ import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.framework.panelium.chrome.MenuChromePane
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -315,20 +318,116 @@ class ImageEditorWindowIT {
     @Test
     fun ctrlAndWheelZoomThePicture() {
         open()
-        assertEquals(1.0, node("pnlImage").scaleX)
+        assertEquals(1.0, zoom())
 
-        fx {
-            Event.fireEvent(
-                node("pnlImage"),
-                ScrollEvent(
-                    ScrollEvent.SCROLL, 10.0, 10.0, 10.0, 10.0, false, true, false, false, false, false,
-                    0.0, 40.0, 0.0, 40.0, ScrollEvent.HorizontalTextScrollUnits.NONE, 0.0,
-                    ScrollEvent.VerticalTextScrollUnits.NONE, 0.0, 0, null,
-                ),
-            )
+        zoomWithWheel()
+
+        assertEquals(1.1, zoom())
+        assertFalse(button("btnZoomReset").isDisabled)
+    }
+
+    /**
+     * Use case: the window has a ribbon with the tab "View", which is open, and its group "Zoom" with three buttons with
+     * icon, text and tooltip. There is no "File" tab.
+     */
+    @Test
+    fun ribbonOffersTheZoomAndNoFileTab() {
+        open()
+
+        assertTrue(window.scene.root is MenuChromePane)
+        val ribbon = RibbonSupport.ribbon(window.scene)
+        assertNull(ribbon.fileTab)
+        assertTrue(ribbon.lookupAll(".menu-pane-strip-file-button").none { it.isVisible })
+        assertEquals(listOf(bundle.getString("window.imageEditor.ribbon.tab.view")), ribbon.tabs.map { it.title })
+        assertEquals(ribbon.tabs.single(), ribbon.activeTab)
+        val group = ribbon.tabs.single().groups.single()
+        assertEquals(bundle.getString("window.imageEditor.ribbon.group.zoom"), group.title)
+        listOf("btnZoomIn" to "zoomIn", "btnZoomOut" to "zoomOut", "btnZoomReset" to "zoomReset").forEach { (id, key) ->
+            val button = button(id)
+            assertEquals(bundle.getString("window.imageEditor.action.$key"), button.text)
+            assertEquals(bundle.getString("window.imageEditor.tooltip.$key"), button.tooltip.text)
+            assertEquals(32.0, (button.graphic as ImageView).fitWidth)
+            assertTrue((button.graphic as ImageView).image.width > 0)
+        }
+    }
+
+    /**
+     * Use case: the user zooms with the buttons of the ribbon. A button is disabled while it could change nothing: at
+     * the largest zoom, at the smallest one and at 100 %.
+     */
+    @Test
+    fun ribbonZoomsThePicture() {
+        open()
+        assertEquals(listOf(false, false, true), zoomDisabled())
+
+        click("btnZoomIn")
+        assertEquals(1.1, zoom())
+        assertEquals(listOf(false, false, false), zoomDisabled())
+
+        repeat(9) { click("btnZoomIn") }
+        assertEquals(2.0, zoom())
+        assertEquals(listOf(true, false, false), zoomDisabled())
+
+        click("btnZoomReset")
+        assertEquals(1.0, zoom())
+
+        repeat(5) { click("btnZoomOut") }
+        assertEquals(0.5, zoom())
+        assertEquals(listOf(false, true, false), zoomDisabled())
+    }
+
+    /**
+     * Use case: the user zooms with Ctrl and plus, minus or 0, on the main keys and on the number pad, also where the
+     * plus needs Shift or shares its key with "=". Without Ctrl nothing happens, nor beyond the largest zoom.
+     */
+    @Test
+    fun shortcutsZoomThePicture() {
+        open()
+
+        for (code in listOf(KeyCode.PLUS, KeyCode.EQUALS, KeyCode.ADD)) {
+            key(code)
+            assertEquals(1.1, zoom(), "$code")
+            key(KeyCode.DIGIT0)
+            assertEquals(1.0, zoom(), "$code")
+        }
+        key(KeyCode.EQUALS, shift = true)
+        assertEquals(1.1, zoom())
+        key(KeyCode.NUMPAD0)
+        assertEquals(1.0, zoom())
+        for (code in listOf(KeyCode.MINUS, KeyCode.SUBTRACT)) {
+            key(code)
+            assertEquals(0.9, zoom(), "$code")
+            key(KeyCode.DIGIT0)
         }
 
-        assertEquals(1.25, node("pnlImage").scaleX)
+        key(KeyCode.PLUS, ctrl = false)
+        assertEquals(1.0, zoom())
+        repeat(12) { key(KeyCode.PLUS) }
+        assertEquals(2.0, zoom())
+    }
+
+    /**
+     * Use case: the user changes the step of the zoom in the settings while the window is open. The zoom stays; wheel,
+     * shortcuts and buttons take the new step.
+     */
+    @Test
+    fun zoomFollowsTheStepOfTheSettings() {
+        open()
+        click("btnZoomIn")
+
+        fx { AppSettings.apply(imageEditorZoomStep = 0.25) }
+        assertEquals(1.1, zoom())
+
+        click("btnZoomIn")
+        assertEquals(1.25, zoom())
+        key(KeyCode.PLUS)
+        assertEquals(1.5, zoom())
+        zoomWithWheel()
+        assertEquals(1.75, zoom())
+        key(KeyCode.MINUS)
+        assertEquals(1.5, zoom())
+        click("btnZoomOut")
+        assertEquals(1.25, zoom())
     }
 
     /**
@@ -345,9 +444,12 @@ class ImageEditorWindowIT {
             ProjectManager.save(directory.resolve("project.hai"))
             disabled = node("pnlTools").isDisabled to node("pnlFilters").isDisabled
             overlays = (node("pnlOverlay") as Pane).children.size
+            // Zooming changes nothing in the project, so it stays possible.
+            button("btnZoomIn").fire()
         }
 
         assertEquals(true to true, disabled)
+        assertEquals(1.1, zoom())
         assertEquals(0, overlays)
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
         WaitForAsyncUtils.waitForFxEvents()
@@ -428,6 +530,7 @@ class ImageEditorWindowIT {
         assertTrue(tab("barRightTop", "ai").isSelected)
         assertTrue(node("pnlAi").isVisible)
         assertEquals(1.5, (node("imgView") as ZoomImageView).zoom)
+        assertEquals(listOf(false, false, false), zoomDisabled())
         assertNull((node("pnlTools") as ImageToolPanel).expandedGroup)
         assertNull((node("pnlFilters") as ImageFilterPanel).expandedGroup)
     }
@@ -518,6 +621,32 @@ class ImageEditorWindowIT {
     private fun node(id: String): Node = checkNotNull(window.scene.lookup("#$id")) { "No node $id" }
 
     private fun tab(bar: String, id: String): ToggleButton = (node(bar) as Parent).lookup("#tab-$id") as ToggleButton
+
+    private fun button(id: String): Button = node(id) as Button
+
+    private fun click(id: String) = fx { button(id).fire() }
+
+    private fun zoom(): Double = node("pnlImage").scaleX
+
+    private fun zoomDisabled(): List<Boolean> =
+        listOf("btnZoomIn", "btnZoomOut", "btnZoomReset").map { button(it).isDisabled }
+
+    // One notch of the wheel over the picture, with Ctrl.
+    private fun zoomWithWheel() = fx {
+        Event.fireEvent(
+            node("pnlImage"),
+            ScrollEvent(
+                ScrollEvent.SCROLL, 10.0, 10.0, 10.0, 10.0, false, true, false, false, false, false,
+                0.0, 40.0, 0.0, 40.0, ScrollEvent.HorizontalTextScrollUnits.NONE, 0.0,
+                ScrollEvent.VerticalTextScrollUnits.NONE, 0.0, 0, null,
+            ),
+        )
+    }
+
+    // Presses the key on the root of the scene, as the keyboard does; the accelerators of the scene see it there.
+    private fun key(code: KeyCode, ctrl: Boolean = true, shift: Boolean = false) = fx {
+        Event.fireEvent(window.scene.root, KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, ctrl, false, false))
+    }
 
     private fun negative(): ToggleButton = node("operation-negative") as ToggleButton
 

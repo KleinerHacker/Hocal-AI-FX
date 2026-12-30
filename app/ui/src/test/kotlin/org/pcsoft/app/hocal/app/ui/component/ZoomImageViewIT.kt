@@ -96,14 +96,93 @@ class ZoomImageViewIT {
         layout()
 
         wheel(STEP, control = true)
-        assertEquals(1.25, view.zoom)
-        repeat(10) { wheel(STEP, control = true) }
+        assertEquals(1.1, view.zoom)
+        repeat(12) { wheel(STEP, control = true) }
         assertEquals(2.0, view.zoom)
 
         wheel(-STEP, control = true)
-        assertEquals(1.75, view.zoom)
-        repeat(10) { wheel(-STEP, control = true) }
+        assertEquals(1.9, view.zoom)
+        repeat(20) { wheel(-STEP, control = true) }
         assertEquals(0.5, view.zoom)
+    }
+
+    /**
+     * Use case: the caller offers the zoom with buttons of its own. Every step size counts from 100 %, so the way back
+     * meets 100 % again, and the limits are reached although they are no whole step away.
+     */
+    @Test
+    fun zoomsByTheStepOfTheCaller() {
+        assertSteps(0.05, listOf(1.05, 1.1, 1.15), listOf(0.95, 0.9, 0.85))
+        assertSteps(0.1, listOf(1.1, 1.2, 1.3), listOf(0.9, 0.8, 0.7))
+        assertSteps(0.25, listOf(1.25, 1.5, 1.75, 2.0), listOf(0.75, 0.5))
+        assertSteps(0.3, listOf(1.3, 1.6, 1.9, 2.0, 2.0), listOf(0.7, 0.5, 0.5))
+        assertSteps(0.5, listOf(1.5, 2.0, 2.0), listOf(0.5, 0.5))
+
+        fx {
+            view.zoomStep = 0.3
+            view.zoom = 2.0
+            view.zoomOut()
+        }
+        assertEquals(1.9, view.zoom)
+        fx { repeat(3) { view.zoomOut() } }
+        assertEquals(1.0, view.zoom)
+    }
+
+    /** Use case: the wheel zooms by the step of the caller as well. */
+    @Test
+    fun wheelUsesTheStepOfTheCaller() {
+        fx { view.zoomStep = 0.5 }
+        layout()
+
+        wheel(STEP, control = true)
+
+        assertEquals(1.5, view.zoom)
+    }
+
+    /** Use case: a restored zoom lies between two steps. The next step leads to the neighbouring one, not past it. */
+    @Test
+    fun aZoomBetweenTwoStepsGoesToTheNextOne() {
+        fx {
+            view.zoom = 1.25
+            view.zoomIn()
+        }
+        assertEquals(1.3, view.zoom)
+
+        fx {
+            view.zoom = 0.75
+            view.zoomOut()
+        }
+        assertEquals(0.7, view.zoom)
+    }
+
+    /** Use case: the user goes back to 100 % at once, from a larger as from a smaller zoom. */
+    @Test
+    fun resetsTheZoom() {
+        for (zoom in listOf(2.0, 0.55)) {
+            fx {
+                view.zoom = zoom
+                view.resetZoom()
+            }
+            layout()
+
+            assertEquals(1.0, view.zoom)
+            assertPicture(WIDTH.toDouble(), HEIGHT.toDouble())
+        }
+    }
+
+    /** Use case: the caller disables its buttons with the states of the view, which follow every change of the zoom. */
+    @Test
+    fun tellsWhichStepsArePossible() {
+        fun disabled() = listOf(view.zoomInDisabledProperty, view.zoomOutDisabledProperty, view.resetZoomDisabledProperty)
+            .map { it.get() }
+
+        assertEquals(listOf(false, false, true), disabled())
+        fx { view.zoom = 2.0 }
+        assertEquals(listOf(true, false, false), disabled())
+        fx { view.zoom = 0.5 }
+        assertEquals(listOf(false, true, false), disabled())
+        fx { view.zoomIn() }
+        assertEquals(listOf(false, false, false), disabled())
     }
 
     /** Use case: the wheel alone scrolls a large picture and leaves the zoom as it is. */
@@ -249,6 +328,24 @@ class ZoomImageViewIT {
 
         assertEquals("pnlImageView", loaded.id)
         assertEquals(1.0, loaded.zoom)
+    }
+
+    // Zooms from 100 % once per expected value, first in and then out.
+    private fun assertSteps(step: Double, larger: List<Double>, smaller: List<Double>) {
+        fun zoomed(count: Int, action: () -> Unit): List<Double> {
+            val values = mutableListOf<Double>()
+            fx {
+                view.zoomStep = step
+                view.resetZoom()
+                repeat(count) {
+                    action()
+                    values.add(view.zoom)
+                }
+            }
+            return values
+        }
+        assertEquals(larger, zoomed(larger.size) { view.zoomIn() }, "In by $step")
+        assertEquals(smaller, zoomed(smaller.size) { view.zoomOut() }, "Out by $step")
     }
 
     private fun layout() {

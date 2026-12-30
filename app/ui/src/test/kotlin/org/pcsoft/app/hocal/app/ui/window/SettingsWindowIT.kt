@@ -39,6 +39,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.data.GeneralSettings
+import org.pcsoft.app.hocal.app.data.ImageEditorSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.framework.panelium.chrome.ChromePane
@@ -94,6 +95,7 @@ class SettingsWindowIT {
             Settings(
                 GeneralSettings(listOf(project("opened")), listOf(project("saved")), 7),
                 AppearanceSettings(0.9, 1.4, 45),
+                ImageEditorSettings(0.25),
             ),
         )
         AppSettings.load(settingsFile)
@@ -175,6 +177,7 @@ class SettingsWindowIT {
             slider("sldTileScale").value = 125.0
             slider("sldHoverZoom").value = 150.0
             slider("sldHistoryRefresh").value = 60.0
+            slider("sldZoomStep").value = 40.0
         }
         click("btnClearRecent")
     }
@@ -185,6 +188,7 @@ class SettingsWindowIT {
         assertEquals(0.9, AppSettings.tileScaleProperty.get())
         assertEquals(1.4, AppSettings.hoverZoomProperty.get())
         assertEquals(45, AppSettings.historyRefreshSecondsProperty.get())
+        assertEquals(0.25, AppSettings.imageEditorZoomStepProperty.get())
         assertEquals(1, AppSettings.recentlySaved.size)
         assertArrayEquals(content, Files.readAllBytes(settingsFile))
     }
@@ -221,21 +225,30 @@ class SettingsWindowIT {
         assertEquals("140%", text("lblHoverZoom"))
         assertEquals(45.0, slider("sldHistoryRefresh").value, 0.001)
         assertEquals("45 s", text("lblHistoryRefresh"))
+        assertEquals(25.0, slider("sldZoomStep").value, 0.001)
+        assertEquals("25%", text("lblZoomStep"))
         assertFalse(button("btnOk").isDisabled)
     }
 
     /** Use case: "General" is selected at first; choosing another category shows its content instead. */
     @Test
     fun selectedCategoryDecidesTheContent() {
-        assertEquals(listOf("General", "Appearance"), categories().items.map { it.text })
+        assertEquals(listOf("General", "Appearance", "Image Editor"), categories().items.map { it.text })
         assertEquals(0, categories().selectionModel.selectedIndex)
         assertTrue(node<Node>("pnlGeneral").isVisible)
         assertFalse(node<Node>("pnlAppearance").isVisible)
+        assertFalse(node<Node>("pnlImageEditor").isVisible)
 
         fx { categories().selectionModel.select(1) }
 
         assertFalse(node<Node>("pnlGeneral").isVisible)
         assertTrue(node<Node>("pnlAppearance").isVisible)
+        assertFalse(node<Node>("pnlImageEditor").isVisible)
+
+        fx { categories().selectionModel.select(2) }
+
+        assertFalse(node<Node>("pnlAppearance").isVisible)
+        assertTrue(node<Node>("pnlImageEditor").isVisible)
     }
 
     /** Use case: the user deselects the category with Ctrl+click; the content shown last stays. */
@@ -292,6 +305,19 @@ class SettingsWindowIT {
         assertEquals("60 s", text("lblHistoryRefresh"))
     }
 
+    /** Use case: the step of the zoom in the image editor is set from five to fifty percent, in steps of five percent. */
+    @Test
+    fun zoomStepGoesFromFiveToFiftyPercent() {
+        fx { slider("sldZoomStep").value = slider("sldZoomStep").min }
+        assertEquals("5%", text("lblZoomStep"))
+
+        fx { slider("sldZoomStep").increment() }
+        assertEquals("10%", text("lblZoomStep"))
+
+        fx { slider("sldZoomStep").value = slider("sldZoomStep").max }
+        assertEquals("50%", text("lblZoomStep"))
+    }
+
     /** Use case: OK takes all values over at once, writes them and closes; before OK nothing changes. */
     @Test
     fun okTakesOverAndWritesAllValues() {
@@ -308,9 +334,11 @@ class SettingsWindowIT {
         assertEquals(1.1, AppSettings.tileScaleProperty.get())
         assertEquals(1.5, AppSettings.hoverZoomProperty.get())
         assertEquals(60, AppSettings.historyRefreshSecondsProperty.get())
+        assertEquals(0.4, AppSettings.imageEditorZoomStepProperty.get())
         val stored = SettingsStore(settingsFile).load()
         assertEquals(GeneralSettings(emptyList(), emptyList(), 3), stored.general)
         assertEquals(AppearanceSettings(1.1, 1.5, 60), stored.appearance)
+        assertEquals(ImageEditorSettings(0.4), stored.imageEditor)
     }
 
     /** Use case: "Cancel" drops all changes, the wish to clear the recent files included. */

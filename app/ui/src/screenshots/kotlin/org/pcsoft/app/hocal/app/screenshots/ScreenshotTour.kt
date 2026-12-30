@@ -133,7 +133,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     private fun settingsWindow() {
         val window = fx.openWindow { SettingsWindow().apply { initOwner(main) }.show() }
         val categories = fx.node(window.scene, "lstCategory") as ListView<*>
-        listOf("settings-general", "settings-appearance").forEachIndexed { index, name ->
+        listOf("settings-general", "settings-appearance", "settings-image-editor").forEachIndexed { index, name ->
             fx.run { categories.selectionModel.select(index) }
             fx.picture(window, name)
         }

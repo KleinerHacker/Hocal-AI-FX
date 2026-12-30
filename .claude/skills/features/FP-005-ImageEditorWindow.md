@@ -35,7 +35,9 @@ demonstrative content per area, not a finished editor.
 * "New", "Open" and closing the main window ask first while editor windows are open ("Yes" / "No"); the windows close
   once the project is replaced or the main window closes; questions about deleting and replacing media say if one is
   open
-* Zoom with `Ctrl` + wheel, 50 to 200 % in steps of 25; a smaller image stays centred
+* Zoom with `Ctrl` + wheel, the ribbon (tab "View", group "Zoom": in, out, reset; no "File" tab) and `Ctrl` with plus,
+  minus and 0, from 50 to 200 %; a smaller image stays centred
+    * The setting `imageEditor.zoomStep` (10 % by default) is the step of all three; the steps count from 100 %
 * Tools and filters sit in groups of an accordion; exactly one tool is always active, a filter is chosen and applied
 * Every change is stored at once as a new history entry; `ImageEdit` is the only result an operation can report
 * A filter has a kernel for the GPU and a version for the processor with the same result; without an OpenCL device the

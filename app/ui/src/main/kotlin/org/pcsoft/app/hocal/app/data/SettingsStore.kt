@@ -44,6 +44,7 @@ class SettingsStore(
         val settings = Settings(
             general = GeneralSettings.of(document.general, problems),
             appearance = AppearanceSettings.of(document.appearance, problems),
+            imageEditor = ImageEditorSettings.of(document.imageEditor, problems),
         )
         problems.forEach { logger.warn("Settings file {}: {}", file, it) }
         logger.info("Settings file {} was read", file)

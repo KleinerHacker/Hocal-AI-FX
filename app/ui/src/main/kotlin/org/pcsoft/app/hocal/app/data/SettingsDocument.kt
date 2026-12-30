@@ -26,6 +26,8 @@ internal data class SettingsDocument @JsonCreator constructor(
     val general: GeneralDocument?,
     @param:JsonProperty("appearance") @param:JsonDeserialize(using = AppearanceSectionDeserializer::class)
     val appearance: AppearanceDocument?,
+    @param:JsonProperty("imageEditor") @param:JsonDeserialize(using = ImageEditorSectionDeserializer::class)
+    val imageEditor: ImageEditorDocument?,
 )
 
 /** The category `general` of `settings.yaml`, see [GeneralSettings]. */
@@ -48,8 +50,17 @@ internal data class AppearanceDocument @JsonCreator constructor(
     val historyRefreshSeconds: BigInteger?,
 )
 
+/** The category `imageEditor` of `settings.yaml`, see [ImageEditorSettings]. */
+internal data class ImageEditorDocument @JsonCreator constructor(
+    @param:JsonProperty("zoomStep") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val zoomStep: Double?,
+)
+
 /** Reads the section `general`. */
 internal class GeneralSectionDeserializer : SectionDeserializer<GeneralDocument>(GeneralDocument::class.java)
 
 /** Reads the section `appearance`. */
 internal class AppearanceSectionDeserializer : SectionDeserializer<AppearanceDocument>(AppearanceDocument::class.java)
+
+/** Reads the section `imageEditor`. */
+internal class ImageEditorSectionDeserializer : SectionDeserializer<ImageEditorDocument>(ImageEditorDocument::class.java)

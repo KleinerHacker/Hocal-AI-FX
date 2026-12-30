@@ -6,6 +6,10 @@ editor window of its own, with an entry of its own in the task bar. Media of ano
 ```text
 +--------------------------------------------------------------+
 | Sunset - Hocal AI                               _  [ ]  X    |
++--------------------------------------------------------------+
+| View                                                         |
+| [Zoom In] [Zoom Out] [Reset]                                 |
+|            Zoom                                              |
 +----+--------------+----------------------+------------+------+
 | T  | Tools        |                      | Filters/AI | F    |
 | o  |  > General   |        image         +------------+ A    |
@@ -18,7 +22,18 @@ Several images can be open at the same time, and you can go on working in the ma
 
 ## The image
 
-The image in the middle is shown at 100 %. Turn the mouse wheel while holding **Ctrl** to zoom between 50 % and 200 %.
+The image in the middle is shown at 100 %. You can zoom between 50 % and 200 %:
+
+| Tab **View**, group **Zoom** | Shortcut | Mouse                      | Effect                    |
+|------------------------------|----------|----------------------------|---------------------------|
+| **Zoom In**                  | Ctrl++   | Ctrl and the wheel forward | One step larger           |
+| **Zoom Out**                 | Ctrl+-   | Ctrl and the wheel back    | One step smaller          |
+| **Reset**                    | Ctrl+0   | -                          | Back to 100 %             |
+
+The shortcuts work on the number pad as well. A button is disabled while it would change nothing, for instance **Reset**
+at 100 %. One step is 10 %; choose another size in the category **Image Editor** of the
+[settings](main-window.md#settings). The steps count from 100 %.
+
 An image smaller than the space stays in the middle, a larger one can be scrolled.
 
 ## Changing the image

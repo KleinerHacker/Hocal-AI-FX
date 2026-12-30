@@ -10,7 +10,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
 ### Modules and packages
 
 * `app/ui` (`hocal-ui`)
-    * `data` - `Settings`, `GeneralSettings`, `AppearanceSettings` (the stored form), `SettingsStore`, `AppSettings`
+    * `data` - `Settings`, `GeneralSettings`, `AppearanceSettings`, `ImageEditorSettings` (the stored form), `SettingsStore`, `AppSettings`
       (the one observable state), `AppHome.settingsFile`; `ApplicationStatus`, `MainWindowStatus`, `WindowBounds`,
       `MainWindowDividers` and `StatusStore`; both stores share `YamlFile` (reading into data classes, atomic writing);
       `SettingsDocument` and `StatusDocument` are the structures as read, their deserializers take each value on its own
@@ -38,6 +38,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
   | `general.maxOpenRecent` (0 remembers none) | 10 | 0 or more |
   | `appearance.tileScale` | 1.0 | 0.75 to 1.25 |
   | `appearance.hoverZoom` (relative to the size of the tile) | 1.25 | 1.0 to 1.5 |
+  | `imageEditor.zoomStep` (one step of the zoom in the image editor) | 0.1 | 0.05 to 0.5 |
 
 * `.hocal-ai/templates/*.yaml` and `*.yml` hold one project template of the user each; the main window creates the
   folder
@@ -50,7 +51,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
 * A successful "Open" puts the file at the front of `openRecent`, a successful "Save" or "Save As" at the front of
   both lists; a listed file moves to the front, a failed or cancelled operation changes nothing
 * Settings window: `ChromePane` window, 664 x 478 with its frame, modal to the main window; categories "General" (maximum of recent files,
-  clearing them) and "Appearance" (tile size, hover zoom); "OK" applies everything in one write, "Cancel", Escape and
+  clearing them), "Appearance" (tile size, hover zoom) and "Image Editor" (step of the zoom); "OK" applies everything in one write, "Cancel", Escape and
   the close button discard it
 * "File" page: the pages "New", "Open" and "Save" and at the bottom the icon only actions "Settings" and "Exit";
   "New" is selected on every opening; every action closes the page first

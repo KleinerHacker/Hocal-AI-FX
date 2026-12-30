@@ -184,9 +184,10 @@ file `status.properties` is no longer read and can be deleted.
 ## Settings
 
 The **Settings** icon at the bottom of the **File** tab opens the settings window. It has the category **General**
-(largest number of remembered files, and a button that clears the recent files) and the category **Appearance** (size of
-the gallery tiles and how much the tile under the mouse grows). **OK** applies and stores the changes; **Cancel**, ESC and
-closing the window discard them.
+(largest number of remembered files, and a button that clears the recent files), the category **Appearance** (size of
+the gallery tiles, how much the tile under the mouse grows and how often the ages in a history are updated) and the
+category **Image Editor** (how far one step of the zoom goes in the [image editor](image-editor.md)). **OK** applies and
+stores the changes; **Cancel**, ESC and closing the window discard them.
 
 The values are kept in the file `settings.yaml` in the same folder, ordered by category. You can also edit the file while
 the application is closed; your values then apply at the next start.
@@ -202,6 +203,8 @@ appearance:
   tileScale: 1.0
   hoverZoom: 1.25
   historyRefreshSeconds: 30
+imageEditor:
+  zoomStep: 0.1
 ```
 
 | Key                     | Meaning                                                          | Default | Range        |
@@ -212,6 +215,7 @@ appearance:
 | `appearance.tileScale`  | Size of the gallery tiles                                        | `1.0`   | `0.75`-`1.25`|
 | `appearance.hoverZoom`  | Growth of the tile under the mouse, relative to the tile's size  | `1.25`  | `1.0`-`1.5`  |
 | `appearance.historyRefreshSeconds` | How often the age in the history of a medium is updated | `30` | `10`-`60` |
+| `imageEditor.zoomStep`  | One step of the zoom in the image editor, `0.1` for 10 %         | `0.1`   | `0.05`-`0.5` |
 
 The two lists are filled whenever you open or save a project. A missing or unusable value gets its default, a value
 outside of its range is limited to it.

@@ -17,8 +17,13 @@ import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.Scene
+import javafx.scene.control.Button
 import javafx.scene.control.SplitPane
 import javafx.scene.image.Image
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
 import javafx.scene.layout.BorderPane
 import javafx.util.Duration
 import org.pcsoft.app.hocal.app.data.AppSettings
@@ -39,14 +44,35 @@ import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageToolInteraction
 import org.pcsoft.app.hocal.app.ui.util.window
+import org.pcsoft.framework.panelium.menupane.FXMenuPane
+import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.net.URL
 import java.util.ResourceBundle
 
 /**
  * View of [ImageEditorWindow]; its content lives in `ImageEditorWindowView.fxml`. It joins the components of the editor,
  * which know nothing of each other.
+ *
+ * The ribbon has the tab "View" with the group "Zoom" only and no "File" tab. Its buttons and their shortcuts, see
+ * [registerShortcuts], zoom the picture by the same steps as the wheel; the step comes from [AppSettings].
  */
 class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializable {
+    @FXML
+    private lateinit var menuPane: FXMenuPane
+
+    // The only tab of the ribbon.
+    @FXML
+    private lateinit var tabView: FXMenuTab
+
+    @FXML
+    private lateinit var btnZoomIn: Button
+
+    @FXML
+    private lateinit var btnZoomOut: Button
+
+    @FXML
+    private lateinit var btnZoomReset: Button
+
     @FXML
     private lateinit var pnlRoot: BorderPane
 
@@ -79,6 +105,12 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
+        menuPane.activate(tabView)
+        imgView.zoomStepProperty.bind(AppSettings.imageEditorZoomStepProperty)
+        btnZoomIn.disableProperty().bind(imgView.zoomInDisabledProperty)
+        btnZoomOut.disableProperty().bind(imgView.zoomOutDisabledProperty)
+        btnZoomReset.disableProperty().bind(imgView.resetZoomDisabledProperty)
+
         // Only the upper bar on the right has more than one tab, so only there the content changes.
         val tab = barRightTop.selectedTabProperty
         pnlFilters.visibleProperty().bind(tab.map { it?.id == "filters" })
@@ -104,6 +136,22 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
                 viewModel.editingLocked,
             ),
         )
+    }
+
+    /**
+     * Registers the shortcuts at the [scene] of the window, because the ribbon knows none: Ctrl with plus, minus and 0,
+     * on the number pad as well. A shortcut presses the button of its action, so a disabled action stays inert.
+     */
+    internal fun registerShortcuts(scene: Scene) {
+        fun register(button: Button, vararg codes: KeyCode) = codes.forEach { code ->
+            // Shift does not count, because some keyboards need it for the plus.
+            val combination = KeyCodeCombination(code, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_ANY)
+            scene.accelerators[combination] = Runnable { button.fire() }
+        }
+        // The plus shares its key with "=" on many keyboards, for instance the American one.
+        register(btnZoomIn, KeyCode.PLUS, KeyCode.EQUALS, KeyCode.ADD)
+        register(btnZoomOut, KeyCode.MINUS, KeyCode.SUBTRACT)
+        register(btnZoomReset, KeyCode.DIGIT0, KeyCode.NUMPAD0)
     }
 
     /** Restores what can be set before the window is shown: the chosen tab, the zoom and the open groups. */
@@ -133,6 +181,18 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         zoom = imgView.zoom,
         groups = ImageEditorWindowGroups(pnlTools.expandedGroup.orEmpty(), pnlFilters.expandedGroup.orEmpty()),
     )
+
+    /** Called by the FXML loader for "Zoom In" of the ribbon. */
+    @FXML
+    private fun zoomIn() = imgView.zoomIn()
+
+    /** Called by the FXML loader for "Zoom Out" of the ribbon. */
+    @FXML
+    private fun zoomOut() = imgView.zoomOut()
+
+    /** Called by the FXML loader for "Reset" of the ribbon. */
+    @FXML
+    private fun resetZoom() = imgView.resetZoom()
 
     /** Called by the FXML loader when the user applies a filter. */
     @FXML
