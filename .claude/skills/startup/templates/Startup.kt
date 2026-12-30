@@ -6,7 +6,8 @@ import kotlin.concurrent.thread
 /** Simplified template: runs the listed steps on a background thread and reports the end on the FX thread. */
 object Startup {
     /** The jobs of the application, run in this order. A new job is added here. */
-    val steps: List<StartupStep> = listOf(/* TemplateStep() */)
+    val steps: List<StartupStep>
+        get() = listOf(/* TemplateStep() */)
 
     fun run(
         context: StartupContext,

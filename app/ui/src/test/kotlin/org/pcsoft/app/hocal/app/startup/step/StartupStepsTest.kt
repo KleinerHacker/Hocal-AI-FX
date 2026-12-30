@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.Settings
@@ -33,34 +34,30 @@ class StartupStepsTest {
     @TempDir
     lateinit var folder: Path
 
-    private fun context() = StartupContext(
-        folder.resolve("status.yaml"),
-        folder.resolve("settings.yaml"),
-        folder.resolve("templates"),
-    )
-
     /** Use case: the values of the settings file are at hand for the first window. */
     @Test
     fun settingsAreRead() {
-        val context = context()
+        val file = folder.resolve("settings.yaml")
         val settings = Settings(appearance = AppearanceSettings(tileScale = 0.75))
-        SettingsStore(context.settingsFile).save(settings)
+        SettingsStore(file).save(settings)
+        val context = StartupContext()
 
-        LoadSettingsStep().run(context)
+        LoadSettingsStep(file).run(context)
 
-        assertEquals(settings, context.settings)
+        assertEquals(settings, context[LoadSettingsStep.SETTINGS])
     }
 
     /** Use case: the remembered state of the main window is at hand for the first window. */
     @Test
     fun statusIsRead() {
-        val context = context()
+        val file = folder.resolve("status.yaml")
         val status = MainWindowStatus(bounds = WindowBounds(10.0, 20.0, 1000.0, 700.0), maximized = true)
-        StatusStore(context.statusFile).save(status)
+        StatusStore(file).save(status)
+        val context = StartupContext()
 
-        LoadStatusStep().run(context)
+        LoadStatusStep(file).run(context)
 
-        assertEquals(status, context.status)
+        assertEquals(status, context[LoadStatusStep.STATUS])
     }
 
     /**
@@ -69,21 +66,44 @@ class StartupStepsTest {
      */
     @Test
     fun templatesAreRead() {
-        val context = context()
-        LoadTemplatesStep().run(context)
-        assertTrue(Files.isDirectory(context.templatesDirectory))
-        val builtIn = context.templates.size
+        val directory = folder.resolve("templates")
+        val context = StartupContext()
+        LoadTemplatesStep(directory).run(context)
+        assertTrue(Files.isDirectory(directory))
+        val builtIn = context[LoadTemplatesStep.TEMPLATES].size
 
-        Files.writeString(context.templatesDirectory.resolve("film.yaml"), "name: Short film\nfolders: []\n")
-        LoadTemplatesStep().run(context)
+        Files.writeString(directory.resolve("film.yaml"), "name: Short film\nfolders: []\n")
+        LoadTemplatesStep(directory).run(context)
 
-        assertEquals(builtIn + 1, context.templates.size)
-        assertEquals("Short film", context.templates.last().name)
+        assertEquals(builtIn + 1, context[LoadTemplatesStep.TEMPLATES].size)
+        assertEquals("Short film", context[LoadTemplatesStep.TEMPLATES].last().name)
+    }
+
+    /** Use case: without a file of their own, the steps work with those of the application folder. */
+    @Test
+    fun stepsReadTheFilesOfTheApplication() {
+        val home = System.getProperty("user.home")
+        System.setProperty("user.home", folder.toString())
+        try {
+            val settings = Settings(appearance = AppearanceSettings(tileScale = 0.75))
+            SettingsStore(AppHome.settingsFile).save(settings)
+            val status = MainWindowStatus(maximized = true)
+            StatusStore(AppHome.statusFile).save(status)
+            val context = StartupContext()
+
+            listOf(LoadSettingsStep(), LoadStatusStep(), LoadTemplatesStep()).forEach { it.run(context) }
+
+            assertEquals(settings, context[LoadSettingsStep.SETTINGS])
+            assertEquals(status, context[LoadStatusStep.STATUS])
+            assertTrue(Files.isDirectory(AppHome.templatesDirectory))
+        } finally {
+            System.setProperty("user.home", home)
+        }
     }
 
     /** Use case: looking for the GPU also ends well on a machine without one. */
     @Test
     fun gpuIsPrepared() {
-        assertDoesNotThrow { PrepareGpuStep().run(context()) }
+        assertDoesNotThrow { PrepareGpuStep().run(StartupContext()) }
     }
 }

@@ -30,8 +30,12 @@ description: The background area behind the splash screen that runs every job th
 * A step runs on the startup background thread: file, network and device work belongs here
   * It MUST NOT touch the toolkit or state of the FX thread (`AppSettings`, an FX model); it puts what it read into the
     `StartupContext`, and `HocalApplication` hands it on on the FX thread
-* A new result is a new property of `StartupContext`; a new file is a constructor parameter of it with the file of
-  `AppHome` as default
+* `StartupContext` is an open store of values named by a typed `StartupKey<T>` and knows no step
+  * FORBIDDEN: a property, a constructor parameter or an import of one step's data in `StartupContext`
+  * A step defines the key of what it hands over in its companion object: `context[SETTINGS] = ...`; whoever needs it
+    reads `context[LoadSettingsStep.SETTINGS]`
+* A file a step reads is a constructor parameter of that step with the file of `AppHome` as default; `Startup.steps`
+  creates the steps anew each time it is read, so the default is the one of the running start
 * A step MUST finish on its own: no endless wait, no blocking on user input; the splash stays on screen until every
   step returned, so keep steps reasonably quick
 * Whatever a step throws ends the start: the steps after it do not run, an error alert (`window.splash.error`) is shown

@@ -18,10 +18,10 @@ import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.startup.step.LoadSettingsStep
 import org.pcsoft.app.hocal.app.startup.step.LoadStatusStep
 import org.pcsoft.app.hocal.app.startup.step.LoadTemplatesStep
@@ -196,13 +196,26 @@ class StartupTest {
         )
     }
 
-    /** Use case: without files of their own, the steps work with those of the application folder. */
+    /** Use case: what a step hands over is read with its key, by a later step or by the first window. */
     @Test
-    fun contextNamesTheFilesOfTheApplication() {
+    fun valuesAreHandedOverByTheirKey() {
         val context = StartupContext()
+        val count = StartupKey<Int>("count")
+        val other = StartupKey<Int>("count")
 
-        assertEquals(AppHome.statusFile, context.statusFile)
-        assertEquals(AppHome.settingsFile, context.settingsFile)
-        assertEquals(AppHome.templatesDirectory, context.templatesDirectory)
+        context[count] = 1
+        context[count] = 2
+        context[other] = 3
+
+        assertEquals(2, context[count])
+        assertEquals(3, context[other])
+    }
+
+    /** Use case: a value that no step has handed over is an error that names what is missing. */
+    @Test
+    fun missingValueIsNamed() {
+        val failure = assertThrows(IllegalStateException::class.java) { StartupContext()[StartupKey<String>("plugins")] }
+
+        assertTrue(failure.message!!.contains("plugins"), failure.message)
     }
 }

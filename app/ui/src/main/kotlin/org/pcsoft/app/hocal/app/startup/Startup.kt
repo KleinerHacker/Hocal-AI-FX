@@ -28,12 +28,13 @@ import kotlin.concurrent.thread
  */
 object Startup {
     /** The jobs of the application; they run one after another in this order. A new job is added here. */
-    val steps: List<StartupStep> = listOf(
-        LoadSettingsStep(),
-        LoadStatusStep(),
-        LoadTemplatesStep(),
-        PrepareGpuStep(),
-    )
+    val steps: List<StartupStep>
+        get() = listOf(
+            LoadSettingsStep(),
+            LoadStatusStep(),
+            LoadTemplatesStep(),
+            PrepareGpuStep(),
+        )
 
     /** How long the start takes at least, so the splash does not just flash up. */
     private val MINIMUM_DURATION: Duration = Duration.ofSeconds(1)

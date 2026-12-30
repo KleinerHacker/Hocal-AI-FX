@@ -13,11 +13,14 @@
 package org.pcsoft.app.hocal.app
 
 import javafx.application.Application
-import javafx.scene.control.ProgressIndicator
 import javafx.application.Platform
+import javafx.scene.control.ProgressIndicator
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.startup.Startup
 import org.pcsoft.app.hocal.app.startup.StartupContext
+import org.pcsoft.app.hocal.app.startup.step.LoadSettingsStep
+import org.pcsoft.app.hocal.app.startup.step.LoadStatusStep
+import org.pcsoft.app.hocal.app.startup.step.LoadTemplatesStep
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SplashWindow
@@ -57,7 +60,11 @@ class HocalApplication : Application() {
     // The main window is shown first: closing the only window would end the application.
     private fun showMainWindow(context: StartupContext, splash: SplashWindow) {
         val window = MainWindow()
-        window.restore(context.settings, context.status, context.templates)
+        window.restore(
+            context[LoadSettingsStep.SETTINGS],
+            context[LoadStatusStep.STATUS],
+            context[LoadTemplatesStep.TEMPLATES],
+        )
         window.show()
         splash.fadeOut()
     }

@@ -12,29 +12,43 @@
 
 package org.pcsoft.app.hocal.app.startup
 
-import org.pcsoft.app.hocal.app.data.AppHome
-import org.pcsoft.app.hocal.app.data.MainWindowStatus
-import org.pcsoft.app.hocal.app.data.ProjectTemplate
-import org.pcsoft.app.hocal.app.data.Settings
-import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * What the [StartupStep]s of one start work with: the files they read and the results they hand to the first window.
+ * What the [StartupStep]s of one start hand over to each other and to the first window, as values named by a
+ * [StartupKey]. The context knows no step: a new step brings its own keys and changes nothing here.
  *
- * The results are written by the steps on the startup thread and may be read once [Startup.run] has reported the end.
- * A step that produces something new adds its result here.
- *
- * @property statusFile the file of the state of the windows; tests give a file of their own
- * @property settingsFile the file of the settings; tests give a file of their own
- * @property templatesDirectory the folder of the project templates of the user; tests give a folder of their own
+ * The values are written by the steps on the startup thread and may be read by a later step, or once [Startup.run] has
+ * reported the end.
  */
-class StartupContext(
-    val statusFile: Path = AppHome.statusFile,
-    val settingsFile: Path = AppHome.settingsFile,
-    val templatesDirectory: Path = AppHome.templatesDirectory,
-) {
+class StartupContext {
+    private val values = ConcurrentHashMap<StartupKey<*>, Any>()
+
     // Set by [Startup] for the step that runs; outside of a start a report goes nowhere.
     internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
+
+    /**
+     * Hands over a value; one written before under the same key is replaced.
+     *
+     * @param key what the value is
+     * @param value the value
+     */
+    operator fun <T : Any> set(key: StartupKey<T>, value: T) {
+        values[key] = value
+    }
+
+    /**
+     * The value handed over under [key].
+     *
+     * @param key what is asked for
+     * @throws IllegalStateException if no step has handed over such a value
+     */
+    operator fun <T : Any> get(key: StartupKey<T>): T {
+        // Only set writes into the map, and it takes a value of the type of its key only.
+        @Suppress("UNCHECKED_CAST")
+        val value = values[key] as T?
+        return checkNotNull(value) { "No step of the start has handed over '${key.name}'" }
+    }
 
     /**
      * Tells the splash how far the running step is, for a step that can measure it. Until a step calls this, the bar of
@@ -47,13 +61,4 @@ class StartupContext(
     fun report(fraction: Double, messageKey: String, vararg arguments: Any) {
         onReport(fraction.coerceIn(0.0, 1.0), messageKey, arguments.toList())
     }
-
-    /** The settings read from [settingsFile]. */
-    lateinit var settings: Settings
-
-    /** The state of the main window read from [statusFile]. */
-    lateinit var status: MainWindowStatus
-
-    /** The project templates, those of the application and those of the user. */
-    lateinit var templates: List<ProjectTemplate>
 }

@@ -1,17 +1,26 @@
 package org.pcsoft.app.hocal.app.startup
 
-import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 
-/** What the steps of one start work with: the files they read and the results they hand to the first window. */
-class StartupContext(val templateFile: Path) {
+/**
+ * What the steps of one start hand over, named by a [StartupKey]. The context knows no step: a step defines its key in
+ * its companion object and takes the files it reads as constructor parameters.
+ */
+class StartupContext {
+    private val values = ConcurrentHashMap<StartupKey<*>, Any>()
+
     // Set by `Startup` for the step that runs.
     internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
+
+    operator fun <T : Any> set(key: StartupKey<T>, value: T) {
+        values[key] = value
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    operator fun <T : Any> get(key: StartupKey<T>): T = checkNotNull(values[key] as T?) { "No value for ${key.name}" }
 
     /** For a step that can measure: how much of it is done, from 0 to 1, and the text to show. */
     fun report(fraction: Double, messageKey: String, vararg arguments: Any) {
         onReport(fraction.coerceIn(0.0, 1.0), messageKey, arguments.toList())
     }
-
-    /** The result of a step; written on the startup thread, read after `Startup.run` has reported the end. */
-    lateinit var templateResult: String
 }

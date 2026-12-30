@@ -10,7 +10,7 @@ class TemplateApplication : Application() {
     override fun start(stage: Stage) {
         // Show the splash, then:
         Startup.run(
-            StartupContext(TODO()),
+            StartupContext(),
             onProgress = { _, _ -> /* hand text and progress to the splash, null as indeterminate */ },
             onDone = { /* hand the results to the first window, show it, fade the splash out */ },
             onError = { /* report it and stop the application */ },

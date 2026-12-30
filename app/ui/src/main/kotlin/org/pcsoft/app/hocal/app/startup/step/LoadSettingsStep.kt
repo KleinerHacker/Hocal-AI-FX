@@ -12,15 +12,28 @@
 
 package org.pcsoft.app.hocal.app.startup.step
 
+import org.pcsoft.app.hocal.app.data.AppHome
+import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.startup.StartupContext
+import org.pcsoft.app.hocal.app.startup.StartupKey
 import org.pcsoft.app.hocal.app.startup.StartupStep
+import java.nio.file.Path
 
-/** Reads the settings file. The values are taken over by the first window, on the FX thread. */
-class LoadSettingsStep : StartupStep {
+/**
+ * Reads the settings file. The values are taken over by the first window, on the FX thread.
+ *
+ * @param file the file of the settings; tests give a file of their own
+ */
+class LoadSettingsStep(private val file: Path = AppHome.settingsFile) : StartupStep {
     override val messageKey = "window.splash.step.settings"
 
     override fun run(context: StartupContext) {
-        context.settings = SettingsStore(context.settingsFile).load()
+        context[SETTINGS] = SettingsStore(file).load()
+    }
+
+    companion object {
+        /** The settings read from the file. */
+        val SETTINGS = StartupKey<Settings>("settings")
     }
 }
