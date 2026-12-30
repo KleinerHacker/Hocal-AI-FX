@@ -120,6 +120,7 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoMediaPreview
 ./gradlew :app:hocal-ui:runDemoGalleryItem
 ./gradlew :app:hocal-ui:runDemoEntryThumbnail
+./gradlew :app:hocal-ui:runDemoPictureView
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
 ./gradlew :app:hocal-ui:runDemoSideTabBar

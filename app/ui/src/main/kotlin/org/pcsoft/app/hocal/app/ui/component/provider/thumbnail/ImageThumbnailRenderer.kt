@@ -12,11 +12,10 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.thumbnail
 
-import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
+import org.pcsoft.app.hocal.app.ui.component.PictureView
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.ImageMediaPreviewProvider
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
-import org.pcsoft.app.hocal.app.ui.util.pictureNode
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailType
@@ -31,7 +30,8 @@ class ImageThumbnailRenderer : ThumbnailRenderer {
 
     override fun createNode(thumbnail: Thumbnail): Node? =
         ImageFiles.read(thumbnail.content.inputStream())?.let { picture ->
-            pictureNode(picture, SimpleObjectProperty(PreviewFit.COVER)).apply {
+            PictureView().apply {
+                image = picture
                 userData = ImageMediaPreviewProvider.CONTENT
             }
         }

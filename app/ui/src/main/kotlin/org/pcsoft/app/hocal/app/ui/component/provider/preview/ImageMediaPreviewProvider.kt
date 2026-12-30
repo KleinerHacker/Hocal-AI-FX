@@ -15,7 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.preview
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
 import javafx.scene.image.ImageView
-import org.pcsoft.app.hocal.app.ui.util.pictureNode
+import org.pcsoft.app.hocal.app.ui.component.PictureView
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -48,7 +48,11 @@ class ImageMediaPreviewProvider : MediaPreviewProvider {
         return if (picture == null) {
             UnsupportedMediaPreviewProvider().createNode(resources)
         } else {
-            pictureNode(picture, fit).apply { userData = CONTENT }
+            PictureView().apply {
+                image = picture
+                fitProperty.bind(fit)
+                userData = CONTENT
+            }
         }
     }
 
