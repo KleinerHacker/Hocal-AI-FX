@@ -12,8 +12,6 @@ You update the human-readable version references of the hocal-ai-fx repository t
 described in the `release-prep` skill. You do not build, publish, tag or push anything - you only edit tracked
 files and report back.
 
-Change MUST HAPPEN OUTSIDE of any plan.
-
 ## Report
 
 End with a concise summary: old version, target version, every file you changed, and any old-version

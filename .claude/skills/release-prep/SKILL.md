@@ -9,14 +9,10 @@ description: Where the human-readable version number appears across the hocal-ai
   the `releaseVersion` project property (`build.gradle.kts`, `allprojects` block), which `release.yml` passes as
   the git tag name (`-PreleaseVersion=${{ github.ref_name }}`). **Never edit this file for a version
   bump.**
-* Release preparation only updates the **human-readable** version references below, plus the
-  changelog. It never creates the git tag and never touches `.github/workflows`.
-* It runs outside of any plan; the agent `release-version-updater` does the work for the target version.
-
-## Determining the old version
-
-The old version is the heading of the most recent released section in `CHANGELOG.md`
-(`## [<old version>]`, the first `## [...]` heading after `## [Unreleased]`).
+* Only the **human-readable** version references below and the changelog are updated; the git tag is never created and
+  `.github/workflows` never touched
+* The old version is the heading of the most recent released section in `CHANGELOG.md`
+  (`## [<old version>]`, the first `## [...]` heading after `## [Unreleased]`)
 
 ## Locations to update
 
@@ -29,8 +25,4 @@ The old version is the heading of the most recent released section in `CHANGELOG
     * anything under a module's `build/` output directory.
     * `CHANGELOG.md` entries for a past, already-released version (those are history and stay as
       they were).
-
-## Verification
-
-* After editing, re-run a repository-wide search for the old version string outside the excluded
-  locations above and confirm nothing releasable was missed.
+* After editing, re-run the search and confirm nothing releasable was missed.

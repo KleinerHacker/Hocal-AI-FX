@@ -8,32 +8,25 @@ name: architecture
 
 * All applications (end user apps) are stored in 'app'
   * the Java FX UI application is stored in 'app/ui' (`hocal-ui`)
-* Libraries are stored in 'lib'
-  * the plain model POJOs go into 'lib/model' (`hocal-model`)
-  * their FX models go into 'lib/fx-model' (`hocal-fx-model`), see the `fx-model` skill
-  * the encryption (block stream cipher of the project file, key derivation, record cipher) goes into 'lib/crypto'
-    (`hocal-crypto`), free of every other module; 'lib/model' uses it and maps its errors, but contains no cipher
-    code itself
-  * the creation of thumbnails, its threads and queue included, and their cache in memory go into 'lib/thumbnail'
-    (`hocal-thumbnail`), free of every other module and of Java FX; it handles thumbnails as bytes only, their storage
-    belongs to 'lib/model' and their display to 'app/ui'
+* Libraries are stored in 'lib'; 'lib/crypto', 'lib/thumbnail', 'lib/resources' and 'lib/gpu' are free of every other
+  module
+  * 'lib/model' (`hocal-model`) - the plain model POJOs
+  * 'lib/fx-model' (`hocal-fx-model`) - their FX models, see the `fx-model` skill
+  * 'lib/crypto' (`hocal-crypto`) - the encryption: block stream cipher of the project file, key derivation, record
+    cipher; 'lib/model' uses it and maps its errors, but contains no cipher code itself
+  * 'lib/thumbnail' (`hocal-thumbnail`) - the creation of thumbnails, its threads and queue included, and their cache in
+    memory; it handles thumbnails as bytes only, their storage belongs to 'lib/model' and their display to 'app/ui'
     * what is specific to one kind of thumbnail lives there in an implementation of `ThumbnailCreator`; 'lib/model'
       stores a `Thumbnail` as it is and MUST NOT look into its content
     * 'lib/model' uses `Thumbnail` and `ThumbnailType` only, never a creator, the generator or the cache
     * 'lib/fx-model' uses it to create missing thumbnails; what connects them with the project is `ProjectThumbnails`,
       not the `ProjectManager`
-  * what several libraries or the application share and none of them owns goes into 'lib/resources'
-    (`hocal-resources`), free of every other module and of Java FX; today the clock `AppClock`
-  * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;
-    what a new use of the GPU needs is added there
-    * ONLY 'lib/gpu' depends on LWJGL and calls OpenCL or any other GPU interface
-    * its public API offers objects, `AutoCloseable` where they hold native resources; no LWJGL type and no native
-      handle leaves the module
-    * the source of a kernel stays with the feature that computes with it (`gpuKernel` of an image filter)
-* Java FX lives ONLY in 'app/ui', with exactly one exception; every other module is free of it
-  * 'lib/fx-model' - on `javafx.base`; from `javafx.graphics` ONLY the package `javafx.application` (`Platform`,
-    to recognize the FX thread)
-  * no other toolkit module and no other package
+  * 'lib/resources' (`hocal-resources`) - what several libraries or the application share and none of them owns; today
+    the clock `AppClock`
+  * 'lib/gpu' (`hocal-gpu`) - EVERYTHING that uses the GPU goes through it; what a new use of the GPU needs is added
+    there, see the `gpu` skill
+* Java FX lives ONLY in 'app/ui', with exactly one exception: 'lib/fx-model' uses `javafx.base`, and from
+  `javafx.graphics` ONLY the package `javafx.application` (`Platform`, to recognize the FX thread)
 * Operations on the project (project storage, media store, media history, tree operations) live in
   `...internal` packages of 'lib/model'
   * the module descriptor exports them to `hocal-fx-model` ONLY (qualified export), so the application

@@ -4,6 +4,7 @@ description: Explores a typical Java FX window to gather design and architecture
 model: sonnet
 effort: low
 skills:
+  - ui-styling
   - window
   - icons
 ---

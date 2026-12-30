@@ -3,26 +3,19 @@ name: ci-pipeline
 description: Required structure of the GitHub Actions pipelines ci.yml and release.yml under .github. Load before creating or changing any workflow file, and after structural project changes (new module, new Gradle task, new artifact) to check the pipeline.
 ---
 
-# Target Environment
+# Pipelines
 
-* GitHub MUST be used
-* All files around GitHub reside in `.github`
+* GitHub MUST be used; everything around it resides in `.github`
 * For deeper structural changes the pipeline MUST be checked and adjusted if necessary
-
-## Pipeline
-
-* There MUST be a pipeline for the regular build in `ci.yml`
-    * It contains: [Build] Build -> Developer tests / Integration tests, [Verify] Licences / Build and verify MkDocs
-    * `Build` and `Verify` MUST be processed in parallel; everything within `Verify` MUST also run in parallel
-    * `ci.yml` runs on Linux (`ubuntu-latest`) ONLY, without any Windows or macOS job; `release.yml` builds and tests
-      on Linux and Windows
-* There MUST be a pipeline for a tag based release named `release.yml`
-    * It contains: [Changelog] Verify against version -> ([Build] Build and package per host -> Developer tests / Integration tests, [Verify] Verify licences, [MkDocs] Build -> Deploy, [Release] Write release with the archives)
-    * `Changelog` runs first
-    * `Build`, `Verify`, `MkDocs` in parallel afterwards
-        * `Verify` internally in parallel as well
-    * `Release` at the end
-        * Deployment errors MUST be ignored, but shown as a warning
+* `ci.yml` - the regular build, on Linux (`ubuntu-latest`) ONLY
+    * [Build] Build -> Developer tests / Integration tests, [Verify] Licences / Build and verify MkDocs
+    * `Build` and `Verify` MUST run in parallel, everything within `Verify` as well
+* `release.yml` - the tag based release, builds and tests on Linux and Windows
+    * [Changelog] Verify against version -> ([Build] Build and package per host -> Developer tests / Integration tests,
+      [Verify] Verify licences, [MkDocs] Build -> Deploy) -> [Release] Write release with the archives
+    * `Changelog` runs first, then `Build`, `Verify` and `MkDocs` in parallel (`Verify` internally as well), `Release`
+      at the end
+    * Deployment errors MUST be ignored, but shown as a warning
 
 ## Screenshots
 

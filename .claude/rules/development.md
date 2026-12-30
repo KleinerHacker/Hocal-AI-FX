@@ -32,14 +32,19 @@ name: development
 
 ## Implementation
 
-* Kotlin MUST ALWAYS be used
-* Gradle MUST ALWAYS be used
-* All changes to a single file MUST be applied in ONE single tool call
-    * ALL changes to that file are collected first, then the file is written EXACTLY ONCE - with `Write` (full
-      content) or with a SINGLE `Edit` call
-    * FORBIDDEN: several `Edit` calls on the same file, "edit -> read -> edit again" cycles; a follow-up change
-      is written as complete new content in one operation
-    * The rule applies per file, NOT per task: several DIFFERENT files MAY be edited in parallel
+* Kotlin and Gradle MUST ALWAYS be used
+* After every change the Gradle task `build` MUST be performed
+* All changes to a single file MUST be collected first and applied in ONE single tool call (`Write` or one `Edit`)
+    * FORBIDDEN: several `Edit` calls on the same file, "edit -> read -> edit again" cycles
+    * The rule applies per file: several DIFFERENT files MAY be edited in parallel
+* The design and architecture of the templates a skill bundles under `templates/` MUST be adopted; names and content are
+  replaced
+    * The templates omit the license header; EVERY real source file carries it
+
+## Dependencies
+
+* Before a new dependency is added, you MUST ask the user first
+* If a Gradle task reports a missing licence in the allowed part, you MUST ask the user to add it
 
 ## Current Time
 
@@ -48,18 +53,3 @@ name: development
     * In every module the time ALWAYS comes from `AppClock.now()` of `lib/resources` (package
       `org.pcsoft.app.hocal.resources`)
     * The setter `AppClock.clock` is used by tests, demos and the screenshot tour ONLY (see the `testing` skill)
-
-## Demos
-
-* A demo shows REAL windows and REAL dialogs of the application ONLY
-    * FORBIDDEN: a demo of a single component
-    * FORBIDDEN: a window, a dialog or a control in a demo that rebuilds or repeats one of the application
-* Details are in the "Demo" section of the `window` skill, which MUST be loaded before a demo is created or changed
-
-## Building
-
-* A build MUST always be performed with the Gradle task `build` after every change
-
-## Testing
-
-* Details are in the `testing` skill, which MUST be loaded before a test class is created or changed

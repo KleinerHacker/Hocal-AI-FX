@@ -55,22 +55,22 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 * The running state of every operation is a read-only property of the object that owns the operation, named after
   the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
-  * It is changed on the FX thread only, kept read-only from outside through a `ReadOnly...Wrapper`
-  * It is reset on EVERY end of the operation - success, error, exception - in a `finally`
-* What a view disables is a BINDING over these properties, never a flag a listener writes (`ui-styling`)
-  * One binding per kind of lock, for instance "a changing operation runs" and "a replacing entry is blocked"; buttons
-    of the same action (ribbon, caption bar, backstage) bind to the same one
-* The owner also refuses a start the matrix forbids, with a dedicated exception
-  * The user interface already prevents it; the exception is the second line of defence and means a programming error
-  * One exception type for every refusal, never a boolean result that is silently ignored
+  * It is changed on the FX thread only, and reset on EVERY end of the operation - success, error, exception - in a
+    `finally`
+* What a view disables is a BINDING over these properties (`ui-styling`), one per kind of lock, for instance "a changing
+  operation runs" and "a replacing entry is blocked"; buttons of the same action (ribbon, caption bar, backstage) bind to
+  the same one
+* The owner also refuses a start the matrix forbids, with ONE dedicated exception type (`OperationInProgressException`),
+  never with a boolean result that is silently ignored; the user interface already prevents it, so the exception means a
+  programming error
 
-## Work and result
+## Work And Result
 
 * The background part only PREPARES - it reads, checks, copies, writes outside of the project
 * The project and every FX model are changed in ONE step on the FX thread when the background part has ended
   successfully; a half-changed project is never visible
-* A background thread MUST NOT call the owner of the FX models directly; it moves the call to the FX thread with
-  `runOnFxThread` and waits for the answer (`fx-model`, "Thread")
+* A background thread MUST NOT call the owner of the FX models directly; it moves the call to the FX thread
+  (`runOnFxThread` in `app/ui`) and waits for the answer
 * The result, success or error, arrives on the FX thread; a view shows an error through the existing error alert, there
   is no second path
 * A secret of the operation (a password) is wiped after the background task has ended, not when the call returns

@@ -5,7 +5,6 @@ model: opus
 effort: low
 skills:
   - translation
-  - ui-styling
 ---
 
 # Role
@@ -18,7 +17,5 @@ you translate every one of them into every other bundle next to it. Follow the i
 
 * Write each translation in the same key order as the base bundle; update an existing key in place, never add a
   duplicate
-* Reuse the term already established in the bundle for the same concept
-* If the correct translation is genuinely ambiguous, stop and ask the main session instead of guessing
 * After writing, confirm that `bundle.properties` and every translation file carry the exact same set of keys
 * Report back the key/value pairs added or changed, per bundle file

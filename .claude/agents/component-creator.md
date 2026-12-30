@@ -4,6 +4,7 @@ description: Creates a new Java FX component that does not exist yet, based on t
 model: sonnet
 effort: low
 skills:
+  - ui-styling
   - component
 ---
 

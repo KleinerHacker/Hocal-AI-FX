@@ -7,15 +7,12 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 
 ## Template
 
-* A simplified template of the pattern is bundled with this skill under `templates/`
+* Simplified templates are bundled under `templates/`
   * `TemplatePojo.kt` - the plain objects, including a shared sealed interface
   * `TemplateProperty.kt` - the holder of the root object
   * `TemplatePartModel.kt` - a nested model with one field of every kind
   * `TemplateContainerModel.kt` - the model of a shared type
   * `TemplatePartModelTest.kt`, `ChangeRecorder.kt` - the tests of a model and their helper
-* Their design and architecture MUST be adopted; names and content are replaced for the new model
-* The templates omit the license header; every real source file carries it, and every public member and
-  test method is documented
 
 ## Mirroring Rule
 
@@ -34,11 +31,10 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 
 * There are exactly two kinds of counterpart, told apart by their name
   * `<PojoName>Property` - the HOLDER of the root object; a real property that can be exchanged
-    (`ProjectProperty`: "New" and a later loading set another `Project` into it)
-  * `<PojoName>Model` - the FIXED WRAPPER of every other POJO; it wraps exactly one object for its whole life
-* A model is NEVER exchanged and has no `set`
-  * Whoever needs another object creates another model - a list adds and removes entries, a nested field
-    gets a new model, the holder of the root takes another object
+    (`ProjectProperty`: "New" and loading set another `Project` into it)
+  * `<PojoName>Model` - the FIXED WRAPPER of every other POJO; it wraps exactly one object for its whole life and has no
+    `set`
+* Whoever needs another object gets another model: a list adds and removes entries, a nested field gets a new model
   * Nothing outside the module builds a model; there is no model without its parent
 * A model is not an `ObservableValue` and no property; it is a `javafx.beans.Observable`, so a user
   interface can keep it in a property of its own without a "property in property"
@@ -60,7 +56,7 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 * A model extends `ProjectPartModel<Pojo>` from `org.pcsoft.app.hocal.fx.model.project`
   * Its `internal constructor` takes the POJO and hands it to the base; any other parameter is FORBIDDEN
   * The base offers `fireChanged()` and the listener handling; `pojo` is `internal`, a user interface never
-    reaches the plain object
+    reaches the plain object, it reads and binds models only
 * NO custom property base classes besides `ProjectPartModel` - a field is a plain `Simple*Property` from JavaFX
 * The connection to the POJO is made by `BeanFields<Pojo>` from `org.pcsoft.app.hocal.fx.model.internal`
   * `BeanFields` is `internal` and MUST NOT leave the module
@@ -146,14 +142,12 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 ## Reading The POJO Again
 
 * An adapter reads its field when it is told to, NOT when the field changes; a write made on the POJO past the FX
-  model is therefore only picked up by `refresh()`
-* `refresh()` reports the reading ONCE on the model itself, so a view bound to the whole object follows as
-  well - the single field properties stay quiet towards the parent while reading
-* EVERY FX model and holder MUST offer `refresh()`
-  * Its body is EXACTLY `fields.refresh()` - nothing else
-  * The descent into a nested model is NOT written here; it comes from registering that model with
-    `fields.model(...)` or `fields.modelList(...)`, so a nested model can never be forgotten
+  model is only picked up by `refresh()`, which EVERY FX model and holder MUST offer
+* Its body is EXACTLY `fields.refresh()`; the descent into a nested model comes from its registration with
+  `fields.model(...)` or `fields.modelList(...)`, so a nested model can never be forgotten
   * `ProjectPartModel.refresh()` is `open` and MUST be overridden by a model with own fields
+* It reports the reading ONCE on the model itself, so a view bound to the whole object follows as
+  well - the single field properties stay quiet towards the parent while reading
 
 ## Visibility
 
@@ -163,37 +157,32 @@ description: Mirroring rule between the plain model POJOs in lib/model and their
 * An FX model nobody outside the module reaches stays `internal`
 * A public FX model MUST NOT expose a member of an `internal` type; such a member stays `internal`, and what the
   user interface needs is offered as a short accessor of a public type next to it
-* The wrapped object stays hidden: `pojo` is `internal`, a user interface reads and binds models only
-* The operations on the project (see `architecture.md`) are NOT part of the user interface API of `lib/model`
-  * The `ProjectManager` is the only caller; every change a user interface makes goes through it, so
-    the models are read again and the project counts as changed
-  * Kotlin `internal` does not reach across Gradle modules; the qualified export in the module
-    descriptor is what protects these packages
+* The operations on the project live in packages exported to this module only (`architecture.md`); the `ProjectManager`
+  is their only caller, so every change of a user interface goes through it, the models are read again and the project
+  counts as changed
 
 ## Project Manager
 
 * `ProjectManager` is a Kotlin `object` (singleton) in the package `org.pcsoft.app.hocal.fx.model` of `lib/fx-model`,
   public and exported; view models use it directly, there is no injector and no registry
-* `projectProperty` is the ONE `ProjectProperty` of the run, created with the manager and never replaced
-  * `reset()` ("New") sets a fresh empty `Project` (current time as creation and modification time) into it; a later loading does the same
-  * Components take the property once and are never bound again
-* `projectFileProperty` / `projectFile` - the file of the open project as read-only `Path?`; `null` until a later
-  feature loads or saves, which sets it through an entry point of its own
+* `projectProperty` is the ONE `ProjectProperty` of the run, created with the manager and never replaced; `reset()`
+  ("New") and `load` set another `Project` into it, so components bind it once and never again
+* `projectFileProperty` / `projectFile` - the file of the open project as read-only `Path?`; `null` until the project
+  is loaded from or saved to a file, and after `reset()`
 * Tests of the user interface start on the empty project with `ProjectManager.reset()`; the tests of the library
   also reset it afterwards, because the singleton lives for the whole test run
 
 ## Thread
 
 * Every operation of the `ProjectManager` belongs to the FX thread; it recognizes that thread itself with
-  `javafx.application.Platform.isFxApplicationThread()` - the only toolkit class `lib/fx-model` may use
-  * Its `threadCheck` is `internal`: only the tests of the library replace it, because they run without a
-    toolkit; the application and its tests NEVER set it
-* Code that works on a background thread - loading previews for instance - MUST NOT call the `ProjectManager`
-  directly; it moves the call to the FX thread and waits for the answer
+  `Platform.isFxApplicationThread()`
+  * Its `threadCheck` and `fxDispatcher` are `internal`: only the tests of the library replace them, because they run
+    without a toolkit; the application and its tests NEVER set them
+* Code that works on a background thread MUST NOT call the `ProjectManager` directly, see the `ui-async` skill, "Work
+  And Result"
 
 ## Testing
 
-* Load the `testing` skill before writing the tests
 * The tests of the library create no thumbnails in the background: the extension `NoThumbnailCreation` is registered for
   all of them; a test about the creation sets `ProjectManager.thumbnails.generator` itself and restores it
 * EVERY FX model and holder gets a test class of its own, watched through bindings the way a view watches it
