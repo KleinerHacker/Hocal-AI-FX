@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app
 
 import javafx.application.Application
+import javafx.scene.control.ProgressIndicator
 import javafx.application.Platform
 import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.startup.Startup
@@ -46,7 +47,7 @@ class HocalApplication : Application() {
             onProgress = {
                 val text = MessageFormat.format(bundle.getString(it.messageKey), *it.arguments.toTypedArray())
                 splash.messageProperty.set(text)
-                splash.progressProperty.set(it.fraction)
+                splash.progressProperty.set(it.fraction ?: ProgressIndicator.INDETERMINATE_PROGRESS)
             },
             onDone = { runCatching { showMainWindow(context, splash) }.onFailure { fail(splash, it) } },
             onError = { fail(splash, it) },

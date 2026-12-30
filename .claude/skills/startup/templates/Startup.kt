@@ -10,17 +10,15 @@ object Startup {
 
     fun run(
         context: StartupContext,
-        onProgress: (fraction: Double, messageKey: String) -> Unit,
+        onProgress: (fraction: Double?, messageKey: String) -> Unit,
         onDone: () -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         thread(isDaemon = true, name = "hocal-startup") {
             val failure = runCatching {
-                steps.forEachIndexed { index, step ->
-                    context.onReport = { fraction, messageKey, _ ->
-                        runOnFxThread { onProgress((index + fraction) / steps.size, messageKey) }
-                    }
-                    context.report(0.0, step.messageKey)
+                context.onReport = { fraction, messageKey, _ -> runOnFxThread { onProgress(fraction, messageKey) } }
+                steps.forEach { step ->
+                    runOnFxThread { onProgress(null, step.messageKey) }
                     step.run(context)
                 }
             }.exceptionOrNull()

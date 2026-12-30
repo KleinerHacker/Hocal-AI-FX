@@ -39,12 +39,15 @@ description: The background area behind the splash screen that runs every job th
 
 ## Status and progress
 
-* Every step names its text with `messageKey` (`window.splash.step.<name>`, `translation` skill); `Startup` reports it
-  before the step runs
-* A step that takes long reports how far it is with `context.report(fraction, messageKey, arguments...)`; the fraction
-  is that of the step, `Startup` turns it into the progress of the whole start, in which every step has the same share
-* The reports arrive as `StartupProgress` in `onProgress` on the FX thread; `HocalApplication` hands them to
-  `SplashWindow.messageProperty` and `progressProperty`
+* EVERY step names its text with `messageKey` (`window.splash.step.<name>`, `translation` skill); `Startup` reports it
+  before the step runs, so the splash always says what happens
+* A progress is OPTIONAL: ONLY a step that can really measure it calls
+  `context.report(fraction, messageKey, arguments...)`; the fraction is that of the step
+  * FORBIDDEN: a made up progress, for instance one derived from the number of steps
+* The reports arrive as `StartupProgress` in `onProgress` on the FX thread, the fraction `null` until the step reports
+  one; `HocalApplication` hands them to `SplashWindow.messageProperty` and `progressProperty`, `null` as indeterminate
+* The bar stays on screen all the time, so the splash does not jump; without a progress it runs indeterminate and no
+  percentage is shown
 
 ## Tests
 

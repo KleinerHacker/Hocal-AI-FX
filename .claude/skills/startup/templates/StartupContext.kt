@@ -7,7 +7,7 @@ class StartupContext(val templateFile: Path) {
     // Set by `Startup` for the step that runs.
     internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
 
-    /** For a step that takes long: how much of it is done, from 0 to 1, and the text to show. */
+    /** For a step that can measure: how much of it is done, from 0 to 1, and the text to show. */
     fun report(fraction: Double, messageKey: String, vararg arguments: Any) {
         onReport(fraction.coerceIn(0.0, 1.0), messageKey, arguments.toList())
     }

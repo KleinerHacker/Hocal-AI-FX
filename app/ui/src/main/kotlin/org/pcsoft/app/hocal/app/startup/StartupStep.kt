@@ -18,7 +18,10 @@ package org.pcsoft.app.hocal.app.startup
  * Implementations live in the package `org.pcsoft.app.hocal.app.startup.step` and are listed in [Startup.steps].
  */
 interface StartupStep {
-    /** The key of the text in the message bundle the splash shows while the step runs. */
+    /**
+     * The key of the text in the message bundle the splash shows while the step runs. Every step names one; how far it
+     * is it tells only if it can, see [StartupContext.report].
+     */
     val messageKey: String
 
     /**

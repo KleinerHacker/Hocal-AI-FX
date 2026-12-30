@@ -134,8 +134,8 @@ class StartupTest {
     }
 
     /**
-     * Use case: the splash learns on the FX thread which step runs and how far the whole start is. Every step is the same
-     * share of the whole, a report of a step fills its share, and a value outside of 0 to 1 is limited.
+     * Use case: the splash learns on the FX thread which step runs. Only a step that can measure says how far it is; its
+     * fraction is that of the step, and a value outside of 0 to 1 is limited.
      */
     @Test
     fun progressIsReported() {
@@ -158,11 +158,10 @@ class StartupTest {
         assertTrue(outcome.ended.await(10, TimeUnit.SECONDS))
         assertEquals(
             listOf(
-                StartupProgress(0.0, "a"),
-                StartupProgress(0.25, "a.half", listOf(3, 12)),
-                StartupProgress(0.5, "a.over"),
-                StartupProgress(0.5, "b"),
-                StartupProgress(1.0, "b"),
+                StartupProgress(null, "a"),
+                StartupProgress(0.5, "a.half", listOf(3, 12)),
+                StartupProgress(1.0, "a.over"),
+                StartupProgress(null, "b"),
             ),
             reported,
         )

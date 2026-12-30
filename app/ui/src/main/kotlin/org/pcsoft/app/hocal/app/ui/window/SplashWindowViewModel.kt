@@ -43,17 +43,19 @@ class SplashWindowViewModel : ViewModel {
     /** What the start is doing at the moment, handed in from outside. */
     val message: StringProperty = SimpleStringProperty(this, "message", "")
 
-    /** How far the start is, from 0 to 1, handed in from outside. */
-    val progress: DoubleProperty = SimpleDoubleProperty(this, "progress", 0.0)
+    /** How far the running step is, from 0 to 1, handed in from outside; negative while it cannot be told. */
+    val progress: DoubleProperty = SimpleDoubleProperty(this, "progress", INDETERMINATE)
 
-    private val shown = ReadOnlyDoubleWrapper(this, "shownProgress", 0.0)
+    private val shown = ReadOnlyDoubleWrapper(this, "shownProgress", INDETERMINATE)
 
-    /** What the bar shows: it glides to [progress]. */
+    /** What the bar shows: it glides to [progress]; negative makes it run without telling how far. */
     val shownProgress: ReadOnlyDoubleProperty get() = shown.readOnlyProperty
 
-    /** [shownProgress] as a percentage in the format of the language. */
-    val percent: StringBinding =
-        Bindings.createStringBinding({ NumberFormat.getPercentInstance().format(shown.get()) }, shown)
+    /** [shownProgress] as a percentage in the format of the language, empty while there is none. */
+    val percent: StringBinding = Bindings.createStringBinding(
+        { if (shown.get() < 0) "" else NumberFormat.getPercentInstance().format(shown.get()) },
+        shown,
+    )
 
     private val glide = Timeline()
 
@@ -68,7 +70,7 @@ class SplashWindowViewModel : ViewModel {
     ).apply { cycleCount = Animation.INDEFINITE }
 
     init {
-        progress.addListener { _, _, value -> glideTo(value.toDouble().coerceIn(0.0, 1.0)) }
+        progress.addListener { _, _, value -> show(value.toDouble()) }
     }
 
     /** Starts the animation; the splash is on screen. */
@@ -82,9 +84,17 @@ class SplashWindowViewModel : ViewModel {
         glide.stop()
     }
 
-    private fun glideTo(target: Double) {
+    private fun show(target: Double) {
         glide.stop()
-        glide.keyFrames.setAll(KeyFrame(GLIDE_DURATION, KeyValue(shown, target)))
+        if (target < 0) {
+            shown.set(INDETERMINATE)
+            return
+        }
+        // A bar that could not tell starts at the beginning, not at the marker for "cannot tell".
+        if (shown.get() < 0) {
+            shown.set(0.0)
+        }
+        glide.keyFrames.setAll(KeyFrame(GLIDE_DURATION, KeyValue(shown, target.coerceAtMost(1.0))))
         glide.playFromStart()
     }
 
@@ -93,5 +103,7 @@ class SplashWindowViewModel : ViewModel {
         private val STEP_DURATION = Duration.millis(180.0)
 
         private val GLIDE_DURATION = Duration.millis(250.0)
+
+        private const val INDETERMINATE = -1.0
     }
 }

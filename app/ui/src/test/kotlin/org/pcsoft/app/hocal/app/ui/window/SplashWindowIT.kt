@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.scene.control.Label
 import javafx.scene.control.ProgressBar
+import javafx.scene.control.ProgressIndicator
 import javafx.scene.effect.DropShadow
 import javafx.scene.image.ImageView
 import javafx.scene.layout.Pane
@@ -128,8 +129,8 @@ class SplashWindowIT {
     }
 
     /**
-     * Use case: the splash shows what the start is doing, and its bar and percentage follow the progress, forwards and
-     * back.
+     * Use case: the splash shows what the start is doing. Without a progress its bar runs without telling how far and
+     * there is no percentage; with one, bar and percentage follow it, forwards and back.
      */
     @Test
     fun statusFollowsItsProperties() {
@@ -137,7 +138,8 @@ class SplashWindowIT {
         val percent = window.scene.lookup("#lblPercent") as Label
         val bar = window.scene.lookup("#prgStartup") as ProgressBar
         val format = NumberFormat.getPercentInstance()
-        assertEquals(format.format(0.0), percent.text)
+        assertTrue(bar.isIndeterminate)
+        assertEquals("", percent.text)
 
         fx {
             window.messageProperty.set("Loading settings...")
@@ -154,6 +156,11 @@ class SplashWindowIT {
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { bar.progress == 0.25 }
         WaitForAsyncUtils.waitForFxEvents()
         assertEquals(format.format(0.25), percent.text)
+
+        fx { window.progressProperty.set(ProgressIndicator.INDETERMINATE_PROGRESS) }
+
+        assertTrue(bar.isIndeterminate)
+        assertEquals("", percent.text)
     }
 
     /** Use case: the start is over, the splash fades out and closes. */

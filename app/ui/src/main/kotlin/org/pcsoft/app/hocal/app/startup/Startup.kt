@@ -46,8 +46,7 @@ object Startup {
      * @param context what the steps work with
      * @param steps the jobs to run; tests give jobs of their own
      * @param minimumDuration the least time the start takes; tests give a shorter one
-     * @param onProgress called on the FX thread before every step, for every report of a step and after the last one;
-     * every step is the same share of the whole
+     * @param onProgress called on the FX thread before every step, without a fraction, and for every report of a step
      * @param onDone called on the FX thread after every step has returned
      * @param onError called on the FX thread with what a step has thrown, instead of [onDone]
      */
@@ -72,13 +71,12 @@ object Startup {
     private fun runSteps(context: StartupContext, steps: List<StartupStep>, onProgress: (StartupProgress) -> Unit) {
         fun report(progress: StartupProgress) = runOnFxThread { onProgress(progress) }
 
-        steps.forEachIndexed { index, step ->
-            context.onReport = { fraction, messageKey, arguments ->
-                report(StartupProgress((index + fraction) / steps.size, messageKey, arguments))
-            }
-            report(StartupProgress(index.toDouble() / steps.size, step.messageKey))
+        context.onReport = { fraction, messageKey, arguments ->
+            report(StartupProgress(fraction, messageKey, arguments))
+        }
+        steps.forEach { step ->
+            report(StartupProgress(null, step.messageKey))
             step.run(context)
         }
-        steps.lastOrNull()?.let { report(StartupProgress(1.0, it.messageKey)) }
     }
 }

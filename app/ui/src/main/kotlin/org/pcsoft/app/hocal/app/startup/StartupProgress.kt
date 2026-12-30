@@ -13,14 +13,14 @@
 package org.pcsoft.app.hocal.app.startup
 
 /**
- * How far the start is.
+ * What the start is doing at the moment.
  *
- * @property fraction how much of the whole start is done, from 0 to 1
+ * @property fraction how much of the running step is done, from 0 to 1; `null` as long as the step cannot tell
  * @property messageKey the key of the text in the message bundle that says what runs
  * @property arguments what the placeholders of the text stand for
  */
 data class StartupProgress(
-    val fraction: Double,
+    val fraction: Double?,
     val messageKey: String,
     val arguments: List<Any> = emptyList(),
 )

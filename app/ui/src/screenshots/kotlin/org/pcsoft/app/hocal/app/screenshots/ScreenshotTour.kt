@@ -70,17 +70,19 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.run { main.hide() }
     }
 
-    // Two pictures a moment apart, so the turning of the dots in the ear can be seen.
+    // Two pictures a moment apart, so the turning of the dots in the ear can be seen; then one of a step that can tell
+    // how far it is.
     private fun splashWindow() {
         val window = fx.run {
             SplashWindow().also {
                 it.messageProperty.set(ResourceBundle.getBundle("messages/bundle").getString("window.splash.step.templates"))
-                it.progressProperty.set(0.5)
                 it.show()
             }
         }
         fx.picture(window, "splash")
         fx.picture(window, "splash-turned")
+        fx.run { window.progressProperty.set(0.5) }
+        fx.picture(window, "splash-progress")
         fx.run { window.hide() }
     }
 

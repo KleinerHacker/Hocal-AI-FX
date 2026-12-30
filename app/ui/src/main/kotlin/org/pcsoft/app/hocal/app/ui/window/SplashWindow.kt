@@ -54,7 +54,10 @@ class SplashWindow : Stage(StageStyle.TRANSPARENT) {
     /** What the start is doing at the moment, shown below the picture; written from outside. */
     val messageProperty: StringProperty get() = tuple.viewModel.message
 
-    /** How far the start is, from 0 to 1; written from outside. The bar and the percentage glide to it. */
+    /**
+     * How far the running step is, from 0 to 1; written from outside. The bar and the percentage glide to it. While it
+     * is negative, as at the beginning, the bar runs without telling how far and there is no percentage.
+     */
     val progressProperty: DoubleProperty get() = tuple.viewModel.progress
 
     /** Fades the content out and closes the window. */

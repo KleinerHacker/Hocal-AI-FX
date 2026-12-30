@@ -37,7 +37,8 @@ class StartupContext(
     internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
 
     /**
-     * Tells the splash how far the running step is, for a step that takes long.
+     * Tells the splash how far the running step is, for a step that can measure it. Until a step calls this, the bar of
+     * the splash runs without telling how far.
      *
      * @param fraction how much of the step is done, from 0 to 1; a value outside is limited
      * @param messageKey the key of the text in the message bundle to show from now on

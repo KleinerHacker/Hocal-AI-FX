@@ -38,6 +38,6 @@
             <Label fx:id="lblMessage" styleClass="splash-text" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblPercent" styleClass="splash-text" minWidth="-Infinity"/>
         </HBox>
-        <ProgressBar fx:id="prgStartup" styleClass="splash-progress" maxWidth="Infinity" progress="0.0"/>
+        <ProgressBar fx:id="prgStartup" styleClass="splash-progress" maxWidth="Infinity" progress="-1.0"/>
     </VBox>
 </Pane>

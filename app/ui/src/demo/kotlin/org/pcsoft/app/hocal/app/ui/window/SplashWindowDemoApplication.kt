@@ -18,12 +18,13 @@ import javafx.application.Application
 import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ProgressIndicator
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
 import javafx.util.Duration
 
 /**
- * Demo of the [SplashWindow]: a small stage whose button shows the splash while a made up start runs for five seconds.
+ * Demo of the [SplashWindow]: a small stage whose button shows the splash while a made up start runs, with and without a progress.
  * Texts are plain English, because a demo is a tool of the developer.
  */
 class SplashWindowDemoApplication : Application() {
@@ -41,19 +42,29 @@ class SplashWindowDemoApplication : Application() {
         val splash = SplashWindow()
         splash.show()
         val timeline = Timeline()
-        STEPS.forEachIndexed { index, text ->
+        STATES.forEachIndexed { index, (text, progress) ->
             timeline.keyFrames.add(
                 KeyFrame(Duration.seconds(index.toDouble()), {
                     splash.messageProperty.set(text)
-                    splash.progressProperty.set((index + 1.0) / STEPS.size)
+                    splash.progressProperty.set(progress)
                 }),
             )
         }
-        timeline.keyFrames.add(KeyFrame(Duration.seconds(STEPS.size + 1.0), { splash.fadeOut() }))
+        timeline.keyFrames.add(KeyFrame(Duration.seconds(STATES.size + 1.0), { splash.fadeOut() }))
         timeline.play()
     }
 
     private companion object {
-        private val STEPS = listOf("Reading...", "Checking...", "Preparing...", "Almost done...")
+        private val UNKNOWN = ProgressIndicator.INDETERMINATE_PROGRESS
+
+        // Two steps that cannot tell how far they are around one that can.
+        private val STATES = listOf(
+            "Reading..." to UNKNOWN,
+            "Reading..." to UNKNOWN,
+            "Loading 1 of 3..." to 0.33,
+            "Loading 2 of 3..." to 0.66,
+            "Loading 3 of 3..." to 1.0,
+            "Preparing..." to UNKNOWN,
+        )
     }
 }
