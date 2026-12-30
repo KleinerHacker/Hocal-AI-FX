@@ -17,7 +17,7 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   * Writing one side fires the listener of the other side, which would write the change back
 * FORBIDDEN: a hand-made flag against that echo
   * `private var applying = false` together with `if (!applying)` and `try { ... } finally { ... }`
-* The class `ReentryGuard` MUST be used instead
+* `ReentryGuard` MUST be used instead
   * One guard per protected direction, created without parameters as a field
   * The code that writes to the other side runs in `guard.runGuarded { ... }`; it also returns the result of the
     action, and the guard opens again after an exception
@@ -35,17 +35,14 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   `runOnFxThread { ... }`
   * On the FX thread the action runs at once, from any other thread it is queued with `Platform.runLater`
 * FORBIDDEN: repeating `if (Platform.isFxApplicationThread()) ... else Platform.runLater(...)`
-* The rules of `fx-component-lifecycle` for registrations stay as they are; `runOnFxThread` is only the way to the thread
-* An operation that runs in the background, and what it blocks meanwhile, follows the `ui-async` skill
+* Registrations follow `fx-component-lifecycle`, operations in the background `ui-async`
 
 ## Icon In FXML - `HocalIcon`
 
 * An icon in an FXML file (the `graphic` of a menu entry or a button) MUST be `<HocalIcon name="open"/>`, with
   `<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>`
   * It is an `ImageView` that loads `<name>@32.png` through `HocalIcons` and shows it at 16 px
-  * FORBIDDEN: a file name or a path of an icon in an FXML file
-  * An icon that code sets has to go through `HocalIcons` as well
-* The package `org.pcsoft.app.hocal.app.ui` is opened to `javafx.fxml` for it
+  * FORBIDDEN: a file name or a path of an icon in an FXML file; code goes through `HocalIcons` (`icons`)
 
 ## Window Of A Node - `Node.window`
 

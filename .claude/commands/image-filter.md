@@ -15,16 +15,8 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 
 ## GPU and processor, both required
 
-* EVERY filter has a kernel for the GPU (`gpuKernel`, OpenCL C) AND a version for the processor (`cpuKernel`); the
-  interface requires both, and both MUST give the same result
-* Both get the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), the width, the height and the
-  settings
-* The GPU kernel is a function `filter_image`; its parameters are described in the KDoc of `gpuKernel`
-* `cpuKernel` computes the rows it is given and is called from several threads at once
-* `FilterRuntime` alone chooses between the two; a filter never does
-* The comparison in `GpuFilterExecutorTest.kt` runs over `ImageFilter.standard()`, so a registered filter is covered;
-  check that its settings reach both versions
-* The source of a kernel stays with the filter; everything else of the GPU stays in `lib/gpu`
+* The filter brings a `gpuKernel` AND a `cpuKernel` with the same result; the rules of both are in the `gpu` skill
+* The comparison of both runs over every registered filter by itself; check that the settings reach both versions
 
 ## Every change creates a history entry
 
@@ -48,7 +40,7 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 * Icon: `<name>@32.png`, drawn by the `icon-creator` agent (skill `icons`)
 * Message keys: `component.imageFilterPanel.filter.<id>` and those of the settings in the base bundle; every
   translation by the `translator` agent (skill `translation`), never inline
-* Skills before the change: `ui-styling`, `testing`, `project-docs` (holds the rules and sources of OpenCL)
+* Skills before the change: `gpu`, `ui-styling`, `testing`, `project-docs`
 * Tests: a developer test of the filter like `NegativeFilterTest`, and its use in the panel and the editor window
   (`ImageFilterPanelIT`, `ImageEditorWindowIT`)
 * Demo: none of its own; `ImageEditorWindowDemo` opens the real editor, which offers every registered filter

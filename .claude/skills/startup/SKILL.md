@@ -7,12 +7,9 @@ description: The background area behind the splash screen that runs every job th
 
 ## What it is
 
-* NOT BUILT YET: today `Launcher` shows the main window directly. The area below is created
-  with the first job the application has to do before its first window, and from then on these
-  rules apply
-* A simplified template of the whole area is bundled with this skill under `templates/`
-  (`SplashStage.kt`, `StartupStep.kt`, `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`, `Launcher.kt`);
-  its design and architecture MUST be adopted when the first `StartupStep` is built
+* NOT BUILT YET: today `Launcher` shows the main window directly. The area is created with the first job the application
+  has to do before its first window, from the templates under `templates/` (`SplashStage.kt`, `StartupStep.kt`,
+  `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`, `Launcher.kt`); from then on these rules apply
 * Flow: `SplashStage` floats on the desktop (borderless, transparent, animated) while `Startup` runs a background
   thread
   1. the splash is held for one second
@@ -25,8 +22,8 @@ description: The background area behind the splash screen that runs every job th
 ## The rule
 
 * EVERY job the application has to do before its first window (loading plugins, warming a cache, checking for
-  updates) is a `StartupStep` and MUST live in the package `org.pcsoft.app.hocal.app.startup.step`
-* A step is picked up by the scan on its own - there is NO list to add it to
+  updates) is a `StartupStep` in the package `org.pcsoft.app.hocal.app.startup.step`; the scan picks it up on its own,
+  there is NO list to add it to
 * FORBIDDEN: doing such work directly in `Launcher.start`, in `main`, or in a view model
 * FORBIDDEN: a `StartupStep` implementation outside that package
 
@@ -37,12 +34,10 @@ description: The background area behind the splash screen that runs every job th
 * Give it a `@StartupOrder(n)` when it must run before or after another step; lower runs earlier,
   a step without the annotation runs at `StartupOrder.DEFAULT` (0); a step reading the preferences
   belongs at `@StartupOrder(0)` and everything that needs them ranks above it
-* A step runs on the startup background thread - keep file and network work here
-* Work that needs the FX thread (a dialog, a stage) MUST go through
-  `StartupContext.onFxThread { ... }`; never touch the toolkit directly from a step
+* A step runs on the startup background thread - keep file and network work here; work that needs the FX thread (a dialog,
+  a stage, `app.stop()`) MUST go through `StartupContext.onFxThread { ... }`
 * Reach the running application through `StartupContext.app` (to stop it, to read its parameters) -
   never through a constructor argument, the scan cannot pass one
-* A step that handles its own problem (dialog, `app.stop()`) does so inside an `onFxThread` block
 * An unhandled exception from a step aborts the startup: `Startup` reports it
   (`text.startup.error.*`) and stops the application
 * A step MUST finish on its own - no endless wait, no blocking on user input outside a dialog; the splash stays
@@ -56,8 +51,7 @@ description: The background area behind the splash screen that runs every job th
 
 ## Tests
 
-* A new step gets a test in the mirrored package under
-  `app/ui/src/test/kotlin/org/pcsoft/app/hocal/app/startup/step/`, following the `testing` skill
+* A new step gets a test in the mirrored package, following the `testing` skill
 * Cover: the step is built with a no-argument constructor, its `@StartupOrder` (if any), that
   `onFxThread` work is marshalled, and the failure path
 * `StartupTest` proves the scan and the ranking; it does not need to know the concrete steps

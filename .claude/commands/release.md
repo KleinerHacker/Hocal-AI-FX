@@ -14,8 +14,7 @@ If `$ARGUMENTS` is empty, ask the user for the target version before doing anyth
 
 1. Load the `release-prep` skill.
 2. Dispatch the `release-version-updater` agent with the target version `$ARGUMENTS`.
-3. Review the agent's report against the standing rules (`.claude/CLAUDE.md`, `.claude/rules/*.md`); the release
-   preparation runs outside of any plan.
+3. Review the agent's report against the standing rules (`.claude/CLAUDE.md`, `.claude/rules/*.md`).
 4. Summarize for the user, in German per the console-output rule: old version, target version, every
    file changed, and anything deliberately left untouched.
 5. Do not build, commit, tag or push. That stays a separate, explicit step the user asks for.

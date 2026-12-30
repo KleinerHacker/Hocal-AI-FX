@@ -4,6 +4,7 @@ description: Explores a typical Java FX component to gather design and architect
 model: sonnet
 effort: low
 skills:
+  - ui-styling
   - component
 ---
 
