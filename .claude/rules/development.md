@@ -34,6 +34,7 @@ name: development
 
 * Kotlin and Gradle MUST ALWAYS be used
 * After every change the Gradle task `build` MUST be performed
+    * Exception: a change of files under `.claude` ONLY needs no build
 * All changes to a single file MUST be collected first and applied in ONE single tool call (`Write` or one `Edit`)
     * FORBIDDEN: several `Edit` calls on the same file, "edit -> read -> edit again" cycles
     * The rule applies per file: several DIFFERENT files MAY be edited in parallel
