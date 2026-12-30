@@ -21,13 +21,13 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
 
 /**
- * One version of a history (Component, View, ViewModel): the icon of its type, its name and below it in small how long
- * ago it was created, for instance "3 hours ago". A tooltip on that line names the exact time. A version without a
- * name is named after what produced it.
+ * One version of a history (Component, View, ViewModel): its thumbnail or the icon of its type, see [EntryThumbnail],
+ * its name and below it in small how long ago it was created, for instance "3 hours ago". A tooltip on that line names the exact time.
+ * A version without a name is named after what produced it.
  *
  * The component owns no version: [entryProperty] is written from outside and may be exchanged at any time, `null` shows
  * nothing. While on screen it brings the age up to date again and again, at the rate of [refreshIntervalProperty].
- * Nothing of the content of the version is read. Its content lives in `ImageHistoryItemView.fxml`.
+ * Of the content of the version only the thumbnail is read. Its content lives in `ImageHistoryItemView.fxml`.
  */
 class ImageHistoryItem : HBox() {
     // Kept as a field for the life of the component: the showing binding lives in the view and its observers hold it

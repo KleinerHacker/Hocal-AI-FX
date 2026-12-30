@@ -13,17 +13,21 @@
 package org.pcsoft.app.hocal.model.storage.internal
 
 import java.util.UUID
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
 /**
  * Holds the media content of one open project, addressed by the UUID of the history entry. Every opened or
  * newly created project has its own store, and [close] discards it with everything in it.
+ *
+ * Beside its content an entry may have a thumbnail. It belongs to exactly this content: it cannot be stored without
+ * it, goes along when the content is copied, and is gone when the content is replaced or removed.
  *
  * A store is not thread safe.
  */
 interface MediaStore : AutoCloseable {
 
     /**
-     * Stores [content] under [id], replacing what was stored there before.
+     * Stores [content] under [id], replacing what was stored there before, the thumbnail included.
      */
     fun write(id: UUID, content: ByteArray)
 
@@ -54,14 +58,34 @@ interface MediaStore : AutoCloseable {
     fun crc(id: UUID): Long
 
     /**
-     * Stores the content of [source] under [target] as well, replacing what was stored there before.
+     * Stores the content of [source] under [target] as well, together with its thumbnail if it has one, replacing what
+     * was stored there before.
      *
      * @throws NoSuchElementException if nothing is stored under [source].
      */
     fun copy(source: UUID, target: UUID)
 
     /**
-     * Removes the content stored under [id], if there is any.
+     * Stores [thumbnail] as the thumbnail of the content under [id], replacing the previous one.
+     *
+     * @throws NoSuchElementException if nothing is stored under [id].
+     */
+    fun writeThumbnail(id: UUID, thumbnail: Thumbnail)
+
+    /**
+     * The thumbnail of the content under [id], or `null` if there is none.
+     *
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored thumbnail is damaged or lost.
+     */
+    fun readThumbnail(id: UUID): Thumbnail?
+
+    /**
+     * Whether a thumbnail is stored for the content under [id].
+     */
+    fun hasThumbnail(id: UUID): Boolean
+
+    /**
+     * Removes the content stored under [id] and its thumbnail, if there are any.
      */
     fun remove(id: UUID)
 

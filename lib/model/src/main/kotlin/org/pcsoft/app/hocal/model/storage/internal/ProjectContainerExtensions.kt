@@ -13,26 +13,40 @@
 package org.pcsoft.app.hocal.model.storage.internal
 
 import org.pcsoft.app.hocal.model.project.ProjectContainer
-import java.util.UUID
+import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.history.HistoryEntry
+import org.pcsoft.app.hocal.model.storage.MissingThumbnails
+
+/**
+ * The versions of all media below this container [store] holds no thumbnail for.
+ */
+fun ProjectContainer.missingThumbnails(store: MediaStore): MissingThumbnails =
+    MissingThumbnails(versions().filterNot { store.hasThumbnail(it.id) }.toList())
+
+private fun ProjectContainer.versions(): Sequence<HistoryEntry> =
+    folders.asSequence().flatMap { it.versions() } + media.asSequence().flatMap { it.history }
 
 /**
  * The ZIP entries of everything below this container, `manifest.yaml` not included: every entry name in
- * writing order, mapped to the id of the history entry whose content it holds, or to `null` for a directory.
+ * writing order, mapped to what the entry holds. Every version is followed by its thumbnail, which the ZIP does not
+ * have to hold. The name of a thumbnail is listed without its kind, which belongs to the content.
  */
-internal fun ProjectContainer.zipEntries(): Map<String, UUID?> =
-    LinkedHashMap<String, UUID?>().also { collectZipEntries("", it) }
+internal fun ProjectContainer.zipEntries(): Map<String, ZipContent> =
+    LinkedHashMap<String, ZipContent>().also { collectZipEntries("", it) }
 
-private fun ProjectContainer.collectZipEntries(path: String, entries: MutableMap<String, UUID?>) {
+private fun ProjectContainer.collectZipEntries(path: String, entries: MutableMap<String, ZipContent>) {
     for (folder in folders) {
         val folderPath = "$path${folder.id}/"
-        entries[folderPath] = null
+        entries[folderPath] = ZipContent.Directory
         folder.collectZipEntries(folderPath, entries)
     }
     for (medium in media) {
         val mediaPath = "$path${medium.id}/"
-        entries[mediaPath] = null
+        entries[mediaPath] = ZipContent.Directory
         for (version in medium.history) {
-            entries["$mediaPath${version.id}.${version.extension}"] = version.id
+            // An extension has no dot, so the name of a version is never the one of a thumbnail.
+            entries["$mediaPath${version.id}.${version.extension}"] = ZipContent.Version(version.id)
+            entries["$mediaPath${version.id}${ProjectFileFormat.THUMBNAIL_INFIX}"] = ZipContent.Thumbnail(version.id)
         }
     }
 }

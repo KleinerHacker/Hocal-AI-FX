@@ -86,8 +86,8 @@ templates, recently used files and folders, and the direct actions "Settings" an
   the rule for the start folder and by the state of the entries only
 * The existence of the recent folders is checked when the lists change and when the "File" page is opened
 * `EntryButton` shows no icon, without an error, while name and size name no file
-* A tile of the largest size with the largest zoom is 1.875 times its base size, which FP-006 has to consider for its
-  thumbnails
+* A tile of the largest size with the largest zoom is 1.875 times its base size; the thumbnails of FP-006 are smaller
+  than that and are enlarged
 
 ## Completion criteria
 

@@ -17,6 +17,7 @@ import org.pcsoft.app.hocal.crypto.TamperedDataException
 import org.pcsoft.app.hocal.crypto.WrongPasswordException
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
+import org.pcsoft.app.hocal.model.project.ProjectNameRules
 import org.pcsoft.app.hocal.model.project.manifest.ManifestException
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
@@ -34,6 +35,8 @@ import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Reads a project file sequentially, without ever seeking in it. The content is compared with the hash of
@@ -43,9 +46,17 @@ import java.util.zip.ZipInputStream
  * project being opened. If reading fails, what was already written into it is removed again. A given
  * password array is overwritten before a read function returns.
  *
+ * A version may have a thumbnail in the file, which goes into the store as well. A version without one, or with one
+ * that is unusable, is no error; [missingThumbnails] tells which versions these are.
+ *
  * @param limits Bounds a file has to keep.
+ * @param acceptThumbnail Tells whether a thumbnail is usable. The storage does not look into thumbnails, so by default
+ * every one of a known kind is; a refused one counts as missing.
  */
-class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
+class ProjectFileReader(
+    private val limits: StorageLimits = StorageLimits(),
+    private val acceptThumbnail: (Thumbnail) -> Boolean = { true },
+) {
 
     /**
      * Reads the plain header of the file at [path] only; no password is needed.
@@ -131,30 +142,62 @@ class ProjectFileReader(private val limits: StorageLimits = StorageLimits()) {
         return project
     }
 
-    /** Reads the entries behind `manifest.yaml` and returns the names of [layout] the ZIP does not hold. */
+    /**
+     * Reads the entries behind `manifest.yaml` and returns the names of [layout] the ZIP has to hold but does not.
+     */
     private fun readEntries(
         zip: ZipInputStream,
-        layout: Map<String, UUID?>,
+        layout: Map<String, ZipContent>,
         store: MediaStore,
         written: MutableList<UUID>,
     ): Set<String> {
-        if (layout.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
+        val required = layout.filterValues { it !is ZipContent.Thumbnail }.keys
+        if (required.size + 1 > limits.maxEntries) invalid("The project has too many ZIP entries")
         val seen = HashSet<String>()
         while (true) {
             val name = nextEntry(zip)?.name ?: break
             checkPath(name)
-            if (name !in layout) invalid("Unknown ZIP entry '$name'")
-            if (!seen.add(name)) invalid("Duplicate ZIP entry '$name'")
-            val id = layout[name]
-            if (id == null) {
-                if (zip.read() >= 0) invalid("The directory entry '$name' has content")
-            } else {
-                val bytes = readBounded(zip, limits.maxMediaSize, name)
-                written.add(id)
-                store.write(id, bytes)
+            // A thumbnail is listed without its kind, which only the file itself tells.
+            val kind = name.substringAfterLast('.', "")
+            val stem = name.removeSuffix(kind)
+            val isThumbnail = ProjectNameRules.isValidExtension(kind) && layout[stem] is ZipContent.Thumbnail
+            val key = if (isThumbnail) stem else name
+            val content = layout[key]?.takeIf { isThumbnail || it !is ZipContent.Thumbnail }
+                ?: invalid("Unknown ZIP entry '$name'")
+            if (!seen.add(key)) invalid("Duplicate ZIP entry '$name'")
+            when (content) {
+                ZipContent.Directory -> if (zip.read() >= 0) invalid("The directory entry '$name' has content")
+                is ZipContent.Version -> {
+                    val bytes = readBounded(zip, limits.maxMediaSize, name)
+                    written.add(content.id)
+                    store.write(content.id, bytes)
+                }
+                is ZipContent.Thumbnail -> {
+                    val bytes = readThumbnail(zip, name)
+                    // The writer places a thumbnail behind its version; anywhere else it counts as missing.
+                    // A kind nobody knows, for instance of a newer version of the application, counts as missing as well.
+                    val type = ThumbnailType.forKey(kind)
+                    val thumbnail = if (bytes != null && type != null) Thumbnail(type, bytes) else null
+                    if (thumbnail != null && content.id in store && acceptThumbnail(thumbnail)) {
+                        store.writeThumbnail(content.id, thumbnail)
+                    }
+                }
             }
         }
-        return layout.keys - seen
+        return required - seen
+    }
+
+    /**
+     * The thumbnail in the current entry, or `null` if it is unusable. That never fails the load, because a thumbnail
+     * can be created again; damage of the file itself is still found by the hash of the header.
+     */
+    private fun readThumbnail(zip: ZipInputStream, name: String): ByteArray? {
+        val bytes = try {
+            readBounded(zip, limits.maxThumbnailSize, name)
+        } catch (_: ZipException) {
+            return null
+        }
+        return bytes.takeIf { it.isNotEmpty() }
     }
 
     // Entry names are never used as paths of the file system; a climbing one is refused all the same.

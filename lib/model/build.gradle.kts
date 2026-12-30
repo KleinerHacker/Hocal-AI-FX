@@ -18,6 +18,8 @@ plugins {
 dependencies {
     // The ciphers of the project file and of the temporary media files; no type of it appears in the public API.
     implementation(project(":lib:crypto"))
+    // The thumbnail the storage keeps beside the content; part of the signatures of the internal packages.
+    api(project(":lib:hocal-thumbnail"))
     // The clock the timestamps of new objects come from.
     implementation(project(":lib:resources"))
     // JSON handling of the project file; the POJOs are read and written through their getters and setters.

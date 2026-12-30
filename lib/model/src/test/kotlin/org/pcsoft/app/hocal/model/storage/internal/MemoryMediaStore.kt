@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.model.storage.internal
 
 import java.util.UUID
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
 /**
  * A [MediaStore] in memory, for the tests only.
@@ -21,12 +22,17 @@ import java.util.zip.CRC32
 class MemoryMediaStore : MediaStore {
 
     private val contents = LinkedHashMap<UUID, ByteArray>()
+    private val thumbnails = LinkedHashMap<UUID, Thumbnail>()
 
     /** The ids content is stored under. */
     val ids: Set<UUID> get() = contents.keys.toSet()
 
+    /** The ids a thumbnail is stored for. */
+    val thumbnailIds: Set<UUID> get() = thumbnails.keys.toSet()
+
     override fun write(id: UUID, content: ByteArray) {
         contents[id] = content.copyOf()
+        thumbnails.remove(id)
     }
 
     override fun read(id: UUID): ByteArray = contents.getValue(id).copyOf()
@@ -38,14 +44,29 @@ class MemoryMediaStore : MediaStore {
     override fun crc(id: UUID): Long = CRC32().apply { update(contents.getValue(id)) }.value
 
     override fun copy(source: UUID, target: UUID) {
-        contents[target] = contents.getValue(source).copyOf()
+        write(target, contents.getValue(source))
+        thumbnails[source]?.let { thumbnails[target] = Thumbnail(it.type, it.content.copyOf()) }
     }
+
+    override fun writeThumbnail(id: UUID, thumbnail: Thumbnail) {
+        if (id !in contents) throw NoSuchElementException("No media content for $id")
+        thumbnails[id] = Thumbnail(thumbnail.type, thumbnail.content.copyOf())
+    }
+
+    override fun readThumbnail(id: UUID): Thumbnail? =
+        thumbnails[id]?.let { Thumbnail(it.type, it.content.copyOf()) }
+
+    override fun hasThumbnail(id: UUID): Boolean = id in thumbnails
 
     override fun remove(id: UUID) {
         contents.remove(id)
+        thumbnails.remove(id)
     }
 
-    override fun clear() = contents.clear()
+    override fun clear() {
+        contents.clear()
+        thumbnails.clear()
+    }
 
     override fun close() = clear()
 }

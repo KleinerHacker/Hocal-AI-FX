@@ -55,6 +55,7 @@ its own, with zoom, a crop tool, a negative filter and the history of the image;
 | Renaming media                                               | Implemented                |
 | Own project templates from YAML files                        | Implemented                |
 | Image editor window with zoom, tools, filters and history    | Implemented                |
+| Thumbnails in the gallery and the history                    | Implemented                |
 | Connection to a local ComfyUI process                        | Planned                    |
 | Flows read from ComfyUI                                      | Planned                    |
 | Running a flow with its inputs and showing the result        | Planned                    |
@@ -66,6 +67,7 @@ its own, with zoom, a crop tool, a negative filter and the history of the image;
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
 * `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application
+* `lib/thumbnail` (`hocal-thumbnail`) - the creation of small preview images in the background and their cache in memory
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
 * `docs` - the MkDocs user documentation
@@ -117,6 +119,8 @@ with buttons that change what it shows. The demos live in the source set `app/ui
 ./gradlew :app:hocal-ui:runDemoProjectTree
 ./gradlew :app:hocal-ui:runDemoMediaPreview
 ./gradlew :app:hocal-ui:runDemoGalleryItem
+./gradlew :app:hocal-ui:runDemoEntryThumbnail
+./gradlew :app:hocal-ui:runDemoPictureView
 ./gradlew :app:hocal-ui:runDemoGallery
 ./gradlew :app:hocal-ui:runDemoProjectStatusBar
 ./gradlew :app:hocal-ui:runDemoSideTabBar

@@ -14,8 +14,14 @@ name: architecture
   * the encryption (block stream cipher of the project file, key derivation, record cipher) goes into 'lib/crypto'
     (`hocal-crypto`), free of every other module; 'lib/model' uses it and maps its errors, but contains no cipher
     code itself
-  * everything that has to do with thumbnail caching goes into 'lib/thumbnail' (`hocal-thumbnail`): the caches in
-    memory and in a ZIP file, the conversion of images and the encryption of that file through 'lib/crypto'
+  * the creation of thumbnails, its threads and queue included, and their cache in memory go into 'lib/thumbnail'
+    (`hocal-thumbnail`), free of every other module and of Java FX; it handles thumbnails as bytes only, their storage
+    belongs to 'lib/model' and their display to 'app/ui'
+    * what is specific to one kind of thumbnail lives there in an implementation of `ThumbnailCreator`; 'lib/model'
+      stores a `Thumbnail` as it is and MUST NOT look into its content
+    * 'lib/model' uses `Thumbnail` and `ThumbnailType` only, never a creator, the generator or the cache
+    * 'lib/fx-model' uses it to create missing thumbnails; what connects them with the project is `ProjectThumbnails`,
+      not the `ProjectManager`
   * what several libraries or the application share and none of them owns goes into 'lib/resources'
     (`hocal-resources`), free of every other module and of Java FX; today the clock `AppClock`
   * EVERYTHING that uses the GPU goes through 'lib/gpu' (`hocal-gpu`), free of every other module and of Java FX;
@@ -24,11 +30,9 @@ name: architecture
     * its public API offers objects, `AutoCloseable` where they hold native resources; no LWJGL type and no native
       handle leaves the module
     * the source of a kernel stays with the feature that computes with it (`gpuKernel` of an image filter)
-* Java FX lives ONLY in 'app/ui', with exactly two exceptions; every other module is free of it
+* Java FX lives ONLY in 'app/ui', with exactly one exception; every other module is free of it
   * 'lib/fx-model' - on `javafx.base`; from `javafx.graphics` ONLY the package `javafx.application` (`Platform`,
     to recognize the FX thread)
-  * 'lib/thumbnail' - from `javafx.graphics` ONLY the package `javafx.scene.image` (to convert images to pixels
-    and back)
   * no other toolkit module and no other package
 * Operations on the project (project storage, media store, media history, tree operations) live in
   `...internal` packages of 'lib/model'

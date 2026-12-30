@@ -219,6 +219,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
                 show()
             }
         }
+        // The history of the editor shows the thumbnails of the versions.
+        fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
         fx.settle()
         return window as Stage
     }

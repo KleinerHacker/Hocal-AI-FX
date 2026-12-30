@@ -27,11 +27,12 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.TOOLTIP_KEY
 import org.pcsoft.app.hocal.app.ui.component.provider.preview.PreviewFit
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -42,7 +43,7 @@ import java.nio.file.StandardCopyOption
 import java.util.ResourceBundle
 
 /**
- * Integration test of the real picture in the media preview and in the gallery tile. The media come from a project
+ * Integration test of the real picture in the media preview and of its thumbnail in the gallery tile. The media come from a project
  * file of the test resources (`fixtures/images.hai`) that holds two media with the extension `png`: "Picture" with a
  * real image of 4 x 2 pixels - red, green, blue and white in the upper row - and "Broken" with bytes that are no
  * image. The file is loaded through the `ProjectManager`, so the content comes from its media store like in the
@@ -94,6 +95,12 @@ class MediaPreviewContentIT {
 
     private fun argb(view: ImageView, x: Int, y: Int): Int = view.image.pixelReader.getArgb(x, y)
 
+    // The thumbnail of the loaded version is created after loading, so the tile has its picture a moment later.
+    private fun tilePicture(): ImageView {
+        awaitThumbnails()
+        return onFx { tile.lookup("#imgPicture") as ImageView }
+    }
+
     /**
      * Use case: a medium of a loaded project shows its real picture in the preview: the image of the stored bytes,
      * with the colours of its pixels, and not the image icon.
@@ -112,11 +119,12 @@ class MediaPreviewContentIT {
     }
 
     /**
-     * Use case: the gallery tile uses the same provider, so its preview shows the same picture as the detail preview.
+     * Use case: the gallery tile shows the thumbnail of the same picture, which is created after loading; a picture
+     * smaller than the box of the thumbnails keeps its size.
      */
     @Test
-    fun tileShowsTheSamePicture() {
-        val view = imageOf(preview(tile).center)
+    fun tileShowsTheThumbnailOfThePicture() {
+        val view = tilePicture()
 
         assertEquals(4.0, view.image.width)
         assertEquals(0xFFFF0000.toInt(), argb(view, 0, 0))
@@ -175,7 +183,7 @@ class MediaPreviewContentIT {
      */
     @Test
     fun tileFillsItsSpaceByDefault() {
-        val view = imageOf(preview(tile).center)
+        val view = tilePicture()
 
         assertFalse(view.isPreserveRatio)
         assertNotNull(view.viewport)

@@ -23,6 +23,12 @@ object ProjectFileFormat {
     /** Name of the manifest, the first entry of the project ZIP. */
     const val MANIFEST_ENTRY_NAME: String = "manifest.yaml"
 
+    /**
+     * What stands between the id of a history entry and the kind in the name of its thumbnail in the project ZIP, as in
+     * `<id>.thumb.image`.
+     */
+    const val THUMBNAIL_INFIX: String = ".thumb."
+
     /** Maximum size of `manifest.yaml` in bytes. */
     const val MANIFEST_MAX_SIZE: Int = 16 * 1024 * 1024
 

@@ -36,6 +36,8 @@ and observe it.
     * `manifest.yaml` is the first entry, compressed; media files are stored uncompressed
     * every folder is a directory `<uuid>`, every media file a directory `<uuid>` with one file
       `<uuid>.<extension>` per history version
+    * a version may be followed by its thumbnail `<uuid>.thumb.<kind>`, optional and not named in the YAML; a second
+      one or one without a version makes the file invalid (see FP-006)
     * real names exist only in the YAML
 * `manifest.yaml` holds `info`, `folders` and `media`; the document itself is the root of the tree
 

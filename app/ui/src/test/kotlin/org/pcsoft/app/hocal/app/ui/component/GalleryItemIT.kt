@@ -21,6 +21,7 @@ import javafx.scene.effect.DropShadow
 import javafx.scene.paint.Color
 import javafx.scene.text.Text
 import javafx.scene.layout.BackgroundFill
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -31,21 +32,31 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.LONG_NAME
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
-import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.thumbnail
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.Shown
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.picture
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.pictureBytes
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.shown
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 /**
  * Integration test of the gallery item: shown in a real stage on the headless toolkit, checked on the real label
- * and the real preview inside.
+ * and the real thumbnail inside.
  */
 @ExtendWith(ApplicationExtension::class)
 class GalleryItemIT {
@@ -208,29 +219,29 @@ class GalleryItemIT {
     }
 
     /**
-     * Use case: the item is rebound to another medium; label and preview show the new one, and a rename of the old
-     * one is ignored. `null` clears the name and the preview.
+     * Use case: the item is rebound to another medium; label and thumbnail show the new one, and a rename of the old
+     * one is ignored. `null` clears the name and hides the thumbnail.
      */
     @Test
     fun exchangeAndClear() {
-        val previewNode = preview(item)
+        val thumbnailNode = thumbnail(item)
         fx { item.mediaProperty.set(media[1]) }
         assertEquals("Video", nameLabel(item).text)
         assertEquals("media-unsupported", icon(item))
-        assertSame(previewNode, preview(item))
+        assertSame(thumbnailNode, thumbnail(item))
         fx { media[0].name = "Ignored" }
         assertEquals("Video", nameLabel(item).text)
         fx { item.mediaProperty.set(null) }
         assertNull(nameLabel(item).text)
-        assertNull(preview(item).center)
+        assertFalse(thumbnail(item).isVisible)
     }
 
     /**
-     * Use case: the preview matches the type of the medium: an image shows the image icon, other types and a
-     * medium without history the fallback icon.
+     * Use case: without a thumbnail the icon matches the type of the medium: an image shows the image icon, other types
+     * and a medium without history the fallback icon.
      */
     @Test
-    fun previewMatchesType() {
+    fun iconMatchesType() {
         assertEquals("media-image", icon(item))
         for (index in listOf(1, 2)) {
             fx { item.mediaProperty.set(media[index]) }
@@ -287,13 +298,13 @@ class GalleryItemIT {
     }
 
     /**
-     * Use case: the preview fills the whole item, its icon lies within the item and is centered, and the name label
-     * is laid over its lower part, drawn after the preview.
+     * Use case: the thumbnail fills the whole item, its icon lies within the item and is centered, and the name label
+     * is laid over its lower part, drawn after the thumbnail.
      */
     @Test
-    fun previewFillsItemUnderName() {
+    fun thumbnailFillsItemUnderName() {
         fx { item.applyCss(); item.layout() }
-        val area = preview(item).localToScene(preview(item).boundsInLocal)
+        val area = thumbnail(item).localToScene(thumbnail(item).boundsInLocal)
         assertEquals(0.0, area.minX, 0.5)
         assertEquals(0.0, area.minY, 0.5)
         assertEquals(132.0, area.width, 0.5)
@@ -301,12 +312,45 @@ class GalleryItemIT {
         val label = nameLabel(item).localToScene(nameLabel(item).boundsInLocal)
         assertTrue(label.minX >= area.minX - 0.5 && label.maxX <= area.maxX + 0.5)
         assertTrue(label.minY >= area.minY + area.height / 2 && label.maxY <= area.maxY + 0.5)
-        val icon = preview(item).center!!
+        val icon = item.lookup("#lblType")
         val iconBounds = icon.localToScene(icon.boundsInLocal)
         assertTrue(iconBounds.width > 0.0 && iconBounds.height > 0.0)
         assertTrue(iconBounds.minX >= -0.5 && iconBounds.maxX <= 132.5 && iconBounds.minY >= -0.5 && iconBounds.maxY <= 142.5)
         assertEquals(66.0, (iconBounds.minX + iconBounds.maxX) / 2, 1.5)
         assertEquals(71.0, (iconBounds.minY + iconBounds.maxY) / 2, 1.5)
-        assertTrue(item.children.indexOf(nameLabel(item)) > item.children.indexOf(preview(item)))
+        assertTrue(item.children.indexOf(nameLabel(item)) > item.children.indexOf(thumbnail(item)))
+    }
+
+    /** Leaves an empty project behind, because the manager is a singleton. */
+    @AfterEach
+    fun resetProject() {
+        fx { ProjectManager.reset() }
+    }
+
+    /**
+     * Use case: the tile shows the thumbnail of the current version of its medium. After an edit it follows to the new
+     * version, with the indicator while the new thumbnail is being created.
+     */
+    @Test
+    fun showsTheThumbnailOfTheCurrentVersion() {
+        val directory = Files.createTempDirectory("hocal-gallery-item-it")
+        try {
+            val medium = onImported(picture(directory, "picture.png")) {
+                ProjectManager.projectProperty.mediaModels.last().also { item.mediaProperty.set(it) }
+            }
+            awaitThumbnails()
+            assertEquals(Shown(null, picture = true, indicator = false), onFx { shown(item) })
+
+            val edited = onFx {
+                ProjectManager.addHistoryEntry(medium, "", pictureBytes(), FilterEntryData("negative"))
+                shown(item)
+            }
+            awaitThumbnails()
+
+            assertEquals(Shown("media-image", picture = false, indicator = true), edited)
+            assertEquals(Shown(null, picture = true, indicator = false), onFx { shown(item) })
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
     }
 }

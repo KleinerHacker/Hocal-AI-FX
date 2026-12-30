@@ -39,7 +39,8 @@ The tab **AI** beside **Filters** has no functions yet.
 
 ## History
 
-**History** lists the versions of the image, the newest first, each with an icon for its kind, its name and its age.
+**History** lists the versions of the image, the newest first, each with its thumbnail, its name and its age. While the
+thumbnail of a version is being created, the icon of its kind is shown with a progress indicator over it.
 Hold the mouse over the age to see the exact time. How often the ages are brought up to date is set in the settings of
 the main window. The editor always shows and edits the newest version.
 

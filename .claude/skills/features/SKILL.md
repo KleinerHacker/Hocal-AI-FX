@@ -26,3 +26,6 @@ description: Index of the completed Feature Plans - what was built, decisions, k
 * FP-005 Image Editor Window - `.claude/skills/features/FP-005-ImageEditorWindow.md`
   * editor window of an image, zoom, side tab bars, tools (crop), filters (negative, GPU and processor, `lib/gpu`),
     history entries and their names, `EditorWindows`, `imageEditorWindow` in `status.yaml`
+* FP-006 Project Thumbnails - `.claude/skills/features/FP-006-ProjectThumbnails.md`
+  * stored previews of the versions (`lib/thumbnail`), `<uuid>.thumb.<kind>` in the project file, their creation in the
+    background, `thumbnailStateProperty`, `EntryThumbnail` in gallery and history

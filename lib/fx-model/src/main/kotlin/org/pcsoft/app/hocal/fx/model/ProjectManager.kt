@@ -20,6 +20,9 @@ import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ObservableBooleanValue
+import javafx.collections.ObservableList
+import org.pcsoft.app.hocal.fx.model.internal.ProjectThumbnails
+import org.pcsoft.app.hocal.fx.model.internal.mediaBelow
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -42,6 +45,7 @@ import org.pcsoft.app.hocal.model.storage.internal.PreparedProjectFile
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileReader
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
 import org.pcsoft.app.hocal.model.storage.internal.StorageLimits
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -69,6 +73,16 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  * The password of an encrypted project file is kept in memory while that file is held, so [save] writes it encrypted
  * again without asking. It is overwritten as soon as another file is held or the project is reset. A `PasswordField`
  * of the user interface only hands out a `String`, which cannot be wiped; the copy of the manager can.
+ *
+ * ## Thumbnails
+ *
+ * A version may have a [thumbnail], which is stored with its content. [entriesWithoutThumbnail] follows the project and
+ * holds the versions that have none. They are created in the background without anybody asking for it, wherever their
+ * versions come from; [entriesWithPendingThumbnail] tells which are still to come, and
+ * [HistoryEntryModel.thumbnailStateProperty] tells it for one version, which is what a view follows. A thumbnail of an
+ * opened file that cannot be shown counts as missing and is created again. The creation is no operation in the sense of the following
+ * section: it blocks nothing, is blocked by nothing, does not count for [busy] and never marks the project as modified.
+ * What is not finished when the application ends is created after the next opening.
  *
  * ## Background operations
  *
@@ -231,6 +245,7 @@ object ProjectManager {
         val folders = rootFolders.mapTo(mutableListOf(), ::newFolder)
         val old = mediaStore
         mediaStore = null
+        thumbnails.cancel()
         projectProperty.set(Project(folders = folders))
         projectFileWrapper.set(null)
         unsavedChangesWrapper.set(false)
@@ -303,7 +318,9 @@ object ProjectManager {
                     val remembered = if (encrypted) password?.copyOf() else null
                     val store = EncryptedTempMediaStore()
                     try {
-                        Loaded(ProjectFileReader().read(file, store, password), store, remembered)
+                        // A thumbnail that cannot be shown counts as missing, so it is created again.
+                        val reader = ProjectFileReader(acceptThumbnail = thumbnails::isUsable)
+                        Loaded(reader.read(file, store, password), store, remembered)
                     } catch (e: Throwable) {
                         remembered?.fill('\u0000')
                         release(store)
@@ -321,6 +338,7 @@ object ProjectManager {
                 finish(loadingWrapper, result, onResult) { loaded ->
                     val old = mediaStore
                     mediaStore = loaded.store
+                    thumbnails.cancel()
                     projectProperty.set(loaded.project)
                     projectFileWrapper.set(file)
                     unsavedChangesWrapper.set(false)
@@ -417,6 +435,37 @@ object ProjectManager {
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
         return ByteArrayInputStream(current.read(id))
+    }
+
+    // Thumbnails.
+
+    /** Finds, creates and keeps the thumbnails; only the tests of this library reach into it. */
+    internal val thumbnails = ProjectThumbnails(projectProperty, { mediaStore }, { fxDispatcher(it) })
+
+    /**
+     * The versions of all media of the open project that have no thumbnail, wherever they come from: an opened file, an
+     * import or an edit. Read-only; it is bound to the project and belongs to the FX thread like it. A version leaves it
+     * as soon as its thumbnail is stored. A medium that is moved gets new models, so its versions are listed with these.
+     */
+    val entriesWithoutThumbnail: ObservableList<HistoryEntryModel> = thumbnails.missing
+
+    /**
+     * Those of [entriesWithoutThumbnail] whose thumbnail is still to come: it waits for its creation or is being created.
+     * Read-only; it belongs to the FX thread. A version leaves it when its thumbnail is stored or turns out to be
+     * impossible; one of a type that gets no thumbnails is never in it.
+     */
+    val entriesWithPendingThumbnail: ObservableList<HistoryEntryModel> = thumbnails.pending
+
+    /**
+     * The thumbnail of the history entry [entry] of the open project with its kind, which decides how it is shown; `null`
+     * if there is none, see [entriesWithoutThumbnail]. It never reaches the caller as a file.
+     *
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored thumbnail is damaged or lost.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun thumbnail(entry: HistoryEntryModel): Thumbnail? {
+        checkThread()
+        return thumbnails.read(entry)
     }
 
     /**
@@ -567,6 +616,7 @@ object ProjectManager {
      * temporary file stops at once and leaves the project file as it was; a save that is just replacing the project file
      * is not stopped half way: that step runs on a thread of its own that is not a daemon thread and is not interrupted,
      * so the process waits for it in the background. No operation of the project is possible afterwards but a new start.
+     * A thumbnail that is being created is dropped as well.
      *
      * @throws IllegalStateException if the caller is not on the FX thread.
      */
@@ -577,6 +627,7 @@ object ProjectManager {
         // it asks for the size first. The iterator of the concurrent set tolerates the removal.
         workers.forEach(Thread::interrupt)
         workers.clear()
+        thumbnails.cancel()
         savingWrapper.set(false)
         loadingWrapper.set(false)
         importingWrapper.set(false)
@@ -1019,7 +1070,7 @@ object ProjectManager {
     fun mediaInClipboard(): List<ProjectMediaModel> {
         checkThread()
         val held = clipboardWrapper.get() as? ProjectClipboard.Media ?: return emptyList()
-        val all = mediaBelow(projectProperty)
+        val all = projectProperty.mediaBelow()
         return held.media.mapNotNull { medium -> all.firstOrNull { it.pojo === medium } }
     }
 
@@ -1400,9 +1451,6 @@ object ProjectManager {
         }
         clipboardWrapper.set(ProjectClipboard.Media(media.map { it.pojo }, cut))
     }
-
-    private fun mediaBelow(container: ProjectContainerModel): List<ProjectMediaModel> =
-        container.mediaModels + container.folderModels.flatMap { mediaBelow(it) }
 
     private fun pasteCopy(folder: ProjectFolder, target: ProjectContainerModel): ProjectFolderModel {
         val copy = folder.deepCopy()

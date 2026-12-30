@@ -28,6 +28,8 @@ import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * The reference project of the storage tests, the same one the reference files hold, and helpers to build
@@ -61,6 +63,19 @@ object TestProjects {
         ANNA_FIRST to "content of Anna version 1",
         ANNA_SECOND to "content of Anna version 2",
         SUNSET_FIRST to "content of Sunset",
+    )
+
+    /** The bytes every PNG begins with. */
+    private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+    /** Content that stands for a thumbnail; the storage does not look into it. */
+    fun thumbnail(text: String): ByteArray = pngSignature + text.toByteArray()
+
+    /** Thumbnails of the reference project by history entry, one for every version. */
+    val thumbnails: Map<UUID, ByteArray> = mapOf(
+        ANNA_FIRST to thumbnail("thumbnail of Anna version 1"),
+        ANNA_SECOND to thumbnail("thumbnail of Anna version 2"),
+        SUNSET_FIRST to thumbnail("thumbnail of Sunset"),
     )
 
     /** A fresh instance of the reference project. */
@@ -98,11 +113,15 @@ object TestProjects {
     fun store(): MemoryMediaStore =
         MemoryMediaStore().also { store -> contents.forEach { (id, text) -> store.write(id, text.toByteArray()) } }
 
-    /** The reference project as a project file, encrypted if a password is given. */
-    fun fileBytes(password: String? = null): ByteArray {
+    /** Like [store], with the thumbnail of every version. */
+    fun storeWithThumbnails(): MemoryMediaStore =
+        store().also { store -> thumbnails.forEach { (id, bytes) -> store.writeThumbnail(id, Thumbnail(ThumbnailType.IMAGE, bytes)) } }
+
+    /** The reference project with the content of [store] as a project file, encrypted if a password is given. */
+    fun fileBytes(password: String? = null, store: MediaStore = TestProjects.store()): ByteArray {
         val path = Files.createTempFile("hocal-test-", ".hai")
         return try {
-            ProjectFileWriter().write(project(), store(), path, password?.toCharArray())
+            ProjectFileWriter().write(project(), store, path, password?.toCharArray())
             Files.readAllBytes(path)
         } finally {
             Files.delete(path)

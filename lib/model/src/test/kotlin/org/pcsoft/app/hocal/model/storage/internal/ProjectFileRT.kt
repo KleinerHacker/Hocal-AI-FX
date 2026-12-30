@@ -21,7 +21,8 @@ import java.util.zip.ZipInputStream
 
 /**
  * Regression test of the project file of version 1 against the reference files `plain.hai` and
- * `encrypted.hai`, which were built from the format description alone, independently of this library.
+ * `encrypted.hai`, both of the time before thumbnails, and `thumbnails.hai` with a thumbnail for every version. They
+ * were built from the format description alone, independently of this library.
  */
 class ProjectFileRT {
 
@@ -51,6 +52,35 @@ class ProjectFileRT {
         assertEquals(TestProjects.project(), project)
         assertEquals(TestProjects.contents.keys, store.ids)
         TestProjects.contents.forEach { (id, text) -> assertEquals(text, String(store.read(id))) }
+        // Written without thumbnails: that is no error, every version is reported.
+        assertEquals(emptySet<Any>(), store.thumbnailIds)
+        assertEquals(TestProjects.contents.keys.toList(), project.missingThumbnails(store).entries.map { it.id })
+    }
+
+    /**
+     * Use case: a file with thumbnails is read with all of them.
+     */
+    @Test
+    fun `reference file with thumbnails is read`() {
+        val store = MemoryMediaStore()
+
+        val project = ProjectFileReader().read(reference("thumbnails.hai").inputStream(), store)
+
+        assertEquals(TestProjects.project(), project)
+        assertEquals(TestProjects.contents.keys, store.ids)
+        assertEquals(TestProjects.thumbnails.keys, store.thumbnailIds)
+        TestProjects.thumbnails.forEach { (id, bytes) -> assertArrayEquals(bytes, store.readThumbnail(id)!!.content) }
+        assertEquals(emptyList<Any>(), project.missingThumbnails(store).entries)
+    }
+
+    /**
+     * Use case: the writer places the thumbnails as the format describes it.
+     */
+    @Test
+    fun `output with thumbnails matches the reference file`() {
+        val written = TestProjects.fileBytes(store = TestProjects.storeWithThumbnails())
+
+        assertEquals(entries(reference("thumbnails.hai")), entries(written))
     }
 
     /**

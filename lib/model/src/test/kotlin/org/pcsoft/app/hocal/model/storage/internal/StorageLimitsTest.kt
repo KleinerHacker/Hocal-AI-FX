@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test
 class StorageLimitsTest {
 
     /**
-     * Use case: without further settings a file holds 100,000 entries, 16 MiB YAML and 512 MiB per version.
+     * Use case: without further settings a file holds 100,000 entries, 16 MiB YAML, 512 MiB per version and 1 MiB per
+     * thumbnail.
      */
     @Test
     fun `default limits`() {
@@ -31,6 +32,7 @@ class StorageLimitsTest {
         assertEquals(100_000, limits.maxEntries)
         assertEquals(16 * 1024 * 1024, limits.maxManifestSize)
         assertEquals(512 * 1024 * 1024, limits.maxMediaSize)
+        assertEquals(1024 * 1024, limits.maxThumbnailSize)
     }
 
     /**
@@ -42,5 +44,6 @@ class StorageLimitsTest {
         assertThrows(IllegalArgumentException::class.java) { StorageLimits(maxManifestSize = -1) }
         assertThrows(IllegalArgumentException::class.java) { StorageLimits(maxManifestSize = 16 * 1024 * 1024 + 1) }
         assertThrows(IllegalArgumentException::class.java) { StorageLimits(maxMediaSize = Int.MAX_VALUE) }
+        assertThrows(IllegalArgumentException::class.java) { StorageLimits(maxThumbnailSize = 0) }
     }
 }

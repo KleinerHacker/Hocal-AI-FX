@@ -59,8 +59,9 @@ in the clear until the application is closed, see [Main window](main-window.md).
 | What                                | Limit     |
 |-------------------------------------|-----------|
 | One version of a media file         | 512 MiB   |
+| One preview image                   | 1 MiB     |
 | Versions of one media file          | 1,000     |
-| Entries in the file (ZIP entries)   | 100,000   |
+| Entries in the file (ZIP entries), preview images not counted | 100,000   |
 | Description of the project tree     | 16 MiB    |
 | Length of a name                    | 255 characters |
 
@@ -90,8 +91,15 @@ manifest.yaml
 <folder id>/
 <folder id>/<media id>/
 <folder id>/<media id>/<version id>.png
+<folder id>/<media id>/<version id>.thumb.image
 <folder id>/<media id>/<version id>.png
 ```
+
+A version may be followed by a small preview, its thumbnail `<version id>.thumb.<kind>`. It is optional and not
+mentioned in `manifest.yaml`; a version has at most one. The end of the name tells what kind of preview it is. The
+application currently writes one kind, a preview picture, named `.thumb.image`. A thumbnail that is missing, damaged
+or of an unknown kind does not keep the project from opening; one that belongs to no version, or a second one for the
+same version, does.
 
 The real names exist only in `manifest.yaml`, which describes the whole project:
 

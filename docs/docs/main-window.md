@@ -85,13 +85,17 @@ size. The tab **All versions** does the same for all versions kept in the histor
 
 ## Gallery
 
-The gallery in the middle shows the media of the selected node as tiles, each with a preview and its name. Media that
-lie in sub folders are not shown. A node without media shows a short hint instead. An image medium of an opened
-project shows its real picture, which fills the whole tile: what does not fit the proportions of the tile is cut off
-at the edges, so all tiles look alike. The name lies over the lower edge of the picture on a half transparent black
+The gallery in the middle shows the media of the selected node as tiles, each with a thumbnail and its name. Media that
+lie in sub folders are not shown. A node without media shows a short hint instead. The tile of an image shows the
+thumbnail of its current version, which fills the whole tile: what does not fit the proportions of the tile is cut off
+at the edges, so all tiles look alike. The name lies over the lower edge of the thumbnail on a half transparent black
 background, in white. The tiles have a little space between them and cast a thin black shadow. While the mouse is over
-a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type, and an image
-whose content cannot be read, shows an icon saying that the content cannot be displayed.
+a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type shows an icon
+saying that the content cannot be displayed.
+
+Thumbnails are stored in the project file. A missing one, for instance right after an import, is created in the
+background: meanwhile the tile shows the icon of an image with a progress indicator over it, and you can go on working.
+The icon stays if the content of the image cannot be read.
 
 A double click on the tile of an image opens it in the [image editor](image-editor.md); a tile of another medium does
 nothing on a double click.

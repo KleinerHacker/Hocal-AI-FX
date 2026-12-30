@@ -12,14 +12,10 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.preview
 
-import javafx.beans.InvalidationListener
-import javafx.beans.WeakInvalidationListener
 import javafx.beans.value.ObservableValue
-import javafx.geometry.Rectangle2D
 import javafx.scene.Node
-import javafx.scene.image.Image
 import javafx.scene.image.ImageView
-import javafx.scene.layout.StackPane
+import org.pcsoft.app.hocal.app.ui.component.PictureView
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -49,60 +45,21 @@ class ImageMediaPreviewProvider : MediaPreviewProvider {
         } catch (_: NoSuchElementException) {
             return createNode(resources)
         }
-        return if (picture == null) UnsupportedMediaPreviewProvider().createNode(resources) else contentNode(picture, fit)
-    }
-
-    // The picture in a pane of its own that asks for no size, so the picture never keeps the preview from becoming
-    // smaller. The picture follows the size of the pane and the fit: [PreviewFit.COVER] shows the centered part of the
-    // picture that has the proportions of the pane, [PreviewFit.CONTAIN] the whole picture.
-    private fun contentNode(picture: Image, fit: ObservableValue<PreviewFit>): Node {
-        val width = picture.width.toInt()
-        val height = picture.height.toInt()
-        val view = ImageView(picture).apply { isSmooth = true }
-        val pane = StackPane(view).apply {
-            userData = CONTENT
-            setMinSize(0.0, 0.0)
-            setPrefSize(0.0, 0.0)
-        }
-        val layout = InvalidationListener {
-            val paneWidth = pane.width
-            val paneHeight = pane.height
-            if (paneWidth > 0.0 && paneHeight > 0.0) {
-                view.fitWidth = paneWidth
-                view.fitHeight = paneHeight
-                if (fit.value == PreviewFit.COVER) {
-                    view.isPreserveRatio = false
-                    view.viewport = centeredPart(width.toDouble(), height.toDouble(), paneWidth, paneHeight)
-                } else {
-                    view.isPreserveRatio = true
-                    view.viewport = null
-                }
+        return if (picture == null) {
+            UnsupportedMediaPreviewProvider().createNode(resources)
+        } else {
+            PictureView().apply {
+                image = picture
+                fitProperty.bind(fit)
+                userData = CONTENT
             }
         }
-        // The pane holds the listener, the fit only weakly: the fit lives as long as the preview, the pane may be replaced.
-        pane.properties[LAYOUT] = layout
-        pane.widthProperty().addListener(layout)
-        pane.heightProperty().addListener(layout)
-        fit.addListener(WeakInvalidationListener(layout))
-        layout.invalidated(null)
-        return pane
-    }
-
-    // The part of the picture in the middle that has the proportions of the space and is scaled to fill it.
-    private fun centeredPart(width: Double, height: Double, spaceWidth: Double, spaceHeight: Double): Rectangle2D {
-        val scale = maxOf(spaceWidth / width, spaceHeight / height)
-        val partWidth = spaceWidth / scale
-        val partHeight = spaceHeight / scale
-        return Rectangle2D((width - partWidth) / 2, (height - partHeight) / 2, partWidth, partHeight)
     }
 
     /** Names the nodes this provider builds in their `userData`. */
     companion object {
         /** `userData` of the pane that shows the stored picture. */
         const val CONTENT = "image-content"
-
-        // Key of the property of the pane that holds its layout listener.
-        private const val LAYOUT = "image-layout"
 
         private const val ICON = "media-image"
         private const val ICON_SIZE = 32

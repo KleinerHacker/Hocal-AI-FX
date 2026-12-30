@@ -122,7 +122,8 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
 
 * No progress value, no progress dialog and no cancelling of a single operation; "Exit now" aborts all of them
 * The `PasswordField` offers a `String`, which cannot be wiped; the dialogs copy it into a `CharArray` at once
-* The pictures are decoded again on every bind, without a cache; a thumbnail feature is meant to replace that
+* `MediaPreview` decodes a picture again on every bind, without a cache; gallery and history show the stored
+  thumbnails of FP-006 instead
 * The dialogs of the system (file and folder choosers) cannot be operated by a test, so the flows of the view are
   covered by the tests of the manager, the planning and the state of the entries; the pop-up of "Wait and exit" and an
   error during that wait are not covered by a test

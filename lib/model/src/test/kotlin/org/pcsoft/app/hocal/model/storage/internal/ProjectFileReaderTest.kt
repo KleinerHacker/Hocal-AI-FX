@@ -27,6 +27,7 @@ import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.manifest.ManifestWriter
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
+import org.pcsoft.app.hocal.model.storage.MissingThumbnails
 import org.pcsoft.app.hocal.model.storage.NewerProjectFileException
 import org.pcsoft.app.hocal.model.storage.ProjectFileException
 import org.pcsoft.app.hocal.model.storage.ProjectFileHeader
@@ -36,6 +37,8 @@ import org.pcsoft.app.hocal.model.storage.WrongProjectPasswordException
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [ProjectFileReader].
@@ -53,6 +56,7 @@ class ProjectFileReaderTest {
         val yaml = "manifest.yaml" to ManifestWriter.writeString(smallProject).toByteArray()
         val folder = "${TestProjects.SUNSET}/" to ByteArray(0)
         val file = "${TestProjects.SUNSET}/${TestProjects.SUNSET_FIRST}.png" to "pixels".toByteArray()
+        val thumbnailName = "${TestProjects.SUNSET}/${TestProjects.SUNSET_FIRST}.thumb.image"
     }
 
     @TempDir
@@ -376,5 +380,182 @@ class ProjectFileReaderTest {
         assertRefused<InvalidProjectFileException>(plain, limits = StorageLimits(maxEntries = 7))
         assertRefused<InvalidProjectFileException>(plain, limits = StorageLimits(maxManifestSize = 100))
         assertRefused<InvalidProjectFileException>(plain, limits = StorageLimits(maxMediaSize = 20))
+    }
+
+    /**
+     * Use case: a project is saved with its thumbnails, plain or encrypted, and opened again. Every thumbnail is back at
+     * its version and none is reported as missing.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = ["", "secret"])
+    fun `thumbnails are read back`(password: String) {
+        val secret = password.ifEmpty { null }
+        val store = MemoryMediaStore()
+
+        val project = read(TestProjects.fileBytes(secret, TestProjects.storeWithThumbnails()), secret, store)
+
+        assertEquals(TestProjects.project(), project)
+        assertContents(store)
+        TestProjects.thumbnails.forEach { (id, bytes) -> assertArrayEquals(bytes, store.readThumbnail(id)!!.content) }
+        assertEquals(MissingThumbnails(emptyList()), project.missingThumbnails(store))
+    }
+
+    /**
+     * Use case: a file with thumbnails for some versions only is read, and exactly the others are reported.
+     */
+    @Test
+    fun `versions without a thumbnail are reported`() {
+        val source = TestProjects.store()
+        val bytes = TestProjects.thumbnails.getValue(TestProjects.ANNA_SECOND)
+        source.writeThumbnail(TestProjects.ANNA_SECOND, Thumbnail(ThumbnailType.IMAGE, bytes))
+        val store = MemoryMediaStore()
+
+        val project = read(TestProjects.fileBytes(store = source), store = store)
+
+        assertEquals(setOf(TestProjects.ANNA_SECOND), store.thumbnailIds)
+        assertEquals(
+            listOf(TestProjects.ANNA_FIRST, TestProjects.SUNSET_FIRST),
+            project.missingThumbnails(store).entries.map { it.id },
+        )
+    }
+
+    /**
+     * Use case: an empty thumbnail does not keep the project from opening; its version counts as one without a thumbnail.
+     */
+    @Test
+    fun `an empty thumbnail is ignored`() {
+        val store = MemoryMediaStore()
+
+        val project = read(TestProjects.plainFile(yaml, folder, file, thumbnailName to ByteArray(0)), store = store)
+
+        assertEquals(smallProject, project)
+        assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
+        assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
+    }
+
+    /**
+     * Use case: the file holds a thumbnail of a kind nobody knows, for instance of a newer version of the application.
+     * The project opens, the thumbnail is left aside without even being asked about, and the version counts as one
+     * without a thumbnail.
+     */
+    @Test
+    fun `a thumbnail of an unknown kind is ignored`() {
+        val store = MemoryMediaStore()
+        val asked = ArrayList<Thumbnail>()
+        val reader = ProjectFileReader(acceptThumbnail = { asked += it; true })
+        val name = "${thumbnailName.removeSuffix("image")}wave"
+        val bytes = TestProjects.plainFile(yaml, folder, file, name to "waveform".toByteArray())
+
+        val project = reader.read(bytes.inputStream(), store)
+
+        assertTrue(asked.isEmpty())
+        assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
+        assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
+    }
+
+    /**
+     * Use case: a version has one thumbnail. A second one of another kind, and a name without a kind, are refused.
+     */
+    @Test
+    fun `a second thumbnail and one without a kind are refused`() {
+        val content = TestProjects.thumbnail("Sunset")
+        val stem = thumbnailName.removeSuffix("image")
+
+        assertRefused<InvalidProjectFileException>(
+            TestProjects.plainFile(yaml, folder, file, thumbnailName to content, "${stem}wave" to content),
+        )
+        assertRefused<InvalidProjectFileException>(TestProjects.plainFile(yaml, folder, file, stem to content))
+    }
+
+    /**
+     * Use case: whoever opens the file knows more about thumbnails than the storage and refuses one. The project opens, and the version counts as one without a thumbnail.
+     */
+    @Test
+    fun `a refused thumbnail is ignored`() {
+        val store = MemoryMediaStore()
+        val thumbnail = TestProjects.thumbnail("Sunset")
+        val asked = ArrayList<Thumbnail>()
+        val reader = ProjectFileReader(acceptThumbnail = { asked += it; false })
+
+        val bytes = TestProjects.plainFile(yaml, folder, file, thumbnailName to thumbnail)
+        val project = reader.read(bytes.inputStream(), store)
+
+        assertEquals(smallProject, project)
+        assertEquals(ThumbnailType.IMAGE, asked.single().type)
+        assertArrayEquals(thumbnail, asked.single().content)
+        assertFalse(store.hasThumbnail(TestProjects.SUNSET_FIRST))
+        assertEquals(listOf(TestProjects.SUNSET_FIRST), project.missingThumbnails(store).entries.map { it.id })
+    }
+
+    /**
+     * Use case: the checksum of the thumbnail inside the ZIP is wrong while the file itself is intact. The thumbnail is
+     * ignored, and what stands behind it is still read.
+     */
+    @Test
+    fun `a thumbnail with a wrong checksum is ignored`() {
+        val store = MemoryMediaStore()
+        val zip = patched(
+            TestProjects.zip(yaml, folder, file, thumbnailName to TestProjects.thumbnail("Sunset A")),
+            "Sunset A",
+            "Sunset B",
+        )
+
+        assertEquals(smallProject, read(TestProjects.plainFileOf(zip), store = store))
+
+        assertEquals(setOf(TestProjects.SUNSET_FIRST), store.ids)
+        assertTrue(store.thumbnailIds.isEmpty())
+    }
+
+    /**
+     * Use case: a byte of a thumbnail changed after the file was written. That is damage of the file, found by its hash
+     * like any other.
+     */
+    @Test
+    fun `damage inside a thumbnail is found by the hash`() {
+        val bytes = TestProjects.fileBytes(store = TestProjects.storeWithThumbnails())
+
+        assertRefused<DamagedProjectFileException>(patched(bytes, "thumbnail of Sunset", "thumbnail of Sunsex"))
+    }
+
+    /**
+     * Use case: a thumbnail in front of its version, which the application never writes, counts as missing.
+     */
+    @Test
+    fun `a thumbnail in front of its version is ignored`() {
+        val store = MemoryMediaStore()
+        val thumbnail = thumbnailName to TestProjects.thumbnail("Sunset")
+
+        assertEquals(smallProject, read(TestProjects.plainFile(yaml, folder, thumbnail, file), store = store))
+
+        assertTrue(store.thumbnailIds.isEmpty())
+    }
+
+    /**
+     * Use case: a thumbnail that belongs to no version, one outside of the directory of its medium and the same one twice
+     * are refused like every other unknown or duplicate entry.
+     */
+    @Test
+    fun `orphan and duplicate thumbnails are refused`() {
+        val content = TestProjects.thumbnail("Sunset")
+        val orphan = "${TestProjects.SUNSET}/${TestProjects.ANNA_FIRST}.thumb.image"
+        val misplaced = "${TestProjects.SUNSET_FIRST}.thumb.image"
+        assertRefused<InvalidProjectFileException>(TestProjects.plainFile(yaml, folder, file, orphan to content))
+        assertRefused<InvalidProjectFileException>(TestProjects.plainFile(yaml, folder, file, misplaced to content))
+
+        val other = thumbnailName.dropLast(1) + "X"
+        val twice = TestProjects.zip(yaml, folder, file, thumbnailName to content, other to content)
+        assertRefused<InvalidProjectFileException>(TestProjects.plainFileOf(patched(twice, other, thumbnailName)))
+    }
+
+    /**
+     * Use case: a thumbnail beyond the limit is no thumbnail any more but an attempt to exhaust the memory; the file is
+     * refused. The number of thumbnails does not count against the limit of ZIP entries.
+     */
+    @Test
+    fun `limits apply to thumbnails`() {
+        val bytes = TestProjects.fileBytes(store = TestProjects.storeWithThumbnails())
+
+        assertRefused<InvalidProjectFileException>(bytes, limits = StorageLimits(maxThumbnailSize = 20))
+        assertEquals(TestProjects.project(), read(bytes, limits = StorageLimits(maxEntries = 8)))
     }
 }

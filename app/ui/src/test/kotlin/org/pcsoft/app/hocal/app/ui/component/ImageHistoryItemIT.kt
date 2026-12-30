@@ -262,7 +262,7 @@ class ImageHistoryItemIT {
         AppClock.clock = Clock.fixed(instant, ZoneOffset.UTC)
     }
 
-    private fun icon(): HocalIcon = item.lookup("#imgType") as HocalIcon
+    private fun icon(): HocalIcon = (item.lookup("#lblType") as Label).graphic as HocalIcon
 
     private fun name(): Label = item.lookup("#lblName") as Label
 

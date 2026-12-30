@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
+import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 import java.io.IOException
 import java.nio.channels.FileChannel
@@ -31,6 +32,8 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [ProjectFileWriter].
@@ -87,6 +90,62 @@ class ProjectFileWriterTest {
     }
 
     /**
+     * Use case: a thumbnail stands uncompressed right behind its version, named after it, and only where there is one.
+     */
+    @Test
+    fun `thumbnails stand behind their versions`() {
+        val store = TestProjects.store()
+        store.writeThumbnail(TestProjects.ANNA_FIRST, Thumbnail(ThumbnailType.IMAGE, TestProjects.thumbnails.getValue(TestProjects.ANNA_FIRST)))
+        store.writeThumbnail(TestProjects.SUNSET_FIRST, Thumbnail(ThumbnailType.IMAGE, TestProjects.thumbnails.getValue(TestProjects.SUNSET_FIRST)))
+
+        val files = entries(TestProjects.fileBytes(store = store)).filterNot { it.isDirectory }.drop(1)
+
+        assertEquals(
+            listOf(
+                "${TestProjects.ANNA_FIRST}.png",
+                "${TestProjects.ANNA_FIRST}.thumb.image",
+                "${TestProjects.ANNA_SECOND}.png",
+                "${TestProjects.SUNSET_FIRST}.png",
+                "${TestProjects.SUNSET_FIRST}.thumb.image",
+            ),
+            files.map { it.name.substringAfterLast('/') },
+        )
+        files.forEach { assertEquals(ZipEntry.STORED, it.method) }
+    }
+
+    /**
+     * Use case: a thumbnail that is too large or that the store cannot read any more is left out; the project itself is
+     * saved with all of its content.
+     */
+    @Test
+    fun `an unusable thumbnail does not fail the save`() {
+        val path = directory.resolve("project.hai")
+        val broken = object : MediaStore by TestProjects.storeWithThumbnails() {
+            override fun readThumbnail(id: UUID): Thumbnail? = throw DamagedProjectFileException("gone")
+        }
+
+        ProjectFileWriter().write(TestProjects.project(), broken, path)
+        assertArrayEquals(TestProjects.fileBytes(), Files.readAllBytes(path))
+
+        ProjectFileWriter(StorageLimits(maxThumbnailSize = 10))
+            .write(TestProjects.project(), TestProjects.storeWithThumbnails(), path)
+        assertArrayEquals(TestProjects.fileBytes(), Files.readAllBytes(path))
+    }
+
+    /**
+     * Use case: a project at the limit of ZIP entries can still be saved when its thumbnails are added.
+     */
+    @Test
+    fun `thumbnails do not count as entries`() {
+        val path = directory.resolve("project.hai")
+
+        ProjectFileWriter(StorageLimits(maxEntries = 8))
+            .write(TestProjects.project(), TestProjects.storeWithThumbnails(), path)
+
+        assertEquals(11, entries(Files.readAllBytes(path)).size)
+    }
+
+    /**
      * Use case: writing the same project twice gives the same plain file.
      */
     @Test
@@ -108,8 +167,8 @@ class ProjectFileWriterTest {
     }
 
     /**
-     * Use case: with a password neither a name nor media content is readable in the file, the header says
-     * encrypted, and the password array is overwritten.
+     * Use case: with a password neither a name nor media content nor a thumbnail is readable in the file, the header
+     * says encrypted, and the password array is overwritten.
      */
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
@@ -117,7 +176,7 @@ class ProjectFileWriterTest {
         val path = directory.resolve("encrypted.hai")
         val password = "secret".toCharArray()
 
-        ProjectFileWriter().write(TestProjects.project(), TestProjects.store(), path, password)
+        ProjectFileWriter().write(TestProjects.project(), TestProjects.storeWithThumbnails(), path, password)
 
         val bytes = Files.readAllBytes(path)
         val text = String(bytes, Charsets.ISO_8859_1)
@@ -125,6 +184,7 @@ class ProjectFileWriterTest {
         assertEquals(1, bytes[10].toInt())
         assertFalse(text.contains("manifest.yaml"))
         assertFalse(text.contains("content of"))
+        assertFalse(text.contains("thumb"))
         assertArrayEquals(CharArray(6), password)
     }
 

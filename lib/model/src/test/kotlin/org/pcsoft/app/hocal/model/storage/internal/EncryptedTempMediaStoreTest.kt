@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -26,6 +27,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * Tests of [EncryptedTempMediaStore].
@@ -225,6 +228,121 @@ class EncryptedTempMediaStoreTest {
     }
 
     /**
+     * Use case: content gets a thumbnail beside it, which is read back and can be replaced; the content itself is
+     * untouched. Before that the store says that there is none.
+     */
+    @Test
+    fun `a thumbnail is stored beside the content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            store.write(id, content)
+            assertFalse(store.hasThumbnail(id))
+            assertNull(store.readThumbnail(id))
+
+            store.writeThumbnail(id, image("first".toByteArray()))
+            store.writeThumbnail(id, image("second".toByteArray()))
+
+            assertTrue(store.hasThumbnail(id))
+            assertArrayEquals("second".toByteArray(), store.readThumbnail(id)!!.content)
+            assertArrayEquals(content, store.read(id))
+        }
+    }
+
+    /**
+     * Use case: a thumbnail shows what the content is, so it is protected like the content and no file of the store
+     * holds it in the clear.
+     */
+    @Test
+    fun `no thumbnail is written in the clear`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            store.write(id, content)
+            store.writeThumbnail(id, image("clear thumbnail".toByteArray()))
+
+            val files = Files.list(store.directory).use { it.toList() }
+
+            assertEquals(2, files.size)
+            files.forEach { assertFalse(String(Files.readAllBytes(it), Charsets.ISO_8859_1).contains("clear")) }
+        }
+    }
+
+    /**
+     * Use case: a thumbnail never exists without its content; one for an unknown id is refused.
+     */
+    @Test
+    fun `a thumbnail needs content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            assertThrows(NoSuchElementException::class.java) { store.writeThumbnail(id, image(content)) }
+            assertFalse(store.hasThumbnail(id))
+        }
+    }
+
+    /**
+     * Use case: a thumbnail belongs to one content. It is gone, from the disk as well, when the content is replaced,
+     * removed or cleared, so an outdated one is never shown.
+     */
+    @Test
+    fun `a thumbnail goes with its content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val steps = listOf<() -> Unit>({ store.write(id, content) }, { store.remove(id) }, { store.clear() })
+            for (step in steps) {
+                store.write(id, content)
+                store.writeThumbnail(id, image(content))
+
+                step()
+
+                assertFalse(store.hasThumbnail(id))
+                assertNull(store.readThumbnail(id))
+                assertFalse(Files.exists(store.directory.resolve("$id.thumb")))
+            }
+        }
+    }
+
+    /**
+     * Use case: copied content takes its thumbnail along, and content without one gives the copy none, even if the target
+     * had one before.
+     */
+    @Test
+    fun `a thumbnail is copied with its content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val copy = UUID.randomUUID()
+            store.write(id, content)
+            store.writeThumbnail(id, image("thumbnail".toByteArray()))
+
+            store.copy(id, copy)
+            store.copy(id, id)
+            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(copy)!!.content)
+            assertEquals(ThumbnailType.IMAGE, store.readThumbnail(copy)!!.type)
+            assertArrayEquals("thumbnail".toByteArray(), store.readThumbnail(id)!!.content)
+
+            store.write(id, content)
+            store.copy(id, copy)
+            assertFalse(store.hasThumbnail(copy))
+        }
+    }
+
+    /**
+     * Use case: the temporary file of a thumbnail disappeared or was changed. Reading it reports that, while the content
+     * can still be read and copied; the copy has no thumbnail.
+     */
+    @Test
+    fun `a broken thumbnail does not touch the content`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val copy = UUID.randomUUID()
+            val file = store.directory.resolve("$id.thumb")
+            store.write(id, content)
+            store.writeThumbnail(id, image(content))
+
+            Files.write(file, ByteArray(100))
+            assertThrows(TamperedProjectFileException::class.java) { store.readThumbnail(id) }
+            Files.delete(file)
+            assertThrows(DamagedProjectFileException::class.java) { store.readThumbnail(id) }
+
+            store.copy(id, copy)
+            assertArrayEquals(content, store.read(copy))
+            assertFalse(store.hasThumbnail(copy))
+        }
+    }
+
+    /**
      * Use case: without a given directory the store lives in the temporary directory of the system.
      */
     @Test
@@ -233,4 +351,6 @@ class EncryptedTempMediaStoreTest {
             assertEquals(Path.of(System.getProperty("java.io.tmpdir")), store.directory.parent)
         }
     }
+
+    private fun image(bytes: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, bytes)
 }

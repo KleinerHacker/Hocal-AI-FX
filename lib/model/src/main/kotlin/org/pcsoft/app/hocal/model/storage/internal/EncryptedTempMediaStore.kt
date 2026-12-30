@@ -23,6 +23,8 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.CRC32
+import org.pcsoft.app.hocal.thumbnail.Thumbnail
+import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 
 /**
  * A [MediaStore] in an own temporary directory below [parent].
@@ -45,25 +47,22 @@ class EncryptedTempMediaStore(
     private val cipher = RecordCipher.newKey().let { key -> RecordCipher(key).also { key.fill(0) } }
     // Read by several threads at once: a save or an export reads while an import writes.
     private val entries = ConcurrentHashMap<UUID, Entry>()
+    // The entries that have a thumbnail, with its kind.
+    private val thumbnails = ConcurrentHashMap<UUID, ThumbnailType>()
     @Volatile
     private var closed = false
 
     override fun write(id: UUID, content: ByteArray) {
         checkOpen()
         entries.remove(id)
+        removeThumbnail(id)
         Files.write(file(id), cipher.encrypt(content))
         entries[id] = Entry(content.size.toLong(), CRC32().apply { update(content) }.value)
     }
 
     override fun read(id: UUID): ByteArray {
         entry(id)
-        return try {
-            cipher.decrypt(Files.readAllBytes(file(id)))
-        } catch (e: TamperedDataException) {
-            throw TamperedProjectFileException(e)
-        } catch (e: NoSuchFileException) {
-            throw DamagedProjectFileException("The temporary file of $id is gone", e)
-        }
+        return load(file(id), id)
     }
 
     override fun contains(id: UUID): Boolean {
@@ -80,23 +79,50 @@ class EncryptedTempMediaStore(
         val entry = entry(source)
         if (source == target) return
         entries.remove(target)
+        removeThumbnail(target)
         try {
             Files.copy(file(source), file(target), StandardCopyOption.REPLACE_EXISTING)
         } catch (e: NoSuchFileException) {
             throw DamagedProjectFileException("The temporary file of $source is gone", e)
         }
         entries[target] = entry
+        thumbnails[source]?.let { type ->
+            try {
+                Files.copy(thumbnailFile(source), thumbnailFile(target), StandardCopyOption.REPLACE_EXISTING)
+                thumbnails[target] = type
+            } catch (_: NoSuchFileException) {
+                // A lost thumbnail is no reason to refuse the content; the copy simply has none.
+            }
+        }
+    }
+
+    override fun writeThumbnail(id: UUID, thumbnail: Thumbnail) {
+        entry(id)
+        Files.write(thumbnailFile(id), cipher.encrypt(thumbnail.content))
+        thumbnails[id] = thumbnail.type
+    }
+
+    override fun readThumbnail(id: UUID): Thumbnail? {
+        checkOpen()
+        return thumbnails[id]?.let { Thumbnail(it, load(thumbnailFile(id), id)) }
+    }
+
+    override fun hasThumbnail(id: UUID): Boolean {
+        checkOpen()
+        return thumbnails.containsKey(id)
     }
 
     override fun remove(id: UUID) {
         checkOpen()
         entries.remove(id)
         Files.deleteIfExists(file(id))
+        removeThumbnail(id)
     }
 
     override fun clear() {
         checkOpen()
         entries.clear()
+        thumbnails.clear()
         deleteFiles()
     }
 
@@ -105,6 +131,7 @@ class EncryptedTempMediaStore(
         closed = true
         cipher.close()
         entries.clear()
+        thumbnails.clear()
         if (Files.exists(directory)) {
             deleteFiles()
             Files.delete(directory)
@@ -116,12 +143,27 @@ class EncryptedTempMediaStore(
         Files.newDirectoryStream(directory).use { files -> files.forEach(Files::delete) }
     }
 
+    private fun removeThumbnail(id: UUID) {
+        if (thumbnails.remove(id) != null) Files.deleteIfExists(thumbnailFile(id))
+    }
+
+    private fun load(file: Path, id: UUID): ByteArray =
+        try {
+            cipher.decrypt(Files.readAllBytes(file))
+        } catch (e: TamperedDataException) {
+            throw TamperedProjectFileException(e)
+        } catch (e: NoSuchFileException) {
+            throw DamagedProjectFileException("The temporary file of $id is gone", e)
+        }
+
     private fun entry(id: UUID): Entry {
         checkOpen()
         return entries[id] ?: throw NoSuchElementException("No media content for $id")
     }
 
     private fun file(id: UUID): Path = directory.resolve(id.toString())
+
+    private fun thumbnailFile(id: UUID): Path = directory.resolve("$id.thumb")
 
     private fun checkOpen() = check(!closed) { "The media store is closed" }
 

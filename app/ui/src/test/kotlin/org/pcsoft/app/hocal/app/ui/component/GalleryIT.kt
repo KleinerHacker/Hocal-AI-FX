@@ -42,7 +42,7 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.LONG_NAME
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.nameLabel
-import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.preview
+import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.thumbnail
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaPreviewTestData.medium
@@ -342,7 +342,7 @@ class GalleryIT {
         for (item in tiles()) {
             assertEquals(132.0, item.width, 0.5)
             assertEquals(142.0, item.height, 0.5)
-            val area = item.sceneToLocal(preview(item).localToScene(preview(item).boundsInLocal))
+            val area = item.sceneToLocal(thumbnail(item).localToScene(thumbnail(item).boundsInLocal))
             val name = item.sceneToLocal(nameLabel(item).localToScene(nameLabel(item).boundsInLocal))
             assertTrue(area.width > 0.0 && area.height > 0.0)
             assertEquals(132.0, area.width, 0.5)

@@ -40,7 +40,7 @@ demonstrative content per area, not a finished editor.
 * Every change is stored at once as a new history entry; `ImageEdit` is the only result an operation can report
 * A filter has a kernel for the GPU and a version for the processor with the same result; without an OpenCL device the
   status bar of the main window warns
-* The history lists the versions, newest first, with type icon, name and age (setting
+* The history lists the versions, newest first, with thumbnail or type icon, name and age (setting
   `appearance.historyRefreshSeconds`)
 * The window state (bounds, maximized, three dividers, tab, zoom, open groups) is saved once for all editor windows;
   the one closed last wins
@@ -61,7 +61,6 @@ demonstrative content per area, not a finished editor.
 * The crop makes pixels outside of the region transparent; another shape needs an extension of the file format
 * A filter runs on the FX thread, without progress
 * The tab "AI" is empty
-* History entries have no thumbnails, see FP-006
 * The entry "Edit" of the context menu of a gallery tile has no function
 * The pipeline does not run `jlink`, so the OpenCL natives in the runtime image are unverified
 
