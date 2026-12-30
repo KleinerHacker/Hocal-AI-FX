@@ -40,8 +40,14 @@ class HocalApplication : Application() {
         val splash = SplashWindow()
         splash.show()
         val context = StartupContext()
+        val bundle = ResourceBundle.getBundle("messages/bundle")
         Startup.run(
             context,
+            onProgress = {
+                val text = MessageFormat.format(bundle.getString(it.messageKey), *it.arguments.toTypedArray())
+                splash.messageProperty.set(text)
+                splash.progressProperty.set(it.fraction)
+            },
             onDone = { runCatching { showMainWindow(context, splash) }.onFailure { fail(splash, it) } },
             onError = { fail(splash, it) },
         )

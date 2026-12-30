@@ -17,7 +17,10 @@ package org.pcsoft.app.hocal.app.startup
  *
  * Implementations live in the package `org.pcsoft.app.hocal.app.startup.step` and are listed in [Startup.steps].
  */
-fun interface StartupStep {
+interface StartupStep {
+    /** The key of the text in the message bundle the splash shows while the step runs. */
+    val messageKey: String
+
     /**
      * Does the job. It runs on the startup background thread and must finish on its own: no endless wait, no waiting
      * for the user. Work on the toolkit or on state of the FX thread does not belong here.

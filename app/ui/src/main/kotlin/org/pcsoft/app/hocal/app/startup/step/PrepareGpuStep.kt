@@ -21,6 +21,8 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
  * device is not thread safe; it is only created here and used on the FX thread afterwards, never by both at once.
  */
 class PrepareGpuStep : StartupStep {
+    override val messageKey = "window.splash.step.gpu"
+
     override fun run(context: StartupContext) {
         FilterRuntime.shared
     }

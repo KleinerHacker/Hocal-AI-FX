@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 * While the application starts, a splash screen without a window frame shows the logo with a shadow and a turning
-  dotted circle in its ear; the main window opens when settings, window state and project templates are read
+  dotted circle in its ear; below it a text says what is loading, with a progress bar and its percentage; the main
+window opens when settings, window state and project templates are read
 * The tiles of the gallery and the versions in the history of the image editor show thumbnails. They are stored in the
   project file; missing ones are created in the background, shown by a progress indicator on the tile or version
 * Image editor: a double click on an image in the gallery opens it in a window of its own, one per image, with zoom

@@ -18,6 +18,8 @@ import org.pcsoft.app.hocal.app.startup.StartupStep
 
 /** Reads the state of the main window from the status file. */
 class LoadStatusStep : StartupStep {
+    override val messageKey = "window.splash.step.status"
+
     override fun run(context: StartupContext) {
         context.status = StatusStore(context.statusFile).load()
     }

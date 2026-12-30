@@ -18,6 +18,8 @@ import org.pcsoft.app.hocal.app.startup.StartupStep
 
 /** Reads the settings file. The values are taken over by the first window, on the FX thread. */
 class LoadSettingsStep : StartupStep {
+    override val messageKey = "window.splash.step.settings"
+
     override fun run(context: StartupContext) {
         context.settings = SettingsStore(context.settingsFile).load()
     }

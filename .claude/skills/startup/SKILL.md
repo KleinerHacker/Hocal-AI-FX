@@ -37,6 +37,15 @@ description: The background area behind the splash screen that runs every job th
 * Whatever a step throws ends the start: the steps after it do not run, an error alert (`window.splash.error`) is shown
   and the application stops
 
+## Status and progress
+
+* Every step names its text with `messageKey` (`window.splash.step.<name>`, `translation` skill); `Startup` reports it
+  before the step runs
+* A step that takes long reports how far it is with `context.report(fraction, messageKey, arguments...)`; the fraction
+  is that of the step, `Startup` turns it into the progress of the whole start, in which every step has the same share
+* The reports arrive as `StartupProgress` in `onProgress` on the FX thread; `HocalApplication` hands them to
+  `SplashWindow.messageProperty` and `progressProperty`
+
 ## Tests
 
 * A new step gets a test in the mirrored package, following the `testing` skill, with files in a temporary folder

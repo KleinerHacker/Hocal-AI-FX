@@ -3,7 +3,8 @@
 The main window shows your project and is the starting point for everything you do in Hocal AI.
 
 While Hocal AI starts, its logo appears alone on your desktop. The dotted circle in the ear turns as long as the
-application is loading; then the logo fades out and the main window opens.
+application is loading. Below the logo a short text says what is being loaded, and a bar with its percentage shows how
+far the start is; then the splash fades out and the main window opens.
 
 ```text
 +--------------------------------------------------------------+

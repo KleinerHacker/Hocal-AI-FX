@@ -12,7 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import javafx.animation.PauseTransition
+import javafx.animation.KeyFrame
+import javafx.animation.Timeline
 import javafx.application.Application
 import javafx.geometry.Insets
 import javafx.scene.Scene
@@ -22,23 +23,37 @@ import javafx.stage.Stage
 import javafx.util.Duration
 
 /**
- * Demo of the [SplashWindow]: a small stage whose button shows the splash for five seconds. Texts are plain English,
- * because a demo is a tool of the developer.
+ * Demo of the [SplashWindow]: a small stage whose button shows the splash while a made up start runs for five seconds.
+ * Texts are plain English, because a demo is a tool of the developer.
  */
 class SplashWindowDemoApplication : Application() {
     override fun start(stage: Stage) {
-        val show = Button("Show the splash for five seconds")
-        show.setOnAction {
-            val splash = SplashWindow()
-            splash.show()
-            val pause = PauseTransition(Duration.seconds(5.0))
-            pause.setOnFinished { splash.fadeOut() }
-            pause.play()
-        }
+        val show = Button("Show the splash with a made up start")
+        show.setOnAction { showSplash() }
         val controls = VBox(show)
         controls.padding = Insets(12.0)
         stage.title = "SplashWindow demo"
         stage.scene = Scene(controls, 320.0, 80.0)
         stage.show()
+    }
+
+    private fun showSplash() {
+        val splash = SplashWindow()
+        splash.show()
+        val timeline = Timeline()
+        STEPS.forEachIndexed { index, text ->
+            timeline.keyFrames.add(
+                KeyFrame(Duration.seconds(index.toDouble()), {
+                    splash.messageProperty.set(text)
+                    splash.progressProperty.set((index + 1.0) / STEPS.size)
+                }),
+            )
+        }
+        timeline.keyFrames.add(KeyFrame(Duration.seconds(STEPS.size + 1.0), { splash.fadeOut() }))
+        timeline.play()
+    }
+
+    private companion object {
+        private val STEPS = listOf("Reading...", "Checking...", "Preparing...", "Almost done...")
     }
 }

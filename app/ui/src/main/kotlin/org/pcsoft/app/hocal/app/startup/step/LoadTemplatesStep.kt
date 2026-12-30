@@ -18,6 +18,8 @@ import org.pcsoft.app.hocal.app.startup.StartupStep
 
 /** Creates the folder of the project templates of the user if it is missing, and reads all templates. */
 class LoadTemplatesStep : StartupStep {
+    override val messageKey = "window.splash.step.templates"
+
     override fun run(context: StartupContext) {
         val store = ProjectTemplateStore(context.templatesDirectory)
         store.createDirectory()

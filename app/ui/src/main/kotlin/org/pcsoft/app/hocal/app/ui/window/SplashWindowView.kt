@@ -17,19 +17,33 @@ import de.saxsys.mvvmfx.InjectViewModel
 import javafx.beans.binding.BooleanBinding
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
+import javafx.scene.control.Label
+import javafx.scene.control.ProgressBar
 import javafx.scene.layout.Pane
 import javafx.scene.shape.Ellipse
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
 import java.util.ResourceBundle
 
-/** View of the splash; moves the dots of the ring and runs the animation only while the splash is on screen. */
+/**
+ * View of the splash; binds the status, moves the dots of the ring and runs the animation only while the splash is on
+ * screen.
+ */
 class SplashWindowView : FxmlView<SplashWindowViewModel>, Initializable {
     @FXML
     private lateinit var pnlRoot: Pane
 
     @FXML
     private lateinit var elpRing: Ellipse
+
+    @FXML
+    private lateinit var lblMessage: Label
+
+    @FXML
+    private lateinit var lblPercent: Label
+
+    @FXML
+    private lateinit var prgStartup: ProgressBar
 
     @InjectViewModel
     private lateinit var viewModel: SplashWindowViewModel
@@ -40,6 +54,10 @@ class SplashWindowView : FxmlView<SplashWindowViewModel>, Initializable {
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         // One phase moves every dot to the place of the next one, so the loop has no visible seam.
         elpRing.strokeDashOffsetProperty().bind(viewModel.ringPhase.multiply(-elpRing.strokeDashArray.sum()))
+
+        lblMessage.textProperty().bind(viewModel.message)
+        lblPercent.textProperty().bind(viewModel.percent)
+        prgStartup.progressProperty().bind(viewModel.shownProgress)
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }

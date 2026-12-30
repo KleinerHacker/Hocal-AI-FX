@@ -5,7 +5,10 @@ package org.pcsoft.app.hocal.app.startup
  *
  * Implementations live in the package `org.pcsoft.app.hocal.app.startup.step` and are listed in `Startup.steps`.
  */
-fun interface StartupStep {
+interface StartupStep {
+    /** The key of the text the splash shows while the step runs. */
+    val messageKey: String
+
     /** Runs on the startup background thread. Must finish on its own - no endless wait. */
     fun run(context: StartupContext)
 }

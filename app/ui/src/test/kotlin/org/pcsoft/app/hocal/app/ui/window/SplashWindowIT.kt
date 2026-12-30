@@ -12,6 +12,8 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
+import javafx.scene.control.Label
+import javafx.scene.control.ProgressBar
 import javafx.scene.effect.DropShadow
 import javafx.scene.image.ImageView
 import javafx.scene.layout.Pane
@@ -32,9 +34,13 @@ import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.text.NumberFormat
 import java.util.concurrent.TimeUnit
 
-/** Integration test of the splash: its transparent window, the picture with its shadow, the ring and the fade out. */
+/**
+ * Integration test of the splash: its transparent window, the picture with its shadow, the ring, the status and the fade
+ * out.
+ */
 @ExtendWith(ApplicationExtension::class)
 class SplashWindowIT {
     private lateinit var window: SplashWindow
@@ -119,6 +125,35 @@ class SplashWindowIT {
 
         fx { window.hide() }
         assertRingStands(ring)
+    }
+
+    /**
+     * Use case: the splash shows what the start is doing, and its bar and percentage follow the progress, forwards and
+     * back.
+     */
+    @Test
+    fun statusFollowsItsProperties() {
+        val message = window.scene.lookup("#lblMessage") as Label
+        val percent = window.scene.lookup("#lblPercent") as Label
+        val bar = window.scene.lookup("#prgStartup") as ProgressBar
+        val format = NumberFormat.getPercentInstance()
+        assertEquals(format.format(0.0), percent.text)
+
+        fx {
+            window.messageProperty.set("Loading settings...")
+            window.progressProperty.set(0.5)
+        }
+
+        assertEquals("Loading settings...", message.text)
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { bar.progress == 0.5 }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(format.format(0.5), percent.text)
+
+        fx { window.progressProperty.set(0.25) }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { bar.progress == 0.25 }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(format.format(0.25), percent.text)
     }
 
     /** Use case: the start is over, the splash fades out and closes. */

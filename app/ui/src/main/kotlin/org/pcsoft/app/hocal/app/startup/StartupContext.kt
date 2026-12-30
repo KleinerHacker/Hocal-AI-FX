@@ -33,6 +33,20 @@ class StartupContext(
     val settingsFile: Path = AppHome.settingsFile,
     val templatesDirectory: Path = AppHome.templatesDirectory,
 ) {
+    // Set by [Startup] for the step that runs; outside of a start a report goes nowhere.
+    internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
+
+    /**
+     * Tells the splash how far the running step is, for a step that takes long.
+     *
+     * @param fraction how much of the step is done, from 0 to 1; a value outside is limited
+     * @param messageKey the key of the text in the message bundle to show from now on
+     * @param arguments what the placeholders of the text stand for
+     */
+    fun report(fraction: Double, messageKey: String, vararg arguments: Any) {
+        onReport(fraction.coerceIn(0.0, 1.0), messageKey, arguments.toList())
+    }
+
     /** The settings read from [settingsFile]. */
     lateinit var settings: Settings
 

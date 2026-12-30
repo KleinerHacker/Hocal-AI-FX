@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.startup
 
 import javafx.application.Platform
 import javafx.stage.Stage
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -28,6 +29,7 @@ import org.pcsoft.app.hocal.app.startup.step.PrepareGpuStep
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.time.Duration
+import java.util.ResourceBundle
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -53,12 +55,23 @@ class StartupTest {
     fun start(stage: Stage) {
     }
 
-    private fun run(steps: List<StartupStep>, minimumDuration: Duration = Duration.ZERO): Outcome {
+    private fun step(key: String, action: (StartupContext) -> Unit): StartupStep = object : StartupStep {
+        override val messageKey = key
+
+        override fun run(context: StartupContext) = action(context)
+    }
+
+    private fun run(
+        steps: List<StartupStep>,
+        minimumDuration: Duration = Duration.ZERO,
+        onProgress: (StartupProgress) -> Unit = {},
+    ): Outcome {
         val outcome = Outcome()
         Startup.run(
             StartupContext(),
             steps,
             minimumDuration,
+            onProgress,
             onDone = {
                 outcome.done = true
                 outcome.onFxThread = Platform.isFxApplicationThread()
@@ -82,8 +95,8 @@ class StartupTest {
         val calls = mutableListOf<String>()
         val outcome = run(
             listOf(
-                StartupStep { calls.add("first ${Platform.isFxApplicationThread()}") },
-                StartupStep { calls.add("second ${Platform.isFxApplicationThread()}") },
+                step("a") { calls.add("first ${Platform.isFxApplicationThread()}") },
+                step("b") { calls.add("second ${Platform.isFxApplicationThread()}") },
             ),
         )
 
@@ -101,7 +114,7 @@ class StartupTest {
     fun failingStepEndsTheStart() {
         val error = IllegalStateException("broken")
         var ranAfterwards = false
-        val outcome = run(listOf(StartupStep { throw error }, StartupStep { ranAfterwards = true }))
+        val outcome = run(listOf(step("a") { throw error }, step("b") { ranAfterwards = true }))
 
         assertTrue(outcome.ended.await(10, TimeUnit.SECONDS))
         assertSame(error, outcome.failure)
@@ -114,10 +127,60 @@ class StartupTest {
     @Test
     fun endIsHeldBackForTheMinimumDuration() {
         val ran = CountDownLatch(1)
-        val outcome = run(listOf(StartupStep { ran.countDown() }), Duration.ofSeconds(5))
+        val outcome = run(listOf(step("a") { ran.countDown() }), Duration.ofSeconds(5))
 
         assertTrue(ran.await(10, TimeUnit.SECONDS))
         assertFalse(outcome.ended.await(500, TimeUnit.MILLISECONDS))
+    }
+
+    /**
+     * Use case: the splash learns on the FX thread which step runs and how far the whole start is. Every step is the same
+     * share of the whole, a report of a step fills its share, and a value outside of 0 to 1 is limited.
+     */
+    @Test
+    fun progressIsReported() {
+        val reported = mutableListOf<StartupProgress>()
+        var onFxThread = true
+        val outcome = run(
+            listOf(
+                step("a") {
+                    it.report(0.5, "a.half", 3, 12)
+                    it.report(2.0, "a.over")
+                },
+                step("b") {},
+            ),
+            onProgress = {
+                reported.add(it)
+                onFxThread = onFxThread && Platform.isFxApplicationThread()
+            },
+        )
+
+        assertTrue(outcome.ended.await(10, TimeUnit.SECONDS))
+        assertEquals(
+            listOf(
+                StartupProgress(0.0, "a"),
+                StartupProgress(0.25, "a.half", listOf(3, 12)),
+                StartupProgress(0.5, "a.over"),
+                StartupProgress(0.5, "b"),
+                StartupProgress(1.0, "b"),
+            ),
+            reported,
+        )
+        assertTrue(onFxThread)
+    }
+
+    /** Use case: a step is run on its own, as its test does; what it reports goes nowhere. */
+    @Test
+    fun reportWithoutAStartIsIgnored() {
+        assertDoesNotThrow { StartupContext().report(0.5, "a") }
+    }
+
+    /** Use case: every step of the application has its text in the message bundle. */
+    @Test
+    fun everyStepHasItsText() {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+
+        Startup.steps.forEach { assertTrue(bundle.containsKey(it.messageKey), it.messageKey) }
     }
 
     /** Use case: the application reads settings, state and templates and prepares the GPU before its first window. */

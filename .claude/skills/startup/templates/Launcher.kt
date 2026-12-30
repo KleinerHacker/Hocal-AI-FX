@@ -11,6 +11,7 @@ class TemplateApplication : Application() {
         // Show the splash, then:
         Startup.run(
             StartupContext(TODO()),
+            onProgress = { _, _ -> /* hand text and progress to the splash */ },
             onDone = { /* hand the results to the first window, show it, fade the splash out */ },
             onError = { /* report it and stop the application */ },
         )
