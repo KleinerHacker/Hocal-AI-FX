@@ -459,18 +459,51 @@ class ProjectManagerThumbnailCreationTest {
     @Test
     fun `the state of a version follows the creation`() {
         val medium = addMedium("Sunset")
-        val original = ProjectManager.thumbnailState(medium.historyModels[0])
+        val original = medium.historyModels[0].thumbnailStateProperty
         assertEquals(ThumbnailState.PENDING, original.get())
 
         finishWork()
         assertEquals(ThumbnailState.AVAILABLE, original.get())
 
-        val edited = ProjectManager.thumbnailState(addVersion(medium))
+        val edited = addVersion(medium).thumbnailStateProperty
         assertEquals(ThumbnailState.PENDING, edited.get())
         assertEquals(ThumbnailState.AVAILABLE, original.get())
 
         finishWork()
         assertEquals(ThumbnailState.AVAILABLE, edited.get())
+    }
+
+    /**
+     * Use case: a folder with a picture is copied and pasted. The copy brings its thumbnail along, so it is available at
+     * once, although the lists of missing and pending thumbnails do not change.
+     */
+    @Test
+    fun `a pasted copy has its thumbnail at once`() {
+        val folder = ProjectManager.createFolder(root, "Folder")
+        addMedium("Sunset", folder)
+        finishWork()
+
+        ProjectManager.copyFolder(folder)
+        val copy = ProjectManager.pasteFolder(root)
+
+        assertEquals(ThumbnailState.AVAILABLE, copy.mediaModels[0].historyModels[0].thumbnailState)
+        assertEquals(0, finishWork())
+    }
+
+    /**
+     * Use case: a saved project is opened again. The versions that come with their thumbnail are available at once.
+     */
+    @Test
+    fun `the versions of an opened file are available`() {
+        addVersion(addMedium("Sunset"))
+        finishWork()
+        val file = save("states.hai")
+        ProjectManager.reset()
+
+        ProjectManager.loadAndWait(file)
+
+        val loaded = ProjectManager.projectProperty.mediaModels[0].historyModels
+        assertEquals(List(2) { ThumbnailState.AVAILABLE }, loaded.map { it.thumbnailState })
     }
 
     /**
@@ -480,7 +513,7 @@ class ProjectManagerThumbnailCreationTest {
     fun `the state of a failed version is missing`() {
         val medium = addMedium("Sunset")
         finishWork()
-        val state = ProjectManager.thumbnailState(addVersion(medium, png().copyOf(40)))
+        val state = addVersion(medium, png().copyOf(40)).thumbnailStateProperty
         assertEquals(ThumbnailState.PENDING, state.get())
 
         finishWork()

@@ -12,7 +12,7 @@
 
 package org.pcsoft.app.hocal.fx.model
 
-/** Where the thumbnail of a version stands, see `ProjectManager.thumbnailState`. */
+/** Where the thumbnail of a version stands, see `HistoryEntryModel.thumbnailStateProperty`. */
 enum class ThumbnailState {
     /** The thumbnail is there and can be read. */
     AVAILABLE,

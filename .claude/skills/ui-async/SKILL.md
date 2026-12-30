@@ -86,7 +86,7 @@ description: Rules for operations of the Java FX UI that run in the background -
   * A new operation adds its row to the popup in the FXML and its property to the status bar; the order of the rows is
     the order of naming
 * Exception: the creation of missing thumbnails has NO row in the status bar and is neither asked about nor waited for
-  at closing; its state is `thumbnailState` of the `ProjectManager`, shown at the entry itself
+  at closing; its state is `thumbnailStateProperty` of the version (`HistoryEntryModel`), shown at the entry itself
 * The status bar is a component bound from outside, it gets one property per operation like its other values
 * No progress value, no progress dialog and no cancelling, unless a plan asks for it explicitly
 * A close request of the user while ANY operation (save, import, export, load) runs is never ignored and never carried

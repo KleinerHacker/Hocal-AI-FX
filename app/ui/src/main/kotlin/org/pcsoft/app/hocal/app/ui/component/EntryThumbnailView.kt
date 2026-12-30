@@ -81,7 +81,7 @@ class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
     }
 
     private fun showContent() {
-        val thumbnail = viewModel.thumbnail.get()
+        val thumbnail = viewModel.thumbnail.value
         val node = thumbnail?.let { renderers.firstOrNull { renderer -> renderer.type == it.type }?.createNode(it) }
         pnlContent.children.setAll(node ?: lblType)
     }

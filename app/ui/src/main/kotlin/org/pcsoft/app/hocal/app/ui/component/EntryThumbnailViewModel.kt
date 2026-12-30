@@ -13,14 +13,10 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
-import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.ReadOnlyBooleanProperty
-import javafx.beans.property.ReadOnlyBooleanWrapper
-import javafx.beans.property.ReadOnlyObjectProperty
-import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
@@ -38,9 +34,8 @@ import org.slf4j.LoggerFactory
 /**
  * View model of the thumbnail of one version.
  *
- * Holds the version written from outside and derives the icon of its type from it. Between [onShow] and [onHide] it
- * follows the state of the thumbnail of that version and keeps [thumbnail] and [pending] up to date; off screen both are
- * empty.
+ * Holds the version written from outside and derives the icon of its type from it. [thumbnail] and [pending] follow the
+ * state of the thumbnail of that version between [onShow] and [onHide]; off screen both are empty.
  */
 class EntryThumbnailViewModel : ViewModel {
 
@@ -65,57 +60,31 @@ class EntryThumbnailViewModel : ViewModel {
     /** Whether the icon says that the content of the version cannot be displayed, which a tooltip explains. */
     val unsupported: ObservableValue<Boolean> = icon.map { it == UNSUPPORTED_ICON }
 
-    private val thumbnailWrapper = ReadOnlyObjectWrapper<Thumbnail?>(this, "thumbnail")
+    private val shown = SimpleBooleanProperty(this, "shown")
 
-    /** The thumbnail of the version, `null` if there is none or the component is off screen; read-only. */
-    val thumbnail: ReadOnlyObjectProperty<Thumbnail?> = thumbnailWrapper.readOnlyProperty
+    // The version while it is on screen, else none: what is derived from it lets go of the model off screen.
+    private val shownEntry: ObservableValue<HistoryEntryModel?> =
+        Bindings.createObjectBinding({ entry.get()?.takeIf { shown.get() } }, entry, shown)
 
-    private val pendingWrapper = ReadOnlyBooleanWrapper(this, "pending")
+    private val state: ObservableValue<ThumbnailState> =
+        shownEntry.flatMap<ThumbnailState> { it?.thumbnailStateProperty }
 
-    /** Whether the thumbnail of the version is still to come; read-only. */
-    val pending: ReadOnlyBooleanProperty = pendingWrapper.readOnlyProperty
-
-    private var shown = false
-
-    // The state of the thumbnail of the shown version, `null` off screen.
-    private var state: ReadOnlyObjectProperty<ThumbnailState>? = null
-
-    // Kept as a field: a method reference would be a new instance per call and could not be removed again.
-    private val stateListener = InvalidationListener { runOnFxThread { update() } }
-
-    init {
-        entry.addListener { _, _, _ -> follow() }
+    /** The thumbnail of the version, `null` if there is none or the component is off screen. */
+    val thumbnail: ObservableValue<Thumbnail?> = state.map<Thumbnail?> {
+        if (it == ThumbnailState.AVAILABLE) shownEntry.value?.let(::read) else null
     }
+
+    /** Whether the thumbnail of the version is still to come. */
+    val pending: ObservableValue<Boolean> = state.map { it == ThumbnailState.PENDING }.orElse(false)
 
     /** The component came on screen: follows the state of the thumbnail and reads it. */
     fun onShow() {
-        runOnFxThread {
-            shown = true
-            follow()
-        }
+        runOnFxThread { shown.set(true) }
     }
 
-    /** The component left the screen: releases the registration and the thumbnail. */
+    /** The component left the screen: releases the model and the thumbnail. */
     fun onHide() {
-        runOnFxThread {
-            shown = false
-            follow()
-        }
-    }
-
-    // Moves the registration to the state of the version shown now, if any.
-    private fun follow() {
-        state?.removeListener(stateListener)
-        state = entry.get()?.takeIf { shown }?.let(ProjectManager::thumbnailState)
-        state?.addListener(stateListener)
-        update()
-    }
-
-    // Reading the state also asks it to report its next change.
-    private fun update() {
-        val current = state?.get()
-        pendingWrapper.set(current == ThumbnailState.PENDING)
-        thumbnailWrapper.set(if (current == ThumbnailState.AVAILABLE) entry.get()?.let(::read) else null)
+        runOnFxThread { shown.set(false) }
     }
 
     private fun read(model: HistoryEntryModel): Thumbnail? = try {

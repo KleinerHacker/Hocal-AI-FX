@@ -13,9 +13,12 @@
 package org.pcsoft.app.hocal.fx.model.project.history
 
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import org.pcsoft.app.hocal.fx.model.ThumbnailState
 import org.pcsoft.app.hocal.fx.model.internal.BeanFields
 import org.pcsoft.app.hocal.fx.model.project.ProjectPartModel
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
@@ -46,6 +49,19 @@ class HistoryEntryModel internal constructor(entry: HistoryEntry) : ProjectPartM
 
     /** Property of [HistoryEntry.name]. */
     val nameProperty: StringProperty = SimpleStringProperty()
+
+    private val thumbnailStateWrapper = ReadOnlyObjectWrapper(this, "thumbnailState", ThumbnailState.MISSING)
+
+    /**
+     * Where the thumbnail of the version stands, kept up to date by the `ProjectManager`; read-only. It is no field of
+     * the entry: it is not saved, and its change reports nothing on the model.
+     */
+    val thumbnailStateProperty: ReadOnlyObjectProperty<ThumbnailState> = thumbnailStateWrapper.readOnlyProperty
+
+    /** Value of [thumbnailStateProperty]; written by this module only. */
+    var thumbnailState: ThumbnailState
+        get() = thumbnailStateProperty.get()
+        internal set(value) = thumbnailStateWrapper.set(value)
 
     /** Value of [idProperty]. */
     var id: UUID?

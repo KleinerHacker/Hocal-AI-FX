@@ -12,8 +12,7 @@
 
 package org.pcsoft.app.hocal.fx.model.internal
 
-import javafx.beans.property.ReadOnlyObjectProperty
-import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.InvalidationListener
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.collections.ListChangeListener
 import org.pcsoft.app.hocal.fx.model.ThumbnailState
@@ -25,18 +24,18 @@ import org.pcsoft.app.hocal.thumbnail.ThumbnailCache
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCreator
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
 import java.util.UUID
-import java.util.WeakHashMap
 
 /**
  * The thumbnails of the open project: it finds the versions that have none, has them created by a [ThumbnailGenerator]
- * and puts the results into the media store. Everything here but [isUsable] belongs to the FX thread.
+ * and puts the results into the media store. It keeps [HistoryEntryModel.thumbnailState] of every version up to date.
+ * Everything here but [isUsable] belongs to the FX thread.
  *
  * @param project the holder of the open project.
  * @param mediaStore the media store of the open project, `null` as long as it has none.
  * @param dispatch hands an action over to the FX thread.
  */
 internal class ProjectThumbnails(
-    project: ProjectProperty,
+    private val project: ProjectProperty,
     private val mediaStore: () -> MediaStore?,
     private val dispatch: (() -> Unit) -> Unit,
 ) {
@@ -73,16 +72,14 @@ internal class ProjectThumbnails(
         }
     }
 
-    // The states somebody asked for; a version that is gone takes its state with it.
-    private val states = WeakHashMap<HistoryEntryModel, ReadOnlyObjectWrapper<ThumbnailState>>()
-
     init {
-        // List change listeners: they read the list on every change, so the next change is reported as well.
-        missing.addListener(ListChangeListener<HistoryEntryModel> { refreshStates() })
-        pending.addListener(ListChangeListener<HistoryEntryModel> {
-            refreshStates()
-            requestPending()
-        })
+        // A list change listener: it reads the list on every change, so the next change is reported as well.
+        pending.addListener(ListChangeListener<HistoryEntryModel> { requestPending() })
+        // Not the lists: a new version that brings its thumbnail along, a pasted copy, leaves them as they are.
+        // Registered after the lists, so they are up to date when this runs.
+        val refresh = InvalidationListener { refreshStates() }
+        project.addListener(refresh)
+        results.addListener(refresh)
     }
 
     /** Whether [thumbnail], read from a project file, can be shown; may be called on any thread. */
@@ -95,13 +92,6 @@ internal class ProjectThumbnails(
         val id = entry.pojo.id
         if (!store.hasThumbnail(id)) return null
         return cache.getOrCreate(id) { requireNotNull(store.readThumbnail(id)) }
-    }
-
-    /** Where the thumbnail of [entry] stands; the property follows until the version is gone. */
-    fun state(entry: HistoryEntryModel): ReadOnlyObjectProperty<ThumbnailState> {
-        val state = states.getOrPut(entry) { ReadOnlyObjectWrapper<ThumbnailState>() }
-        state.set(stateOf(entry, pending))
-        return state.readOnlyProperty
     }
 
     /**
@@ -154,16 +144,16 @@ internal class ProjectThumbnails(
 
     private fun countResult() = results.set(results.get() + 1)
 
-    private fun stateOf(entry: HistoryEntryModel, waiting: Collection<HistoryEntryModel>): ThumbnailState = when {
-        mediaStore()?.hasThumbnail(entry.pojo.id) == true -> ThumbnailState.AVAILABLE
-        entry in waiting -> ThumbnailState.PENDING
-        else -> ThumbnailState.MISSING
-    }
-
-    // Only the states asked for are brought up to date, with one set of the waiting versions for all of them.
+    // A model reports only a state that differs from the one it had.
     private fun refreshStates() {
-        if (states.isEmpty()) return
+        val store = mediaStore()
         val waiting = pending.toHashSet()
-        for (entry in states.keys.toList()) states[entry]?.set(stateOf(entry, waiting))
+        for (entry in project.mediaBelow().flatMap { it.historyModels }) {
+            entry.thumbnailState = when {
+                store?.hasThumbnail(entry.pojo.id) == true -> ThumbnailState.AVAILABLE
+                entry in waiting -> ThumbnailState.PENDING
+                else -> ThumbnailState.MISSING
+            }
+        }
     }
 }
