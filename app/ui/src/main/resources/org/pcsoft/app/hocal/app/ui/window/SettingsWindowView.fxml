@@ -28,6 +28,7 @@
                     <FXCollections fx:factory="observableArrayList">
                         <Label text="%window.settings.category.general"/>
                         <Label text="%window.settings.category.appearance"/>
+                        <Label text="%window.settings.category.imageEditor"/>
                     </FXCollections>
                 </items>
             </ListView>
@@ -69,6 +70,14 @@
                         <Slider fx:id="sldHistoryRefresh" min="10.0" max="60.0" blockIncrement="5.0" majorTickUnit="5.0"
                                 minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
                         <Label fx:id="lblHistoryRefresh" minWidth="48.0" alignment="CENTER_RIGHT"/>
+                    </HBox>
+                </VBox>
+                <VBox fx:id="pnlImageEditor" spacing="8.0">
+                    <Label text="%window.settings.imageEditor.zoomStep" labelFor="$sldZoomStep"/>
+                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                        <Slider fx:id="sldZoomStep" min="5.0" max="50.0" blockIncrement="5.0" majorTickUnit="5.0"
+                                minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblZoomStep" minWidth="48.0" alignment="CENTER_RIGHT"/>
                     </HBox>
                 </VBox>
             </StackPane>

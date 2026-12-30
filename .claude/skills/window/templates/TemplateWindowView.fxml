@@ -12,7 +12,7 @@
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.TemplateWindowView"
             fx:id="pnlChrome">
-    <!-- Every window is framed by a ChromePane. No ribbon: that is the MenuChromePane of the main window only. -->
+    <!-- Every window is framed by a ChromePane. No ribbon: that is the MenuChromePane of the main window and the image editor only. -->
     <BorderPane fx:id="pnlRoot">
         <!--
             Menu, toolbar and components are defined here; of every menu or toolbar entry the text, icon, shortcut and

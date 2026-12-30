@@ -72,6 +72,12 @@ class SettingsWindowView : FxmlView<SettingsWindowViewModel>, Initializable {
     private lateinit var lblHistoryRefresh: Label
 
     @FXML
+    private lateinit var sldZoomStep: Slider
+
+    @FXML
+    private lateinit var lblZoomStep: Label
+
+    @FXML
     private lateinit var btnOk: Button
 
     @FXML
@@ -100,9 +106,11 @@ class SettingsWindowView : FxmlView<SettingsWindowViewModel>, Initializable {
         sldTileScale.valueProperty().bindBidirectional(viewModel.tileScalePercent)
         sldHoverZoom.valueProperty().bindBidirectional(viewModel.hoverZoomPercent)
         sldHistoryRefresh.valueProperty().bindBidirectional(viewModel.historyRefreshSeconds)
+        sldZoomStep.valueProperty().bindBidirectional(viewModel.zoomStepPercent)
         lblTileScale.textProperty().bind(viewModel.tileScaleText)
         lblHoverZoom.textProperty().bind(viewModel.hoverZoomText)
         lblHistoryRefresh.textProperty().bind(viewModel.historyRefreshText)
+        lblZoomStep.textProperty().bind(viewModel.zoomStepText)
 
         btnOk.disableProperty().bind(viewModel.okDisabled)
 

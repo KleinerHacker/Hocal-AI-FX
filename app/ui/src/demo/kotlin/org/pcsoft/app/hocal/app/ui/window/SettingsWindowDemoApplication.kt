@@ -47,6 +47,7 @@ class SettingsWindowDemoApplication : Application() {
                         "Tile scale: ${AppSettings.tileScaleProperty.get()}\n" +
                         "Hover zoom: ${AppSettings.hoverZoomProperty.get()}\n" +
                         "History refresh: ${AppSettings.historyRefreshSecondsProperty.get()} s\n" +
+                        "Zoom step of the image editor: ${AppSettings.imageEditorZoomStepProperty.get()}\n" +
                         "Recently opened: ${AppSettings.openRecent.size}\n" +
                         "Recently saved: ${AppSettings.recentlySaved.size}"
                 },
@@ -54,6 +55,7 @@ class SettingsWindowDemoApplication : Application() {
                 AppSettings.tileScaleProperty,
                 AppSettings.hoverZoomProperty,
                 AppSettings.historyRefreshSecondsProperty,
+                AppSettings.imageEditorZoomStepProperty,
                 AppSettings.openRecent,
                 AppSettings.recentlySaved,
             ),

@@ -5,13 +5,16 @@
   "description": "Normative structure of settings.yaml, the file in the folder .hocal-ai of the home directory of the user that holds the settings, ordered by category. The application reads it tolerantly: a missing or unusable value gets its default, a value outside of its limits is limited and an unknown key is ignored.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["general", "appearance"],
+  "required": ["general", "appearance", "imageEditor"],
   "properties": {
     "general": {
       "$ref": "#/$defs/general"
     },
     "appearance": {
       "$ref": "#/$defs/appearance"
+    },
+    "imageEditor": {
+      "$ref": "#/$defs/imageEditor"
     }
   },
   "$defs": {
@@ -72,6 +75,21 @@
           "maximum": 60,
           "default": 30,
           "description": "How often, in seconds, the age of the versions in a history is brought up to date."
+        }
+      }
+    },
+    "imageEditor": {
+      "type": "object",
+      "description": "Category \"Image Editor\".",
+      "additionalProperties": false,
+      "required": ["zoomStep"],
+      "properties": {
+        "zoomStep": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.5,
+          "default": 0.1,
+          "description": "By how much one step changes the zoom of the picture, as a part of its real size; 0.1 for 10 %."
         }
       }
     }

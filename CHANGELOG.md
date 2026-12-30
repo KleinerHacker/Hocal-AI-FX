@@ -5,7 +5,7 @@
 * The tiles of the gallery and the versions in the history of the image editor show thumbnails. They are stored in the
   project file; missing ones are created in the background, shown by a progress indicator on the tile or version
 * Image editor: a double click on an image in the gallery opens it in a window of its own, one per image, with zoom
-  (Ctrl and mouse wheel, 50 to 200 %), the tool "Crop", the filter "Negative" and the history of the image; every change
+  (ribbon tab "View", Ctrl++, Ctrl+-, Ctrl+0, or Ctrl and mouse wheel, 50 to 200 %), the tool "Crop", the filter "Negative" and the history of the image; every change
   is stored at once as a new version. The window remembers its position, size, state, dividers, tab, zoom and open
   groups
 * While editor windows are open, "New", "Open" and closing the application ask first, and the question before media are
@@ -13,6 +13,8 @@
 * The settings window has the new section "History" in the category "Appearance": you choose how often, from 10 to 60
   seconds (30 by default), the age of the versions in the history of the image editor is updated; the settings of the
   gallery tiles stand under the heading "Gallery"
+* The settings window has the new category "Image Editor": you choose how far one step of the zoom goes, from 5 to 50 %
+  (10 % by default)
 * The status bar warns "No GPU acceleration" if no OpenCL device is found; the image filters of the image editor then
   run on the processor
 * Copy also puts media and folders as files onto the clipboard, and Paste imports image files or a picture copied in

@@ -56,6 +56,10 @@ class SettingsWindowViewModel : ViewModel {
         AppSettings.historyRefreshSecondsProperty.get().toDouble(),
     )
 
+    /** By how much one step changes the zoom of the picture in the image editor, in percent. */
+    val zoomStepPercent: DoubleProperty =
+        SimpleDoubleProperty(this, "zoomStepPercent", AppSettings.imageEditorZoomStepProperty.get() * PERCENT)
+
     private val clearRecentWrapper = ReadOnlyBooleanWrapper(this, "clearRecent", false)
 
     /** Whether the recent files are cleared with OK. */
@@ -84,6 +88,9 @@ class SettingsWindowViewModel : ViewModel {
     /** The localized text of [historyRefreshSeconds], built on first use. */
     val historyRefreshText: StringBinding by lazy { valueText("seconds", historyRefreshSeconds) }
 
+    /** The localized text of [zoomStepPercent], built on first use. */
+    val zoomStepText: StringBinding by lazy { valueText("percent", zoomStepPercent) }
+
     /** Remembers that the recent files are to be cleared with OK. */
     fun requestClearRecent() {
         clearRecentWrapper.set(true)
@@ -97,6 +104,7 @@ class SettingsWindowViewModel : ViewModel {
             tileScale = tileScalePercent.get().roundToInt() / PERCENT,
             hoverZoom = hoverZoomPercent.get().roundToInt() / PERCENT,
             historyRefreshSeconds = historyRefreshSeconds.get().roundToInt(),
+            imageEditorZoomStep = zoomStepPercent.get().roundToInt() / PERCENT,
             clearRecent = clearRecentWrapper.get(),
         )
     }

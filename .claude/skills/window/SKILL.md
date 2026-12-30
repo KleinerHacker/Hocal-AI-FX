@@ -14,8 +14,8 @@ description: Basic architecture for a Java FX window component; required to crea
 * The root of the FXML is the `ChromePane`, its content is the layout of the window; the controller keeps its `fx:id`s
   inside that content
 * The stage gets the frame with `useChromeFrame(tuple.view)` (`ui-tooling`), before it is shown
-* A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window ONLY and
-  MUST NOT appear in the templates or in another window
+* A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window and the
+  image editor window ONLY and MUST NOT appear in the templates or in another window
 * A window of a fixed size references `FixedWindow.css` (`stylesheets="@FixedWindow.css"`), which leaves the close button
   as the only caption button
 * The size of the stage includes the frame: the content plus 24 in width and plus 58 in height
@@ -70,8 +70,12 @@ description: Basic architecture for a Java FX window component; required to crea
   * The main window asks before it replaces the project or closes while one of them is open
   * A new kind of window on a medium is opened and closed there as well
   * View models hold no windows, so the registry belongs to the view side
+* The ribbon of `ImageEditorWindow` follows the rules of the next section, with the tab "View" and WITHOUT a file menu:
+  neither `fileTab` nor `backstageContent` is set
+  * What the ribbon does to the image goes through a method of the component (`ZoomImageView.zoomIn()`), and the enabled
+    state comes from a property of the component
 
-## Ribbon And Caption Bar (main window)
+## Ribbon And Caption Bar (main window, image editor window)
 
 * The main window is a `Stage` with the `MenuChromePane` of PaneliumFX as its content, the `ChromePane` with a docked
   ribbon; `MainWindow` sets it up with `useChromeFrame` like every window

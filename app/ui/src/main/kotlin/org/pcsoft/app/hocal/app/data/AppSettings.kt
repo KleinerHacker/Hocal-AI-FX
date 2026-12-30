@@ -45,6 +45,8 @@ object AppSettings {
     private val hoverZoomValue = ReadOnlyDoubleWrapper(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
     private val historyRefreshSecondsValue =
         ReadOnlyIntegerWrapper(this, "historyRefreshSeconds", AppearanceSettings.DEFAULT_HISTORY_REFRESH_SECONDS)
+    private val imageEditorZoomStepValue =
+        ReadOnlyDoubleWrapper(this, "imageEditorZoomStep", ImageEditorSettings.DEFAULT_ZOOM_STEP)
 
     /** The opened and the saved project files, newest first; read only. */
     val openRecent: ObservableList<Path> = FXCollections.unmodifiableObservableList(openRecentFiles)
@@ -64,6 +66,9 @@ object AppSettings {
     /** How often, in seconds, the age of the versions in a history is brought up to date. */
     val historyRefreshSecondsProperty: ReadOnlyIntegerProperty = historyRefreshSecondsValue.readOnlyProperty
 
+    /** By how much one step changes the zoom of the picture in the image editor, 0.1 for 10 %. */
+    val imageEditorZoomStepProperty: ReadOnlyDoubleProperty = imageEditorZoomStepValue.readOnlyProperty
+
     /**
      * Reads the settings of [file], which is the file every later change is written into.
      *
@@ -80,6 +85,7 @@ object AppSettings {
         tileScaleValue.set(settings.appearance.tileScale)
         hoverZoomValue.set(settings.appearance.hoverZoom)
         historyRefreshSecondsValue.set(settings.appearance.historyRefreshSeconds)
+        imageEditorZoomStepValue.set(settings.imageEditor.zoomStep)
     }
 
     /** Remembers that [file] was opened: it goes to the front of [openRecent]. */
@@ -111,6 +117,7 @@ object AppSettings {
      * @param tileScale scale factor of a tile of the gallery
      * @param hoverZoom zoom factor of the tile under the mouse
      * @param historyRefreshSeconds how often, in seconds, the age of the versions in a history is brought up to date
+     * @param imageEditorZoomStep by how much one step changes the zoom of the picture in the image editor
      * @param clearRecent whether both lists of recent files are emptied, with the same write
      */
     fun apply(
@@ -118,6 +125,7 @@ object AppSettings {
         tileScale: Double = tileScaleValue.get(),
         hoverZoom: Double = hoverZoomValue.get(),
         historyRefreshSeconds: Int = historyRefreshSecondsValue.get(),
+        imageEditorZoomStep: Double = imageEditorZoomStepValue.get(),
         clearRecent: Boolean = false,
     ) {
         val maximum = maxOpenRecent.coerceAtLeast(GeneralSettings.MIN_MAX_OPEN_RECENT)
@@ -131,6 +139,9 @@ object AppSettings {
                 AppearanceSettings.MIN_HISTORY_REFRESH_SECONDS,
                 AppearanceSettings.MAX_HISTORY_REFRESH_SECONDS,
             ),
+        )
+        imageEditorZoomStepValue.set(
+            imageEditorZoomStep.coerceIn(ImageEditorSettings.MIN_ZOOM_STEP, ImageEditorSettings.MAX_ZOOM_STEP),
         )
         if (clearRecent) {
             openRecentFiles.clear()
@@ -170,6 +181,7 @@ object AppSettings {
                     maxOpenRecentValue.get(),
                 ),
                 AppearanceSettings(tileScaleValue.get(), hoverZoomValue.get(), historyRefreshSecondsValue.get()),
+                ImageEditorSettings(imageEditorZoomStepValue.get()),
             ),
         )
     }

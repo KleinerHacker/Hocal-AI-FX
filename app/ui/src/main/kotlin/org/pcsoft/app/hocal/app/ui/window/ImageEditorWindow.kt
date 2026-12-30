@@ -31,7 +31,7 @@ import java.util.ResourceBundle
 
 /**
  * The editor window of one medium (Window, View, ViewModel): the image in the middle, the tools on its left, filters,
- * AI functions and the history of the medium on its right.
+ * AI functions and the history of the medium on its right. The ribbon above them zooms the image; it has no "File" tab.
  *
  * Every change of the image becomes a new version of the medium at once; the window shows the newest one. The window
  * has no owner and is not modal, so it has an entry of its own in the task bar. The [media] is set before the window is
@@ -59,7 +59,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         viewModel = tuple.viewModel
         val view = tuple.codeBehind
         // The frame of PaneliumFX draws the window itself; this has to happen before the window is shown.
-        useChromeFrame(tuple.view)
+        view.registerShortcuts(useChromeFrame(tuple.view))
         titleProperty().bind(viewModel.title)
         minWidth = ImageEditorWindowStatus.MIN_WIDTH
         minHeight = ImageEditorWindowStatus.MIN_HEIGHT

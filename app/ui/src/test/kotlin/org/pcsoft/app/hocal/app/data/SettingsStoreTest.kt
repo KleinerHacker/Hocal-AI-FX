@@ -36,6 +36,7 @@ class SettingsStoreTest {
     private val settings = Settings(
         GeneralSettings(listOf("/projects/holiday.hai", "/projects/work.hai"), listOf("/projects/holiday.hai"), 5),
         AppearanceSettings(0.75, 1.5),
+        ImageEditorSettings(0.25),
     )
 
     private val file: Path get() = folder.resolve("settings.yaml")
@@ -49,7 +50,7 @@ class SettingsStoreTest {
         return store().load()
     }
 
-    /** The defaults: no recent files, at most 10 of them, tiles at their size and a zoom of a quarter. */
+    /** The defaults: no recent files, at most 10 of them, tiles at their size and a zoom of a quarter, ten percent per step in the image editor. */
     @Test
     fun defaults() {
         val defaults = Settings()
@@ -59,6 +60,7 @@ class SettingsStoreTest {
         assertEquals(1.0, defaults.appearance.tileScale)
         assertEquals(1.25, defaults.appearance.hoverZoom)
         assertEquals(30, defaults.appearance.historyRefreshSeconds)
+        assertEquals(0.1, defaults.imageEditor.zoomStep)
     }
 
     /** A missing file, also in a folder that does not exist yet, gives the defaults and is created with them. */
@@ -77,6 +79,7 @@ class SettingsStoreTest {
         store().save(settings)
         val text = Files.readString(file)
         assertTrue(text.indexOf("general:") in 0 until text.indexOf("appearance:"))
+        assertTrue(text.indexOf("appearance:") < text.indexOf("imageEditor:"))
         assertEquals(emptyList<String>(), schemaErrors())
         assertEquals(settings, store().load())
         assertTrue(logger.messages(Level.WARN).isEmpty())
@@ -137,6 +140,24 @@ class SettingsStoreTest {
         assertEquals(AppearanceSettings(1.25, 1.5, 60), high.appearance)
     }
 
+    /** The step of the zoom in the image editor is limited to its range and reported; a text gives the default. */
+    @Test
+    fun zoomStepOfTheImageEditorIsLimited() {
+        assertEquals(0.05, load("imageEditor:\n  zoomStep: 0\n").imageEditor.zoomStep)
+        assertEquals(0.5, load("imageEditor:\n  zoomStep: 3\n").imageEditor.zoomStep)
+        assertEquals(0.1, load("imageEditor:\n  zoomStep: wide\n").imageEditor.zoomStep)
+        assertEquals(3, logger.messages(Level.WARN).size)
+    }
+
+    /** A file written before the category "Image Editor" existed is read without a warning and gets its default. */
+    @Test
+    fun fileWithoutTheImageEditorGetsItsDefault() {
+        val loaded = load("general:\n  maxOpenRecent: 5\nappearance:\n  hoverZoom: 1.5\n")
+        assertEquals(ImageEditorSettings(), loaded.imageEditor)
+        assertEquals(1.5, loaded.appearance.hoverZoom)
+        assertTrue(logger.messages(Level.WARN).isEmpty())
+    }
+
     /** A list that is longer than the maximum is shortened; an entry that is no text is left out; both are reported. */
     @Test
     fun listsAreShortenedAndCleaned() {
@@ -156,8 +177,15 @@ class SettingsStoreTest {
     /** The schema rejects values outside of the limits, a duplicate and an unknown key. */
     @Test
     fun schemaRejectsInvalidDocuments() {
-        fun errors(general: String, appearance: String = "tileScale: 1.0, hoverZoom: 1.25", refresh: Int = 30) =
-            schemaErrors("general: {$general}\nappearance: {$appearance, historyRefreshSeconds: $refresh}\n")
+        fun errors(
+            general: String,
+            appearance: String = "tileScale: 1.0, hoverZoom: 1.25",
+            refresh: Int = 30,
+            zoomStep: Double = 0.1,
+        ) = schemaErrors(
+            "general: {$general}\nappearance: {$appearance, historyRefreshSeconds: $refresh}\n" +
+                "imageEditor: {zoomStep: $zoomStep}\n",
+        )
 
         val general = "openRecent: [], recentlySaved: [], maxOpenRecent: 10"
         assertTrue(errors(general).isEmpty())
@@ -167,6 +195,8 @@ class SettingsStoreTest {
         assertFalse(errors(general, "tileScale: 1.0, hoverZoom: 1.25, color: red").isEmpty())
         assertFalse(errors(general, refresh = 5).isEmpty())
         assertFalse(errors(general, refresh = 61).isEmpty())
+        assertFalse(errors(general, zoomStep = 0.01).isEmpty())
+        assertFalse(errors(general, zoomStep = 0.6).isEmpty())
     }
 
     /** A target that cannot be written is reported as WARN; nothing is thrown to the caller. */

@@ -20,6 +20,7 @@ import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
 import javafx.scene.control.Label
+import javafx.scene.control.Slider
 import javafx.scene.image.Image
 import javafx.scene.image.WritableImage
 import javafx.scene.layout.BorderPane
@@ -32,7 +33,7 @@ import java.io.ByteArrayInputStream
 
 /**
  * Demo of [ZoomImageView]: pictures of different sizes, a broken one and none, with the crop tool to be switched on.
- * Below the view the zoom and what the crop tool did are written.
+ * Buttons zoom like the wheel does, a slider sets how far one step goes. Below the view the zoom and what the crop tool did are written.
  *
  * The texts are plain English, because a demo is a tool of the developer and no part of the application.
  */
@@ -74,8 +75,24 @@ class ZoomImageViewDemoApplication : Application() {
             button("Broken picture") { view.image = Image(ByteArrayInputStream(byteArrayOf(1, 2, 3))) },
             button("No picture") { view.image = null },
         )
-        val state = HBox(8.0, crop, button("100 %") { view.zoom = 1.0 }, zoom, result)
-        val controls = VBox(8.0, images, state)
+        val zoomIn = button("Zoom in") { view.zoomIn() }
+        zoomIn.disableProperty().bind(view.zoomInDisabledProperty)
+        val zoomOut = button("Zoom out") { view.zoomOut() }
+        zoomOut.disableProperty().bind(view.zoomOutDisabledProperty)
+        val reset = button("Reset zoom") { view.resetZoom() }
+        reset.disableProperty().bind(view.resetZoomDisabledProperty)
+        val step = Slider(5.0, 50.0, view.zoomStep * 100).apply {
+            majorTickUnit = 5.0
+            minorTickCount = 0
+            isSnapToTicks = true
+            isShowTickMarks = true
+        }
+        view.zoomStepProperty.bind(step.valueProperty().divide(100.0))
+        val stepText = Label()
+        stepText.textProperty().bind(step.valueProperty().map { "Step ${it.toInt()} %" })
+        val zooming = HBox(8.0, zoomIn, zoomOut, reset, step, stepText, zoom)
+        val state = HBox(8.0, crop, result)
+        val controls = VBox(8.0, images, zooming, state)
         controls.padding = Insets(8.0)
 
         stage.title = "ZoomImageView demo"

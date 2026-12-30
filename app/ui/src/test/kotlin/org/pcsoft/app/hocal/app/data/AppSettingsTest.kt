@@ -50,7 +50,7 @@ class AppSettingsTest {
     fun loadTakesTheValuesOfTheFile() {
         val written = project("one").toString()
         SettingsStore(file).save(
-            Settings(GeneralSettings(listOf(written, "$folder/sub/../one.hai"), listOf(written), 3), AppearanceSettings(0.75, 1.5)),
+            Settings(GeneralSettings(listOf(written, "$folder/sub/../one.hai"), listOf(written), 3), AppearanceSettings(0.75, 1.5), ImageEditorSettings(0.25)),
         )
         AppSettings.load(file)
 
@@ -59,6 +59,7 @@ class AppSettingsTest {
         assertEquals(3, AppSettings.maxOpenRecentProperty.get())
         assertEquals(0.75, AppSettings.tileScaleProperty.get())
         assertEquals(1.5, AppSettings.hoverZoomProperty.get())
+        assertEquals(0.25, AppSettings.imageEditorZoomStepProperty.get())
     }
 
     /** An opened file goes to the front of the opened files only, and the file holds it. */
@@ -148,7 +149,7 @@ class AppSettingsTest {
     /** Several values are taken over at once, kept within their limits and written. */
     @Test
     fun applyLimitsAndWritesTheValues() {
-        AppSettings.apply(maxOpenRecent = -1, tileScale = 9.0, hoverZoom = 0.0, historyRefreshSeconds = 5)
+        AppSettings.apply(maxOpenRecent = -1, tileScale = 9.0, hoverZoom = 0.0, historyRefreshSeconds = 5, imageEditorZoomStep = 0.0)
 
         assertEquals(0, AppSettings.maxOpenRecentProperty.get())
         assertEquals(1.25, AppSettings.tileScaleProperty.get())
@@ -156,6 +157,23 @@ class AppSettingsTest {
         assertEquals(10, AppSettings.historyRefreshSecondsProperty.get())
         assertEquals(AppearanceSettings(1.25, 1.0, 10), stored().appearance)
         assertEquals(0, stored().general.maxOpenRecent)
+        assertEquals(0.05, AppSettings.imageEditorZoomStepProperty.get())
+        assertEquals(ImageEditorSettings(0.05), stored().imageEditor)
+
+        AppSettings.apply(imageEditorZoomStep = 2.0)
+        assertEquals(0.5, AppSettings.imageEditorZoomStepProperty.get())
+        assertEquals(ImageEditorSettings(0.5), stored().imageEditor)
+    }
+
+    /** The step of the zoom stays as it is when other values are taken over, and it is written with them. */
+    @Test
+    fun applyKeepsTheZoomStepOfTheImageEditor() {
+        AppSettings.apply(imageEditorZoomStep = 0.2)
+
+        AppSettings.apply(tileScale = 1.25)
+
+        assertEquals(0.2, AppSettings.imageEditorZoomStepProperty.get())
+        assertEquals(ImageEditorSettings(0.2), stored().imageEditor)
     }
 
     /** The lists cannot be changed from outside. */

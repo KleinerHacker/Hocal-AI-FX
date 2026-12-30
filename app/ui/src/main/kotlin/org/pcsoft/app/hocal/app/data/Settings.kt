@@ -21,9 +21,11 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  *
  * @property general the category "General"
  * @property appearance the category "Appearance"
+ * @property imageEditor the category "Image Editor"
  */
-@JsonPropertyOrder("general", "appearance")
+@JsonPropertyOrder("general", "appearance", "imageEditor")
 data class Settings(
     @get:JsonProperty("general") val general: GeneralSettings = GeneralSettings(),
     @get:JsonProperty("appearance") val appearance: AppearanceSettings = AppearanceSettings(),
+    @get:JsonProperty("imageEditor") val imageEditor: ImageEditorSettings = ImageEditorSettings(),
 )
