@@ -32,6 +32,8 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
 * EVERY window of the application (every `Stage`) MUST use the `ChromePane` of PaneliumFX as its frame, so that the
   frame can be styled like the rest of the application; dialogs are NOT windows in this sense
   * FORBIDDEN: a window with the frame of the operating system (`StageStyle.DECORATED`, `UTILITY`, ...)
+  * The one exception is `SplashWindow`: it has no frame at all (`StageStyle.TRANSPARENT`, no `ChromePane`), because
+    only its picture is meant to be seen
 * The root of the FXML is the `ChromePane`, its content is the layout of the window with the `fx:id`s of the controller
 * The stage gets the frame with `useChromeFrame(tuple.view)` (`ui-tooling`), before it is shown
 * A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window and the

@@ -2,6 +2,9 @@
 
 The main window shows your project and is the starting point for everything you do in Hocal AI.
 
+While Hocal AI starts, its logo appears alone on your desktop. The dotted circle in the ear turns as long as the
+application is loading; then the logo fades out and the main window opens.
+
 ```text
 +--------------------------------------------------------------+
 | [Open] [Save]  Hocal AI                         _  [ ]  X    |

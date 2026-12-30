@@ -23,7 +23,10 @@ import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
+import org.pcsoft.app.hocal.app.data.Settings
+import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
@@ -42,8 +45,9 @@ import java.util.ResourceBundle
  * Without a remembered state the window is 1280 x 800, centered on the primary screen, not maximized, with the divider
  * at one quarter.
  * It opens the editor windows of its media, which remember their state in the same status file, see [EditorWindows].
- * The window loads the settings into [AppSettings] when it is built, and creates the folder of the project templates of
- * the user if it is missing.
+ * Settings, state and templates are read while the application starts and handed over with [restore]. A window that is
+ * shown without that reads them itself: it loads the settings into [AppSettings] and creates the folder of the project
+ * templates of the user if it is missing.
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
@@ -54,7 +58,7 @@ import java.util.ResourceBundle
  */
 class MainWindow(
     statusFile: Path = AppHome.statusFile,
-    settingsFile: Path = AppHome.settingsFile,
+    private val settingsFile: Path = AppHome.settingsFile,
     templatesDirectory: Path = AppHome.templatesDirectory,
     dragDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
 ) : Stage() {
@@ -63,18 +67,25 @@ class MainWindow(
 
     private val statusStore = StatusStore(statusFile)
 
-    // The bounds of the window in its normal state; a maximized window comes back to them.
-    private val normalBounds: NormalBounds
+    private val templateStore = ProjectTemplateStore(templatesDirectory)
+
+    private val viewModel: MainWindowViewModel
+
+    private val bundle = ResourceBundle.getBundle("messages/bundle")
+
+    // The bounds of the window in its normal state; a maximized window comes back to them. Set by [restore].
+    private lateinit var normalBounds: NormalBounds
+
+    // The remembered position of the divider, set once the window is shown. Set by [restore].
+    private var treeGalleryDivider = MainWindowStatus.DEFAULT.dividers.treeGallery
+
+    private var restored = false
 
     init {
-        AppSettings.load(settingsFile)
-        val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(MainWindowView::class.java).resourceBundle(bundle).load()
-        val viewModel = tuple.viewModel
+        viewModel = tuple.viewModel
         val view = tuple.codeBehind
-        val templateStore = ProjectTemplateStore(templatesDirectory).apply { createDirectory() }
-        // The base bundle names no language and is English.
-        viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" })
+        addEventHandler(WindowEvent.WINDOW_SHOWING) { if (!restored) readAndRestore() }
         // The frame of PaneliumFX draws the window itself (caption bar, border, shadow); this has to happen before the
         // window is shown.
         view.registerShortcuts(useChromeFrame(tuple.view))
@@ -96,19 +107,11 @@ class MainWindow(
         isResizable = true
         icons.setAll(HocalIcons.application())
 
-        val status = statusStore.load()
-        normalBounds = NormalBounds(
-            this,
-            status.bounds,
-            status.maximized,
-            MainWindowStatus.MIN_WIDTH,
-            MainWindowStatus.MIN_HEIGHT,
-        )
         // The split pane keeps the pixel width of the tree while it is resized, so its first layout at the size the
         // scene starts with changes the position of the divider; the remembered position is set once the window is
         // shown with its final size.
         setOnShown {
-            Platform.runLater { dividerPosition.set(status.dividers.treeGallery) }
+            Platform.runLater { dividerPosition.set(treeGalleryDivider) }
             // Files of runs that ended without removing them; nothing has to wait for that.
             thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
         }
@@ -119,6 +122,36 @@ class MainWindow(
             view.releaseSystemClipboard()
             dragExport.close()
         }
+    }
+
+    /**
+     * Takes over what was read for the window before it is shown, so it does not read its files itself. Only the first
+     * call before the window is shown is allowed.
+     *
+     * @param settings the settings, read from the settings file of the window
+     * @param status the state of the window
+     * @param templates the project templates
+     */
+    fun restore(settings: Settings, status: MainWindowStatus, templates: List<ProjectTemplate>) {
+        check(!restored) { "The window was restored already" }
+        restored = true
+        AppSettings.load(settingsFile, settings)
+        // The base bundle names no language and is English.
+        viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" }, templates)
+        treeGalleryDivider = status.dividers.treeGallery
+        normalBounds = NormalBounds(
+            this,
+            status.bounds,
+            status.maximized,
+            MainWindowStatus.MIN_WIDTH,
+            MainWindowStatus.MIN_HEIGHT,
+        )
+    }
+
+    // A window shown without [restore] reads its files itself.
+    private fun readAndRestore() {
+        templateStore.createDirectory()
+        restore(SettingsStore(settingsFile).load(), statusStore.load(), templateStore.load())
     }
 
     private fun currentStatus() = MainWindowStatus(

@@ -1,15 +1,9 @@
 package org.pcsoft.app.hocal.app.startup
 
-import javafx.application.Application
-import javafx.application.Platform
+import java.nio.file.Path
 
-/**
- * What a [StartupStep] reaches the running application through - never through a constructor
- * argument, the scan cannot pass one.
- */
-class StartupContext(val app: Application) {
-    /** Runs [action] on the FX thread. Required for every bit of toolkit work a step has to do. */
-    fun onFxThread(action: () -> Unit) {
-        Platform.runLater(action)
-    }
+/** What the steps of one start work with: the files they read and the results they hand to the first window. */
+class StartupContext(val templateFile: Path) {
+    /** The result of a step; written on the startup thread, read after `Startup.run` has reported the end. */
+    lateinit var templateResult: String
 }

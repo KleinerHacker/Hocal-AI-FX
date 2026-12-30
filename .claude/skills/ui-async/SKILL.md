@@ -28,6 +28,8 @@ description: Rules for operations of the Java FX UI that run in the background -
 * This is a pessimistic lock, decided BEFORE the start: nothing is started that would clash, a clash is never found
   and repaired afterwards, so there is no version check and no retry
 * The matrix of the application, to be extended with every new operation
+  * Startup (non-changing, runs before the first window): blocked by nothing and blocks nothing; no state, no status bar
+    row, the splash shows that it runs
   * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
   * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import and dropping files from
     outside onto the tree or the gallery

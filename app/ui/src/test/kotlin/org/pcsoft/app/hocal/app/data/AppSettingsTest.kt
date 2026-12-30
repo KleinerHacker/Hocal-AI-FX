@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.data
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -174,6 +175,21 @@ class AppSettingsTest {
 
         assertEquals(0.2, AppSettings.imageEditorZoomStepProperty.get())
         assertEquals(ImageEditorSettings(0.2), stored().imageEditor)
+    }
+
+    /** Settings read before are taken over without reading the file, and later changes are written into it. */
+    @Test
+    fun loadTakesOverSettingsReadBefore() {
+        val other = folder.resolve("other.yaml")
+
+        AppSettings.load(other, Settings(appearance = AppearanceSettings(tileScale = 0.75)))
+
+        assertEquals(0.75, AppSettings.tileScaleProperty.get())
+        assertTrue(Files.notExists(other))
+
+        AppSettings.apply(hoverZoom = 1.5)
+
+        assertEquals(AppearanceSettings(0.75, 1.5), SettingsStore(other).load().appearance)
     }
 
     /** The lists cannot be changed from outside. */

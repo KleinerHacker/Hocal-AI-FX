@@ -75,9 +75,18 @@ object AppSettings {
      * @param file the settings file
      */
     fun load(file: Path) {
-        val settingsStore = SettingsStore(file)
-        val settings = settingsStore.load()
-        store = settingsStore
+        load(file, SettingsStore(file).load())
+    }
+
+    /**
+     * Takes over [settings], which were read from [file] before, for instance while the application started; [file] is
+     * the file every later change is written into.
+     *
+     * @param file the settings file
+     * @param settings what was read from it
+     */
+    fun load(file: Path, settings: Settings) {
+        store = SettingsStore(file)
         val maximum = settings.general.maxOpenRecent
         maxOpenRecentValue.set(maximum)
         openRecentFiles.setAll(files(settings.general.openRecent, maximum))

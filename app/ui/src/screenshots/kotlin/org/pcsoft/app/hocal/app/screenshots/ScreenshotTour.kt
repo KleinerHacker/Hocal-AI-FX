@@ -35,6 +35,7 @@ import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
+import org.pcsoft.app.hocal.app.ui.window.SplashWindow
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.resources.AppClock
@@ -47,7 +48,7 @@ import java.util.ResourceBundle
 
 /**
  * Walks through the application the way a user does and takes pictures of its windows and dialogs in their states: the
- * main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs and the image
+ * splash, the main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs and the image
  * editor window. A component or a menu gets no picture of its own.
  *
  * @property fx the way to the FX thread
@@ -59,6 +60,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     /** Takes all pictures. */
     fun run() {
         data.create(fx)
+        splashWindow()
         mainWindow()
         filePages()
         settingsWindow()
@@ -66,6 +68,14 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialogs()
         imageEditor()
         fx.run { main.hide() }
+    }
+
+    // Two pictures a moment apart, so the turning of the dots in the ear can be seen.
+    private fun splashWindow() {
+        val window = fx.run { SplashWindow().also { it.show() } }
+        fx.picture(window, "splash")
+        fx.picture(window, "splash-turned")
+        fx.run { window.hide() }
     }
 
     private fun mainWindow() {

@@ -1,57 +1,44 @@
 ---
 name: startup
-description: The background area behind the splash screen that runs every job the application needs before its first window - not built yet, created with the first such job. Load before a startup background process is added or changed.
+description: The background area behind the splash screen that runs every job the application needs before its first window. Load before a startup background process is added or changed.
 ---
 
 # Startup Area
 
 ## What it is
 
-* NOT BUILT YET: today `Launcher` shows the main window directly. The area is created with the first job the application
-  has to do before its first window, from the templates under `templates/` (`SplashStage.kt`, `StartupStep.kt`,
-  `StartupOrder.kt`, `StartupContext.kt`, `Startup.kt`, `Launcher.kt`); from then on these rules apply
-* Flow: `SplashStage` floats on the desktop (borderless, transparent, animated) while `Startup` runs a background
-  thread
-  1. the splash is held for one second
-  2. `Startup.discoverSteps()` scans the package `org.pcsoft.app.hocal.app.startup.step` with ClassGraph for
-     `StartupStep` implementations and sorts them by `@StartupOrder`
-  3. every step runs, one after another
-  4. `Startup.run` calls its `onDone` on the FX thread; `Launcher` (the only caller of `Startup.run`) shows the
-     main window and fades the splash out
+* `SplashWindow` (`ui.window`) floats on the desktop (no frame, transparent, the logo with a drop shadow and a turning
+  ring) while `Startup` (package `org.pcsoft.app.hocal.app.startup`) runs a background thread
+* Flow, driven by `HocalApplication`, the only caller of `Startup.run`
+  1. the splash is shown
+  2. every step of `Startup.steps` runs on the background thread, one after another, in the order of the list
+  3. not before one second has passed, `Startup.run` calls `onDone` or `onError` on the FX thread
+  4. `HocalApplication` hands the results to the main window (`MainWindow.restore`), shows it and fades the splash out
+* The templates under `templates/` show this design in a simplified form
 
 ## The rule
 
 * EVERY job the application has to do before its first window (loading plugins, warming a cache, checking for
-  updates) is a `StartupStep` in the package `org.pcsoft.app.hocal.app.startup.step`; the scan picks it up on its own,
-  there is NO list to add it to
-* FORBIDDEN: doing such work directly in `Launcher.start`, in `main`, or in a view model
+  updates) is a `StartupStep` in the package `org.pcsoft.app.hocal.app.startup.step`, listed in `Startup.steps`
+  * The list is the only registration; there is NO classpath scan and NO ordering annotation
+* FORBIDDEN: doing such work directly in `HocalApplication.start`, in `main`, or in a view model
 * FORBIDDEN: a `StartupStep` implementation outside that package
 
 ## Writing a step
 
-* It MUST be a concrete class with a public no-argument constructor - the scan builds it that way;
-  a Kotlin `object` does NOT work
-* Give it a `@StartupOrder(n)` when it must run before or after another step; lower runs earlier,
-  a step without the annotation runs at `StartupOrder.DEFAULT` (0); a step reading the preferences
-  belongs at `@StartupOrder(0)` and everything that needs them ranks above it
-* A step runs on the startup background thread - keep file and network work here; work that needs the FX thread (a dialog,
-  a stage, `app.stop()`) MUST go through `StartupContext.onFxThread { ... }`
-* Reach the running application through `StartupContext.app` (to stop it, to read its parameters) -
-  never through a constructor argument, the scan cannot pass one
-* An unhandled exception from a step aborts the startup: `Startup` reports it
-  (`text.startup.error.*`) and stops the application
-* A step MUST finish on its own - no endless wait, no blocking on user input outside a dialog; the splash stays
-  on screen until every step returned, so keep steps reasonably quick
-
-## Module system
-
-* The scan needs `requires io.github.classgraph;` and
-  `opens org.pcsoft.app.hocal.app.startup.step to io.github.classgraph;` in
-  `app/ui/src/main/java/module-info.java` - keep both when the package moves or is renamed
+* One concrete class per job, placed in `Startup.steps` behind every step it depends on
+* A step runs on the startup background thread: file, network and device work belongs here
+  * It MUST NOT touch the toolkit or state of the FX thread (`AppSettings`, an FX model); it puts what it read into the
+    `StartupContext`, and `HocalApplication` hands it on on the FX thread
+* A new result is a new property of `StartupContext`; a new file is a constructor parameter of it with the file of
+  `AppHome` as default
+* A step MUST finish on its own: no endless wait, no blocking on user input; the splash stays on screen until every
+  step returned, so keep steps reasonably quick
+* Whatever a step throws ends the start: the steps after it do not run, an error alert (`window.splash.error`) is shown
+  and the application stops
 
 ## Tests
 
-* A new step gets a test in the mirrored package, following the `testing` skill
-* Cover: the step is built with a no-argument constructor, its `@StartupOrder` (if any), that
-  `onFxThread` work is marshalled, and the failure path
-* `StartupTest` proves the scan and the ranking; it does not need to know the concrete steps
+* A new step gets a test in the mirrored package, following the `testing` skill, with files in a temporary folder
+* `StartupTest` proves order, threads, minimum duration and failure with steps of its own, and the list of the
+  application; a new step is added to that list test
