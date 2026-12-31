@@ -79,7 +79,9 @@ internal class ProjectThumbnails(
 
     // Every thumbnail is a task of the lowest priority of its own, so whatever the user starts goes first.
     private fun submit(work: Runnable) {
-        AsyncTasks.submit(asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW) { asyncStep { work.run() } })
+        AsyncTasks.submit(
+            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW, cancellable = false) { asyncStep { work.run() } },
+        )
     }
 
     init {

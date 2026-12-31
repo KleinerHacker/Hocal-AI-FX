@@ -17,6 +17,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.scene.image.Image
 import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
+import org.pcsoft.app.hocal.async.AsyncScope
 import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
@@ -45,44 +46,34 @@ class FilterRuntime internal constructor(
      * Asks for [filter] to be applied with the settings it has now.
      *
      * @param name The name of the history entry, in the language of the user interface.
-     * @return The request, whose steps compute the new picture together with its history data; the picture they are
+     * @return The request, which computes the new picture together with its history data in steps; the picture it is
      * given stays as it is.
      */
     fun request(filter: ImageFilter, name: String): ImageEditRequest {
         val settings = filter.settings
-        return ImageEditRequest(TaskKinds.FILTER, name) { input, result ->
-            var width = 0
-            var height = 0
-            var source = FloatArray(0)
-            var target: FloatArray? = null
-            var computed = false
-            asyncStep(cancellable = true) {
-                val image = input()
-                width = image.width.toInt()
-                height = image.height.toInt()
-                source = read(image, width, height)
-            }
-            asyncStep(cancellable = true) {
-                target = runOnDevice(filter, source, width, height, settings)
-                computed = target != null
-            }
-            // Only without a result of the device; in parts, so that other work gets its turn in between.
-            asyncForEach(
-                items = {
-                    if (computed) {
-                        emptyList()
-                    } else {
-                        target = FloatArray(source.size)
-                        cpu.parts(height)
-                    }
-                },
-                cancellable = true,
-            ) { rows -> cpu.compute(filter, source, checkNotNull(target), width, height, rows, settings) }
-            asyncStep(cancellable = true) {
-                val picture = write(checkNotNull(target), width, height)
-                result(ImageEdit(name, FilterEntryData(filter.id, settings), picture))
+        return ImageEditRequest(TaskKinds.FILTER, name) { image ->
+            val width = image.width.toInt()
+            val height = image.height.toInt()
+            val source = asyncStep { read(image, width, height) }
+            val target = asyncStep { runOnDevice(filter, source, width, height, settings) }
+                ?: asyncComputeOnProcessor(filter, source, width, height, settings)
+            asyncStep {
+                ImageEdit(name, FilterEntryData(filter.id, settings), write(target, width, height))
             }
         }
+    }
+
+    // Only without a result of the device; in parts, so that other work gets its turn in between.
+    private fun AsyncScope.asyncComputeOnProcessor(
+        filter: ImageFilter,
+        source: FloatArray,
+        width: Int,
+        height: Int,
+        settings: Map<String, String>,
+    ): FloatArray {
+        val target = FloatArray(source.size)
+        asyncForEach(cpu.parts(height)) { rows -> cpu.compute(filter, source, target, width, height, rows, settings) }
+        return target
     }
 
     // The result of the device, or null if the processor has to compute it.

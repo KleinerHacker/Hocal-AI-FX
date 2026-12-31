@@ -13,27 +13,27 @@
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import javafx.scene.image.Image
-import org.pcsoft.app.hocal.async.AsyncTaskBuilder
+import org.pcsoft.app.hocal.async.AsyncScope
 
 /**
  * An edit of an image the user asked for and that is computed later, in the background. It holds what is fixed when the
- * user asks for it - the name and the settings - and the steps that compute it from the picture that is there when they
- * run. Every kind of [ImageOperation] ends in one.
+ * user asks for it - the name and the settings - and the computation that makes it from the picture that is there when
+ * it runs. Every kind of [ImageOperation] ends in one.
  *
  * @property kind The kind of the task that computes it, see `TaskKinds`.
  * @property name The name of the history entry, in the language of the user interface.
- * @param steps Adds the steps to a task; they get the picture from `input` and hand the edit to `result`.
+ * @param computation Computes the edit from a picture, as steps of the task it runs in.
  */
 class ImageEditRequest(
     val kind: String,
     val name: String,
-    private val steps: AsyncTaskBuilder.(input: () -> Image, result: (ImageEdit) -> Unit) -> Unit,
+    private val computation: AsyncScope.(image: Image) -> ImageEdit,
 ) {
     /**
-     * Adds the steps of this edit to [task].
+     * Computes this edit from [image].
      *
-     * @param input Gives the picture the edit works on; only the steps call it, when they run.
-     * @param result Takes the computed edit, called by the last step.
+     * @param scope The task the steps of the computation run in.
+     * @param image The picture the edit works on; it stays as it is.
      */
-    fun addTo(task: AsyncTaskBuilder, input: () -> Image, result: (ImageEdit) -> Unit) = task.steps(input, result)
+    fun asyncApply(scope: AsyncScope, image: Image): ImageEdit = scope.computation(image)
 }

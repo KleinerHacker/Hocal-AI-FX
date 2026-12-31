@@ -60,7 +60,7 @@ data class TaskInfo(
  * It may be used from any thread.
  *
  * @param uiDispatcher hands an action over to the thread of the user interface; it runs the UI steps and the
- * [AsyncTaskBuilder.asyncDone] of the tasks.
+ * [AsyncTask.asyncDone] of the tasks.
  */
 class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
     private val lock = ReentrantLock()
@@ -98,7 +98,7 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
      * @return the id of the task.
      * @throws IllegalStateException if the task is [TaskPriority.HIGH] and another one of that priority is not finished.
      */
-    fun submit(task: AsyncTask): Long {
+    fun submit(task: AsyncTask<*>): Long {
         val id = lock.withLock {
             check(task.priority != TaskPriority.HIGH || entries.none { it.task.priority == TaskPriority.HIGH }) {
                 "A task of high priority runs already, '${task.kind}' cannot start"
@@ -119,20 +119,17 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
      * @return `false` if the task is unknown or does not allow it; nothing happens then.
      */
     fun cancel(id: Long): Boolean {
-        val neverBegun: Entry?
         lock.withLock {
             val entry = entries.firstOrNull { it.id == id } ?: return false
-            if (entry.task.priority == TaskPriority.HIGH || !entry.cancellable) return false
-            val step = entry.step
-            if (step == null) {
+            if (!entry.cancellable) return false
+            val running = entry.step
+            if (running == null) {
                 drop(entry)
             } else {
                 entry.cancelRequested = true
-                if (!step.pausable) interrupt(entry)
+                if (!running.pausable) interrupt(entry)
             }
-            neverBegun = entry.takeIf { it.thread == null }
         }
-        neverBegun?.discard()
         changed()
         return true
     }
@@ -144,15 +141,12 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
     fun discard(matching: (TaskInfo) -> Boolean) {
         val ids = tasks().filter(matching).map { it.id }.toSet()
         if (ids.isEmpty()) return
-        val neverBegun = ArrayList<Entry>()
         lock.withLock {
             entries.filter { it.id in ids }.forEach { entry ->
                 drop(entry)
-                if (entry.thread == null) neverBegun += entry
                 if (entry.step?.pausable == false) interrupt(entry)
             }
         }
-        neverBegun.forEach { it.discard() }
         changed()
     }
 
@@ -161,17 +155,13 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
      * is free at once. A step that does not react to the interrupt runs to its end in the background.
      */
     fun abortAll() {
-        val neverBegun: List<Entry>
         lock.withLock {
-            val dropped = entries.toList()
-            dropped.forEach { entry ->
+            entries.toList().forEach { entry ->
                 drop(entry)
                 interrupt(entry)
             }
-            neverBegun = dropped.filter { it.thread == null }
             active = null
         }
-        neverBegun.forEach { it.discard() }
         changed()
     }
 
@@ -185,7 +175,7 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
             active = best
             best.state = TaskState.RUNNING
             if (best.thread == null) {
-                best.thread = thread(isDaemon = true, name = "hocal-async-${best.task.kind}") { run(best) }
+                best.thread = thread(isDaemon = true, name = "hocal-async-${best.task.kind}") { run(best, best.task) }
             } else {
                 placeChanged.signalAll()
             }
@@ -213,42 +203,32 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
 
     private fun changed() = listeners.forEach { it() }
 
-    // The life of a task on its own thread.
-    private fun run(entry: Entry) {
+    // The life of a task on its own thread. A dropped task that never got the place runs nothing.
+    private fun <T> run(entry: Entry, task: AsyncTask<T>) {
         try {
-            while (awaitPlace(entry)) {
-                val step = nextStep(entry)
-                if (step == null) {
-                    if (finish(entry)) return
-                } else {
-                    changed()
-                    execute(entry, step)
-                }
+            if (!awaitPlace(entry, null)) return
+            val result: Result<T> = try {
+                Result.success(task.body(AsyncScope(Steps(entry), task.cancellable)))
+            } catch (_: TaskDropped) {
+                return
+            } catch (e: Throwable) {
+                Result.failure(e)
+            }
+            lock.withLock { entry.begun = true }
+            while (awaitPlace(entry, null)) {
+                if (finish(entry, task.doneAction, result)) return
             }
         } finally {
             if (!entry.completed) release(entry)
         }
     }
 
-    // The next step, marked as the running one; null after the last one. The elements of a step per element are asked
-    // for outside of the lock.
-    private fun nextStep(entry: Entry): AsyncTask.Step? {
-        while (true) {
-            val each = lock.withLock { entry.unexpanded() }
-            if (each == null) return lock.withLock { entry.peek().also { entry.step = it } }
-            try {
-                val steps = each.expand()
-                lock.withLock { entry.expand(steps) }
-            } catch (e: Throwable) {
-                lock.withLock { entry.fail(e) }
-            }
-        }
-    }
-
-    // The checkpoint: gives the place up to a higher priority and waits until it is back. False if the task was dropped.
-    private fun awaitPlace(entry: Entry): Boolean {
+    // The checkpoint: gives the place up to a higher priority and waits until it is back, then marks [step] as the
+    // running one. False if the task was dropped.
+    private fun awaitPlace(entry: Entry, step: Step?): Boolean {
         var paused = false
         lock.withLock {
+            entry.next = step
             if (!entry.dropped && active === entry && higherWaits(entry)) {
                 entry.state = TaskState.PAUSED
                 active = null
@@ -265,44 +245,54 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
                     // Only a dropped task is interrupted while it waits, which the loop sees.
                 }
             }
-            return !entry.dropped
+            if (entry.dropped) return false
+            entry.step = step
+            entry.next = null
+            if (step != null) entry.begun = true
+            return true
         }
     }
 
-    private fun execute(entry: Entry, step: AsyncTask.Step) {
-        var failure: Throwable? = null
-        var ran = true
-        try {
-            if (step.ui) ran = onUi(entry) { step.work() } else step.work()
-        } catch (e: Throwable) {
-            failure = e
-        }
-        lock.withLock {
-            entry.step = null
-            when {
-                entry.restart -> {
+    // Runs one step on the thread of the task, again if it was interrupted or could not run on the user interface. A
+    // result the step still has is returned although the task was dropped, so it can be freed; the next step throws.
+    private fun <R> execute(entry: Entry, step: Step, work: () -> R): R {
+        while (true) {
+            if (!awaitPlace(entry, step)) throw TaskDropped()
+            changed()
+            val outcome: Result<R>? = if (step.ui) {
+                var applied: Result<R>? = null
+                onUi(entry) { applied = runCatching(work) }
+                applied
+            } else {
+                runCatching(work)
+            }
+            var again = false
+            var dropped = false
+            lock.withLock {
+                entry.step = null
+                again = outcome == null || entry.restart
+                if (entry.restart) {
                     // The same step runs again; its interrupt is used up.
                     entry.restart = false
                     Thread.interrupted()
                 }
-                !ran -> Unit
-                failure != null -> entry.fail(failure)
-                else -> entry.advance()
+                if (entry.cancelRequested) drop(entry)
+                dropped = entry.dropped
             }
-            if (entry.cancelRequested) drop(entry)
+            if (dropped && (again || outcome?.isSuccess != true)) throw TaskDropped()
+            if (!again) return checkNotNull(outcome).getOrThrow()
         }
-        changed()
     }
 
     // Ends the task and reports it on the UI thread; false if that has to wait for a higher priority or the task was
     // dropped. A task without anything to report ends on its own thread.
-    private fun finish(entry: Entry): Boolean {
-        val done = entry.task.doneAction ?: return complete(entry) {}
+    private fun <T> finish(entry: Entry, done: ((Result<T>) -> Unit)?, result: Result<T>): Boolean {
+        if (done == null) return complete(entry) {}
         val answer = CompletableFuture<Boolean>()
         uiDispatcher {
             var reported = false
             try {
-                reported = complete(entry) { done(entry.failure) }
+                reported = complete(entry) { done(result) }
             } catch (e: Throwable) {
                 reported = true
                 throw e
@@ -370,69 +360,44 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
         }
         // What is freed may use interruptible calls.
         Thread.interrupted()
-        entry.discard()
+        entry.discardActions.forEach { runCatching(it) }
         changed()
     }
 
-    // The state of one task; guarded by the lock.
-    private class Entry(val id: Long, val task: AsyncTask) {
+    // What the function of the task [entry] runs its steps with; only its thread calls it.
+    private inner class Steps(private val entry: Entry) : StepRunner {
+        override fun <R> run(step: Step, work: () -> R): R = execute(entry, step, work)
+
+        override fun onDiscard(action: () -> Unit) {
+            entry.discardActions += action
+        }
+    }
+
+    // Leaves the function of a dropped task. It is no Exception, so a `catch` of exceptions does not hold it.
+    private class TaskDropped : Throwable()
+
+    // The state of one task; guarded by the lock, except for the discard actions of its own thread.
+    private class Entry(val id: Long, val task: AsyncTask<*>) {
         var state = TaskState.WAITING
         var thread: Thread? = null
-        var step: AsyncTask.Step? = null
+
+        // The running step, and the one a task waits with at a checkpoint.
+        var step: Step? = null
+        var next: Step? = null
+
+        // Whether the function has reached a step or its end.
+        var begun = false
         var dropped = false
         var cancelRequested = false
         var restart = false
         var completed = false
-        var failure: Throwable? = null
+        val discardActions = ArrayList<() -> Unit>()
 
-        private var node = 0
-        private var expanded: ArrayDeque<AsyncTask.Step>? = null
-        private var discarded = false
-
-        // The running step or the next one decides.
+        // The running or next step decides; before the first one the task does. Between two steps nothing is accepted.
         val cancellable: Boolean
-            get() {
-                if (cancelRequested) return false
-                step?.let { return it.cancellable }
-                expanded?.firstOrNull()?.let { return it.cancellable }
-                return task.nodes.getOrNull(if (expanded?.isEmpty() == true) node + 1 else node)?.cancellable == true
+            get() = when {
+                task.priority == TaskPriority.HIGH || cancelRequested -> false
+                else -> (step ?: next)?.cancellable ?: (!begun && task.cancellable)
             }
-
-        // The step per element the task has reached and whose elements are not asked for yet.
-        fun unexpanded(): AsyncTask.Node.Each? {
-            if (expanded?.isEmpty() == true) {
-                expanded = null
-                node++
-            }
-            return if (expanded == null) task.nodes.getOrNull(node) as? AsyncTask.Node.Each else null
-        }
-
-        fun expand(steps: List<AsyncTask.Step>) {
-            expanded = ArrayDeque(steps)
-        }
-
-        fun peek(): AsyncTask.Step? =
-            expanded?.firstOrNull() ?: (task.nodes.getOrNull(node) as? AsyncTask.Node.Single)?.step
-
-        fun advance() {
-            val steps = expanded
-            if (steps == null) node++ else steps.removeFirst()
-        }
-
-        // The remaining steps are skipped, the end reports the error.
-        fun fail(error: Throwable) {
-            failure = error
-            expanded = null
-            node = task.nodes.size
-        }
-
-        // Exactly once, and never for a task that finished.
-        fun discard() {
-            synchronized(this) {
-                if (discarded || completed) return
-                discarded = true
-            }
-            task.discardActions.forEach { runCatching(it) }
-        }
     }
 }

@@ -115,7 +115,11 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         val medium = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels[0] }
         holdingEdit(medium) { release ->
             fx.run {
-                AsyncTasks.submit(asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW) { asyncStep { release.await() } })
+                AsyncTasks.submit(
+                    asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW, cancellable = false) {
+                        asyncStep { release.await() }
+                    },
+                )
             }
             fx.picture(main, "main-window-queue")
             val button = fx.node(main.scene, "btnQueue") as Button
@@ -132,7 +136,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.run {
             AsyncTasks.submit(
                 asyncTask(TaskKinds.FILTER, TaskPriority.LOW, subject = medium.name.orEmpty(), name = name, tag = medium.id) {
-                    asyncStep(cancellable = true) { release.await() }
+                    asyncStep { release.await() }
                 },
             )
         }

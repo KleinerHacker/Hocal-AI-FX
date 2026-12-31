@@ -106,7 +106,11 @@ internal class MainWindowController {
     /** Removes the temporary files of runs that ended without doing so, when nothing else has to be done. */
     fun deleteLeftovers() {
         val export = dragExport
-        AsyncTasks.submit(asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW) { asyncStep { export.deleteLeftovers() } })
+        AsyncTasks.submit(
+            asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW, cancellable = false) {
+                asyncStep { export.deleteLeftovers() }
+            },
+        )
     }
 
     /** Ends the window: stores [status], takes the files of this run off the clipboard and removes them. */

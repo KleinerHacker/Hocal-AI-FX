@@ -24,18 +24,21 @@ enum class TaskPriority {
     VERY_LOW,
 }
 
-/** Marks the builder of a task, so a step cannot be declared inside of another step. */
+/** Marks what a task runs in, so a step cannot start another step. */
 @DslMarker
 annotation class AsyncTaskDsl
 
 /**
- * An action that runs in the background, described as a sequence of steps; it does nothing until an [AsyncScheduler]
- * runs it. It is built with [asyncTask] and run once.
+ * An action that runs in the background, described as a function that runs from top to bottom on a thread of its own;
+ * it does nothing until an [AsyncScheduler] runs it. It is built with [asyncTask] and run once.
  *
- * The borders between two steps are the checkpoints: only there a task is paused for a higher priority or cancelled.
- * The steps know nothing of that.
+ * The calls of the steps are the checkpoints: only there a task is paused for a higher priority or left because it was
+ * cancelled. The function knows nothing of that. What it does between two steps runs without a checkpoint, so only
+ * cheap code belongs there.
+ *
+ * @param T what the function returns, handed to [asyncDone].
  */
-class AsyncTask internal constructor(
+class AsyncTask<T> internal constructor(
     /** What kind of action this is, for instance `save`; a user interface names it by this. */
     val kind: String,
     /** The priority the task runs with. */
@@ -48,44 +51,51 @@ class AsyncTask internal constructor(
     val blocking: Boolean,
     /** Anything the caller finds its tasks by again. */
     val tag: Any?,
-    internal val nodes: List<Node>,
-    internal val discardActions: List<() -> Unit>,
-    internal val doneAction: ((Throwable?) -> Unit)?,
+    /** Whether the user may cancel the task while it waits; also what its steps allow unless they say otherwise. */
+    val cancellable: Boolean,
+    internal val body: AsyncScope.() -> T,
+    internal val doneAction: ((Result<T>) -> Unit)?,
 ) {
-    internal class Step(
-        val ui: Boolean,
-        val cancellable: Boolean,
-        val pausable: Boolean,
-        val onInterrupt: (() -> Unit)?,
-        val work: () -> Unit,
-    )
-
-    internal sealed interface Node {
-        val cancellable: Boolean
-
-        class Single(val step: Step) : Node {
-            override val cancellable: Boolean get() = step.cancellable
-        }
-
-        // Becomes one step per element, asked for when the task gets there.
-        class Each(override val cancellable: Boolean, val expand: () -> List<Step>) : Node
-    }
+    /**
+     * The same task with [action] for its end. It is called on the thread of the user interface, with what the function
+     * returned or the error it failed with. Like a UI step it waits while a higher priority runs. It is not called if
+     * the task was cancelled, discarded or aborted.
+     */
+    fun asyncDone(action: (Result<T>) -> Unit): AsyncTask<T> =
+        AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, body, action)
 }
 
-/** What a step runs in; it offers nothing, so nothing of the builder is called from inside a step. */
+// One step as the scheduler sees it.
+internal class Step(
+    val ui: Boolean,
+    val cancellable: Boolean,
+    val pausable: Boolean,
+    val onInterrupt: (() -> Unit)?,
+)
+
+// What the scheduler offers to the function of a running task.
+internal interface StepRunner {
+    fun <R> run(step: Step, work: () -> R): R
+
+    fun onDiscard(action: () -> Unit)
+}
+
+/** What a step runs in; it offers nothing, so no step is started from inside a step. */
 @AsyncTaskDsl
 class AsyncStepScope internal constructor()
 
-/** Collects the steps of an [AsyncTask]; its methods only declare, nothing runs while the task is built. */
+/**
+ * What the function of a task runs in. Every step runs at once and gives its result back; before it starts, the task
+ * gives the place to a higher priority if one waits. A task that was dropped leaves the function there by an internal
+ * throwable, so `finally` blocks run. A function that catches it gets it again at the next step, and nothing it returns
+ * is used.
+ */
 @AsyncTaskDsl
-class AsyncTaskBuilder internal constructor() {
-    private val nodes = ArrayList<AsyncTask.Node>()
-    private val discardActions = ArrayList<() -> Unit>()
-    private var doneAction: ((Throwable?) -> Unit)? = null
+class AsyncScope internal constructor(private val runner: StepRunner, private val cancellableByDefault: Boolean) {
     private val scope = AsyncStepScope()
 
     /**
-     * A step on a thread of the background.
+     * A step on the thread of the task.
      *
      * @param cancellable whether the user may cancel the task before or during this step.
      * @param pausable `false` if the step must not stay unfinished while a higher priority runs, for instance because
@@ -93,69 +103,50 @@ class AsyncTaskBuilder internal constructor() {
      * @param onInterrupt called on another thread when the step is interrupted, to stop what a thread interrupt does
      * not reach.
      * @param work the work of the step.
+     * @return what [work] returned.
      */
-    fun asyncStep(
-        cancellable: Boolean = false,
+    fun <R> asyncStep(
+        cancellable: Boolean = cancellableByDefault,
         pausable: Boolean = true,
         onInterrupt: (() -> Unit)? = null,
-        work: AsyncStepScope.() -> Unit,
-    ) {
-        nodes += AsyncTask.Node.Single(AsyncTask.Step(false, cancellable, pausable, onInterrupt) { scope.work() })
-    }
+        work: AsyncStepScope.() -> R,
+    ): R = runner.run(Step(false, cancellable, pausable, onInterrupt)) { scope.work() }
 
     /**
      * A step on the thread of the user interface, run only while no higher priority runs or waits.
      *
      * @param cancellable whether the user may cancel the task before this step.
      * @param work the work of the step.
+     * @return what [work] returned.
      */
-    fun asyncUiStep(cancellable: Boolean = false, work: AsyncStepScope.() -> Unit) {
-        nodes += AsyncTask.Node.Single(AsyncTask.Step(true, cancellable, true, null) { scope.work() })
-    }
+    fun <R> asyncUiStep(cancellable: Boolean = cancellableByDefault, work: AsyncStepScope.() -> R): R =
+        runner.run(Step(true, cancellable, true, null)) { scope.work() }
 
     /**
      * One step per element of [items], with a checkpoint between them.
      *
-     * @param items the elements; asked for when the task gets there, so an earlier step may produce them.
+     * @param items the elements.
      * @param cancellable whether the user may cancel the task before or during these steps.
      * @param pausable see [asyncStep].
      * @param work the work on one element.
      */
-    fun <T> asyncForEach(
-        items: () -> Iterable<T>,
-        cancellable: Boolean = false,
+    fun <E> asyncForEach(
+        items: Iterable<E>,
+        cancellable: Boolean = cancellableByDefault,
         pausable: Boolean = true,
-        work: AsyncStepScope.(T) -> Unit,
+        work: AsyncStepScope.(E) -> Unit,
     ) {
-        nodes += AsyncTask.Node.Each(cancellable) {
-            items().map { item -> AsyncTask.Step(false, cancellable, pausable, null) { scope.work(item) } }
-        }
+        items.toList().forEach { item -> asyncStep(cancellable, pausable) { work(item) } }
     }
 
     /**
-     * Called if the task ends without its [asyncDone], because it was cancelled, discarded or aborted, to free what the
-     * steps have produced. It runs once, after the last step has ended, on any thread.
+     * Frees what the task has produced if it ends without its [AsyncTask.asyncDone], because it was cancelled, discarded
+     * or aborted. It is needed for what outlives the function; anything else is freed by `finally`. It is called once,
+     * after the function has ended, on any thread.
+     *
+     * @param action frees it.
      */
-    fun onDiscard(action: () -> Unit) {
-        discardActions += action
-    }
-
-    /**
-     * Called on the thread of the user interface when the task has ended, with the error of the step that failed or
-     * `null` after a success. Like a UI step it waits while a higher priority runs.
-     */
-    fun asyncDone(action: (Throwable?) -> Unit) {
-        doneAction = action
-    }
-
-    internal fun build(
-        kind: String,
-        priority: TaskPriority,
-        subject: String,
-        name: String,
-        blocking: Boolean,
-        tag: Any?,
-    ): AsyncTask = AsyncTask(kind, priority, subject, name, blocking, tag, nodes.toList(), discardActions.toList(), doneAction)
+    fun onDiscard(action: () -> Unit) = runner.onDiscard(action)
 }
 
 /**
@@ -167,14 +158,16 @@ class AsyncTaskBuilder internal constructor() {
  * @param name see [AsyncTask.name].
  * @param blocking see [AsyncTask.blocking].
  * @param tag see [AsyncTask.tag].
- * @param build declares the steps.
+ * @param cancellable see [AsyncTask.cancellable]; a task of [TaskPriority.HIGH] is never cancellable.
+ * @param body what the task does.
  */
-fun asyncTask(
+fun <T> asyncTask(
     kind: String,
     priority: TaskPriority,
     subject: String = "",
     name: String = "",
     blocking: Boolean = false,
     tag: Any? = null,
-    build: AsyncTaskBuilder.() -> Unit,
-): AsyncTask = AsyncTaskBuilder().apply(build).build(kind, priority, subject, name, blocking, tag)
+    cancellable: Boolean = true,
+    body: AsyncScope.() -> T,
+): AsyncTask<T> = AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, body, null)

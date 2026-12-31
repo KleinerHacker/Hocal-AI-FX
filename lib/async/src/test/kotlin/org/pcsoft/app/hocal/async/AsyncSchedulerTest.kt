@@ -15,7 +15,6 @@ package org.pcsoft.app.hocal.async
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -60,38 +59,40 @@ class AsyncSchedulerTest {
     private fun rest(): List<String> = generateSequence { log.poll() }.toList()
 
     private fun task(name: String, priority: TaskPriority, gate: Gate? = null, cancellable: Boolean = false) =
-        asyncTask(name, priority) {
-            asyncStep(cancellable = cancellable) {
+        asyncTask(name, priority, cancellable = cancellable) {
+            onDiscard { log.put("$name:discarded") }
+            asyncStep {
                 log.put("$name:first")
                 gate?.pass()
             }
-            asyncStep(cancellable = cancellable) { log.put("$name:second") }
-            onDiscard { log.put("$name:discarded") }
-            asyncDone { log.put("$name:done") }
-        }
+            asyncStep { log.put("$name:second") }
+        }.asyncDone { log.put("$name:done") }
+
+    // A failure of a step that gives nothing back.
+    private fun fail(error: Throwable): Unit = throw error
 
     /**
-     * Use case: a task runs its steps one after another and reports the end without an error.
+     * Use case: a task runs from top to bottom, every step gives its result to the next one, and the end gets what the
+     * function returned.
      */
     @Test
-    fun `a task runs its steps in order and reports the end`() {
-        var failure: Throwable? = IllegalStateException("not called")
+    fun `a task runs its steps in order and reports the result`() {
+        var result: Result<Int>? = null
 
         scheduler.submit(
             asyncTask("work", TaskPriority.LOW) {
-                var value = 0
-                asyncStep { value = 1 }
+                val value = asyncStep { 1 }
                 asyncUiStep { log.put("ui:$value") }
-                asyncDone {
-                    failure = it
-                    log.put("done")
-                }
+                value + 1
+            }.asyncDone {
+                result = it
+                log.put("done")
             },
         )
 
         assertEquals("ui:1", next())
         assertEquals("done", next())
-        assertNull(failure)
+        assertEquals(Result.success(2), result)
         assertTrue(scheduler.tasks().isEmpty())
     }
 
@@ -177,22 +178,20 @@ class AsyncSchedulerTest {
     }
 
     /**
-     * Use case: the elements of a step per element are asked for when the task gets there, and between two of them a
-     * higher priority takes over.
+     * Use case: a step per element takes the elements an earlier step gave, and between two of them a higher priority
+     * takes over.
      */
     @Test
     fun `a step per element has a checkpoint between the elements`() {
         val gate = Gate()
         scheduler.submit(
             asyncTask("each", TaskPriority.LOW) {
-                var elements = emptyList<Int>()
-                asyncStep { elements = listOf(1, 2) }
-                asyncForEach({ elements }) { element ->
+                val elements = asyncStep { listOf(1, 2) }
+                asyncForEach(elements) { element ->
                     log.put("element:$element")
                     if (element == 1) gate.pass()
                 }
-                asyncDone { log.put("each:done") }
-            },
+            }.asyncDone { log.put("each:done") },
         )
         gate.awaitEntry()
         scheduler.submit(task("high", TaskPriority.HIGH))
@@ -223,8 +222,7 @@ class AsyncSchedulerTest {
                         Thread.sleep(TimeUnit.SECONDS.toMillis(30))
                     }
                 }
-                asyncDone { log.put("outside:done:$it") }
-            },
+            }.asyncDone { log.put("outside:done:${it.exceptionOrNull()}") },
         )
         assertTrue(started.await(10, TimeUnit.SECONDS))
 
@@ -266,7 +264,7 @@ class AsyncSchedulerTest {
     }
 
     /**
-     * Use case: a waiting task that allows it is cancelled: it never runs and its discard is called.
+     * Use case: a waiting task that allows it is cancelled: it never runs and reports nothing.
      */
     @Test
     fun `a waiting task is cancelled without ever running`() {
@@ -279,7 +277,8 @@ class AsyncSchedulerTest {
         assertTrue(scheduler.cancel(id))
 
         gate.open()
-        assertEquals(listOf("running:first", "waiting:discarded", "running:second", "running:done"), (1..4).map { next() })
+        assertEquals(listOf("running:first", "running:second", "running:done"), (1..3).map { next() })
+        assertTrue(rest().isEmpty())
     }
 
     /**
@@ -309,10 +308,9 @@ class AsyncSchedulerTest {
         val gate = Gate()
         val id = scheduler.submit(
             asyncTask("apply", TaskPriority.LOW) {
-                asyncStep(cancellable = true) { }
+                asyncStep { }
                 asyncStep(cancellable = false) { gate.pass() }
-                asyncDone { log.put("apply:done") }
-            },
+            }.asyncDone { log.put("apply:done") },
         )
         gate.awaitEntry()
 
@@ -342,9 +340,9 @@ class AsyncSchedulerTest {
         assertEquals(listOf("kept"), scheduler.tasks().map { it.kind })
         gate.open()
 
-        val events = (1..6).map { next() }
+        val events = (1..5).map { next() }
         assertEquals(
-            setOf("running:first", "waiting:discarded", "running:discarded", "kept:first", "kept:second", "kept:done"),
+            setOf("running:first", "running:discarded", "kept:first", "kept:second", "kept:done"),
             events.toSet(),
         )
     }
@@ -358,13 +356,12 @@ class AsyncSchedulerTest {
         val started = CountDownLatch(1)
         scheduler.submit(
             asyncTask("long", TaskPriority.LOW) {
+                onDiscard { log.put("long:discarded") }
                 asyncStep {
                     started.countDown()
                     Thread.sleep(TimeUnit.SECONDS.toMillis(30))
                 }
-                onDiscard { log.put("long:discarded") }
-                asyncDone { log.put("long:done") }
-            },
+            }.asyncDone { log.put("long:done") },
         )
         assertTrue(started.await(10, TimeUnit.SECONDS))
 
@@ -387,12 +384,11 @@ class AsyncSchedulerTest {
 
         scheduler.submit(
             asyncTask("broken", TaskPriority.HIGH) {
-                asyncStep { throw error }
+                asyncStep { fail(error) }
                 asyncStep { log.put("never") }
-                asyncDone {
-                    failure = it
-                    done.countDown()
-                }
+            }.asyncDone {
+                failure = it.exceptionOrNull()
+                done.countDown()
             },
         )
 
@@ -410,9 +406,8 @@ class AsyncSchedulerTest {
 
         scheduler.submit(
             asyncTask("broken", TaskPriority.LOW) {
-                asyncUiStep { throw error }
-                asyncDone { log.put("done:${it?.message}") }
-            },
+                asyncUiStep { fail(error) }
+            }.asyncDone { log.put("done:${it.exceptionOrNull()?.message}") },
         )
 
         assertEquals("done:broken", next())
@@ -433,8 +428,7 @@ class AsyncSchedulerTest {
         scheduler.submit(
             asyncTask("named", TaskPriority.LOW, subject = "picture", blocking = true, tag = 7) {
                 asyncStep { gate.pass() }
-                asyncDone { done.countDown() }
-            },
+            }.asyncDone { done.countDown() },
         )
         val info = checkNotNull(seen.poll(10, TimeUnit.SECONDS)).single()
 
@@ -449,5 +443,88 @@ class AsyncSchedulerTest {
         gate.open()
         assertTrue(done.await(10, TimeUnit.SECONDS))
         assertTrue(seen.isEmpty())
+    }
+
+    /**
+     * Use case: a task and its steps may be cancelled unless they say otherwise; the value of the task is the default of
+     * its steps, and a task of high priority never may.
+     */
+    @Test
+    fun `a task is cancellable unless it says otherwise`() {
+        val gate = Gate()
+        val highGate = Gate()
+        scheduler.submit(asyncTask("plain", TaskPriority.LOW) { asyncStep { gate.pass() } })
+        scheduler.submit(asyncTask("waiting", TaskPriority.LOW) { asyncStep { } })
+        scheduler.submit(asyncTask("fixed", TaskPriority.VERY_LOW, cancellable = false) { asyncStep { } })
+        gate.awaitEntry()
+
+        assertEquals(listOf(true, true, false), scheduler.tasks().map { it.cancellable })
+        scheduler.submit(asyncTask("high", TaskPriority.HIGH) { asyncStep { highGate.pass() } })
+        assertFalse(scheduler.tasks().single { it.kind == "high" }.cancellable)
+
+        gate.open()
+        highGate.open()
+    }
+
+    /**
+     * Use case: a paused task is cancelled with what its next step allows: it leaves at once, through the `finally`
+     * blocks of its function, and reports nothing.
+     */
+    @Test
+    fun `a paused task is cancelled through its finally blocks`() {
+        val gate = Gate()
+        val highGate = Gate()
+        val id = scheduler.submit(
+            asyncTask("low", TaskPriority.LOW, cancellable = false) {
+                try {
+                    asyncStep { gate.pass() }
+                    asyncStep(cancellable = true) { log.put("low:second") }
+                } finally {
+                    log.put("low:finally")
+                }
+            }.asyncDone { log.put("low:done") },
+        )
+        gate.awaitEntry()
+        scheduler.submit(task("high", TaskPriority.HIGH, highGate))
+        gate.open()
+        highGate.awaitEntry()
+
+        assertTrue(scheduler.tasks().single { it.id == id }.cancellable)
+        assertTrue(scheduler.cancel(id))
+
+        assertEquals(setOf("high:first", "low:finally"), setOf(next(), next()))
+        highGate.open()
+        assertEquals(listOf("high:second", "high:done"), listOf(next(), next()))
+        assertTrue(rest().isEmpty())
+    }
+
+    /**
+     * Use case: a function that swallows the end of its task gets it again at the next step, and nothing it returns is
+     * reported.
+     */
+    @Test
+    fun `a dropped task that goes on applies nothing`() {
+        val gate = Gate()
+        val id = scheduler.submit(
+            asyncTask("greedy", TaskPriority.LOW) {
+                runCatching {
+                    asyncStep { gate.pass() }
+                    asyncStep { log.put("never") }
+                }
+                log.put("swallowed")
+                runCatching { asyncUiStep { log.put("never") } }
+            }.asyncDone { log.put("greedy:done") },
+        )
+        gate.awaitEntry()
+
+        assertTrue(scheduler.cancel(id))
+        scheduler.submit(task("next", TaskPriority.LOW))
+        gate.open()
+
+        assertEquals(
+            listOf("swallowed", "next:first", "next:second", "next:done"),
+            (1..4).map { next() },
+        )
+        assertTrue(rest().isEmpty())
     }
 }

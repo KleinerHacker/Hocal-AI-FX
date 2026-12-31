@@ -31,8 +31,8 @@ internal class CropController(private val shape: RegionShape) {
      * @param name the name of the history entry
      */
     fun request(region: ImageRegion, name: String): ImageEditRequest =
-        ImageEditRequest(TaskKinds.CROP, name) { input, result ->
-            asyncStep(cancellable = true) { result(cut(input(), region, name)) }
+        ImageEditRequest(TaskKinds.CROP, name) { image ->
+            asyncStep { cut(image, region, name) }
         }
 
     private fun cut(image: Image, region: ImageRegion, name: String): ImageEdit {
