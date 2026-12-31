@@ -20,6 +20,7 @@ import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
+import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
@@ -33,7 +34,9 @@ import javafx.scene.layout.Pane
 import javafx.scene.paint.Color
 import javafx.stage.Modality
 import javafx.stage.Stage
+import javafx.stage.Window
 import javafx.util.Duration
+import org.controlsfx.control.PopOver
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -53,10 +56,13 @@ import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.framework.panelium.chrome.MenuChromePane
@@ -69,6 +75,7 @@ import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
@@ -314,6 +321,63 @@ class ImageEditorWindowIT {
         val names = medium.historyModels.drop(1).map { it.name }
         val negative = bundle.getString("component.imageFilterPanel.filter.negative")
         assertEquals(listOf(negative, bundle.getString("component.imageToolPanel.tool.crop"), negative), names)
+    }
+
+    /**
+     * Use case: the status bar below names resolution and zoom of the picture and the number of versions and follows
+     * zooming, edits and another medium. It warns if there is no GPU acceleration.
+     */
+    @Test
+    fun theStatusBarFollowsTheEditor() {
+        open()
+        assertEquals("$WIDTH × $HEIGHT", statusText("lblResolution"))
+        assertEquals(status("zoom", 100), statusText("lblZoom"))
+        assertEquals(status("history", 1), statusText("lblHistory"))
+        assertEquals(!FilterRuntime.shared.gpuAvailable, node("lblGpuWarning").isVisible)
+
+        press(Point2D(0.0, 0.0))
+        drag(Point2D(50.0, 40.0))
+        release(Point2D(50.0, 40.0))
+        click("btnZoomIn")
+
+        assertEquals(status("zoom", 110), statusText("lblZoom"))
+        assertEquals("50 × 40", statusText("lblResolution"))
+        assertEquals(status("history", 2), statusText("lblHistory"))
+
+        fx { window.media = ProjectManager.projectProperty.mediaModels[1] }
+
+        assertEquals("–", statusText("lblResolution"))
+        assertEquals(status("history", 1), statusText("lblHistory"))
+    }
+
+    /**
+     * Use case: a waiting edit of the medium is listed in the status bar, where the user cancels it; no version is
+     * added. The running task of nothing in particular is not listed.
+     */
+    @Test
+    fun aWaitingEditIsCancelledInTheStatusBar() {
+        open()
+        assertFalse(node("btnQueue").isVisible)
+        val release = CountDownLatch(1)
+        try {
+            fx {
+                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { release.await() } })
+                negative().fire()
+                apply().fire()
+            }
+            assertEquals("1", button("btnQueue").text)
+            val id = WaitForAsyncUtils.asyncFx(Callable { AsyncTasks.tasks.single { it.tag == medium.id }.id }).get()
+
+            click("btnQueue")
+            val popup = Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popQueue" && it.isShowing }
+            fx { ((popup.contentNode.lookup("#row-task-$id") as Parent).lookup("#btnCancel") as Button).fire() }
+
+            assertFalse(node("btnQueue").isVisible)
+        } finally {
+            release.countDown()
+        }
+        awaitEdits()
+        assertEquals(1, medium.historyModels.size)
     }
 
     /**
@@ -699,6 +763,12 @@ class ImageEditorWindowIT {
         }
         window.show()
     }
+
+    private fun statusText(id: String): String = (node(id) as Label).text
+
+    // The text of the status bar with the key below "component.imageStatusBar" in the language of the machine.
+    private fun status(key: String, argument: Int): String =
+        MessageFormat.format(bundle.getString("component.imageStatusBar.$key"), argument)
 
     private fun node(id: String): Node = checkNotNull(window.scene.lookup("#$id")) { "No node $id" }
 

@@ -88,6 +88,11 @@ internal class ImageEditorWindowController {
         )
     }
 
+    /** Cancels the background task [id], if it allows that now. */
+    fun cancelTask(id: Long) {
+        AsyncTasks.cancel(id)
+    }
+
     private fun current(id: UUID): ProjectMediaModel =
         checkNotNull(ProjectManager.findMedium(id)) { "The medium is no part of the project" }
 

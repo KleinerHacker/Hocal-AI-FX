@@ -15,6 +15,8 @@ editor window of its own, with an entry of its own in the task bar. Media of ano
 | o  |  > General   |        image         +------------+ A    |
 | o  |    [Crop]    |                      | History    | H    |
 +----+--------------+----------------------+------------+------+
+| 1920 × 1080 | ≈ 1.2 MB | 100%   History: 3 | Total: ≈ 3.4 MB   |
++--------------------------------------------------------------+
 ```
 
 Every image gets one editor window. A double click on an image that is open already brings its window to the front.
@@ -48,8 +50,8 @@ works on the result of the one before. The tools that need a region, such as **C
 are stored, because the image they would work on is about to change. While the project is saved or media are imported,
 edits wait and are computed afterwards; while a project is loaded, tools and filters are disabled.
 
-Open edits are listed in the status bar of the main window, where you can cancel them. Closing the editor window does
-not cancel them.
+Open edits are listed in the [status bar](#status-bar) of the editor and in that of the main window, where you can
+cancel them. Closing the editor window does not cancel them.
 
 * **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
   drag; the image is cut when you release the mouse button.
@@ -57,6 +59,22 @@ not cancel them.
   on the graphics card if there is an OpenCL device, otherwise on the processor.
 
 The tab **AI** beside **Filters** has no functions yet.
+
+## Status bar
+
+The status bar at the bottom of the editor tells you about the image of the window.
+
+| Position | Entry                     | Meaning                                                                      |
+|----------|---------------------------|------------------------------------------------------------------------------|
+| Left     | Resolution                | Width and height of the image in pixels; `–` if the image cannot be read     |
+| Left     | Size                      | File size of the current version                                             |
+| Left     | Zoom                      | The current zoom in whole percent                                            |
+| Right    | **No GPU acceleration**   | Only without an OpenCL device; filters then run on the processor             |
+| Right    | History                   | Number of versions of the image                                              |
+| Right    | Total                     | File size of all versions together                                           |
+| Right    | Button of the open edits  | Only while edits of this image are open; it opens the list to cancel them    |
+
+The list holds the edits of this image only. Saving, importing and exporting are shown in the main window.
 
 ## History
 

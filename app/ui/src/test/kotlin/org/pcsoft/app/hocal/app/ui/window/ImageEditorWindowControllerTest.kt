@@ -27,8 +27,10 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.CropController
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageRegion
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.RectangleShape
 import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.testfx.framework.junit5.ApplicationExtension
@@ -38,6 +40,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -140,6 +143,34 @@ class ImageEditorWindowControllerTest {
 
         assertEquals(ImageEditFailure.Full, failures.poll())
         assertEquals(failed + 1, ImageEditorWindowController.failedEdits)
+    }
+
+    /**
+     * Use case: an edit that waits for its turn is cancelled: it is never computed, nothing is stored and nothing is
+     * reported as failed.
+     */
+    @Test
+    fun aWaitingEditIsCancelled() {
+        val versions = onFx { picture.historyModels.size }
+        val release = CountDownLatch(1)
+        try {
+            val id = onFx {
+                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { release.await() } })
+                controller.edit(picture, crop()) { failures.add(it) }
+                AsyncTasks.tasks.single { it.tag == picture.id }.id
+            }
+
+            onFx { controller.cancelTask(id) }
+
+            assertTrue(onFx { AsyncTasks.tasks.none { it.id == id } })
+        } finally {
+            release.countDown()
+        }
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
+            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.LOW } }
+        }
+        assertEquals(versions, onFx { picture.historyModels.size })
+        assertTrue(failures.isEmpty())
     }
 
     /**

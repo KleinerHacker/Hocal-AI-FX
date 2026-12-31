@@ -48,6 +48,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import java.util.ResourceBundle
+import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
 import java.time.Duration as TimeSpan
 
@@ -107,7 +108,7 @@ class ImageHistoryItemIT {
     fun showsIconNameAndAge() {
         assertEquals("media-image", icon().name)
         assertEquals(text("kind.original"), name().text)
-        assertEquals(age("hours", 3), age().text)
+        assertEquals(age("hours", 3), shownText(age()))
     }
 
     /** Use case: the tooltip of the age names the exact time the version was created. */
@@ -132,7 +133,7 @@ class ImageHistoryItemIT {
 
         cases.forEach { (passed, expected) ->
             fx { medium.historyModels[0].created = now.minus(passed) }
-            assertEquals(expected, age().text)
+            assertEquals(expected, shownText(age()))
         }
     }
 
@@ -147,7 +148,7 @@ class ImageHistoryItemIT {
         }
         assertEquals("Written through the model", name().text)
         assertEquals("media-other", icon().name)
-        assertEquals(age("days", 2), age().text)
+        assertEquals(age("days", 2), shownText(age()))
 
         fx {
             val pojo = project.pojoOf(medium)!!.history[0]
@@ -156,7 +157,7 @@ class ImageHistoryItemIT {
             medium.refresh()
         }
         assertEquals("Written past the model", name().text)
-        assertEquals(age("minutes", 5), age().text)
+        assertEquals(age("minutes", 5), shownText(age()))
         assertEquals(exact(now.minus(TimeSpan.ofMinutes(5))), age().tooltip.text)
     }
 
@@ -165,7 +166,7 @@ class ImageHistoryItemIT {
     fun showsAnotherVersion() {
         fx { item.entry = medium.historyModels[1] }
         assertEquals("Sunset", name().text)
-        assertEquals(age("days", 1), age().text)
+        assertEquals(age("days", 1), shownText(age()))
 
         fx { medium.historyModels[0].name = "Left behind" }
         assertEquals("Sunset", name().text)
@@ -173,11 +174,11 @@ class ImageHistoryItemIT {
         fx { item.entry = medium.historyModels[2] }
         assertEquals(text("kind.crop"), name().text)
         assertEquals("media-other", icon().name)
-        assertEquals(age("now", 0), age().text)
+        assertEquals(age("now", 0), shownText(age()))
 
         fx { item.entry = null }
         assertTrue(name().text.isNullOrEmpty())
-        assertTrue(age().text.isNullOrEmpty())
+        assertTrue(shownText(age()).isEmpty())
     }
 
     /** Use case: while the item is on screen, the age moves on with the time. */
@@ -195,7 +196,7 @@ class ImageHistoryItemIT {
         setClock(now.plus(TimeSpan.ofHours(2)))
         WaitForAsyncUtils.sleep(200, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(age("hours", 3), age().text)
+        assertEquals(age("hours", 3), shownText(age()))
 
         fx { item.refreshInterval = Duration.millis(20.0) }
 
@@ -243,10 +244,10 @@ class ImageHistoryItemIT {
         setClock(now.plus(TimeSpan.ofHours(2)))
         WaitForAsyncUtils.sleep(200, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(age("hours", 3), label.text)
+        assertEquals(age("hours", 3), shownText(label))
 
         fx { comeBack() }
-        assertEquals(age("hours", 5), label.text)
+        assertEquals(age("hours", 5), shownText(label))
 
         // The timer is running again: the time passing further is noticed.
         setClock(now.plus(TimeSpan.ofHours(4)))
@@ -255,8 +256,13 @@ class ImageHistoryItemIT {
 
     private fun awaitAge(expected: String) {
         val label = age()
-        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) { label.text == expected }
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) { shownText(label) == expected }
     }
+
+    // A bound text is computed by whoever reads it. The age is computed again with every tick of the running timer, so it
+    // is read on the FX thread: read beside the timer, the listeners of its binding break and every later test fails.
+    private fun shownText(label: Label): String =
+        WaitForAsyncUtils.asyncFx(Callable { label.text.orEmpty() }).get(5, TimeUnit.SECONDS)
 
     private fun setClock(instant: Instant) {
         AppClock.clock = Clock.fixed(instant, ZoneOffset.UTC)

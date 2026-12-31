@@ -433,6 +433,19 @@ object ProjectManager {
     }
 
     /**
+     * The size in bytes of the content of the history entry [entry], without reading it; `0` if the open project holds
+     * no content for the entry.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun contentSize(entry: HistoryEntryModel): Long {
+        checkThread()
+        val id = entry.pojo.id
+        val store = mediaStore
+        return if (store != null && id in store) store.size(id) else 0L
+    }
+
+    /**
      * The medium of the project with the id [id], or `null` if there is none. A medium that is moved gets a new model, so
      * whoever works on it for longer finds it by its id.
      *

@@ -31,6 +31,8 @@ import java.util.ResourceBundle
 /**
  * The editor window of one medium (Window, View, ViewModel): the image in the middle, the tools on its left, filters,
  * AI functions and the history of the medium on its right. The ribbon above them zooms the image; it has no "File" tab.
+ * The status bar below names resolution, size and zoom of the image, the number and the size of its versions and lists
+ * the background actions of the medium.
  *
  * Every change of the image becomes a new version of the medium at once; the window shows the newest one. The window
  * has no owner and is not modal, so it has an entry of its own in the task bar. The [media] is set before the window is

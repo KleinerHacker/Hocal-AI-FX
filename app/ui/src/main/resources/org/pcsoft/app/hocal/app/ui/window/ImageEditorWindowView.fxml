@@ -11,6 +11,7 @@
 <?import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
@@ -121,6 +122,9 @@
                     </SideTabBar>
                 </VBox>
             </right>
+            <bottom>
+                <ImageStatusBar fx:id="barStatus" onCancelTask="#cancelTask"/>
+            </bottom>
         </BorderPane>
     </body>
 </MenuChromePane>

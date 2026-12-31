@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+<?import org.pcsoft.app.hocal.app.ui.component.TaskQueueButton?>
+<fx:root type="org.controlsfx.control.StatusBar"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.ImageStatusBarView"
+         text="">
+    <leftItems>
+        <!-- The space around the text is padding, not a transform: a transform moves a node without the layout knowing it. -->
+        <Label fx:id="lblResolution" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator orientation="VERTICAL"/>
+        <Label fx:id="lblSize" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator orientation="VERTICAL"/>
+        <Label fx:id="lblZoom" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" left="3.0"/>
+            </padding>
+        </Label>
+    </leftItems>
+    <rightItems>
+        <!-- Shown only without GPU acceleration; the image filters then run on the processor. -->
+        <Label fx:id="lblGpuWarning" text="%component.imageStatusBar.gpuWarning" minWidth="-Infinity"
+               visible="false" managed="false">
+            <graphic>
+                <HocalIcon name="warning"/>
+            </graphic>
+            <tooltip>
+                <Tooltip text="%component.imageStatusBar.gpuWarning.tooltip"/>
+            </tooltip>
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator fx:id="sepGpu" orientation="VERTICAL" visible="false" managed="false"/>
+        <Label fx:id="lblHistory" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator orientation="VERTICAL"/>
+        <Label fx:id="lblTotalSize" minWidth="-Infinity">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <!-- The background actions of the medium; at the very right, there only while there are some. -->
+        <Separator fx:id="sepTasks" orientation="VERTICAL" visible="false" managed="false"/>
+        <TaskQueueButton fx:id="btnQueue">
+            <HBox.margin>
+                <Insets top="3.0"/>
+            </HBox.margin>
+        </TaskQueueButton>
+    </rightItems>
+</fx:root>
