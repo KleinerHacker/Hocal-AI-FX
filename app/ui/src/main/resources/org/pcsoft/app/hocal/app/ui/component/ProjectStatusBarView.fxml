@@ -51,6 +51,10 @@
             <Label fx:id="lblCurrent"/>
         </HBox>
         <!-- The background actions; at the very right. -->
-        <TaskQueueButton fx:id="btnQueue"/>
+        <TaskQueueButton fx:id="btnQueue">
+            <HBox.margin>
+                <Insets top="3.0"/>
+            </HBox.margin>
+        </TaskQueueButton>
     </rightItems>
 </fx:root>
