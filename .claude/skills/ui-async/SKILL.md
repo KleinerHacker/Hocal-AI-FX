@@ -5,72 +5,76 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 # UI Async
 
-## Classification
+## One Action At A Time
 
-* EVERY operation that runs in the background MUST be classified once, before it is written
-  * CHANGING - it changes the content of the project or writes the project file (import, save, load)
-  * NON-CHANGING - it only reads the project and writes somewhere else (export)
-* A synchronous operation that replaces the project (New) or removes media from it (Delete) takes part in the rules like a
-  changing one, as the one that is blocked; it never runs at the same time as anything, because it is synchronous
-* The classification is part of the plan of the operation and of the KDoc of its start method
+* Every background action runs as an `AsyncTask` of `lib/async`, submitted through `AsyncTasks` of `lib/fx-model`
+  * FORBIDDEN: a thread, an executor or a coroutine of one's own for an action of the application
+  * The one exception is the startup behind the splash screen (`startup` skill), and the thread of a save that replaces
+    the project file
+* Never two tasks work at the same time; the priority decides which one goes first
+  * `HIGH` - an operation the user started that must happen at once: load, save, import, export, move, paste of media;
+    it never waits, and a second one is refused
+  * `LOW` - an edit the user asked for (filter, crop, later AI actions); waits in line in the order of submission
+  * `VERY_LOW` - what starts by itself (thumbnails, cleanup); behind everything else
+* A higher priority pauses a lower task at its next checkpoint; the lower one goes on afterwards
+* The priority of a new action is part of its plan and of the KDoc of its start method
+
+## Writing A Task
+
+* A task is a function that runs from top to bottom: `asyncTask(kind, priority, ...) { ... }.asyncDone { result -> }`
+  * Its steps run at once and give their result back: `asyncStep` (thread of the task), `asyncUiStep` (FX thread),
+    `asyncForEach` (one checkpoint per item)
+  * `asyncDone` gets what the function returned or its error
+  * FORBIDDEN: a `var` that only carries a value from one step to the next
+* Every call of a step is a checkpoint; the business logic never pauses or checks anything itself
+  * Long work is cut into steps or items, so a higher priority is not kept waiting
+  * Between steps stands cheap code only (branches, small allocations): it is neither paused nor cancelled
+* A dropped task leaves the function at the next checkpoint; `try`/`finally` frees what a step holds
+  * `onDiscard` only for what outlives the function, a result `asyncDone` may never get
+* `cancellable` (default `true`): the user may cancel while the task waits or while this step runs or is next
+  * The value of the task is the default of its steps; `cancellable = false` for what the application starts itself
+  * The step that applies the result is `cancellable = false`; a `HIGH` task is never cancellable
+* `pausable` (default `true`): `false` for a step that is interrupted and repeated instead of running to its end
+* `visible` (default `true`): `false` hides a `LOW` or `VERY_LOW` task from the user (thumbnails, cleanup); it is
+  only left out of the display, locking and questions at closing stay the same
+* `kind` names the action for the user interface (`TaskKinds`), `subject` what it works on, `name` what the user calls it
+* `blocking = true` if the action rebuilds what is shown (load, move, paste): the main window shows the pop-up by itself
+  * FORBIDDEN: a `showBusy` call of its own for an action
+* `tag` is the id of the medium the task works on: the task is dropped when that medium leaves the project
+  * A medium is found by its id when the step runs (`ProjectManager.findMedium`), never by a kept model
+* A new or loaded project drops every task below `HIGH`; a failed load drops nothing
+
+* In `app/ui` a task is started by a controller only (`ui-architecture`), never by a view, a view model, a window or a component
 
 ## Locking
 
-* The lock follows the classification, NEVER "everything is blocked while something runs"
-* Every operation blocks its own second start
-* A CHANGING operation blocks every other CHANGING operation, and nothing that is NON-CHANGING
-* A NON-CHANGING operation blocks only itself
-  * Exception: a CHANGING operation that REPLACES or RELEASES what it reads is blocked while it runs; the project
-    replaced by New or Open, and the media removed by Delete, take the media store content of the export with them
-  * A CHANGING operation that only ADDS to what the other reads (import) is not blocked
-* An operation that cannot share the window with anything else (load) does not use this matrix: it blocks the whole
-  window with a modal pop-up and needs no state per entry
-* This is a pessimistic lock, decided BEFORE the start: nothing is started that would clash, a clash is never found
-  and repaired afterwards, so there is no version check and no retry
-* The matrix of the application, to be extended with every new operation
-  * Startup (non-changing, runs before the first window): blocked by nothing and blocks nothing; no state, no status bar
-    row, the splash shows that it runs
-  * Save and Save As (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import
-  * Import (changing): blocked by save, import, load; blocks New, Open, Save, Save As, Import and dropping files from
-    outside onto the tree or the gallery
-  * Export (non-changing): blocked by export; blocks Export, New and Open
-  * Dragging out (non-changing, synchronous): blocked by nothing; also offered while moving is locked
-  * Copying to the clipboard of the system (non-changing, synchronous): blocked by nothing
-  * Pasting from the clipboard of the system (changing): it is an import, with the locks of it
-  * Move of folders or media (changing): blocked by save, import, load and move; blocks New, Open, Save, Save As,
-    Import, Export, Delete and every dragging, and blocks the whole window with a modal pop-up; a move that removes
-    content (replace) is blocked by export as well
-  * Paste of copied media (changing): locked, shown and blocked like Move, sharing its state `moving`; it replaces
-    content only on "replace"
-  * Delete (changing, synchronous): blocked by save, import, load and export; blocks nothing, it is over at once
-  * Export is NOT blocked by save or import, and neither of them is blocked by an export
-  * New folder, Rename folder, Rename medium, Paste of a copied folder (changing, synchronous): blocked by save, import, load; block nothing
-  * Delete folder: locked like Delete
-  * Editing an image in the editor window (changing, synchronous): blocked by save, import, load and move; blocks
-    nothing, it is over at once
-  * Cut and Copy of a folder or of media and the folder properties only read or remember and are never blocked
-  * Creation of missing thumbnails (non-changing, starts by itself): blocked by nothing and
-    blocks nothing, it does not count for `busy`; what it reads may be replaced or removed while it runs, its result is
-    dropped then
+* While a `HIGH` action runs, every other entry that would start one is disabled (`operationRunning`)
+* Synchronous operations keep a matrix of their own, decided BEFORE the start
+  * New and Open: blocked by every `HIGH` action; open edits are asked about ("Wait", "Discard", "Cancel")
+  * Delete and Delete folder: blocked by every `HIGH` action, an export included, which reads the media
+  * New folder, Rename folder, Rename medium, Paste of a copied folder: blocked by save, import, load and move, not by
+    export
+  * Cut and Copy of a folder or of media, the folder properties, dragging out and copying to the system clipboard only
+    read and are never blocked
+* Editing an image is never blocked by a running operation: the edit waits. Tools that work on a region are locked while
+  an edit of their medium is open; tools and filters are locked while a project is loaded
+* The owner refuses a start the rules forbid with `OperationInProgressException`, never with a boolean result that is
+  silently ignored; the user interface already prevents it, so the exception means a programming error
 
 ## State
 
-* The running state of every operation is a read-only property of the object that owns the operation, named after
-  the operation in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
-  * It is changed on the FX thread only, and reset on EVERY end of the operation - success, error, exception - in a
-    `finally`
-* What a view disables is a BINDING over these properties (`ui-styling`), one per kind of lock, for instance "a changing
-  operation runs" and "a replacing entry is blocked"; buttons of the same action (ribbon, caption bar, backstage) bind to
-  the same one
-* The owner also refuses a start the matrix forbids, with ONE dedicated exception type (`OperationInProgressException`),
-  never with a boolean result that is silently ignored; the user interface already prevents it, so the exception means a
-  programming error
+* The running state of every `HIGH` operation is a read-only property of the `ProjectManager`, named after the operation
+  in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
+  * It is changed on the FX thread only, and reset on EVERY end of the operation - success, error, exception
+* `AsyncTasks.tasks` lists every unfinished task with its state; it belongs to the FX thread
+* What a view disables is a BINDING over these (`ui-architecture`), one per kind of lock; buttons of the same action (ribbon,
+  caption bar, backstage) bind to the same one
 
 ## Work And Result
 
-* The background part only PREPARES - it reads, checks, copies, writes outside of the project
-* The project and every FX model are changed in ONE step on the FX thread when the background part has ended
-  successfully; a half-changed project is never visible
+* A background step only PREPARES - it reads, checks, copies, computes, writes outside of the project
+* The project and every FX model are changed in ONE `asyncUiStep` (or in `asyncDone`) after the background steps have
+  ended successfully; a half-changed project is never visible
 * A background thread MUST NOT call the owner of the FX models directly; it moves the call to the FX thread
   (`runOnFxThread` in `app/ui`) and waits for the answer
 * The result, success or error, arrives on the FX thread; a view shows an error through the existing error alert, there
@@ -81,34 +85,30 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 ## Display
 
-* A running operation shows an endless progress indicator with a text in the status bar of the main window
-  * Several operations at the same time: the bar names the first (order saving, importing, exporting) and counts the
-    others like IntelliJ does (`+1`); a click opens a popup (`PopOver`) that lists ALL running operations, one row each
-    with its indicator, and the popup closes with the last operation
-  * A new operation adds its row to the popup in the FXML and its property to the status bar; the order of the rows is
-    the order of naming
-* Exception: the creation of missing thumbnails has NO row in the status bar and is neither asked about nor waited for
-  at closing; its state is `thumbnailStateProperty` of the version (`HistoryEntryModel`), shown at the entry itself
-* The status bar is a component bound from outside, it gets one property per operation like its other values
-* No progress value, no progress dialog and no cancelling, unless a plan asks for it explicitly
-* A close request of the user while ANY operation (save, import, export, load) runs is never ignored and never carried
-  out blindly: the user is asked what happens
-  * "Wait and exit": a modal pop-up blocks the window until no operation runs any more, then the normal close follows
-    (with the question about unsaved changes); it does NOT follow behind an operation that ended with an error, because
-    its error is what the user has to read
-  * "Exit now": every operation is aborted (threads interrupted, results never applied) and the window closes; a save
-    is split in two steps for that: writing the temporary file runs on a daemon thread and stops at once, replacing the
-    project file by it runs on a thread that is NOT a daemon thread and is never interrupted, so a project file is
-    never cut off while it is replaced; every other background thread is a daemon thread
-  * "Cancel": nothing happens, the operations run on
+* The status bar names the running `HIGH` operation that does not block the window (save, import, export) with an
+  endless indicator and its text
+* The button at its very right (`TaskQueueButton`) lists the visible `LOW` and `VERY_LOW` tasks; a new kind of visible
+  very low task needs the key `component.taskQueueButton.kind.<kind>`, a low task brings a `name`
+* A blocking task shows a modal pop-up, which closes before its result or error is handled
+* No progress value and no progress dialog, unless a plan asks for it explicitly
+* Only `LOW` tasks can be cancelled by the user
+* A close request while an operation runs or an edit is open is never ignored and never carried out blindly: the user is
+  asked what happens
+  * "Wait and exit": a modal pop-up blocks the window until nothing is left, then the normal close follows (with the
+    question about unsaved changes); it does NOT follow behind an operation or edit that ended with an error
+  * "Exit now": a running operation is aborted (threads interrupted, results never applied) and the window closes; a save
+    is split in two steps for that: writing the temporary file stops at once, replacing the project file by it runs on a
+    thread that is NOT a daemon thread and is never interrupted; with open edits only, they are dropped and the unsaved
+    changes are still asked about
+  * "Cancel": nothing happens
 * A close that the operation itself continues (the question "save changes?" answered with "Yes") is not a close request
   and is let through; the window closes itself after the save has ended, it never closes on the request itself
 
 ## Testing
 
-* EVERY cell of the matrix MUST be proven: the blocked entry is disabled in EVERY place it is offered (ribbon, caption bar, backstage), the allowed one stays
-  enabled, and the owner throws the exception for a forbidden start in code
+* EVERY rule of the locking MUST be proven: the blocked entry is disabled in EVERY place it is offered (ribbon, caption
+  bar, backstage), the allowed one stays enabled, and the owner throws the exception for a forbidden start in code
 * The start returns at once, the property is true meanwhile and false afterwards, also after a failure
-* Two operations that are allowed at the same time (export and save) MUST be run together once, to prove that
-  they do not disturb each other
-* A test of a background operation waits for its end through the property or the result, NEVER with a fixed sleep
+* A test holds a task open with a latch in one of its steps, or holds back the FX dispatcher of the `ProjectManager`
+* A test of a background action waits for its end through the property, the task list or the result, NEVER with a fixed
+  sleep

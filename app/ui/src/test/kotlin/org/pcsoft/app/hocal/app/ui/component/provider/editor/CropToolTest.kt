@@ -127,7 +127,7 @@ class CropToolTest {
         assertTrue(triangle.overlay.contains(Point2D(35.0, 25.0)), "In the region, outside of the triangle")
         assertFalse(triangle.overlay.contains(Point2D(15.0, 55.0)), "Inside of the triangle")
 
-        val edit = checkNotNull(triangle.release(image, Point2D(40.0, 60.0)))
+        val edit = checkNotNull(triangle.release(image, Point2D(40.0, 60.0))).compute(image)
 
         val decoded = ImageIO.read(ByteArrayInputStream(edit.content))
         assertEquals(color(10, 59), decoded.getRGB(0, 39))
@@ -149,7 +149,7 @@ class CropToolTest {
     private fun crop(from: Point2D, to: Point2D): ImageEdit? {
         tool.press(image, from)
         tool.drag(image, to)
-        return tool.release(image, to)
+        return tool.release(image, to)?.compute(image)
     }
 
     private fun color(x: Int, y: Int): Int = (0xFF shl 24) or (x shl 16) or (y shl 8)

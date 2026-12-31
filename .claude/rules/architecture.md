@@ -8,8 +8,10 @@ name: architecture
 
 * All applications (end user apps) are stored in 'app'
   * the Java FX UI application is stored in 'app/ui' (`hocal-ui`)
-* Libraries are stored in 'lib'; 'lib/crypto', 'lib/thumbnail', 'lib/resources' and 'lib/gpu' are free of every other
-  module
+* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/thumbnail', 'lib/resources' and 'lib/gpu' are free of
+  every other module
+  * 'lib/async' (`hocal-async`) - the background actions, one at a time by priority, see the `ui-async` skill; the
+    application reaches it through `AsyncTasks` of 'lib/fx-model' and MUST NOT create a scheduler of its own
   * 'lib/model' (`hocal-model`) - the plain model POJOs
   * 'lib/fx-model' (`hocal-fx-model`) - their FX models, see the `fx-model` skill
   * 'lib/crypto' (`hocal-crypto`) - the encryption: block stream cipher of the project file, key derivation, record

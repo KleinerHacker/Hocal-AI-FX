@@ -14,15 +14,15 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.event.Event
 import javafx.event.EventType
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 
 /**
- * The user has changed the image. The component changes nothing itself; taking over and storing the result is the job
- * of the handler.
+ * The user has asked for a change of the image. The component changes nothing itself; computing and storing the result
+ * is the job of the handler.
  *
- * @property edit the changed image together with the data of its history entry
+ * @property request the change the user asked for
  */
-class ImageEditEvent(val edit: ImageEdit) : Event(TYPE) {
+class ImageEditEvent(val request: ImageEditRequest) : Event(TYPE) {
 
     /** The type of this event. */
     companion object {

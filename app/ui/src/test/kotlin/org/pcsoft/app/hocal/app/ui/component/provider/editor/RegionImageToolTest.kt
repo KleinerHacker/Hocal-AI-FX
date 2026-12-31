@@ -83,7 +83,7 @@ class RegionImageToolTest {
             shown = region
         }
 
-        override fun apply(image: Image, region: ImageRegion?): ImageEdit? {
+        override fun apply(image: Image, region: ImageRegion?): ImageEditRequest? {
             selection = region
             return null
         }

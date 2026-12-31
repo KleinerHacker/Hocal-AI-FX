@@ -4,6 +4,7 @@ description: Explores a typical Java FX alert (dialog) to gather design and arch
 model: sonnet
 effort: low
 skills:
+  - ui-architecture
   - ui-styling
   - dialog
   - icons

@@ -15,23 +15,16 @@ package org.pcsoft.app.hocal.thumbnail
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
-import java.util.concurrent.Executors
 
 /**
- * Creates thumbnails in the background. Whoever needs one requests it and gets it later; how many threads work, and in
- * which order, is up to the generator.
+ * Creates thumbnails in the background. Whoever needs one requests it and gets it later; when and on which thread the
+ * work runs is up to the executor.
  *
  * Several threads may use a generator at once.
  *
- * @param executor runs the work; anything but the default is for tests that want to run it themselves.
+ * @param executor runs the work, away from the thread that requests it.
  */
 class ThumbnailGenerator(private val executor: Executor) {
-
-    /**
-     * A generator with [threads] threads of its own. They are daemon threads, so they never keep the process alive. A
-     * medium is decoded completely, so every further thread needs the memory of a whole picture.
-     */
-    constructor(threads: Int = DEFAULT_THREADS) : this(daemonThreads(threads))
 
     // What was requested since the last [cancelAll]; that one begins another round.
     @Volatile
@@ -41,8 +34,8 @@ class ThumbnailGenerator(private val executor: Executor) {
      * Requests the thumbnail of the medium [id], a file with [extension], given without the dot. A medium that was
      * requested before, whatever came of it, is ignored until the next [cancelAll], so nothing is created twice.
      *
-     * @param read the content of the medium; called on a thread of the generator, when it is the turn of this medium.
-     * @param onResult called once on a thread of the generator with the thumbnail or with the
+     * @param read the content of the medium; called on a thread of the executor, when it is the turn of this medium.
+     * @param onResult called once on a thread of the executor with the thumbnail or with the
      * failure: a [ThumbnailException] if the content cannot be decoded or no creator knows the type, or what [read] threw.
      */
     fun request(id: UUID, extension: String, read: () -> ByteArray, onResult: (Result<Thumbnail>) -> Unit) {
@@ -70,15 +63,7 @@ class ThumbnailGenerator(private val executor: Executor) {
         return creator.create(read().inputStream())
     }
 
-    /** The default number of threads. */
-    companion object {
-        /** One thread: thumbnails are a minor matter that must not take memory and processor from the application. */
-        const val DEFAULT_THREADS: Int = 1
-
-        private fun newRound(): MutableSet<UUID> = ConcurrentHashMap.newKeySet()
-
-        private fun daemonThreads(count: Int): Executor = Executors.newFixedThreadPool(count) { work ->
-            Thread(work, "hocal-thumbnails").apply { isDaemon = true }
-        }
+    private companion object {
+        fun newRound(): MutableSet<UUID> = ConcurrentHashMap.newKeySet()
     }
 }

@@ -40,10 +40,16 @@ An image smaller than the space stays in the middle, a larger one can be scrolle
 
 Every change is stored at once as a new version of the image in the project, so there is nothing to confirm when you
 close the editor. The original and all earlier versions stay in the project. The change is written to the project file
-when you save the project in the main window. A medium holds at most 100 versions.
+when you save the project in the main window. A medium holds at most 1000 versions.
 
-Tools and filters are sorted into groups; open a group to see what it holds. They are disabled while the project is
-saved, loaded or moved, or media are imported.
+Tools and filters are sorted into groups; open a group to see what it holds. An edit is computed in the background:
+a turning indicator over the image shows that edits are open. You can apply several filters one after the other; each
+works on the result of the one before. The tools that need a region, such as **Crop**, are disabled until the open edits
+are stored, because the image they would work on is about to change. While the project is saved or media are imported,
+edits wait and are computed afterwards; while a project is loaded, tools and filters are disabled.
+
+Open edits are listed in the status bar of the main window, where you can cancel them. Closing the editor window does
+not cancel them.
 
 * **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
   drag; the image is cut when you release the mouse button.

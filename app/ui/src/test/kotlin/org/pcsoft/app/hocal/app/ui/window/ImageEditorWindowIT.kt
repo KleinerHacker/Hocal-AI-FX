@@ -54,6 +54,8 @@ import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
@@ -119,6 +121,7 @@ class ImageEditorWindowIT {
     @AfterEach
     fun resetProject() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        awaitEdits()
         fx {
             if (::window.isInitialized) window.hide()
             anchor?.hide()
@@ -304,6 +307,7 @@ class ImageEditorWindowIT {
         assertEquals(Color.CYAN, shownColor())
 
         fx { apply().fire() }
+        awaitEdits()
         assertEquals(4, historySize())
         assertEquals(Color.RED, shownColor())
 
@@ -431,31 +435,85 @@ class ImageEditorWindowIT {
     }
 
     /**
-     * Use case: the project is being saved. No edit can be stored meanwhile, so the tools and filters are disabled and
-     * dragging on the picture does nothing; afterwards everything works again.
+     * Use case: the project is being saved. The filters stay usable and the edit is queued: it shows as open over the
+     * picture and locks the tools of the region; after the save it is computed and stored.
      */
     @Test
-    fun editingIsLockedWhileSaving() {
+    fun anEditWaitsForARunningSave() {
         open()
-        var disabled = false to false
-        var overlays = -1
+        assertFalse(node("prgEdit").isVisible)
+        var before = true to true
+        var queued = listOf<Boolean>()
+        var versions = 0
 
         fx {
             ProjectManager.save(directory.resolve("project.hai"))
+            before = node("pnlTools").isDisabled to node("pnlFilters").isDisabled
+            negative().fire()
+            apply().fire()
+            queued = listOf(node("prgEdit").isVisible, node("pnlTools").isDisabled, node("pnlFilters").isDisabled)
+            versions = medium.historyModels.size
+        }
+
+        assertEquals(false to false, before)
+        assertEquals(listOf(true, true, false), queued)
+        assertEquals(1, versions)
+        awaitEdits()
+        assertEquals(2, medium.historyModels.size)
+        assertFalse(node("prgEdit").isVisible)
+        assertFalse(node("pnlTools").isDisabled)
+        assertEquals(1, (node("pnlOverlay") as Pane).children.size)
+    }
+
+    /**
+     * Use case: the user applies a filter twice without waiting. Both edits are queued and each works on the result of
+     * the one before, so the picture is the original again.
+     */
+    @Test
+    fun queuedEditsBuildOnEachOther() {
+        open()
+
+        fx {
+            negative().fire()
+            apply().fire()
+            apply().fire()
+        }
+        awaitEdits()
+
+        assertEquals(3, medium.historyModels.size)
+        assertEquals(Color.RED, shownColor())
+    }
+
+    /** Use case: the window is closed while its edit is open. The edit is stored all the same. */
+    @Test
+    fun anEditGoesOnWithoutTheWindow() {
+        open()
+
+        fx {
+            negative().fire()
+            apply().fire()
+            window.hide()
+        }
+        awaitEdits()
+
+        assertEquals(2, medium.historyModels.size)
+    }
+
+    /** Use case: while a project is loaded, the media shown are about to go, so tools and filters are locked. */
+    @Test
+    fun editingIsLockedWhileAProjectLoads() {
+        val file = directory.resolve("project.hai")
+        fx { ProjectManager.save(file) }
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        open()
+        var disabled = false to false
+
+        fx {
+            ProjectManager.load(file)
             disabled = node("pnlTools").isDisabled to node("pnlFilters").isDisabled
-            overlays = (node("pnlOverlay") as Pane).children.size
-            // Zooming changes nothing in the project, so it stays possible.
-            button("btnZoomIn").fire()
         }
 
         assertEquals(true to true, disabled)
-        assertEquals(1.1, zoom())
-        assertEquals(0, overlays)
-        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
-        WaitForAsyncUtils.waitForFxEvents()
-        assertFalse(node("pnlTools").isDisabled)
-        assertFalse(node("pnlFilters").isDisabled)
-        assertEquals(1, (node("pnlOverlay") as Pane).children.size)
     }
 
     /**
@@ -506,6 +564,30 @@ class ImageEditorWindowIT {
         assertEquals(MessageFormat.format(bundle.getString("window.imageEditor.error.full"), 1000), alert.contentText)
         AlertSupport.press(alert, ButtonType.OK)
 
+        assertEquals(1000, medium.historyModels.size)
+    }
+
+    /**
+     * Use case: two edits are queued for a medium that has room for one more version only. The first is stored, the
+     * second is refused with the message.
+     */
+    @Test
+    fun aHistoryFilledByAQueuedEditIsReported() {
+        fx {
+            val content = ProjectManager.resolveContent(medium.historyModels[0]).use { it.readAllBytes() }
+            repeat(998) { ProjectManager.addHistoryEntry(medium, "Crop", content, CropEntryData(0, 0, WIDTH, HEIGHT)) }
+        }
+        open()
+
+        fx {
+            negative().fire()
+            apply().fire()
+            apply().fire()
+        }
+
+        val alert = AlertSupport.shown()
+        assertEquals(MessageFormat.format(bundle.getString("window.imageEditor.error.full"), 1000), alert.contentText)
+        AlertSupport.press(alert, ButtonType.OK)
         assertEquals(1000, medium.historyModels.size)
     }
 
@@ -655,6 +737,7 @@ class ImageEditorWindowIT {
     private fun applyNegative() {
         fx { negative().fire() }
         fx { apply().fire() }
+        awaitEdits()
     }
 
     private fun shown() = (node("imgImage") as ImageView).image
@@ -671,7 +754,19 @@ class ImageEditorWindowIT {
 
     private fun drag(pixel: Point2D) = mouse(MouseEvent.MOUSE_DRAGGED, pixel)
 
-    private fun release(pixel: Point2D) = mouse(MouseEvent.MOUSE_RELEASED, pixel)
+    // The end of a gesture asks for an edit, so the edit is waited for.
+    private fun release(pixel: Point2D) {
+        mouse(MouseEvent.MOUSE_RELEASED, pixel)
+        awaitEdits()
+    }
+
+    // Waits until every queued edit has been stored or refused.
+    private fun awaitEdits() {
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
+            WaitForAsyncUtils.asyncFx(Callable { AsyncTasks.tasks.none { it.priority == TaskPriority.LOW } }).get()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
 
     // Sends the primary button to the picture; the event is given in the coordinates of the scene.
     private fun mouse(type: EventType<MouseEvent>, pixel: Point2D) = fx {

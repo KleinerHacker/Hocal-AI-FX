@@ -5,8 +5,11 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
 
 # Java FX Windows
 
-* The rules of `ui-styling` apply, those for declaring and binding components included
-* Templates: `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`, `TemplateWindowView.fxml` under
+* The rules of `ui-architecture` apply, those for declaring and binding components included; texts and look follow
+  `ui-styling`
+* A window with business logic has a controller as fourth class (`ui-architecture`); one that only shows has none
+* Templates: `TemplateWindow.kt`, `TemplateWindowView.kt`, `TemplateWindowViewModel.kt`, `TemplateWindowController.kt`,
+  `TemplateWindowView.fxml` under
   `templates/`; `MainWindow` with its view, view model and FXML is the built example
 
 ## Before The Start

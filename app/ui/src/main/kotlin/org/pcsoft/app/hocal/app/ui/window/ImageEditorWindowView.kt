@@ -14,17 +14,20 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
+import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ProgressIndicator
 import javafx.scene.control.SplitPane
 import javafx.scene.image.Image
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.layout.BorderPane
+import javafx.stage.Window
 import javafx.util.Duration
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.ImageEditorWindowDividers
@@ -41,7 +44,7 @@ import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageToolInteraction
 import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
@@ -94,6 +97,10 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     @FXML
     private lateinit var pnlFilters: ImageFilterPanel
 
+    // Shows over the picture that an edit of it is open.
+    @FXML
+    private lateinit var prgEdit: ProgressIndicator
+
     @FXML
     private lateinit var pnlAi: ImageAiPanel
 
@@ -124,16 +131,19 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
             AppSettings.historyRefreshSecondsProperty.map { Duration.seconds(it.toDouble()) },
         )
 
-        pnlTools.disableProperty().bind(viewModel.editingLocked)
+        // A tool works on a region of the shown picture, which an open edit is about to replace; filters queue up.
+        val toolsLocked = viewModel.editingLocked.or(viewModel.editPending)
+        pnlTools.disableProperty().bind(toolsLocked)
+        prgEdit.visibleProperty().bind(viewModel.editPending)
         pnlFilters.disableProperty().bind(viewModel.editingLocked)
         imgView.interactionProperty.bind(
             Bindings.createObjectBinding<ImageInteraction?>(
                 {
-                    pnlTools.activeTool?.takeUnless { viewModel.editingLocked.get() }
-                        ?.let { ImageToolInteraction(it, ::store) }
+                    pnlTools.activeTool?.takeUnless { toolsLocked.get() }
+                        ?.let { ImageToolInteraction(it, ::edit) }
                 },
                 pnlTools.activeToolProperty,
-                viewModel.editingLocked,
+                toolsLocked,
             ),
         )
     }
@@ -196,9 +206,19 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
 
     /** Called by the FXML loader when the user applies a filter. */
     @FXML
-    private fun applyFilter(event: ImageEditEvent) = store(event.edit)
+    private fun applyFilter(event: ImageEditEvent) = edit(event.request)
 
-    private fun store(edit: ImageEdit) {
-        viewModel.store(edit)?.let { HocalDialog.error(pnlRoot.window, it) }
+    private fun edit(request: ImageEditRequest) {
+        val id = viewModel.media.get()?.id
+        viewModel.edit(request) { message ->
+            // The edit goes on without the window, so the error goes where the user is. Shown later, so that the dialog
+            // does not hold up the queue of the tasks.
+            Platform.runLater {
+                val windows = Window.getWindows()
+                val owner = windows.filterIsInstance<ImageEditorWindow>().firstOrNull { it.media?.id == id }
+                    ?: windows.filterIsInstance<MainWindow>().firstOrNull()
+                HocalDialog.error(owner, message)
+            }
+        }
     }
 }

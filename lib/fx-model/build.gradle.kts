@@ -29,6 +29,8 @@ dependencies {
     api(project(":lib:hocal-model"))
     // Creates the missing thumbnails; its Thumbnail is what the ProjectManager hands out, so it is part of the API.
     api(project(":lib:hocal-thumbnail"))
+    // Runs the operations of the ProjectManager and the thumbnails; its tasks are what AsyncTasks takes, part of the API.
+    api(project(":lib:async"))
 }
 
 // The module descriptor is the only Java source, while the classes it exports are written in Kotlin.

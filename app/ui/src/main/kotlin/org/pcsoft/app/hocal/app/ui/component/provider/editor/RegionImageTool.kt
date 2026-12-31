@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * shared either: every tool brings its own [overlay] and draws into it with [draw].
  *
  * A region tool need not change the image: one that only marks a region, a selection for instance, ends its gesture
- * without an [ImageEdit] and keeps its overlay with [keepsRegion].
+ * without an [ImageEditRequest] and keeps its overlay with [keepsRegion].
  *
  * @param shape The form inside the dragged region.
  */
@@ -49,9 +49,9 @@ abstract class RegionImageTool(protected val shape: RegionShape) : ImageTool {
      * Ends a gesture: what the tool does with the [shape] inside [region] of [image]. `null` stands for a gesture
      * without a pixel, a click for instance.
      *
-     * @return the change of the image, or `null` if the tool changes nothing.
+     * @return the change of the image to compute, or `null` if the tool changes nothing.
      */
-    protected abstract fun apply(image: Image, region: ImageRegion?): ImageEdit?
+    protected abstract fun apply(image: Image, region: ImageRegion?): ImageEditRequest?
 
     final override fun press(image: Image, point: Point2D) {
         anchor = point
@@ -63,7 +63,7 @@ abstract class RegionImageTool(protected val shape: RegionShape) : ImageTool {
         overlay.isVisible = true
     }
 
-    final override fun release(image: Image, point: Point2D): ImageEdit? {
+    final override fun release(image: Image, point: Point2D): ImageEditRequest? {
         val start = anchor ?: return null
         anchor = null
         val region = region(image, start, point)

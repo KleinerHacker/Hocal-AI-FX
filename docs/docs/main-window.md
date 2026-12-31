@@ -144,10 +144,13 @@ the chosen node.
 The status bar at the bottom shows two numbers on the left, divided by a line: all media of the project, then the media in
 the selected node, sub folders not counted.
 
-While the project is saved, media are imported or exported, the status bar also shows on the right a turning indicator with the name
-of the operation (**Saving**, **Importing** or **Exporting**). If several operations run at the same time, the bar names
-one of them and counts the others, for example **Saving +1**. A click on it opens a list of all running operations; the
-list closes by itself when the last operation has ended.
+While the project is saved, or media are imported or exported, the status bar also shows on the right a turning
+indicator with the name of the operation (**Saving**, **Importing** or **Exporting**). Only one of them runs at a time.
+
+At the very right a button appears while edits of the [image editor](image-editor.md) run or wait in the background. It
+shows their number; a click opens the list with every edit, its name, its image and its state (**Running**, **Waiting**
+or **Paused**), and a button that cancels it. The button is disabled once the edit can no longer be cancelled. What the
+application does on its own, such as the creation of thumbnails, is not listed.
 
 If the application finds no OpenCL device, the status bar shows the warning **No GPU acceleration** on the right. Image
 filters then run on the processor and take longer. OpenCL comes with the driver of the graphics card; installing or
@@ -317,28 +320,37 @@ What the actions do:
 
 ## Operations in the background
 
-Saving, importing, exporting and loading run in the background, so the window stays usable while they work. Entries that
-would collide with a running operation are disabled in the ribbon, the caption bar, the File tab and the context menus of the tiles and the
-folders, and become available again when the operation has ended:
+Only one action runs in the background at any time. Which one goes first depends on what it is:
 
-| Running operation | Disabled                                                                                |
-|-------------------|-----------------------------------------------------------------------------------------|
-| Save, Import      | New, Open, Save, Save As, recent entries, Import, Paste, Rename, Delete; folders: New, Rename, Paste, Delete; dragging |
-| Export            | Export, New, Open, recent files, Delete; folders: Delete; replacing while moving        |
+1. **Operations** start at once: saving, loading, importing, exporting, moving and pasting media. Only one of them can
+   run; the others are disabled until it has ended.
+2. **Edits** of images wait in line, in the order you asked for them. An operation pauses the running edit, which goes
+   on afterwards.
+3. **Automatic actions**, such as the creation of thumbnails, run when nothing else waits.
 
-Moving folders or media and pasting media block the whole window with a pop-up, too; it usually closes at once.
+While an operation runs, these entries are disabled in the ribbon, the caption bar, the File tab and the context menus
+of the tiles and the folders: New, Open, recent entries, Save, Save As, Import, Export, Delete, moving and pasting
+media, and dropping files into the window. New folder, Rename and copying a folder stay usable while media are
+exported.
 
-Opening a project file blocks the whole window with a pop-up until the file is loaded; the project you see is replaced
-only when loading has succeeded.
+Loading, moving and pasting change what you see, so a pop-up blocks the window until they are done; with saving,
+importing and exporting you can go on working. The project you see is replaced only when loading has succeeded.
 
-If you close the window while an operation runs, you are asked what to do:
+If **New** or **Open** would replace the project while edits are still open, you are asked what to do:
 
-* **Wait and exit** blocks the window with a pop-up until the operation has ended and then closes it, with the usual
-  question about unsaved changes. If the operation ended with an error, the window stays open so that you can read the
-  message.
-* **Exit now** aborts the running operations and closes the window at once, without the question about unsaved changes.
-  A project file that is just being replaced is finished in the background, so it is never left half written.
-* **Cancel** keeps the window open and the operations running.
+* **Wait** blocks the window until the edits are stored and then goes on.
+* **Discard** goes on; the open edits are dropped with the old project. If the file cannot be opened, they stay.
+* **Cancel** keeps the project.
+
+If you close the window while an operation or an edit is open, you are asked what to do:
+
+* **Wait and exit** blocks the window with a pop-up until everything has ended and then closes it, with the usual
+  question about unsaved changes. If an operation or edit ended with an error, the window stays open so that you can read
+  the message.
+* **Exit now** aborts the running operation and closes the window at once, without the question about unsaved changes.
+  A project file that is just being replaced is finished in the background, so it is never left half written. With open
+  edits only, they are dropped and you are still asked about unsaved changes.
+* **Cancel** keeps the window open and everything running.
 
 ## Unsaved changes
 

@@ -26,7 +26,7 @@ import java.util.ResourceBundle
  * The panel of the image filters (Component, View, ViewModel): the filters by group, below them the settings of the
  * selected filter and the button that applies it. No filter is selected at first.
  *
- * Applying computes a new picture from [image] and reports it to [onApply]; [image] is not changed by the component.
+ * Applying reports the request to [onApply]; the component itself computes nothing and leaves [image] as it is.
  * Its content lives in `ImageFilterPanelView.fxml`.
  *
  * @param filters The filters in the order they are shown; only tests pass it.

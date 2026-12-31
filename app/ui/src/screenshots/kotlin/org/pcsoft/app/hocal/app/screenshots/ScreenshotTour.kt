@@ -36,7 +36,11 @@ import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.app.ui.window.SplashWindow
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.framework.panelium.menupane.FXBackstageMenuPane
@@ -45,6 +49,7 @@ import java.text.MessageFormat
 import java.time.Clock
 import java.time.Duration
 import java.util.ResourceBundle
+import java.util.concurrent.CountDownLatch
 
 /**
  * Walks through the application the way a user does and takes pictures of its windows and dialogs in their states: the
@@ -102,6 +107,44 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             press(tiles.children[2], control = true)
         }
         fx.picture(main, "main-window")
+        backgroundQueue()
+    }
+
+    // The button of the background actions and its list, while an edit is held open.
+    private fun backgroundQueue() {
+        val medium = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels[0] }
+        holdingEdit(medium) {
+            fx.picture(main, "main-window-queue")
+            val button = fx.node(main.scene, "btnQueue") as Button
+            val list = fx.openWindow { button.fire() }
+            fx.picture(list, "main-window-queue-list")
+            fx.run { list.hide() }
+        }
+    }
+
+    // Runs [pictures] while an edit of [medium] is open; the edit changes nothing and ends afterwards.
+    private fun holdingEdit(medium: ProjectMediaModel, pictures: () -> Unit) {
+        val release = CountDownLatch(1)
+        val name = ResourceBundle.getBundle("messages/bundle").getString("component.imageFilterPanel.filter.negative")
+        fx.run {
+            AsyncTasks.submit(
+                asyncTask(TaskKinds.FILTER, TaskPriority.LOW, subject = medium.name.orEmpty(), name = name, tag = medium.id) {
+                    asyncStep { release.await() }
+                },
+            )
+        }
+        try {
+            pictures()
+        } finally {
+            release.countDown()
+        }
+        awaitActions()
+    }
+
+    // Edits and automatic actions run behind the user interface; the next picture shows their result.
+    private fun awaitActions() {
+        fx.await("the background actions") { AsyncTasks.tasks.isEmpty() }
+        fx.settle()
     }
 
     // A tile is selected by the press of the mouse button.
@@ -169,6 +212,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-busy") { HocalDialog.showBusy(main, "dialog.busy.loading") }
         dialog("dialog-unsaved-changes") { HocalDialog.confirmUnsavedChanges(main) }
         dialog("dialog-close-while-busy") { HocalDialog.confirmCloseWhileBusy(main) }
+        dialog("dialog-pending-edits") { HocalDialog.confirmPendingEdits(main) }
         dialog("dialog-delete-media") { HocalDialog.confirmDeleteMedia(main, 3, openInEditor = true) }
         dialog("dialog-close-editors") { HocalDialog.confirmCloseEditors(main, quitting = true) }
         dialog("dialog-folder-new") { HocalDialog.newFolderName(main, listOf("Images", "Videos")) }
@@ -200,19 +244,22 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.run { AppClock.clock = Clock.offset(clock, Duration.ofDays(1)) }
         val size = (fx.node(window.scene, "imgImage") as ImageView).image
         drag(window, Point2D(40.0, 30.0), Point2D(size.width - 40.0, size.height - 30.0), release = true)
+        // The version gets the time of the moment it is stored, so the clock moves on only afterwards.
+        awaitActions()
         fx.run { AppClock.clock = Clock.offset(clock, later.minusMinutes(5)) }
         chooseNegative(window)
         val apply = fx.node(window.scene, "btnApply") as Button
         fx.run {
             apply.fire()
             window.hide()
-            AppClock.clock = Clock.offset(clock, later)
         }
-        fx.settle()
+        awaitActions()
+        fx.run { AppClock.clock = Clock.offset(clock, later) }
 
         window = openEditor(medium)
         chooseNegative(window)
         fx.picture(window, "image-editor")
+        holdingEdit(medium) { fx.picture(window, "image-editor-editing") }
         drag(window, Point2D(120.0, 80.0), Point2D(420.0, 300.0), release = false)
         fx.picture(window, "image-editor-crop")
         // Released where it was pressed, so nothing is cut off.

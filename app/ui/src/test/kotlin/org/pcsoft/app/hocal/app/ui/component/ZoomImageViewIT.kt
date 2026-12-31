@@ -35,6 +35,7 @@ import org.pcsoft.app.hocal.app.ui.component.MediaTestData.TOOLTIP_KEY
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.CropTool
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.compute
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
@@ -434,7 +435,7 @@ class ZoomImageViewIT {
         override fun drag(image: Image, point: Point2D) = tool.drag(image, point)
 
         override fun release(image: Image, point: Point2D) {
-            tool.release(image, point)?.let(edits::add)
+            tool.release(image, point)?.let { edits.add(it.compute(image)) }
         }
     }
 

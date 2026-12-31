@@ -27,7 +27,11 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import javafx.event.EventHandler
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
+import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.text.MessageFormat
 import java.util.Locale
@@ -74,20 +78,16 @@ class ProjectStatusBarViewModel : ViewModel {
     /** `false` without GPU acceleration, which shows the warning; written from outside, the caller binds it. */
     val gpuAvailable: BooleanProperty = SimpleBooleanProperty(this, "gpuAvailable", true)
 
-    /** How many of the three operations run; derived from [saving], [importing] and [exporting]. */
-    val runningCount: IntegerBinding =
-        Bindings.createIntegerBinding({ listOf(saving, importing, exporting).count { it.get() } }, saving, importing, exporting)
+    /** The unfinished tasks, written from outside, for the queue of the background actions. */
+    val tasks: ObservableList<TaskInfo> = FXCollections.observableArrayList()
 
-    /** `true` while at least one operation runs, which shows the indicator in the bar. */
-    val anyRunning: BooleanBinding = runningCount.greaterThan(0)
+    /** What happens when the user cancels a background action. */
+    val onCancelTask: ObjectProperty<EventHandler<TaskCancelEvent>?> = SimpleObjectProperty(this, "onCancelTask")
 
-    /** `true` while more than one operation runs, which shows the number of the others next to the first one. */
-    val moreVisible: BooleanBinding = runningCount.greaterThan(1)
+    /** `true` while an operation runs, which shows the indicator in the bar. */
+    val anyRunning: BooleanBinding = saving.or(importing).or(exporting)
 
-    /**
-     * The text of the operation the bar names itself: the first that runs in the order saving, importing, exporting;
-     * empty while none runs. The others are counted by [moreText] and listed in the popup.
-     */
+    /** The text of the running operation; empty while none runs. */
     val currentText: StringBinding by lazy {
         Bindings.createStringBinding(
             {
@@ -104,9 +104,6 @@ class ProjectStatusBarViewModel : ViewModel {
             exporting,
         )
     }
-
-    /** The number of the operations besides [currentText] with a plus sign, for instance `+1`; derived from [runningCount]. */
-    val moreText: StringBinding by lazy { textOf("component.projectStatusBar.more", runningCount.subtract(1)) }
 
     private val revision: IntegerProperty = SimpleIntegerProperty(this, "revision", 0)
 

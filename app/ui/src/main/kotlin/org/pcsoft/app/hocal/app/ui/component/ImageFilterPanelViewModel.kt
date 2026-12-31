@@ -22,7 +22,7 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 
 /**
- * View model of the image filter panel: the chosen filter, the picture and the application of the one to the other.
+ * View model of the image filter panel: the chosen filter, the picture and the request to apply the one to the other.
  */
 class ImageFilterPanelViewModel : ViewModel {
 
@@ -39,14 +39,13 @@ class ImageFilterPanelViewModel : ViewModel {
     val onApply: ObjectProperty<EventHandler<ImageEditEvent>?> = SimpleObjectProperty(this, "onApply")
 
     /**
-     * Applies the selected filter to the picture and reports the result; needs both. It is called on the FX thread.
+     * Asks for the selected filter to be applied; needs a filter and a picture. It is called on the FX thread.
      *
      * @param name The name of the history entry, in the language of the user interface.
      */
     fun apply(name: String) {
         val filter = checkNotNull(selectedFilter.get()) { "No filter is selected" }
-        val source = checkNotNull(image.get()) { "There is no picture" }
-        val edit = runtime.apply(filter, source, name)
-        onApply.get()?.handle(ImageEditEvent(edit))
+        checkNotNull(image.get()) { "There is no picture" }
+        onApply.get()?.handle(ImageEditEvent(runtime.request(filter, name)))
     }
 }

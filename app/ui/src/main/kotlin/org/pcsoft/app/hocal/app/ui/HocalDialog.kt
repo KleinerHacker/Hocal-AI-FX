@@ -32,6 +32,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.FolderNameDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoiceDialog
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordPromptDialog
+import org.pcsoft.app.hocal.app.ui.dialog.PendingEditsChoice
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
 import org.pcsoft.app.hocal.app.ui.dialog.useIcon
 import org.pcsoft.app.hocal.fx.model.MediaConflict
@@ -128,6 +129,36 @@ object HocalDialog {
             wait -> CloseBusyChoice.WAIT
             now -> CloseBusyChoice.EXIT_NOW
             else -> CloseBusyChoice.CANCEL
+        }
+    }
+
+    /**
+     * Asks what happens with the edits of images that are not stored yet when the project is about to be replaced, with a
+     * question alert that offers "Wait" (the default), "Discard" and the standard button Cancel, and waits until it is
+     * closed. ESC and the close button of the window answer Cancel. It shows the icon `question` of the application as
+     * its symbol and as the icon of its window.
+     *
+     * @param owner the window the alert is modal to, `null` for none
+     * @return the choice of the user
+     */
+    fun confirmPendingEdits(owner: Window?): PendingEditsChoice {
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val wait = ButtonType(bundle.getString("dialog.pendingEdits.wait"), ButtonBar.ButtonData.YES)
+        val discard = ButtonType(bundle.getString("dialog.pendingEdits.discard"), ButtonBar.ButtonData.NO)
+        val message = bundle.getString("dialog.pendingEdits.message")
+        val alert = Alert(Alert.AlertType.CONFIRMATION, message, wait, discard, ButtonType.CANCEL)
+        alert.title = bundle.getString("dialog.pendingEdits.title")
+        alert.headerText = null
+        alert.graphic = ImageView(HocalIcons.image("question", 32))
+        alert.useIcon("question")
+        (alert.dialogPane.lookupButton(wait) as Button).isDefaultButton = true
+        (alert.dialogPane.lookupButton(discard) as Button).isDefaultButton = false
+        (alert.dialogPane.lookupButton(ButtonType.CANCEL) as Button).isDefaultButton = false
+        if (owner != null) alert.initOwner(owner)
+        return when (alert.showAndWait().orElse(ButtonType.CANCEL)) {
+            wait -> PendingEditsChoice.WAIT
+            discard -> PendingEditsChoice.DISCARD
+            else -> PendingEditsChoice.CANCEL
         }
     }
 

@@ -38,7 +38,7 @@ class FilterRuntimeTest {
     fun withoutDeviceTheProcessorRunsTheFilter() {
         val runtime = FilterRuntime(null)
 
-        val edit = runtime.apply(NegativeFilter, picture, "Negative")
+        val edit = runtime.request(NegativeFilter, "Negative").compute(picture)
 
         assertFalse(runtime.gpuAvailable)
         assertEquals(0xFFEFDFCF.toInt(), argb(edit))
@@ -54,7 +54,7 @@ class FilterRuntimeTest {
     fun deviceHasPrecedence() {
         val runtime = FilterRuntime(FilterExecutor { _, input, _, _, _ -> FloatArray(input.size) { 1f } })
 
-        val edit = runtime.apply(NegativeFilter, picture, "Negative")
+        val edit = runtime.request(NegativeFilter, "Negative").compute(picture)
 
         assertTrue(runtime.gpuAvailable)
         assertEquals(Color.WHITE, edit.image.pixelReader.getColor(0, 0))
@@ -67,7 +67,7 @@ class FilterRuntimeTest {
     fun failingDeviceFallsBackToTheProcessor() {
         val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> throw GpuException("Out of device memory") })
 
-        val edit = runtime.apply(NegativeFilter, picture, "Negative")
+        val edit = runtime.request(NegativeFilter, "Negative").compute(picture)
 
         assertEquals(0xFFEFDFCF.toInt(), argb(edit))
     }
@@ -77,7 +77,7 @@ class FilterRuntimeTest {
      */
     @Test
     fun applyingReportsNameAndEntryData() {
-        val edit = FilterRuntime(null).apply(ShiftFilter(), picture, "Shift")
+        val edit = FilterRuntime(null).request(ShiftFilter(), "Shift").compute(picture)
 
         assertEquals("Shift", edit.name)
         assertEquals(FilterEntryData("shift", mapOf("amount" to "0.25")), edit.data)
@@ -91,8 +91,8 @@ class FilterRuntimeTest {
     fun applyingTwiceGivesTheOriginalPicture() {
         val runtime = FilterRuntime(null)
 
-        val once = runtime.apply(NegativeFilter, picture, "Negative").image
-        val twice = runtime.apply(NegativeFilter, once, "Negative").image
+        val once = runtime.request(NegativeFilter, "Negative").compute(picture).image
+        val twice = runtime.request(NegativeFilter, "Negative").compute(once).image
 
         for (x in 0 until 4) for (y in 0 until 3) {
             assertEquals(picture.pixelReader.getArgb(x, y), twice.pixelReader.getArgb(x, y), "Pixel $x/$y")

@@ -406,8 +406,8 @@ class MainWindowMoveIT {
     }
 
     /**
-     * Use case: while a save, an import or a load runs, neither folders nor media can be dragged; an export does not
-     * forbid it.
+     * Use case: while a save, an import, a load or an export runs, neither folders nor media can be dragged, because a
+     * move starts an operation of its own.
      */
     @Test
     fun runningOperationsForbidDragging() {
@@ -427,6 +427,6 @@ class MainWindowMoveIT {
         assertEquals(true to true, states { ProjectManager.save(directory.resolve("other.hai")) })
         assertEquals(true to true, states { ProjectManager.import(ProjectManager.projectProperty, emptyList()) })
         assertEquals(true to true, states { ProjectManager.load(directory.resolve("project.hai")) })
-        assertEquals(false to false, states { ProjectManager.export(emptyList()) })
+        assertEquals(true to true, states { ProjectManager.export(emptyList()) })
     }
 }

@@ -14,15 +14,12 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import javafx.fxml.FXMLLoader
 import javafx.scene.image.Image
-import javafx.scene.image.WritableImage
 import javafx.scene.shape.Path
-import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import java.util.ResourceBundle
 
 /**
- * Cuts the image to the shape inside the region the user drags, see [RegionImageTool]. The result has the size of the
- * region; what lies outside of the shape is transparent. While dragging everything outside of the shape is darkened, so
- * only what stays is clear.
+ * Cuts the image to the shape inside the region the user drags, see [RegionImageTool]; its [CropController] computes the
+ * result. While dragging everything outside of the shape is darkened, so only what stays is clear.
  *
  * The data of the history entry names the region only.
  *
@@ -38,6 +35,8 @@ class CropTool(
     override val icon: String = "crop"
     override val group: ImageOperationGroup = GeneralOperationGroup
 
+    private val controller = CropController(shape)
+
     override val overlay: Path = FXMLLoader.load(CropTool::class.java.getResource("CropOverlay.fxml"))
 
     override fun draw(image: Image, region: ImageRegion?) {
@@ -47,15 +46,6 @@ class CropTool(
         if (region != null) overlay.elements.addAll(shape.outline(region))
     }
 
-    override fun apply(image: Image, region: ImageRegion?): ImageEdit? {
-        if (region == null) return null
-        val cut = WritableImage(image.pixelReader, region.x, region.y, region.width, region.height)
-        for (x in 0 until region.width) {
-            for (y in 0 until region.height) {
-                if (!shape.covers(region, region.x + x, region.y + y)) cut.pixelWriter.setArgb(x, y, 0)
-            }
-        }
-        val data = CropEntryData(region.x, region.y, region.width, region.height)
-        return ImageEdit(resources.getString(textKey), data, cut)
-    }
+    override fun apply(image: Image, region: ImageRegion?): ImageEditRequest? =
+        region?.let { controller.request(it, resources.getString(textKey)) }
 }

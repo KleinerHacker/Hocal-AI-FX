@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.BorderPane?>
@@ -90,7 +91,11 @@
             <center>
                 <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
                     <ImageToolPanel fx:id="pnlTools" SplitPane.resizableWithParent="false"/>
-                    <ZoomImageView fx:id="imgView"/>
+                    <StackPane>
+                        <ZoomImageView fx:id="imgView"/>
+                        <ProgressIndicator fx:id="prgEdit" visible="false" mouseTransparent="true" maxWidth="48.0"
+                                           maxHeight="48.0"/>
+                    </StackPane>
                     <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"
                                SplitPane.resizableWithParent="false">
                         <StackPane alignment="TOP_LEFT">

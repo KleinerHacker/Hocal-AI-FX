@@ -30,6 +30,7 @@ val uiProject = ":app:hocal-ui"
 // A new module has to be added here.
 dependencies {
     dokka(project(uiProject))
+    dokka(project(":lib:async"))
     dokka(project(":lib:crypto"))
     dokka(project(":lib:gpu"))
     dokka(project(":lib:resources"))

@@ -9,7 +9,7 @@
 ## Skills
 
 * The skills carry binding rules. EVERY skill whose description names the situation at hand MUST be loaded BEFORE the
-  work starts, for a small change as well; several apply at the same time (`ui-styling` and `window`)
+  work starts, for a small change as well; several apply at the same time (`ui-architecture` and `window`)
 
 ## Concurrency
 

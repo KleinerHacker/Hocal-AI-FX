@@ -14,7 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 /**
  * An operation the image editor offers to change an image, whatever it is operated with. Every kind of operation - a
- * tool used with the mouse for instance - adds how it is used; all of them end in an [ImageEdit].
+ * tool used with the mouse for instance - adds how it is used; all of them end in an [ImageEditRequest], whose computation gives an [ImageEdit].
  */
 interface ImageOperation {
     /** Identifies the operation, unique among all operations of its kind. */

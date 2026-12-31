@@ -18,15 +18,15 @@ import javafx.scene.image.Image
 import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
 
 /**
- * Joins an [ImageTool] to the image view: the gestures of the view go to the tool, and the edit a gesture ends with
+ * Joins an [ImageTool] to the image view: the gestures of the view go to the tool, and the edit a gesture asks for
  * goes to [onEdit].
  *
  * @param tool The tool that is used.
- * @param onEdit Takes over the changed picture.
+ * @param onEdit Takes over the edit a gesture asks for.
  */
 internal class ImageToolInteraction(
     private val tool: ImageTool,
-    private val onEdit: (ImageEdit) -> Unit,
+    private val onEdit: (ImageEditRequest) -> Unit,
 ) : ImageInteraction {
     override val overlay: Node? get() = tool.overlay
 

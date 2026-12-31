@@ -35,7 +35,9 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.GeneralOperationGroup
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.compute
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperationGroup
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
@@ -132,17 +134,18 @@ class ImageFilterPanelIT {
     }
 
     /**
-     * Use case: "Apply" reports the name, the history data and the inverted picture; the picture of the panel stays.
+     * Use case: "Apply" reports the request for the filter; computed, it gives the name, the history data and the inverted
+     * picture. The picture of the panel stays.
      *
      * @param robot the robot that clicks
      */
     @Test
     fun reportsTheResultOfTheFilter(robot: FxRobot) {
         val picture = picture()
-        val reported = mutableListOf<ImageEdit>()
+        val reported = mutableListOf<ImageEditRequest>()
         fx {
             panel.image = picture
-            panel.onApply = EventHandler { reported.add(it.edit) }
+            panel.onApply = EventHandler { reported.add(it.request) }
         }
         layout()
         robot.clickOn(filter("negative"))
@@ -151,7 +154,9 @@ class ImageFilterPanelIT {
         robot.clickOn(apply())
         WaitForAsyncUtils.waitForFxEvents()
 
-        val edit = reported.single()
+        val request = reported.single()
+        assertEquals(TaskKinds.FILTER, request.kind)
+        val edit = request.compute(picture)
         assertEquals(bundle.getString("component.imageFilterPanel.filter.negative"), edit.name)
         assertEquals(FilterEntryData("negative"), edit.data)
         for (x in 0 until WIDTH) for (y in 0 until HEIGHT) {

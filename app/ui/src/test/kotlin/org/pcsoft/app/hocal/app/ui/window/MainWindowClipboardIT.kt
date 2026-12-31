@@ -406,13 +406,14 @@ class MainWindowClipboardIT {
     }
 
     /**
-     * Use case: an export only reads media, so pasting stays possible.
+     * Use case: only one operation runs at a time, so while media are exported nothing can be pasted; cutting and copying
+     * stay possible.
      */
     @Test
-    fun exportingKeepsPaste() {
+    fun exportingDisablesPaste() {
         val items = listOf(ExportItem(folder("Images").mediaModels[0], directory.resolve("exported.png")))
 
-        assertEquals(listOf(false, false, false), disabledWhile { ProjectManager.export(items) })
+        assertEquals(listOf(false, false, true), disabledWhile { ProjectManager.export(items) })
     }
 
     // Puts content onto the clipboard of the system the way another application does, and lets the window notice it the
