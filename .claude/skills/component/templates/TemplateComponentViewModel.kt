@@ -16,9 +16,16 @@ import org.pcsoft.app.hocal.fx.model.template.TemplatePartModel
  */
 class TemplateComponentViewModel : ViewModel {
 
+    private val controller = TemplateComponentController()
+
     /** The model shown; writable from outside, `null` for none. */
     val model: ObjectProperty<TemplatePartModel?> = SimpleObjectProperty(this, "model")
 
     /** The name of the current model; `null` if there is no model. It follows from [model], so it is no property. */
     val name: ObservableValue<String> = model.flatMap<String> { it?.nameProperty }
+
+    /** Renames the current model; the controller carries it out. */
+    fun rename(name: String) {
+        model.get()?.let { controller.rename(it, name) }
+    }
 }

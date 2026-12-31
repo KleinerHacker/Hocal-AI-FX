@@ -43,6 +43,8 @@ description: Rules for writing tests - JUnit, TestFX for headless Java FX UI tes
       they do is proven through what the user sees and does on the controls
     * Logic that is NOT part of the unit (writing files, name rules, helpers) lives in a class of its own and is tested
       on its own; a view model delegates to it
+    * A controller (`ui-architecture`) is such a class: it has a developer test of its own, `<Name>ControllerTest`,
+      which needs no window
     * An action that opens a dialog of the system (file and folder chooser) cannot be operated; the logic behind it
       lives in such a class, and only the opening stays in the view
 * A test reaches a UI element through its `fx:id`, exactly as TestFX offers it, and operates the element itself: fires

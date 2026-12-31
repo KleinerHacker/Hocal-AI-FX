@@ -20,6 +20,8 @@ class TemplateWindowViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
+    private val controller = TemplateWindowController()
+
     /**
      * The selected model; what the user chooses, so it is a property. The view binds the components to it.
      */
@@ -37,6 +39,11 @@ class TemplateWindowViewModel : ViewModel {
      * created.
      */
     val title: StringBinding by lazy { Bindings.createStringBinding({ resources.getString("window.template.title") }) }
+
+    /** Removes the name of the selection; [confirm] is the question of the view. */
+    fun clearName(confirm: () -> Boolean) {
+        selection.get()?.let { controller.clearName(it, confirm) }
+    }
 
     /** Asks the window to close, through the handler the window registered. */
     fun exit() {

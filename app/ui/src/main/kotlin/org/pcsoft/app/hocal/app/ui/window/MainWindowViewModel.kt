@@ -29,18 +29,22 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import org.pcsoft.app.hocal.app.ui.dialog.ExportCollision
+import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
-import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
+import org.pcsoft.app.hocal.app.data.Settings
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
 import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
-import org.pcsoft.app.hocal.fx.model.FolderConflict
+import org.pcsoft.app.hocal.fx.model.ExportFailure
+import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
-import org.pcsoft.app.hocal.fx.model.MediaConflict
 import org.pcsoft.app.hocal.fx.model.ProjectClipboard
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.ReplacedContent
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -54,19 +58,19 @@ import java.util.ResourceBundle
  * [ProjectManager], see [changingRunning] and [replaceBlocked].
  *
  * Holds what the controls of the main window are bound to: the window title, the selected container, the selected
- * media and the recent files and folders of the backstage, and offers what the buttons that work do. The project itself belongs to the
- * [ProjectManager]; this view model reaches it directly. The ribbon, the caption bar and the backstage themselves, with their texts and
- * enabled states, are defined in `MainWindowView.fxml`.
+ * media and the recent files and folders of the backstage. It reads the project of the [ProjectManager] for that; every
+ * action that changes the project, writes files or starts a background task is carried out by its
+ * [MainWindowController], to which this view model hands on what is selected. The ribbon, the caption bar and the
+ * backstage themselves, with their texts and enabled states, are defined in `MainWindowView.fxml`.
  *
- * The entries of the context menu of the folders act on [selectedFolder]; the view asks for names and before a folder
+ * The entries of the context menu of the folders act on [selectedFolder]; the view asks for names and before something
  * is deleted.
- *
- * "New", "Open", "Save", "Save As" and "Export" are carried out by the view of the window, see [MainWindowView]; the view
- * asks before media are deleted and the view model removes them, see [deleteSelected].
  */
 class MainWindowViewModel : ViewModel {
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
+
+    private val controller = MainWindowController()
 
     /**
      * The selected container, the project root or a folder; the tree writes it, the gallery and the status bar read
@@ -150,12 +154,22 @@ class MainWindowViewModel : ViewModel {
         Bindings.createObjectBinding({ tasks.firstOrNull { it.blocking }?.kind }, tasks)
 
     /** Drops the open edits of images. */
-    fun discardEdits() = AsyncTasks.discard { it.priority == TaskPriority.LOW }
+    fun discardEdits() = controller.discardEdits()
 
     /** Cancels the background task [id], if it allows that now. */
-    fun cancelTask(id: Long) {
-        AsyncTasks.cancel(id)
-    }
+    fun cancelTask(id: Long) = controller.cancelTask(id)
+
+    /** Aborts the running operation of the project, for the closing of the application. */
+    fun abort() = controller.abort()
+
+    /** Whether an operation of the project runs. */
+    val busy: Boolean get() = ProjectManager.isBusy
+
+    /** How many edits of images failed since the application started. */
+    val failedEdits: Int get() = ImageEditorWindowController.failedEdits
+
+    /** Whether the filters of the image editor compute on the GPU; shown in the status bar. */
+    val gpuAvailable: ReadOnlyBooleanProperty get() = FilterRuntime.shared.gpuAvailableProperty
 
     /** `true` while "Save" must not be used: without unsaved changes or while an operation runs. */
     val saveDisabled: BooleanBinding = Bindings.or(modified.not(), operationRunning)
@@ -202,94 +216,210 @@ class MainWindowViewModel : ViewModel {
     /** `true` while "Rename" of the media must not be used: unless exactly one is selected, and while a change runs. */
     val renameMediaDisabled: BooleanBinding = Bindings.or(changingRunning, Bindings.size(selectedMedia).isNotEqualTo(1))
 
-    /** Renames [medium]. */
-    fun renameMedia(medium: ProjectMediaModel, name: String) {
-        ProjectManager.renameMedia(medium, name)
+    //region Files of the application, used by the window
+
+    internal fun useFiles(statusFile: Path, settingsFile: Path, templatesDirectory: Path, dragDirectory: Path) {
+        controller.useFiles(statusFile, settingsFile, templatesDirectory, dragDirectory)
     }
 
-    /** Puts the selected media into the clipboard to be moved. */
-    fun cutMedia() {
-        if (selectedMedia.isNotEmpty()) ProjectManager.cutMedia(selectedMedia.toList())
+    internal fun loadSettings(): Settings = controller.loadSettings()
+
+    internal fun loadStatus(): MainWindowStatus = controller.loadStatus()
+
+    internal fun loadTemplates(): List<ProjectTemplate> = controller.loadTemplates()
+
+    /** Takes over what was read before the window is shown: the [settings] and the templates in [language]. */
+    internal fun restore(settings: Settings, language: String, read: List<ProjectTemplate>) {
+        controller.applySettings(settings)
+        templateLanguage = language
+        templateList.setAll(read)
     }
 
-    /** Puts the selected media into the clipboard to be copied. */
-    fun copyMedia() {
-        if (selectedMedia.isNotEmpty()) ProjectManager.copyMedia(selectedMedia.toList())
+    internal fun deleteLeftovers() = controller.deleteLeftovers()
+
+    internal fun close(status: MainWindowStatus) = controller.close(status)
+
+    //endregion
+
+    //region Project
+
+    /** Whether the project has unsaved changes. */
+    val hasUnsavedChanges: Boolean get() = ProjectManager.hasUnsavedChanges
+
+    /** The file the project is held in, `null` without one. */
+    val heldFile: Path? get() = ProjectManager.projectFile
+
+    /** Starts a new project of [template] and selects its root. */
+    fun newProject(template: ProjectTemplate) {
+        controller.newProject(template, templateLanguage)
+        selectedFolder.set(ProjectManager.projectProperty)
     }
 
-    /** Pastes copies of the copied media into [target] through the manager. */
-    fun pasteMedia(
-        target: ProjectContainerModel,
-        conflict: MediaConflict?,
-        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
-    ) {
-        ProjectManager.pasteMedia(target, conflict, onResult)
-    }
+    /** Whether [file] needs a password. */
+    fun requiresPassword(file: Path): Boolean = controller.requiresPassword(file)
 
-    /** Creates a folder of the given name below the selected container and selects it. */
-    fun createFolder(name: String) {
-        val parent = selectedFolder.get() ?: return
-        selectedFolder.set(ProjectManager.createFolder(parent, name))
-    }
-
-    /** Renames [folder]. */
-    fun renameFolder(folder: ProjectFolderModel, name: String) {
-        ProjectManager.renameFolder(folder, name)
-    }
-
-    /** Puts the selected folder into the clipboard to be moved. */
-    fun cutFolder() {
-        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::cutFolder)
-    }
-
-    /** Puts the selected folder into the clipboard to be copied. */
-    fun copyFolder() {
-        (selectedFolder.get() as? ProjectFolderModel)?.let(ProjectManager::copyFolder)
-    }
-
-    /** Pastes the folder of the clipboard into the selected container and selects it. */
-    fun pasteFolder() {
-        val target = selectedFolder.get() ?: return
-        selectedFolder.set(ProjectManager.pasteFolder(target))
-    }
-
-    /**
-     * Moves [folder] into [target] through the manager and selects the folder it ended up in. The user was asked about a
-     * conflict before, which is [conflict].
-     */
-    fun moveFolder(
-        folder: ProjectFolderModel,
-        target: ProjectContainerModel,
-        conflict: FolderConflict?,
-        onResult: (Result<ProjectFolderModel>) -> Unit,
-    ) {
-        ProjectManager.moveFolder(folder, target, conflict) { result ->
-            result.onSuccess { selectedFolder.set(it) }
+    /** Loads [file] in the background and selects the root of the loaded project. */
+    fun load(file: Path, password: CharArray?, onResult: (Result<Unit>) -> Unit) {
+        controller.load(file, password) { result ->
+            result.onSuccess { selectedFolder.set(ProjectManager.projectProperty) }
             onResult(result)
         }
     }
 
-    /** Moves [media] into [target] through the manager; the shown folder stays selected. */
-    fun moveMedia(
+    /** Saves the project into the file it is held in. */
+    fun save(onResult: (Result<Unit>) -> Unit) = controller.save(onResult)
+
+    /** Saves the project into [file], protected by [password] if given. */
+    fun saveAs(file: Path, password: CharArray?, onResult: (Result<Unit>) -> Unit) =
+        controller.saveAs(file, password, onResult)
+
+    //endregion
+
+    //region Import and export
+
+    /** Imports [files] into the selected container, without one into the project root. */
+    internal fun importFiles(files: List<Path>, prompts: MainWindowPrompts) {
+        controller.importFiles(selectedFolder.get() ?: ProjectManager.projectProperty, files, prompts)
+    }
+
+    /** Imports the files dropped from outside into [target]. */
+    internal fun importDropped(target: ProjectContainerModel, files: List<Path>, prompts: MainWindowPrompts) {
+        controller.importDropped(target, files, prompts)
+    }
+
+    /** The file name an export of [medium] proposes. */
+    fun exportFileName(medium: ProjectMediaModel): String = MediaExport.fileName(medium)
+
+    /** What an export of [medium] into the file [target] writes. */
+    fun exportIntoFile(medium: ProjectMediaModel, target: Path): List<ExportItem> =
+        controller.exportIntoFile(medium, target)
+
+    /** What an export of [media] into [folder] writes, `null` if the user cancelled. */
+    internal fun exportIntoFolder(
         media: List<ProjectMediaModel>,
-        target: ProjectContainerModel,
-        conflict: MediaConflict?,
-        onResult: (Result<List<ProjectMediaModel>>) -> Unit,
-    ) {
-        ProjectManager.moveMedia(media, target, conflict, onResult)
+        folder: Path,
+        onCollision: (List<String>) -> ExportCollision,
+    ): List<ExportItem>? = controller.exportIntoFolder(media, folder, onCollision)
+
+    /** Writes [items] in the background; [onResult] gets the media that could not be written. */
+    fun export(items: List<ExportItem>, onResult: (List<ExportFailure>) -> Unit) = controller.export(items, onResult)
+
+    //endregion
+
+    //region Media and folders
+
+    /** The names of the other media beside [medium] in the selected container, `null` without one. */
+    fun otherMediaNames(medium: ProjectMediaModel): List<String>? =
+        selectedFolder.get()?.mediaModels?.filter { it !== medium }?.map { it.name.orEmpty() }
+
+    /** Renames [medium]. */
+    fun renameMedia(medium: ProjectMediaModel, name: String) = controller.renameMedia(medium, name)
+
+    /** The names of the folders beside [folder], `null` if it is no part of the project. */
+    fun siblingNames(folder: ProjectFolderModel): List<String>? =
+        ProjectManager.parentOf(folder)?.folderModels?.filter { it !== folder }?.map { it.name.orEmpty() }
+
+    /** Puts the selected media into the clipboard to be moved. */
+    fun cutMedia() {
+        if (selectedMedia.isEmpty()) return
+        controller.cutMedia(selectedMedia.toList())
+        readSystemClipboard()
+    }
+
+    /** Puts the selected media into the clipboard to be copied. */
+    internal fun copyMedia(prompts: MainWindowPrompts) {
+        if (selectedMedia.isEmpty()) return
+        controller.copyMedia(selectedMedia.toList(), prompts)
+        readSystemClipboard()
+    }
+
+    /** "Paste" of the media into the shown folder. */
+    internal fun paste(prompts: MainWindowPrompts) {
+        val target = selectedFolder.get() ?: return
+        controller.paste(target, pictureName(), prompts)
+    }
+
+    /** "Paste" of the folder tree into the selected node; a pasted folder is selected. */
+    internal fun pasteIntoSelected(prompts: MainWindowPrompts) {
+        val target = selectedFolder.get() ?: return
+        controller.pasteIntoFolder(target, pictureName(), prompts) { selectedFolder.set(it) }
+    }
+
+    // The name a pasted picture without a file gets.
+    private fun pictureName(): String = resources.getString("window.main.paste.imageName")
+
+    /** Creates a folder of the given name below the selected container and selects it. */
+    fun createFolder(name: String) {
+        val parent = selectedFolder.get() ?: return
+        selectedFolder.set(controller.createFolder(parent, name))
+    }
+
+    /** Renames [folder]. */
+    fun renameFolder(folder: ProjectFolderModel, name: String) = controller.renameFolder(folder, name)
+
+    /** Puts the selected folder into the clipboard to be moved. */
+    fun cutFolder() {
+        val folder = selectedFolder.get() as? ProjectFolderModel ?: return
+        controller.cutFolder(folder)
+        readSystemClipboard()
+    }
+
+    /** Puts the selected folder into the clipboard to be copied. */
+    internal fun copyFolder(prompts: MainWindowPrompts) {
+        val folder = selectedFolder.get() as? ProjectFolderModel ?: return
+        controller.copyFolder(folder, prompts)
+        readSystemClipboard()
     }
 
     /** Deletes [folder] with everything in it and selects the container it lay in. The user was asked before. */
     fun deleteFolder(folder: ProjectFolderModel) {
-        val parent = ProjectManager.parentOf(folder) ?: return
-        ProjectManager.deleteFolder(folder)
-        selectedFolder.set(parent)
+        controller.deleteFolder(folder)?.let { selectedFolder.set(it) }
     }
 
     /** What lies in [container], everything below it included. */
     fun folderStatistics(container: ProjectContainerModel): FolderStatistics = ProjectManager.folderStatistics(container)
 
-    private var templateStore = ProjectTemplateStore()
+    /** What replacing the namesake of [folder] in [target] would remove. */
+    fun replacedContent(folder: ProjectFolderModel, target: ProjectContainerModel): ReplacedContent =
+        ProjectManager.replacedContent(folder, target)
+
+    /** The media whose names clash if [folder] is merged into [into]. */
+    fun mergeDuplicates(folder: ProjectFolderModel, into: ProjectFolderModel): List<ProjectMediaModel> =
+        ProjectManager.mergeDuplicates(folder, into)
+
+    //endregion
+
+    //region Moving, clipboard of the system and dragging out
+
+    /** Moves the selected media into [target]. */
+    internal fun moveSelected(target: ProjectContainerModel, prompts: MainWindowPrompts) {
+        controller.moveMedia(selectedMedia.toList(), target, prompts)
+    }
+
+    /** Moves [folder] into [target] and selects the folder it ended up in. */
+    internal fun moveFolder(folder: ProjectFolderModel, target: ProjectContainerModel, prompts: MainWindowPrompts) {
+        controller.moveFolder(folder, target, prompts) { selectedFolder.set(it) }
+    }
+
+    /** Reads whether the clipboard of the system holds something from outside, which "Paste" follows. */
+    fun readSystemClipboard() {
+        externalContent.set(controller.hasExternalContent())
+    }
+
+    /** Starts to drag [folder], or else [media], out of the window; returns the files of the drag, still empty. */
+    fun dragOut(folder: ProjectFolderModel?, media: List<ProjectMediaModel>): List<Path> =
+        controller.dragOut(folder, media)
+
+    /** The drag was dropped inside the window. */
+    fun droppedInside() = controller.droppedInside()
+
+    /** The drag leaves the window; the content of the files is written now. */
+    fun dragLeft() = controller.dragLeft()
+
+    /** The drag has ended. */
+    fun dragDone() = controller.dragDone()
+
+    //endregion
 
     private val templateList = FXCollections.observableArrayList<ProjectTemplate>()
 
@@ -300,26 +430,9 @@ class MainWindowViewModel : ViewModel {
     var templateLanguage: String = "en"
         private set
 
-    /**
-     * Takes the templates from [store] from now on and reads them; set by the window.
-     *
-     * @param store where the templates are read from
-     * @param language the language code of the user interface
-     * @param read what [store] holds, if it was read before
-     */
-    fun readTemplatesFrom(
-        store: ProjectTemplateStore,
-        language: String,
-        read: List<ProjectTemplate> = store.load(),
-    ) {
-        templateStore = store
-        templateLanguage = language
-        templateList.setAll(read)
-    }
-
     /** Reads the templates again, for instance when the "File" page is opened. */
     fun refreshTemplates() {
-        templateList.setAll(templateStore.load())
+        templateList.setAll(controller.readTemplates())
     }
 
     /** The opened and saved project files, newest first; the view keeps it in step with the settings. */
@@ -383,13 +496,12 @@ class MainWindowViewModel : ViewModel {
     private fun containerMedia(): List<ProjectMediaModel> = selectedFolder.get()?.mediaModels?.toList() ?: emptyList()
 
     /**
-     * Removes the selected media from the project through the [ProjectManager], which also frees their content and marks
-     * the project as modified. The user was asked before; the selection follows the project and is empty afterwards. Has to be
-     * called on the FX thread.
+     * Removes the selected media from the project, which also frees their content and marks the project as modified. The
+     * user was asked before; the selection follows the project and is empty afterwards. Has to be called on the FX thread.
      *
      * @return how many media were removed
      */
-    fun deleteSelected(): Int = ProjectManager.delete(selectedMedia.toList())
+    fun deleteSelected(): Int = controller.delete(selectedMedia.toList())
 
     /** Asks the window to close, through the handler the window registered; the window may ask about unsaved changes. */
     fun exit() {

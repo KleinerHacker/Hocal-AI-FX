@@ -5,7 +5,8 @@ description: Architecture of a Java FX alert (dialog) - plain Alert vs. own cont
 
 # Java FX Dialogs
 
-* The rules of `ui-styling` apply, those for declaring and binding components included
+* The rules of `ui-architecture` apply, those for declaring and binding components included; texts and look follow
+  `ui-styling`
 * Templates: `TemplateDialog.kt`, `TemplateDialogView.kt`, `TemplateDialogViewModel.kt`, `TemplateDialogView.fxml` under
   `templates/`; `PasswordChoiceDialog` with its view, view model and FXML is the built example
 

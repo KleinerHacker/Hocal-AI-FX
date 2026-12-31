@@ -211,7 +211,6 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     private fun edit(request: ImageEditRequest) {
         val id = viewModel.media.get()?.id
         viewModel.edit(request) { message ->
-            failedEdits++
             // The edit goes on without the window, so the error goes where the user is. Shown later, so that the dialog
             // does not hold up the queue of the tasks.
             Platform.runLater {
@@ -221,12 +220,5 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
                 HocalDialog.error(owner, message)
             }
         }
-    }
-
-    /** What the main window has to know of the editors. */
-    internal companion object {
-        /** How many edits of any editor window could not be stored; a wait for the edits does not go on behind one. */
-        var failedEdits: Int = 0
-            private set
     }
 }

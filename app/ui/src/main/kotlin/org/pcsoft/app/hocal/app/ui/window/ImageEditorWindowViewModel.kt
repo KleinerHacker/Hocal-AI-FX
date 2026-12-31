@@ -21,30 +21,27 @@ import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.image.Image
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
-import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.async.TaskPriority
-import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
-import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
-import java.io.IOException
-import java.io.InputStream
+import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
-import java.util.UUID
 
 /**
- * View model of [ImageEditorWindow]: the edited medium, what follows from it and the one place that queues and stores an
- * edit.
+ * View model of [ImageEditorWindow]: the edited medium and what follows from it. Edits, pictures and the state file are
+ * the business of its [ImageEditorWindowController].
  */
 class ImageEditorWindowViewModel : ViewModel {
 
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
+
+    private val controller = ImageEditorWindowController()
 
     /** The medium that is edited; writable from outside. */
     val media: ObjectProperty<ProjectMediaModel?> = SimpleObjectProperty(this, "media")
@@ -60,7 +57,7 @@ class ImageEditorWindowViewModel : ViewModel {
      */
     val image: ObservableValue<Image?> = media.flatMap {
         val history = requireNotNull(it).historyModels
-        Bindings.createObjectBinding<Image?>({ decoded(history.last()) }, history)
+        Bindings.createObjectBinding<Image?>({ controller.image(history.last()) }, history)
     }
 
     /** `true` while a project is loaded; the media shown are about to go then. */
@@ -77,62 +74,26 @@ class ImageEditorWindowViewModel : ViewModel {
     )
 
     /**
-     * The one place that stores an edit: it queues [request] for the medium of the window. It is computed from the newest
-     * version the medium has when its turn comes, and its result becomes the next version, from which the shown picture
-     * and the history list follow. It goes on if the window is closed. It is called on the FX thread.
+     * Queues [request] for the medium of the window, see [ImageEditorWindowController.edit]; the shown picture and the
+     * history list follow its result. It is called on the FX thread.
      *
      * @param report shows the message for the user if the edit could not be stored; called on the FX thread.
      */
     fun edit(request: ImageEditRequest, report: (String) -> Unit) {
         val medium = checkNotNull(media.get()) { "The window has no medium" }
-        fullMessage(medium)?.let { return report(it) }
-        val id = checkNotNull(medium.id)
-        var content = ByteArray(0)
-        var picture: Image? = null
-        var edit: ImageEdit? = null
-        var refused: String? = null
-        AsyncTasks.submit(
-            asyncTask(request.kind, TaskPriority.LOW, medium.name.orEmpty(), request.name, tag = id) {
-                // A medium that was moved has a new model, so it is found by its id; a removed one drops the task.
-                asyncUiStep(cancellable = true) {
-                    content = ProjectManager.resolveContent(current(id).historyModels.last()).use { it.readAllBytes() }
-                }
-                asyncStep(cancellable = true) { picture = decoded(content) }
-                request.addTo(this, { checkNotNull(picture) }) { edit = it }
-                asyncUiStep { refused = store(current(id), checkNotNull(edit)) }
-                asyncDone { failure ->
-                    val message = failure?.let { message("window.imageEditor.error.store", it.message.orEmpty()) }
-                    (message ?: refused)?.let(report)
-                }
-            },
-        )
+        controller.edit(medium, request) { report(textOf(it)) }
     }
 
-    private fun current(id: UUID): ProjectMediaModel =
-        checkNotNull(ProjectManager.findMedium(id)) { "The medium is no part of the project" }
+    internal fun useFiles(statusFile: Path) = controller.useFiles(statusFile)
 
-    private fun fullMessage(medium: ProjectMediaModel): String? =
-        if (medium.historyModels.size < ProjectFileFormat.HISTORY_MAX_SIZE) {
-            null
-        } else {
-            message("window.imageEditor.error.full", ProjectFileFormat.HISTORY_MAX_SIZE)
-        }
+    internal fun loadStatus(): ImageEditorWindowStatus = controller.loadStatus()
 
-    // The message for the user if the edit could not be stored, otherwise null.
-    private fun store(medium: ProjectMediaModel, edit: ImageEdit): String? = fullMessage(medium) ?: try {
-        ProjectManager.addHistoryEntry(medium, edit.name, edit.content, edit.data)
-        null
-    } catch (exception: IOException) {
-        message("window.imageEditor.error.store", exception.message.orEmpty())
+    internal fun saveStatus(status: ImageEditorWindowStatus) = controller.saveStatus(status)
+
+    private fun textOf(failure: ImageEditFailure): String = when (failure) {
+        is ImageEditFailure.Full -> message("window.imageEditor.error.full", ProjectFileFormat.HISTORY_MAX_SIZE)
+        is ImageEditFailure.NotStored -> message("window.imageEditor.error.store", failure.reason)
     }
-
-    private fun decoded(entry: HistoryEntryModel): Image =
-        ProjectManager.resolveContent(entry).use(ImageFiles::read)
-            // An empty stream is the plain way to a picture in the state of an error.
-            ?: Image(InputStream.nullInputStream())
-
-    private fun decoded(content: ByteArray): Image =
-        checkNotNull(ImageFiles.read(content.inputStream())) { "The content cannot be read as a picture" }
 
     private fun message(key: String, argument: Any?): String = MessageFormat.format(resources.getString(key), argument)
 }
