@@ -37,6 +37,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, a negative 
 | Temporary media files encrypted with a one time password     | Implemented (library)      |
 | Observable Java FX models of a project                       | Implemented (library)      |
 | Main window with application icon, English and German texts  | Implemented                |
+| Splash screen while the application starts                   | Implemented                |
 | Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
@@ -106,8 +107,8 @@ on the processor, and the tests that compare both are skipped.
 ./gradlew run
 ```
 
-This starts the application and opens the main window titled "Hocal AI" with its ribbon, tree, gallery and
-status bar. "File tab > New" starts a project from a template (built in, or a YAML file of your own in
+This starts the application. A splash screen shows the logo while settings are read, then the main window titled
+"Hocal AI" opens with its ribbon, tree, gallery and status bar. "File tab > New" starts a project from a template (built in, or a YAML file of your own in
 `~/.hocal-ai/templates`) and the "Exit" icon at the bottom of the "File" tab closes
 the application; entries whose features do not exist yet are disabled. The texts follow the language of the system; English and German exist.
 

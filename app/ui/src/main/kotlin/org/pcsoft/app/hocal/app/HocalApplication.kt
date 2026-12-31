@@ -13,24 +13,69 @@
 package org.pcsoft.app.hocal.app
 
 import javafx.application.Application
+import javafx.application.Platform
+import javafx.scene.control.ProgressIndicator
 import javafx.stage.Stage
+import org.pcsoft.app.hocal.app.data.MainWindowStatus
+import org.pcsoft.app.hocal.app.data.ProjectTemplate
+import org.pcsoft.app.hocal.app.data.Settings
+import org.pcsoft.app.hocal.app.startup.Startup
+import org.pcsoft.app.hocal.app.startup.StartupContext
+import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
+import org.pcsoft.app.hocal.app.ui.window.SplashWindow
 import org.slf4j.LoggerFactory
+import java.text.MessageFormat
+import java.util.ResourceBundle
 
 /**
- * The Java FX application: shows the main window.
+ * The Java FX application: shows the splash while [Startup] does what has to be done first, then the main window.
  */
 class HocalApplication : Application() {
 
     /**
-     * Shows the main window. The primary stage of the toolkit stays unused, because the main window is a stage of
-     * its own; the application ends with the last window.
+     * Shows the splash and starts the jobs behind it. The primary stage of the toolkit stays unused, because both
+     * windows are stages of their own; the application ends with the last window.
      *
      * @param primaryStage the stage the toolkit provides
      */
     override fun start(primaryStage: Stage) {
         logger.info("Starting Hocal AI")
-        MainWindow().show()
+        val splash = SplashWindow()
+        splash.show()
+        val context = StartupContext()
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        Startup.run(
+            context,
+            onProgress = {
+                val text = MessageFormat.format(bundle.getString(it.messageKey), *it.arguments.toTypedArray())
+                splash.messageProperty.set(text)
+                splash.progressProperty.set(it.fraction ?: ProgressIndicator.INDETERMINATE_PROGRESS)
+            },
+            onDone = { runCatching { showMainWindow(context, splash) }.onFailure { fail(splash, it) } },
+            onError = { fail(splash, it) },
+        )
+    }
+
+    // The main window is shown first: closing the only window would end the application.
+    private fun showMainWindow(context: StartupContext, splash: SplashWindow) {
+        val window = MainWindow()
+        window.restore(
+            context.get<Settings>(),
+            context.get<MainWindowStatus>(),
+            context.get<List<ProjectTemplate>>(),
+        )
+        window.show()
+        splash.fadeOut()
+    }
+
+    private fun fail(splash: SplashWindow, cause: Throwable) {
+        logger.error("The application cannot be started", cause)
+        splash.isAlwaysOnTop = false
+        val bundle = ResourceBundle.getBundle("messages/bundle")
+        val reason = cause.localizedMessage ?: cause.javaClass.simpleName
+        HocalDialog.error(splash, MessageFormat.format(bundle.getString("window.splash.error"), reason))
+        Platform.exit()
     }
 
     private companion object {

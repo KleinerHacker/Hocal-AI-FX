@@ -265,11 +265,16 @@ class MainWindowViewModel : ViewModel {
      *
      * @param store where the templates are read from
      * @param language the language code of the user interface
+     * @param read what [store] holds, if it was read before
      */
-    fun readTemplatesFrom(store: ProjectTemplateStore, language: String) {
+    fun readTemplatesFrom(
+        store: ProjectTemplateStore,
+        language: String,
+        read: List<ProjectTemplate> = store.load(),
+    ) {
         templateStore = store
         templateLanguage = language
-        refreshTemplates()
+        templateList.setAll(read)
     }
 
     /** Reads the templates again, for instance when the "File" page is opened. */

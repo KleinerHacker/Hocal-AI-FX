@@ -1,36 +1,29 @@
 package org.pcsoft.app.hocal.app.startup
 
-import io.github.classgraph.ClassGraph
-import javafx.application.Application
+import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
+import kotlin.concurrent.thread
 
-/**
- * Runs every [StartupStep] on a background thread, then calls back on the FX thread.
- *
- * [discoverSteps] scans the package `org.pcsoft.app.hocal.app.startup.step` for [StartupStep]
- * implementations and sorts them by [StartupOrder]. An unhandled exception from a step aborts the
- * startup and is reported instead of being swallowed.
- */
+/** Simplified template: runs the listed steps on a background thread and reports the end on the FX thread. */
 object Startup {
-    fun discoverSteps(): List<StartupStep> =
-        ClassGraph().enableClassInfo().acceptPackages("org.pcsoft.app.hocal.app.startup.step").scan().use { scan ->
-            scan.getClassesImplementing(StartupStep::class.java.name)
-                .loadClasses(StartupStep::class.java)
-                .sortedBy { it.getAnnotation(StartupOrder::class.java)?.value ?: StartupOrder.DEFAULT }
-                .map { it.getDeclaredConstructor().newInstance() }
-        }
+    /** The jobs of the application, run in this order. A new job is added here. */
+    val steps: List<StartupStep>
+        get() = listOf(/* TemplateStep() */)
 
-    /** Runs every discovered step, one after another, then calls [onDone] on the FX thread. */
-    fun run(app: Application, onDone: () -> Unit) {
-        Thread {
-            Thread.sleep(1000)
-            val context = StartupContext(app)
-            try {
-                discoverSteps().forEach { it.run(context) }
-            } catch (e: Exception) {
-                context.onFxThread { /* report text.startup.error.* and stop the application */ }
-                return@Thread
-            }
-            context.onFxThread(onDone)
-        }.start()
+    fun run(
+        context: StartupContext,
+        onProgress: (fraction: Double?, messageKey: String) -> Unit,
+        onDone: () -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        thread(isDaemon = true, name = "hocal-startup") {
+            val failure = runCatching {
+                context.onReport = { fraction, messageKey, _ -> runOnFxThread { onProgress(fraction, messageKey) } }
+                steps.forEach { step ->
+                    runOnFxThread { onProgress(null, step.messageKey) }
+                    step.run(context)
+                }
+            }.exceptionOrNull()
+            runOnFxThread { if (failure == null) onDone() else onError(failure) }
+        }
     }
 }

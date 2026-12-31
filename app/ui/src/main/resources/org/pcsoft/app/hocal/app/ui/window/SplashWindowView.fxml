@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.Double?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.paint.Color?>
+<?import javafx.scene.shape.Ellipse?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- The picture is 360 px wide; the margin of 40 px around it leaves room for the shadow. The status lies below. -->
+<Pane xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.pcsoft.app.hocal.app.ui.window.SplashWindowView"
+      fx:id="pnlRoot" prefWidth="440.0" prefHeight="446.0" style="-fx-background-color: transparent;"
+      stylesheets="@SplashWindow.css">
+    <ImageView fx:id="imgSplash" layoutX="40.0" layoutY="40.0" fitWidth="360.0" preserveRatio="true" smooth="true"
+               cache="true">
+        <Image url="@splash.png"/>
+        <effect>
+            <DropShadow radius="24.0" offsetY="8.0" color="#00000099"/>
+        </effect>
+    </ImageView>
+    <!-- The dotted circle in the right ear, tilted like the glowing ring around it. -->
+    <Ellipse fx:id="elpRing" centerX="317.6" centerY="222.3" radiusX="12.5" radiusY="26.2" rotate="17.8"
+             fill="TRANSPARENT" stroke="#82f5ff" strokeWidth="4.0" strokeLineCap="ROUND">
+        <strokeDashArray>
+            <Double fx:value="0.0"/>
+            <Double fx:value="8.96"/>
+        </strokeDashArray>
+    </Ellipse>
+    <VBox fx:id="pnlStatus" layoutX="60.0" layoutY="386.0" prefWidth="320.0" spacing="6.0" styleClass="splash-status">
+        <HBox spacing="8.0">
+            <Label fx:id="lblMessage" styleClass="splash-text" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblPercent" styleClass="splash-text" minWidth="-Infinity"/>
+        </HBox>
+        <ProgressBar fx:id="prgStartup" styleClass="splash-progress" maxWidth="Infinity" progress="-1.0"/>
+    </VBox>
+</Pane>
