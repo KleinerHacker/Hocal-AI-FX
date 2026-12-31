@@ -36,7 +36,7 @@ class ImageFilterPanelView : FxmlView<ImageFilterPanelViewModel>, Initializable 
     override fun initialize(location: URL?, resources: ResourceBundle?) = Unit
 
     /** Builds the panes of [filters] once. */
-    fun showFilters(filters: List<ImageFilter>) {
+    fun showFilters(filters: List<ImageFilter<*>>) {
         val panes = filters.groupBy { it.group }.map { (group, groupFilters) ->
             ImageOperationGroupPane().also { pane ->
                 pane.id = "group-${group.id}"
@@ -50,7 +50,7 @@ class ImageFilterPanelView : FxmlView<ImageFilterPanelViewModel>, Initializable 
         pnlRoot.expandedPane = panes.firstOrNull()
     }
 
-    private fun createButton(filter: ImageFilter): ImageFilterButton = ImageFilterButton().also {
+    private fun createButton(filter: ImageFilter<*>): ImageFilterButton = ImageFilterButton().also {
         it.id = "operation-${filter.id}"
         it.operation = filter
         it.disableProperty().bind(viewModel.image.isNull)

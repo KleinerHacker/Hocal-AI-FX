@@ -12,9 +12,11 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
+
 /** Turns the picture into its negative: every colour channel is inverted, the alpha channel stays. It has no settings. */
-data object NegativeFilter : ImageFilter {
-    override val id: String = "negative"
+data object NegativeFilter : ImageFilter<NegativeFilterSettings> {
+    override val defaultSettings: NegativeFilterSettings = NegativeFilterSettings
     override val textKey: String = "component.imageFilterPanel.filter.negative"
     override val icon: String = "negative"
     override val group: ImageOperationGroup = GeneralOperationGroup
@@ -25,7 +27,7 @@ data object NegativeFilter : ImageFilter {
         width: Int,
         height: Int,
         rows: IntRange,
-        settings: Map<String, String>,
+        settings: NegativeFilterSettings,
     ) {
         for (pixel in rows.first * width * 4 until (rows.last + 1) * width * 4 step 4) {
             output[pixel] = 1f - input[pixel]
@@ -35,7 +37,7 @@ data object NegativeFilter : ImageFilter {
         }
     }
 
-    override fun gpuKernel(settings: Map<String, String>): String =
+    override fun gpuKernel(settings: NegativeFilterSettings): String =
         """
         __kernel void filter_image(__global const float* input, __global float* output,
                                    const int width, const int height) {

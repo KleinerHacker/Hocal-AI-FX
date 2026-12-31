@@ -111,7 +111,7 @@ class ImageFilterPanelIT {
     @Test
     fun reportsTheChosenFilter(robot: FxRobot) {
         val picture = picture()
-        val chosen = mutableListOf<ImageFilter>()
+        val chosen = mutableListOf<ImageFilter<*>>()
         fx {
             panel.image = picture
             panel.onOpenFilter = EventHandler { chosen.add(it.filter) }
@@ -146,9 +146,9 @@ class ImageFilterPanelIT {
         panel.scene.root.layout()
     }
 
-    private fun entry(filter: ImageFilter) = panel.lookup("#operation-${filter.id}") as ImageFilterButton
+    private fun entry(filter: ImageFilter<*>) = panel.lookup("#operation-${filter.id}") as ImageFilterButton
 
-    private fun button(filter: ImageFilter) = entry(filter).lookup("#btnFilter") as Button
+    private fun button(filter: ImageFilter<*>) = entry(filter).lookup("#btnFilter") as Button
 
     private fun picture(): Image = WritableImage(4, 3)
 }

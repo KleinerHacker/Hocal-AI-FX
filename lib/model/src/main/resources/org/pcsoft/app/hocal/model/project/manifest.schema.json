@@ -198,6 +198,17 @@
       "description": "A version that was not derived from any other one."
     },
     "filterData": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/negativeFilterData"
+        },
+        {
+          "$ref": "#/$defs/blackWhiteFilterData"
+        }
+      ],
+      "description": "A version a filter produced. 'filterId' names the filter; every filter has settings of its own. An unknown filter is a structural fault."
+    },
+    "negativeFilterData": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -209,19 +220,61 @@
           "const": "filter"
         },
         "filterId": {
-          "type": "string",
-          "minLength": 1,
+          "const": "negative",
           "description": "Id of the filter that produced the version."
         },
         "settings": {
           "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Settings the filter was applied with, as text by their names. A missing object is the same as an empty one."
+          "additionalProperties": false,
+          "description": "The filter has no settings; the mapping is not written."
         }
       },
-      "description": "A version a filter produced."
+      "description": "A version the negative filter produced."
+    },
+    "blackWhiteFilterData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "filterId"
+      ],
+      "properties": {
+        "type": {
+          "const": "filter"
+        },
+        "filterId": {
+          "const": "blackWhite",
+          "description": "Id of the filter that produced the version."
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Mean of red, green and blue above which a pixel gets the light colour."
+            },
+            "inverted": {
+              "type": "boolean",
+              "description": "Whether the two colours are swapped."
+            },
+            "light": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "The light colour."
+            },
+            "dark": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "The dark colour."
+            }
+          },
+          "description": "The settings of the filter; a missing one has its default."
+        }
+      },
+      "description": "A version the black and white filter produced."
     },
     "cropData": {
       "type": "object",

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 
 @ExtendWith(ApplicationExtension::class)
@@ -34,29 +36,28 @@ class GpuFilterExecutorTest {
         val gpu = executor
         if (System.getenv("HOCAL_OPENCL_REQUIRED") != null) assertNotNull(gpu, "OpenCL is installed, but not found")
         assumeTrue(gpu != null, "No OpenCL platform")
-        val input = testPixels(17, 11)
 
-        val expected = CpuFilterExecutor().run(case.filter, input, 17, 11, case.settings)
-        val actual = gpu!!.run(case.filter, input, 17, 11, case.settings)
-
-        assertArrayEquals(expected, actual, 0.0001f, case.filter.id)
+        assertArrayEquals(case.run(CpuFilterExecutor()), case.run(gpu!!), 0.0001f, case.toString())
     }
 
     /** A filter and the settings it is compared with. */
-    class Case(val filter: ImageFilter, val settings: Map<String, String> = emptyMap()) {
-        override fun toString(): String = "${filter.id} $settings"
+    class Case internal constructor(
+        private val name: String,
+        private val computation: (FilterExecutor) -> FloatArray,
+    ) {
+        internal fun run(executor: FilterExecutor): FloatArray = computation(executor)
+
+        override fun toString(): String = name
     }
 
     companion object {
         private val executor by lazy { GpuFilterExecutor.create() }
 
+        private fun <S : FilterSettings> case(filter: ImageFilter<S>, settings: S = filter.defaultSettings): Case =
+            Case("${filter.id} $settings") { it.run(filter, testPixels(17, 11), 17, 11, settings) }
+
         @JvmStatic
-        fun filters(): List<Case> = ImageFilter.standard().map { Case(it) } + listOf(
-            Case(ShiftFilter(), mapOf("amount" to "0.5")),
-            Case(
-                BlackWhiteFilter,
-                mapOf("threshold" to "0.20", "inverted" to "true", "light" to "#FFCC00", "dark" to "#102030"),
-            ),
-        )
+        fun filters(): List<Case> = ImageFilter.standard().map { case(it) } +
+            case(BlackWhiteFilter, BlackWhiteFilterSettings(0.2, true, "#FFCC00", "#102030"))
     }
 }

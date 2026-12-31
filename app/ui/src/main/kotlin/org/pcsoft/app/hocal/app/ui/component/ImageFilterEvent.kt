@@ -21,7 +21,7 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
  *
  * @property filter the chosen filter
  */
-class ImageFilterEvent(val filter: ImageFilter) : Event(TYPE) {
+class ImageFilterEvent(val filter: ImageFilter<*>) : Event(TYPE) {
 
     /** The type of this event. */
     companion object {

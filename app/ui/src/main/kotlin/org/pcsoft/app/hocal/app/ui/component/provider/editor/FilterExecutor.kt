@@ -12,8 +12,16 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
+
 /** One way to run a filter, on the processor or on the GPU. */
-internal fun interface FilterExecutor {
+internal interface FilterExecutor {
     /** The result of [filter] for the pixels [input], laid out as [ImageFilter] describes them. */
-    fun run(filter: ImageFilter, input: FloatArray, width: Int, height: Int, settings: Map<String, String>): FloatArray
+    fun <S : FilterSettings> run(
+        filter: ImageFilter<S>,
+        input: FloatArray,
+        width: Int,
+        height: Int,
+        settings: S,
+    ): FloatArray
 }

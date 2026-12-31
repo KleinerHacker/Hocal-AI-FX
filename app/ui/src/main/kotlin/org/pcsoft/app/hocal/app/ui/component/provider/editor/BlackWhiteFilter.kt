@@ -13,43 +13,23 @@
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import org.pcsoft.app.hocal.app.ui.component.BlackWhiteSettings
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 
 /**
  * Turns the picture into two colours: a pixel whose mean of red, green and blue, from 0 to 1, lies above the threshold
  * becomes the light colour, every other one, a mean equal to the threshold included, the dark colour. The alpha channel
  * stays.
  *
- * Settings, each with its default: [THRESHOLD] from 0 to 1 ([DEFAULT_THRESHOLD]), [INVERTED] `true` swaps the two
- * colours (`false`), [LIGHT] and [DARK] as `#RRGGBB` ([DEFAULT_LIGHT], [DEFAULT_DARK]).
+ * Its settings are [BlackWhiteFilterSettings].
  */
-data object BlackWhiteFilter : ImageFilter {
-    /** The key of the threshold. */
-    const val THRESHOLD: String = "threshold"
+data object BlackWhiteFilter : ImageFilter<BlackWhiteFilterSettings> {
+    override val defaultSettings: BlackWhiteFilterSettings = BlackWhiteFilterSettings()
 
-    /** The key of the swap of the two colours. */
-    const val INVERTED: String = "inverted"
-
-    /** The key of the light colour. */
-    const val LIGHT: String = "light"
-
-    /** The key of the dark colour. */
-    const val DARK: String = "dark"
-
-    /** The threshold without a setting. */
-    const val DEFAULT_THRESHOLD: Float = 0.5f
-
-    /** The light colour without a setting: white. */
-    const val DEFAULT_LIGHT: String = "#FFFFFF"
-
-    /** The dark colour without a setting: black. */
-    const val DEFAULT_DARK: String = "#000000"
-
-    override val id: String = "blackWhite"
     override val textKey: String = "component.imageFilterPanel.filter.blackWhite"
     override val icon: String = "black-white"
     override val group: ImageOperationGroup = GeneralOperationGroup
 
-    override fun createSettings(): FilterSettings = BlackWhiteSettings()
+    override fun createSettings(): FilterSettingsControls<BlackWhiteFilterSettings> = BlackWhiteSettings()
 
     override fun cpuKernel(
         input: FloatArray,
@@ -57,7 +37,7 @@ data object BlackWhiteFilter : ImageFilter {
         width: Int,
         height: Int,
         rows: IntRange,
-        settings: Map<String, String>,
+        settings: BlackWhiteFilterSettings,
     ) {
         val parameters = Parameters.of(settings)
         for (pixel in rows.first * width * 4 until (rows.last + 1) * width * 4 step 4) {
@@ -68,7 +48,7 @@ data object BlackWhiteFilter : ImageFilter {
         }
     }
 
-    override fun gpuKernel(settings: Map<String, String>): String {
+    override fun gpuKernel(settings: BlackWhiteFilterSettings): String {
         val parameters = Parameters.of(settings)
         val (aboveRed, aboveGreen, aboveBlue) = parameters.above.map { "${it}f" }
         val (belowRed, belowGreen, belowBlue) = parameters.below.map { "${it}f" }
@@ -90,21 +70,16 @@ data object BlackWhiteFilter : ImageFilter {
     // division, which a device may round differently, takes part.
     private class Parameters(val limit: Float, val above: FloatArray, val below: FloatArray) {
         companion object {
-            fun of(settings: Map<String, String>): Parameters {
-                val limit = (settings[THRESHOLD]?.toFloat() ?: DEFAULT_THRESHOLD) * 3f
-                val light = channels(settings[LIGHT] ?: DEFAULT_LIGHT)
-                val dark = channels(settings[DARK] ?: DEFAULT_DARK)
-                return if (settings[INVERTED].toBoolean()) {
-                    Parameters(limit, dark, light)
-                } else {
-                    Parameters(limit, light, dark)
-                }
+            fun of(settings: BlackWhiteFilterSettings): Parameters {
+                val limit = settings.threshold.toFloat() * 3f
+                val light = channels(settings.light)
+                val dark = channels(settings.dark)
+                return if (settings.inverted) Parameters(limit, dark, light) else Parameters(limit, light, dark)
             }
 
-            private fun channels(colour: String): FloatArray {
-                require(colour.length == 7 && colour.startsWith('#')) { "Not a colour of the form #RRGGBB: $colour" }
-                return FloatArray(3) { colour.substring(1 + it * 2, 3 + it * 2).toInt(16) / 255f }
-            }
+            // The settings only hold colours of the form #RRGGBB.
+            private fun channels(colour: String): FloatArray =
+                FloatArray(3) { colour.substring(1 + it * 2, 3 + it * 2).toInt(16) / 255f }
         }
     }
 }

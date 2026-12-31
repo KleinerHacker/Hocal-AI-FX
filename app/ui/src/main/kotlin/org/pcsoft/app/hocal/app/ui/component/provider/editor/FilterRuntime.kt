@@ -21,6 +21,7 @@ import org.pcsoft.app.hocal.async.AsyncScope
 import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import org.slf4j.LoggerFactory
 import kotlin.math.roundToInt
 
@@ -46,20 +47,24 @@ class FilterRuntime internal constructor(
      * Asks for [filter] to be applied with [settings].
      *
      * @param name The name of the history entry, in the language of the user interface.
-     * @param settings The settings; they are fixed now, a later change of the controls does not reach the request.
+     * @param settings The settings of the filter; being immutable, a later change of the controls does not reach the
+     * request.
      * @return The request, which computes the new picture together with its history data in steps; the picture it is
      * given stays as it is.
      */
-    fun request(filter: ImageFilter, name: String, settings: Map<String, String> = emptyMap()): ImageEditRequest {
-        val chosen = settings.toMap()
+    fun <S : FilterSettings> request(
+        filter: ImageFilter<S>,
+        name: String,
+        settings: S = filter.defaultSettings,
+    ): ImageEditRequest {
         return ImageEditRequest(TaskKinds.FILTER, name) { image ->
             val width = image.width.toInt()
             val height = image.height.toInt()
             val source = asyncStep { read(image, width, height) }
-            val target = asyncStep { runOnDevice(filter, source, width, height, chosen) }
-                ?: asyncComputeOnProcessor(filter, source, width, height, chosen)
+            val target = asyncStep { runOnDevice(filter, source, width, height, settings) }
+                ?: asyncComputeOnProcessor(filter, source, width, height, settings)
             asyncStep {
-                ImageEdit(name, FilterEntryData(filter.id, chosen), write(target, width, height))
+                ImageEdit(name, FilterEntryData(settings), write(target, width, height))
             }
         }
     }
@@ -69,7 +74,7 @@ class FilterRuntime internal constructor(
      * preview: it changes nothing and creates no history entry. Both versions of a filter give the same result, so the
      * preview shows what [request] does on the whole picture.
      */
-    fun preview(filter: ImageFilter, image: Image, settings: Map<String, String>): Image {
+    fun <S : FilterSettings> preview(filter: ImageFilter<S>, image: Image, settings: S): Image {
         val width = image.width.toInt()
         val height = image.height.toInt()
         val target = cpu.run(filter, read(image, width, height), width, height, settings)
@@ -77,12 +82,12 @@ class FilterRuntime internal constructor(
     }
 
     // Only without a result of the device; in parts, so that other work gets its turn in between.
-    private fun AsyncScope.asyncComputeOnProcessor(
-        filter: ImageFilter,
+    private fun <S : FilterSettings> AsyncScope.asyncComputeOnProcessor(
+        filter: ImageFilter<S>,
         source: FloatArray,
         width: Int,
         height: Int,
-        settings: Map<String, String>,
+        settings: S,
     ): FloatArray {
         val target = FloatArray(source.size)
         asyncForEach(cpu.parts(height)) { rows -> cpu.compute(filter, source, target, width, height, rows, settings) }
@@ -90,12 +95,12 @@ class FilterRuntime internal constructor(
     }
 
     // The result of the device, or null if the processor has to compute it.
-    private fun runOnDevice(
-        filter: ImageFilter,
+    private fun <S : FilterSettings> runOnDevice(
+        filter: ImageFilter<S>,
         input: FloatArray,
         width: Int,
         height: Int,
-        settings: Map<String, String>,
+        settings: S,
     ): FloatArray? {
         val device = gpu ?: return null
         return try {

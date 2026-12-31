@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 import org.pcsoft.app.hocal.gpu.GpuDevice
 import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.gpu.GpuKernel
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import org.slf4j.LoggerFactory
 
 /**
@@ -24,12 +25,12 @@ import org.slf4j.LoggerFactory
 internal class GpuFilterExecutor private constructor(private val device: GpuDevice) : FilterExecutor {
     private val kernels = HashMap<String, GpuKernel>()
 
-    override fun run(
-        filter: ImageFilter,
+    override fun <S : FilterSettings> run(
+        filter: ImageFilter<S>,
         input: FloatArray,
         width: Int,
         height: Int,
-        settings: Map<String, String>,
+        settings: S,
     ): FloatArray {
         val source = filter.gpuKernel(settings)
         val kernel = kernels.getOrPut(source) { device.compile(source, FUNCTION) }

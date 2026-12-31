@@ -17,6 +17,7 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import java.time.Instant
 import java.util.UUID
@@ -37,7 +38,7 @@ fun uuid(number: Int): UUID = UUID(0L, number.toLong())
 fun entry(number: Int = 1) = HistoryEntry(uuid(number), "png", CREATED)
 
 /** A later history entry with fixed values: the result of a filter. */
-fun edit(number: Int) = HistoryEntry(uuid(number), "png", CREATED, FilterEntryData("negative"))
+fun edit(number: Int) = HistoryEntry(uuid(number), "png", CREATED, FilterEntryData(NegativeFilterSettings))
 
 /** A media file with one history entry. */
 fun media(number: Int = 2) = ProjectMedia(uuid(number), "Portrait", mutableListOf(entry(number + 100)))

@@ -29,7 +29,7 @@ import java.util.ResourceBundle
  *
  * @param filters The filters in the order they are shown; only tests pass it.
  */
-class ImageFilterPanel(filters: List<ImageFilter> = ImageFilter.standard()) : Accordion() {
+class ImageFilterPanel(filters: List<ImageFilter<*>> = ImageFilter.standard()) : Accordion() {
     private val viewModel: ImageFilterPanelViewModel
 
     init {

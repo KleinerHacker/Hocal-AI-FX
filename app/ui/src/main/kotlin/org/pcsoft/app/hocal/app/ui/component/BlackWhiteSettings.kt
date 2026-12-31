@@ -16,17 +16,18 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
 import javafx.scene.layout.VBox
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterSettings
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterSettingsControls
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import java.util.ResourceBundle
 
 /**
  * The settings of the black and white filter (Component, View, ViewModel): the slider of the threshold, the check box
  * that swaps the colours and the pickers of the light and the dark colour. They start with the defaults of
- * [org.pcsoft.app.hocal.app.ui.component.provider.editor.BlackWhiteFilter].
+ * [BlackWhiteFilterSettings].
  *
  * Its content lives in `BlackWhiteSettingsView.fxml`.
  */
-class BlackWhiteSettings : VBox(), FilterSettings {
+class BlackWhiteSettings : VBox(), FilterSettingsControls<BlackWhiteFilterSettings> {
     private val viewModel: BlackWhiteSettingsViewModel
 
     init {
@@ -43,5 +44,5 @@ class BlackWhiteSettings : VBox(), FilterSettings {
 
     override val node: Node get() = this
 
-    override val valuesProperty: ObservableValue<Map<String, String>> get() = viewModel.values
+    override val valueProperty: ObservableValue<BlackWhiteFilterSettings> get() = viewModel.value
 }

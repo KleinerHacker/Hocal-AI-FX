@@ -22,7 +22,7 @@ import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.paint.Color
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.BlackWhiteFilter
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -33,25 +33,27 @@ class BlackWhiteSettingsViewModel : ViewModel {
 
     /** The threshold from 0 to 1. */
     val threshold: DoubleProperty =
-        SimpleDoubleProperty(this, "threshold", BlackWhiteFilter.DEFAULT_THRESHOLD.toDouble())
+        SimpleDoubleProperty(this, "threshold", BlackWhiteFilterSettings.DEFAULT_THRESHOLD)
 
     /** Whether the two colours are swapped. */
     val inverted: BooleanProperty = SimpleBooleanProperty(this, "inverted", false)
 
     /** The colour of the pixels above the threshold. */
-    val light: ObjectProperty<Color> = SimpleObjectProperty(this, "light", Color.web(BlackWhiteFilter.DEFAULT_LIGHT))
+    val light: ObjectProperty<Color> =
+        SimpleObjectProperty(this, "light", Color.web(BlackWhiteFilterSettings.DEFAULT_LIGHT))
 
     /** The colour of all other pixels. */
-    val dark: ObjectProperty<Color> = SimpleObjectProperty(this, "dark", Color.web(BlackWhiteFilter.DEFAULT_DARK))
+    val dark: ObjectProperty<Color> =
+        SimpleObjectProperty(this, "dark", Color.web(BlackWhiteFilterSettings.DEFAULT_DARK))
 
     /** The settings as the filter takes them; the threshold has two decimals, as it is shown. */
-    val values: ObservableValue<Map<String, String>> = Bindings.createObjectBinding(
+    val value: ObservableValue<BlackWhiteFilterSettings> = Bindings.createObjectBinding(
         {
-            mapOf(
-                BlackWhiteFilter.THRESHOLD to "%.2f".format(Locale.ROOT, threshold.get()),
-                BlackWhiteFilter.INVERTED to inverted.get().toString(),
-                BlackWhiteFilter.LIGHT to hex(light.get()),
-                BlackWhiteFilter.DARK to hex(dark.get()),
+            BlackWhiteFilterSettings(
+                (threshold.get() * 100).roundToInt() / 100.0,
+                inverted.get(),
+                hex(light.get()),
+                hex(dark.get()),
             )
         },
         threshold,

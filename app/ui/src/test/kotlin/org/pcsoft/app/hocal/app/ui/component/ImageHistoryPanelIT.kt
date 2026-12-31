@@ -44,6 +44,7 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.resources.AppClock
 import org.testfx.api.FxRobot
@@ -89,9 +90,9 @@ class ImageHistoryPanelIT {
                 "Picture",
                 mutableListOf(
                     entry(10, "png", OriginalEntryData),
-                    entry(11, "png", FilterEntryData("negative")),
+                    entry(11, "png", FilterEntryData(NegativeFilterSettings)),
                     entry(12, "png", CropEntryData(0, 0, 4, 4)),
-                    entry(13, "png", FilterEntryData("negative")).copy(name = "Sunset"),
+                    entry(13, "png", FilterEntryData(NegativeFilterSettings)).copy(name = "Sunset"),
                 ),
             ),
         )
@@ -147,7 +148,7 @@ class ImageHistoryPanelIT {
         robot.clickOn(rows()[3])
         WaitForAsyncUtils.waitForFxEvents()
 
-        fx { medium.historyProperty.add(entry(14, "png", FilterEntryData("negative")).copy(name = "Negative")) }
+        fx { medium.historyProperty.add(entry(14, "png", FilterEntryData(NegativeFilterSettings)).copy(name = "Negative")) }
         layout()
 
         assertEquals(listOf("Negative", "Sunset", crop, filter, original), names())
@@ -237,7 +238,7 @@ class ImageHistoryPanelIT {
         val list = list()
 
         fx { leave() }
-        fx { medium.historyProperty.add(entry(14, "png", FilterEntryData("negative"))) }
+        fx { medium.historyProperty.add(entry(14, "png", FilterEntryData(NegativeFilterSettings))) }
         assertEquals(4, list.items.size)
 
         fx { comeBack() }
@@ -245,7 +246,7 @@ class ImageHistoryPanelIT {
         assertEquals(5, list.items.size)
 
         // The registration is back: a further version is noticed.
-        fx { medium.historyProperty.add(entry(15, "png", FilterEntryData("negative"))) }
+        fx { medium.historyProperty.add(entry(15, "png", FilterEntryData(NegativeFilterSettings))) }
         assertEquals(6, list.items.size)
     }
 
@@ -286,7 +287,7 @@ class ImageHistoryPanelIT {
             assertEquals(listOf(Shown(null, picture = true, indicator = false)), onFx { rows().map { shown(it.graphic) } })
 
             val pending = onFx {
-                ProjectManager.addHistoryEntry(imported, "", pictureBytes(), FilterEntryData("negative"))
+                ProjectManager.addHistoryEntry(imported, "", pictureBytes(), FilterEntryData(NegativeFilterSettings))
                 panel.applyCss()
                 panel.layout()
                 shown(rows()[0].graphic)

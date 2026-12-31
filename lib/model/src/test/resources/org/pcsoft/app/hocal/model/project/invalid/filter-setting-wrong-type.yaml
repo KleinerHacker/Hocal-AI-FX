@@ -1,4 +1,4 @@
-# Invalid: a setting of a filter is a number instead of text.
+# Invalid: a setting of a filter is text instead of a number.
 info:
   created: "2026-01-01T10:00:00Z"
   modified: "2026-01-03T09:00:00Z"
@@ -17,6 +17,6 @@ media:
         created: "2026-01-02T10:16:00Z"
         data:
           type: filter
-          filterId: brightness
+          filterId: blackWhite
           settings:
-            amount: 5
+            threshold: "0.5"

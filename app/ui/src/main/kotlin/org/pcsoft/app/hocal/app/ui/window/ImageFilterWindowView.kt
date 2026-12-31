@@ -61,7 +61,7 @@ class ImageFilterWindowView : FxmlView<ImageFilterWindowViewModel>, Initializabl
     private fun showSettings() {
         val settings = viewModel.filter.get()?.createSettings()
         boxSettings.children.setAll(listOfNotNull(settings?.node))
-        viewModel.follow(settings?.valuesProperty)
+        viewModel.follow(settings?.valueProperty)
     }
 
     /** Called by the FXML loader for "Apply". */

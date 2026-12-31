@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.screenshots
 
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import java.awt.image.BufferedImage
 import java.nio.file.Path
 import javax.imageio.ImageIO
@@ -37,7 +38,7 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun filtered(image: BufferedImage, filter: ImageFilter): BufferedImage {
+private fun <S : FilterSettings> filtered(image: BufferedImage, filter: ImageFilter<S>): BufferedImage {
     val width = image.width
     val height = image.height
     val pixels = image.getRGB(0, 0, width, height, null, 0, width)
@@ -49,7 +50,7 @@ private fun filtered(image: BufferedImage, filter: ImageFilter): BufferedImage {
         input[index * 4 + 3] = (argb ushr 24) / 255f
     }
     val output = FloatArray(input.size)
-    filter.cpuKernel(input, output, width, height, 0 until height, emptyMap())
+    filter.cpuKernel(input, output, width, height, 0 until height, filter.defaultSettings)
     fun channel(index: Int) = (output[index] * 255f).roundToInt().coerceIn(0, 255)
     val result = IntArray(pixels.size) {
         val offset = it * 4

@@ -66,10 +66,10 @@ class ImageFilterWindow(runtime: FilterRuntime = FilterRuntime.shared) : Stage()
     }
 
     /** The property of [filter]. */
-    val filterProperty: ObjectProperty<ImageFilter?> get() = viewModel.filter
+    val filterProperty: ObjectProperty<ImageFilter<*>?> get() = viewModel.filter
 
     /** The filter of the window; set before the window is shown. */
-    var filter: ImageFilter?
+    var filter: ImageFilter<*>?
         get() = filterProperty.get()
         set(value) = filterProperty.set(value)
 

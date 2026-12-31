@@ -47,6 +47,7 @@ import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.Start
@@ -342,7 +343,7 @@ class GalleryItemIT {
             assertEquals(Shown(null, picture = true, indicator = false), onFx { shown(item) })
 
             val edited = onFx {
-                ProjectManager.addHistoryEntry(medium, "", pictureBytes(), FilterEntryData("negative"))
+                ProjectManager.addHistoryEntry(medium, "", pictureBytes(), FilterEntryData(NegativeFilterSettings))
                 shown(item)
             }
             awaitThumbnails()

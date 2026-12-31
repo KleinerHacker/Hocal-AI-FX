@@ -14,12 +14,13 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 
 /**
  * The controls of the settings of one [ImageFilter] together with what is chosen in them, see
  * [ImageFilter.createSettings].
  */
-interface FilterSettings {
+interface FilterSettingsControls<S : FilterSettings> {
     /** The controls the user sets the filter with. */
     val node: Node
 
@@ -27,5 +28,5 @@ interface FilterSettings {
      * The settings as chosen at the moment, as the kernels and the history entry take them; it changes with every change
      * of the controls and is never `null`.
      */
-    val valuesProperty: ObservableValue<Map<String, String>>
+    val valueProperty: ObservableValue<S>
 }

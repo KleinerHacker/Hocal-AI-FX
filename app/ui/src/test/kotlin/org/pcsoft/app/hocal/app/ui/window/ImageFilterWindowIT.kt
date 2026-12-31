@@ -41,6 +41,7 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.compute
 import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
@@ -171,13 +172,7 @@ class ImageFilterWindowIT {
         assertFalse(window.isShowing)
         val edit = requests.single().compute(picture)
         assertEquals(bundle.getString(BlackWhiteFilter.textKey), edit.name)
-        assertEquals(
-            FilterEntryData(
-                "blackWhite",
-                mapOf("threshold" to "0.20", "inverted" to "false", "light" to "#FFFFFF", "dark" to "#000000"),
-            ),
-            edit.data,
-        )
+        assertEquals(FilterEntryData(BlackWhiteFilterSettings(threshold = 0.2)), edit.data)
         assertEquals(800.0, edit.image.width)
         assertEquals(0xFFFFFFFF.toInt(), edit.image.pixelReader.getArgb(0, 0))
     }
@@ -233,7 +228,7 @@ class ImageFilterWindowIT {
         assertNotSame(first, preview())
     }
 
-    private fun open(filter: ImageFilter, picture: Image? = picture()) = fx {
+    private fun open(filter: ImageFilter<*>, picture: Image? = picture()) = fx {
         window = ImageFilterWindow(FilterRuntime(null))
         window.initOwner(owner)
         window.filter = filter

@@ -25,6 +25,20 @@ description: Rules for everything that uses the GPU - lib/gpu, LWJGL and OpenCL 
 * Each native OpenCL object is a `ClObject` of `...gpu.internal`, released by `close`
 * Linux: the library is asked for as `libOpenCL.so.1`; `libOpenCL.so` exists with the development package only
 
+## Settings Of The Image Filters
+
+* EVERY filter has an immutable settings class of its own, an implementation of `FilterSettings` in `lib/model`
+  (package `...model.project.history`)
+  * A filter without settings has an empty `data object` (`NegativeFilterSettings`), NEVER `null` and never no class
+  * A filter with settings has a `data class` that holds the defaults and rejects values that are not allowed
+    (`BlackWhiteFilterSettings`)
+* The kernels, the controls of the filter window and the history entry take THIS class, NEVER a `Map`
+* Each new settings class needs, in the same change
+  * its fields and its branch in `FilterSettingsDocument`, which reads them from the manifest
+  * its definition in `manifest.schema.json`
+  * a test that writes and reads it (`HistoryDataManifestTest`)
+  * its row in `docs/docs/project-file.md`
+
 ## Kernels Of The Image Filters
 
 * A new filter is added with the steps of `.claude/commands/image-filter.md`
@@ -33,10 +47,10 @@ description: Rules for everything that uses the GPU - lib/gpu, LWJGL and OpenCL 
     * `gpuKernel` returns the OpenCL C source with a function `filter_image`, whose parameters are described in its KDoc
     * `cpuKernel` computes in Kotlin the rows it is given and is called from several threads at once
     * Both get the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), the width, the height and the
-      settings; settings are written into the source as literals (a float as `0.25f`)
+      settings class of the filter; its values are written into the source as literals (a float as `0.25f`)
 * Only `FilterRuntime` chooses between the two and applies a filter; a filter never does
 * `GpuFilterExecutorTest` compares both versions of every filter in `ImageFilter.standard()` with its default settings;
-  a filter needs no test of its own for that comparison
+  a filter with settings gets one further case there with other values
 * The pipeline installs PoCL so that the kernels run there, and `HOCAL_OPENCL_REQUIRED` makes a missing OpenCL a
   failure; elsewhere the comparison is skipped without OpenCL
 

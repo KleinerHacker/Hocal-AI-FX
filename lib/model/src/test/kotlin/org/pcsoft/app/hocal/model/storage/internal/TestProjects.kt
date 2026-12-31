@@ -17,6 +17,7 @@ import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
@@ -88,7 +89,7 @@ object TestProjects {
             "Anna",
             mutableListOf(
                 entry(ANNA_FIRST, "png", "2026-01-01T10:16:00Z"),
-                entry(ANNA_SECOND, "png", "2026-01-02T11:30:00Z", FilterEntryData("negative"), "Negative"),
+                entry(ANNA_SECOND, "png", "2026-01-02T11:30:00Z", FilterEntryData(NegativeFilterSettings), "Negative"),
             ),
         )
         val sunset = ProjectMedia(SUNSET, "Sunset", mutableListOf(entry(SUNSET_FIRST, "png", "2026-01-01T12:00:00Z")))

@@ -31,7 +31,7 @@ class ImageFilterPanelViewModel : ViewModel {
     val onOpenFilter: ObjectProperty<EventHandler<ImageFilterEvent>?> = SimpleObjectProperty(this, "onOpenFilter")
 
     /** Reports that the user has chosen [filter]. */
-    fun open(filter: ImageFilter) {
+    fun open(filter: ImageFilter<*>) {
         onOpenFilter.get()?.handle(ImageFilterEvent(filter))
     }
 }

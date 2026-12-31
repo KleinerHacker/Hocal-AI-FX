@@ -25,15 +25,16 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
   id of the filter and its settings, which the window stores as the newest version of the medium
 * The preview comes from `FilterRuntime.preview` (processor, small copy of the picture) and creates no entry
 * The name of the entry is the localized text of the filter
-* No new class in `lib/model` is needed
+* EVERY filter brings its settings class in `lib/model`, also a filter without settings (empty `data object`); the
+  rules and what belongs to such a class are in the `gpu` skill, "Settings Of The Image Filters"
 
 ## Where it goes
 
 * The class: `app/ui/src/main/kotlin/org/pcsoft/app/hocal/app/ui/component/provider/editor/<Name>Filter.kt`
 * `NegativeFilter` is the example of a filter without settings, `BlackWhiteFilter` of one with settings
-* Settings: `createSettings()` gives a new `FilterSettings` per window - a component of its own (`BlackWhiteSettings`,
-  skill `component`) - with the controls and the values the kernels and the history entry get
-* A missing setting has its default value in both kernels
+* Controls of the settings: `createSettings()` gives a new `FilterSettingsControls` per window - a component of its own
+  (`BlackWhiteSettings`, skill `component`) - whose value is the settings class; `null` for a filter without settings
+* `defaultSettings` is the settings class with every value at its default; the id of the filter comes from it
 * Registration: add the filter to `ImageFilter.standard()`; this is the only place
 * Group: reuse an `ImageOperationGroup` such as `GeneralOperationGroup`; a new one is a `data object` beside it with the
   key `component.imageOperation.group.<id>`
@@ -43,7 +44,7 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 * Icon: `<name>@48.png`, drawn by the `icon-creator` agent (skill `icons`)
 * Message keys: `component.imageFilterPanel.filter.<id>` and those of the settings in the base bundle; every
   translation by the `translator` agent (skill `translation`), never inline
-* Skills before the change: `gpu`, `ui-architecture`, `ui-styling`, `testing`, `project-docs`
+* Skills before the change: `gpu`, `yaml`, `ui-architecture`, `ui-styling`, `testing`, `project-docs`
 * Tests: a developer test of the filter like `NegativeFilterTest`, its use in the panel and the window
   (`ImageFilterPanelIT`, `ImageFilterWindowIT`); a filter with settings gets a case in `GpuFilterExecutorTest` with other
   values than the defaults

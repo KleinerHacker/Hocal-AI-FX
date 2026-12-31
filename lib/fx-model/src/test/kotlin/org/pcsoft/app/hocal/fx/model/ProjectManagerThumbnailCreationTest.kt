@@ -34,6 +34,7 @@ import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.storage.internal.EncryptedTempMediaStore
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
@@ -111,7 +112,7 @@ class ProjectManagerThumbnailCreationTest {
     }
 
     private fun addVersion(medium: ProjectMediaModel, content: ByteArray = png()): HistoryEntryModel =
-        ProjectManager.addHistoryEntry(medium, "Negative", content, FilterEntryData("negative"))
+        ProjectManager.addHistoryEntry(medium, "Negative", content, FilterEntryData(NegativeFilterSettings))
 
     private fun save(name: String): Path = directory.resolve(name).also { ProjectManager.saveAndWait(it) }
 

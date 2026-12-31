@@ -34,6 +34,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.resources.AppClock
 import org.testfx.framework.junit5.ApplicationExtension
@@ -84,7 +85,7 @@ class ImageHistoryItemIT {
                 "Picture",
                 mutableListOf(
                     entry(10, "png", OriginalEntryData).copy(created = now.minus(TimeSpan.ofHours(3))),
-                    entry(11, "png", FilterEntryData("negative"))
+                    entry(11, "png", FilterEntryData(NegativeFilterSettings))
                         .copy(name = "Sunset", created = now.minus(TimeSpan.ofDays(1))),
                     entry(12, "mp4", CropEntryData(0, 0, 4, 4)).copy(created = now),
                 ),

@@ -20,7 +20,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.gpu.GpuException
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 
 @ExtendWith(ApplicationExtension::class)
@@ -30,6 +33,17 @@ class FilterRuntimeTest {
     }
 
     private fun argb(edit: ImageEdit) = edit.image.pixelReader.getArgb(0, 0)
+
+    /** A device that answers with what [result] makes of the input. */
+    private class FakeDevice(private val result: (FloatArray) -> FloatArray) : FilterExecutor {
+        override fun <S : FilterSettings> run(
+            filter: ImageFilter<S>,
+            input: FloatArray,
+            width: Int,
+            height: Int,
+            settings: S,
+        ): FloatArray = result(input)
+    }
 
     /**
      * Use case: without an OpenCL device the filter runs on the processor and the runtime says so.
@@ -52,7 +66,7 @@ class FilterRuntimeTest {
      */
     @Test
     fun deviceHasPrecedence() {
-        val runtime = FilterRuntime(FilterExecutor { _, input, _, _, _ -> FloatArray(input.size) { 1f } })
+        val runtime = FilterRuntime(FakeDevice { FloatArray(it.size) { 1f } })
 
         val edit = runtime.request(NegativeFilter, "Negative").compute(picture)
 
@@ -65,7 +79,7 @@ class FilterRuntimeTest {
      */
     @Test
     fun failingDeviceFallsBackToTheProcessor() {
-        val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> throw GpuException("Out of device memory") })
+        val runtime = FilterRuntime(FakeDevice { throw GpuException("Out of device memory") })
 
         val edit = runtime.request(NegativeFilter, "Negative").compute(picture)
 
@@ -73,29 +87,28 @@ class FilterRuntimeTest {
     }
 
     /**
-     * Use case: applying reports the new picture with its name and the data of the history entry.
+     * Use case: applying reports the new picture with its name and the data of the history entry, which holds the
+     * settings the filter was applied with.
      */
     @Test
     fun applyingReportsNameAndEntryData() {
-        val edit = FilterRuntime(null).request(ShiftFilter(), "Shift", mapOf("amount" to "0.25")).compute(picture)
+        val settings = BlackWhiteFilterSettings(threshold = 0.25)
 
-        assertEquals("Shift", edit.name)
-        assertEquals(FilterEntryData("shift", mapOf("amount" to "0.25")), edit.data)
+        val edit = FilterRuntime(null).request(BlackWhiteFilter, "Black and White", settings).compute(picture)
+
+        assertEquals("Black and White", edit.name)
+        assertEquals(FilterEntryData(settings), edit.data)
         assertTrue(edit.content.isNotEmpty())
     }
 
     /**
-     * Use case: the settings are fixed when the filter is asked for; a later change of the controls, while the edit
-     * still waits, does not reach it.
+     * Use case: without settings of its own a request takes the default settings of the filter.
      */
     @Test
-    fun settingsAreFixedWhenTheFilterIsAskedFor() {
-        val settings = mutableMapOf("amount" to "0.25")
-        val request = FilterRuntime(null).request(ShiftFilter(), "Shift", settings)
+    fun requestWithoutSettingsTakesTheDefaults() {
+        val edit = FilterRuntime(null).request(NegativeFilter, "Negative").compute(picture)
 
-        settings["amount"] = "0.5"
-
-        assertEquals(FilterEntryData("shift", mapOf("amount" to "0.25")), request.compute(picture).data)
+        assertEquals(FilterEntryData(NegativeFilterSettings), edit.data)
     }
 
     /**
@@ -103,9 +116,9 @@ class FilterRuntimeTest {
      */
     @Test
     fun previewRunsOnTheProcessor() {
-        val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> throw AssertionError("The device is not used") })
+        val runtime = FilterRuntime(FakeDevice { throw AssertionError("The device is not used") })
 
-        val preview = runtime.preview(NegativeFilter, picture, emptyMap())
+        val preview = runtime.preview(NegativeFilter, picture, NegativeFilterSettings)
 
         assertEquals(0xFFEFDFCF.toInt(), preview.pixelReader.getArgb(0, 0))
         assertEquals(0xFF102030.toInt(), picture.pixelReader.getArgb(0, 0))

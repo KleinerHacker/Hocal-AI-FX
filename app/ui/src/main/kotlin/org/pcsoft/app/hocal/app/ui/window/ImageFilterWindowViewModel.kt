@@ -27,8 +27,10 @@ import javafx.event.EventHandler
 import javafx.scene.image.Image
 import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.PreviewScaler
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import java.text.MessageFormat
 import java.util.ResourceBundle
 
@@ -44,7 +46,7 @@ class ImageFilterWindowViewModel : ViewModel {
     lateinit var runtime: FilterRuntime
 
     /** The filter of the window. */
-    val filter: ObjectProperty<ImageFilter?> = SimpleObjectProperty(this, "filter")
+    val filter: ObjectProperty<ImageFilter<*>?> = SimpleObjectProperty(this, "filter")
 
     /** The picture the filter is meant for. */
     val image: ObjectProperty<Image?> = SimpleObjectProperty(this, "image")
@@ -55,8 +57,8 @@ class ImageFilterWindowViewModel : ViewModel {
     /** What happens with the request of "Apply". */
     val onApply: ObjectProperty<EventHandler<ImageEditEvent>?> = SimpleObjectProperty(this, "onApply")
 
-    // The settings chosen in the controls of the filter; empty without controls.
-    private val settings: ObjectProperty<Map<String, String>> = SimpleObjectProperty(this, "settings", emptyMap())
+    // The settings chosen in the controls of the filter; `null` without controls.
+    private val settings: ObjectProperty<FilterSettings?> = SimpleObjectProperty(this, "settings")
 
     // The small copy of the picture, made once per picture and not once per setting.
     private val small: ObjectBinding<Image?> = Bindings.createObjectBinding(
@@ -69,7 +71,7 @@ class ImageFilterWindowViewModel : ViewModel {
         {
             val picture = small.get()
             val chosen = filter.get()
-            if (picture == null || chosen == null) null else runtime.preview(chosen, picture, settings.get())
+            if (picture == null || chosen == null) null else previewOf(chosen, picture)
         },
         small,
         filter,
@@ -92,9 +94,9 @@ class ImageFilterWindowViewModel : ViewModel {
     }
 
     /** Takes the settings from [values] from now on; `null` for a filter without settings. */
-    fun follow(values: ObservableValue<Map<String, String>>?) {
+    fun follow(values: ObservableValue<out FilterSettings>?) {
         settings.unbind()
-        if (values == null) settings.set(emptyMap()) else settings.bind(values)
+        if (values == null) settings.set(null) else settings.bind(values)
     }
 
     /**
@@ -104,6 +106,13 @@ class ImageFilterWindowViewModel : ViewModel {
      */
     fun apply(name: String) {
         val chosen = checkNotNull(filter.get()) { "The window has no filter" }
-        onApply.get()?.handle(ImageEditEvent(runtime.request(chosen, name, settings.get())))
+        onApply.get()?.handle(ImageEditEvent(requestOf(chosen, name)))
     }
+
+    // While the filter is exchanged, the controls of the old one are still followed; its settings are not taken then.
+    private fun <S : FilterSettings> previewOf(chosen: ImageFilter<S>, picture: Image): Image =
+        runtime.preview(chosen, picture, chosen.settingsOrDefault(settings.get()))
+
+    private fun <S : FilterSettings> requestOf(chosen: ImageFilter<S>, name: String): ImageEditRequest =
+        runtime.request(chosen, name, chosen.settingsOrDefault(settings.get()))
 }

@@ -56,6 +56,8 @@ demonstrative content per area, not a finished editor.
 * A removed or replaced medium closes its window, a moved one is handed to it again as its new model
 * The project file stays readable: `name` is optional, the file version stays `1`
 * `FilterEntryData` and `CropEntryData` have no FX models of their own
+* The settings of a filter are a class of its own (`FilterSettings` of `lib/model`, empty for the negative), which the
+  kernels compute with and the history entry keeps (changed after the feature)
 * Only the first entry of a history is `original`
 
 ## 4. Known Limits

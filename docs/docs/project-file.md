@@ -139,8 +139,18 @@ media: []
 | Type       | Fields                                            | Meaning                              |
 |------------|---------------------------------------------------|--------------------------------------|
 | `original` | none                                              | not derived from another version     |
-| `filter`   | `filterId`, optional `settings` (text by name)    | a filter produced the version        |
+| `filter`   | `filterId`, optional `settings`                   | a filter produced the version        |
 | `crop`     | `x`, `y`, `width`, `height` in pixels             | the version was cut out of another   |
 
-A version of a later data type cannot be read by an application that does not know it; the file is then
+`filterId` names the filter, and `settings` holds what it was applied with. A missing setting has its default:
+
+| `filterId`   | Settings                                              |
+|--------------|-------------------------------------------------------|
+| `negative`   | none                                                  |
+| `blackWhite` | `threshold` (number from 0 to 1, default 0.5)         |
+|              | `inverted` (`true` or `false`, default `false`)       |
+|              | `light` (colour `#RRGGBB`, default `#FFFFFF`)         |
+|              | `dark` (colour `#RRGGBB`, default `#000000`)          |
+
+A version of a later data type or filter cannot be read by an application that does not know it; the file is then
 rejected when opened.

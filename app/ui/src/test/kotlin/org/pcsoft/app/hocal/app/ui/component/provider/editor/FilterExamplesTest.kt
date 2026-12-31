@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,7 +47,7 @@ class FilterExamplesTest {
                 (argb ushr shift and 0xFF) / 255f
             }
             val output = FloatArray(input.size)
-            filter.cpuKernel(input, output, WIDTH, HEIGHT, 0 until HEIGHT, emptyMap())
+            applyDefaults(filter, input, output)
             val expected = IntArray(original.size) { pixel ->
                 fun channel(index: Int) = (output[pixel * 4 + index] * 255f).roundToInt().coerceIn(0, 255)
                 (channel(3) shl 24) or (channel(0) shl 16) or (channel(1) shl 8) or channel(2)
@@ -54,6 +55,9 @@ class FilterExamplesTest {
             assertArrayEquals(expected, read(name), "$name is out of date, run the task filterExamples")
         }
     }
+
+    private fun <S : FilterSettings> applyDefaults(filter: ImageFilter<S>, input: FloatArray, output: FloatArray) =
+        filter.cpuKernel(input, output, WIDTH, HEIGHT, 0 until HEIGHT, filter.defaultSettings)
 
     private fun read(name: String): IntArray {
         val image: BufferedImage = ImageIO.read(pictures.resolve(name).toFile())

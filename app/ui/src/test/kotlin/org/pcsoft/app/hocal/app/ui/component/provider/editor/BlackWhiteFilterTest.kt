@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 
 /** Test of the computation of the black and white filter. */
@@ -23,7 +24,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 class BlackWhiteFilterTest {
     private val cpu = CpuFilterExecutor()
 
-    private fun filtered(input: FloatArray, settings: Map<String, String> = emptyMap()) =
+    private fun filtered(input: FloatArray, settings: BlackWhiteFilterSettings = BlackWhiteFilterSettings()) =
         cpu.run(BlackWhiteFilter, input, input.size / 4, 1, settings)
 
     private fun grey(value: Float, alpha: Float = 1f) = floatArrayOf(value, value, value, alpha)
@@ -53,8 +54,8 @@ class BlackWhiteFilterTest {
      */
     @Test
     fun thresholdIsAdjustable() {
-        assertArrayEquals(grey(1f), filtered(grey(0.3f), mapOf("threshold" to "0.20")))
-        assertArrayEquals(grey(0f), filtered(grey(0.7f), mapOf("threshold" to "0.80")))
+        assertArrayEquals(grey(1f), filtered(grey(0.3f), BlackWhiteFilterSettings(threshold = 0.2)))
+        assertArrayEquals(grey(0f), filtered(grey(0.7f), BlackWhiteFilterSettings(threshold = 0.8)))
     }
 
     /**
@@ -62,11 +63,11 @@ class BlackWhiteFilterTest {
      */
     @Test
     fun coloursAreChosenAndSwapped() {
-        val colours = mapOf("light" to "#FF0000", "dark" to "#0000FF")
+        val colours = BlackWhiteFilterSettings(light = "#FF0000", dark = "#0000FF")
         val input = grey(0.9f) + grey(0.1f)
 
         val normal = filtered(input, colours)
-        val inverted = filtered(input, colours + ("inverted" to "true"))
+        val inverted = filtered(input, colours.copy(inverted = true))
 
         val red = floatArrayOf(1f, 0f, 0f, 1f)
         val blue = floatArrayOf(0f, 0f, 1f, 1f)

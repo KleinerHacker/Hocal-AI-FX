@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 
@@ -49,10 +50,7 @@ class BlackWhiteSettingsIT {
     /** Use case: at first the threshold is one half, nothing is inverted and the colours are white and black. */
     @Test
     fun startsWithTheDefaults() {
-        assertEquals(
-            mapOf("threshold" to "0.50", "inverted" to "false", "light" to "#FFFFFF", "dark" to "#000000"),
-            settings.valuesProperty.value,
-        )
+        assertEquals(BlackWhiteFilterSettings(), settings.valueProperty.value)
         assertEquals(0.5, (node("sldThreshold") as Slider).value)
         assertEquals("%.2f".format(0.5), (node("lblThreshold") as Label).text)
         assertEquals(Color.WHITE, picker("clrLight").value)
@@ -69,10 +67,7 @@ class BlackWhiteSettingsIT {
             picker("clrDark").value = Color.web("#102030")
         }
 
-        assertEquals(
-            mapOf("threshold" to "0.25", "inverted" to "true", "light" to "#FFCC00", "dark" to "#102030"),
-            settings.valuesProperty.value,
-        )
+        assertEquals(BlackWhiteFilterSettings(0.25, true, "#FFCC00", "#102030"), settings.valueProperty.value)
         assertEquals("%.2f".format(0.25), (node("lblThreshold") as Label).text)
     }
 
