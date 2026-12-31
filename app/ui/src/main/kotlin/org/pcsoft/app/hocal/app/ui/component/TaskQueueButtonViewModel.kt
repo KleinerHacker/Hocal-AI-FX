@@ -28,7 +28,7 @@ import org.pcsoft.app.hocal.async.TaskPriority
 import java.text.MessageFormat
 import java.util.ResourceBundle
 
-/** View model of [TaskQueueButton]: the tasks and the rows of the list that follow from them. */
+/** View model of [TaskQueueButton]: the tasks and the rows of the list that follow from them; hidden ones are left out. */
 class TaskQueueButtonViewModel : ViewModel {
 
     /**
@@ -57,11 +57,11 @@ class TaskQueueButtonViewModel : ViewModel {
 
     /** `true` while there is something to list, which shows the button. */
     val queued: BooleanBinding =
-        Bindings.createBooleanBinding({ tasks.any { it.priority != TaskPriority.HIGH } }, tasks)
+        Bindings.createBooleanBinding({ tasks.any { it.visible && it.priority != TaskPriority.HIGH } }, tasks)
 
     /** The number of the actions of low priority; empty without one, so only the icon is left. */
     val countText: StringBinding = Bindings.createStringBinding(
-        { tasks.count { it.priority == TaskPriority.LOW }.takeIf { it > 0 }?.toString().orEmpty() },
+        { shown(TaskPriority.LOW).size.takeIf { it > 0 }?.toString().orEmpty() },
         tasks,
     )
 
@@ -70,7 +70,9 @@ class TaskQueueButtonViewModel : ViewModel {
         Bindings.createObjectBinding({ lowEntries() + veryLowEntries() }, tasks)
     }
 
-    private fun lowEntries(): List<Entry> = tasks.filter { it.priority == TaskPriority.LOW }.map {
+    private fun shown(priority: TaskPriority): List<TaskInfo> = tasks.filter { it.visible && it.priority == priority }
+
+    private fun lowEntries(): List<Entry> = shown(TaskPriority.LOW).map {
         Entry(
             "task-${it.id}",
             it.id,
@@ -82,7 +84,7 @@ class TaskQueueButtonViewModel : ViewModel {
     }
 
     private fun veryLowEntries(): List<Entry> =
-        tasks.filter { it.priority == TaskPriority.VERY_LOW }.groupBy { it.kind }.map { (kind, ofKind) ->
+        shown(TaskPriority.VERY_LOW).groupBy { it.kind }.map { (kind, ofKind) ->
             val count = MessageFormat.format(resources.getString("component.taskQueueButton.count"), ofKind.size)
             Entry("kind-$kind", null, kindName(kind), count, "", false)
         }

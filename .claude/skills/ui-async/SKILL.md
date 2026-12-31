@@ -35,6 +35,8 @@ description: Rules for operations of the Java FX UI that run in the background -
   * The value of the task is the default of its steps; `cancellable = false` for what the application starts itself
   * The step that applies the result is `cancellable = false`; a `HIGH` task is never cancellable
 * `pausable` (default `true`): `false` for a step that is interrupted and repeated instead of running to its end
+* `visible` (default `true`): `false` hides a `LOW` or `VERY_LOW` task from the user (thumbnails, cleanup); it is
+  only left out of the display, locking and questions at closing stay the same
 * `kind` names the action for the user interface (`TaskKinds`), `subject` what it works on, `name` what the user calls it
 * `blocking = true` if the action rebuilds what is shown (load, move, paste): the main window shows the pop-up by itself
   * FORBIDDEN: a `showBusy` call of its own for an action
@@ -85,8 +87,8 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 * The status bar names the running `HIGH` operation that does not block the window (save, import, export) with an
   endless indicator and its text
-* The button at its very right (`TaskQueueButton`) lists the `LOW` and `VERY_LOW` tasks; a new kind of very low task
-  needs the key `component.taskQueueButton.kind.<kind>`, a low task brings a `name`
+* The button at its very right (`TaskQueueButton`) lists the visible `LOW` and `VERY_LOW` tasks; a new kind of visible
+  very low task needs the key `component.taskQueueButton.kind.<kind>`, a low task brings a `name`
 * A blocking task shows a modal pop-up, which closes before its result or error is handled
 * No progress value and no progress dialog, unless a plan asks for it explicitly
 * Only `LOW` tasks can be cancelled by the user

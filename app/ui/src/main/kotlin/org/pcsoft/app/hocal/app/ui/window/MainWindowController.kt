@@ -107,7 +107,7 @@ internal class MainWindowController {
     fun deleteLeftovers() {
         val export = dragExport
         AsyncTasks.submit(
-            asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW, cancellable = false) {
+            asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW, cancellable = false, visible = false) {
                 asyncStep { export.deleteLeftovers() }
             },
         )

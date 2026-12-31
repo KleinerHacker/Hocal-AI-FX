@@ -53,6 +53,8 @@ class AsyncTask<T> internal constructor(
     val tag: Any?,
     /** Whether the user may cancel the task while it waits; also what its steps allow unless they say otherwise. */
     val cancellable: Boolean,
+    /** Whether a user interface lists the task; a task of [TaskPriority.HIGH] is always listed. */
+    val visible: Boolean,
     internal val body: AsyncScope.() -> T,
     internal val doneAction: ((Result<T>) -> Unit)?,
 ) {
@@ -62,7 +64,7 @@ class AsyncTask<T> internal constructor(
      * the task was cancelled, discarded or aborted.
      */
     fun asyncDone(action: (Result<T>) -> Unit): AsyncTask<T> =
-        AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, body, action)
+        AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, visible, body, action)
 }
 
 // One step as the scheduler sees it.
@@ -159,6 +161,7 @@ class AsyncScope internal constructor(private val runner: StepRunner, private va
  * @param blocking see [AsyncTask.blocking].
  * @param tag see [AsyncTask.tag].
  * @param cancellable see [AsyncTask.cancellable]; a task of [TaskPriority.HIGH] is never cancellable.
+ * @param visible see [AsyncTask.visible]; `false` hides a task of a lower priority from the user, nothing else changes.
  * @param body what the task does.
  */
 fun <T> asyncTask(
@@ -169,5 +172,6 @@ fun <T> asyncTask(
     blocking: Boolean = false,
     tag: Any? = null,
     cancellable: Boolean = true,
+    visible: Boolean = true,
     body: AsyncScope.() -> T,
-): AsyncTask<T> = AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, body, null)
+): AsyncTask<T> = AsyncTask(kind, priority, subject, name, blocking, tag, cancellable, visible, body, null)

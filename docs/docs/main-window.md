@@ -147,12 +147,10 @@ the selected node, sub folders not counted.
 While the project is saved, or media are imported or exported, the status bar also shows on the right a turning
 indicator with the name of the operation (**Saving**, **Importing** or **Exporting**). Only one of them runs at a time.
 
-At the very right a button appears while actions run or wait in the background, for instance edits of the
-[image editor](image-editor.md) or the creation of thumbnails. It shows the number of edits; a click opens the list:
-
-* every edit with its name, its image and its state (**Running**, **Waiting** or **Paused**), and a button that
-  cancels it. The button is disabled once the edit can no longer be cancelled
-* one line with their number for all automatic actions of a kind, such as **Thumbnails**
+At the very right a button appears while edits of the [image editor](image-editor.md) run or wait in the background. It
+shows their number; a click opens the list with every edit, its name, its image and its state (**Running**, **Waiting**
+or **Paused**), and a button that cancels it. The button is disabled once the edit can no longer be cancelled. What the
+application does on its own, such as the creation of thumbnails, is not listed.
 
 If the application finds no OpenCL device, the status bar shows the warning **No GPU acceleration** on the right. Image
 filters then run on the processor and take longer. OpenCL comes with the driver of the graphics card; installing or

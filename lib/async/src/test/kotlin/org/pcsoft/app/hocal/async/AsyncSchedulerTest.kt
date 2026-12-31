@@ -527,4 +527,24 @@ class AsyncSchedulerTest {
         )
         assertTrue(rest().isEmpty())
     }
+
+    /**
+     * Use case: a task is listed by a user interface unless it says otherwise; a hidden one runs like any other, and a
+     * task of high priority is always listed.
+     */
+    @Test
+    fun `a hidden task says so and runs as usual`() {
+        val gate = Gate()
+        scheduler.submit(asyncTask("shown", TaskPriority.LOW) { asyncStep { gate.pass() } })
+        scheduler.submit(
+            asyncTask("hidden", TaskPriority.VERY_LOW, visible = false) { asyncStep { log.put("hidden:ran") } },
+        )
+        gate.awaitEntry()
+        scheduler.submit(asyncTask("high", TaskPriority.HIGH, visible = false) { asyncStep { } })
+
+        assertEquals(listOf(true, false, true), scheduler.tasks().map { it.visible })
+
+        gate.open()
+        assertEquals("hidden:ran", next())
+    }
 }

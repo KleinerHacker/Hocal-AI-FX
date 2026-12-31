@@ -37,6 +37,7 @@ enum class TaskState {
  * @property id identifies the task for [AsyncScheduler.cancel].
  * @property state where it stands.
  * @property cancellable whether [AsyncScheduler.cancel] would be accepted now.
+ * @property visible whether a user interface lists it, see [AsyncTask.visible].
  */
 data class TaskInfo(
     val id: Long,
@@ -48,6 +49,7 @@ data class TaskInfo(
     val tag: Any?,
     val state: TaskState,
     val cancellable: Boolean,
+    val visible: Boolean = true,
 )
 
 /**
@@ -88,7 +90,11 @@ class AsyncScheduler(private val uiDispatcher: (() -> Unit) -> Unit) {
     fun tasks(): List<TaskInfo> = lock.withLock {
         entries.map {
             val task = it.task
-            TaskInfo(it.id, task.kind, task.priority, task.subject, task.name, task.blocking, task.tag, it.state, it.cancellable)
+            val visible = task.visible || task.priority == TaskPriority.HIGH
+            TaskInfo(
+                it.id, task.kind, task.priority, task.subject, task.name, task.blocking, task.tag, it.state,
+                it.cancellable, visible,
+            )
         }
     }
 
