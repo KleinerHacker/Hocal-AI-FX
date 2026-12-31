@@ -40,7 +40,9 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.compute
+import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.util.ResourceBundle
@@ -96,7 +98,7 @@ class ImageFilterWindowIT {
      * asked for in another way is taken back; the size stays.
      */
     @Test
-    fun canOnlyBeClosed() {
+    fun canOnlyBeClosed(robot: FxRobot) {
         open(NegativeFilter)
         node("pnlRoot")
         val root = window.scene.root
@@ -106,6 +108,7 @@ class ImageFilterWindowIT {
         assertFalse(root.lookup(".chrome-button.max-restore").isVisible)
         assertFalse(window.isResizable)
 
+        robot.doubleClickCaption(window)
         fx { window.isMaximized = true }
         fx { window.isIconified = true }
 

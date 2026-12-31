@@ -13,7 +13,6 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
-import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.event.EventHandler
@@ -25,6 +24,7 @@ import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
+import org.pcsoft.app.hocal.app.ui.util.keepNormalState
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.util.ResourceBundle
 
@@ -58,9 +58,7 @@ class ImageFilterWindow(runtime: FilterRuntime = FilterRuntime.shared) : Stage()
         isResizable = false
         icons.setAll(HocalIcons.application())
         initModality(Modality.WINDOW_MODAL)
-        // The caption bar offers no button for it, but the window system or a double click on the bar still may ask.
-        maximizedProperty().addListener { _, _, maximized -> if (maximized) Platform.runLater { isMaximized = false } }
-        iconifiedProperty().addListener { _, _, iconified -> if (iconified) Platform.runLater { isIconified = false } }
+        keepNormalState()
         addEventHandler(WindowEvent.WINDOW_SHOWING) {
             owner?.let {
                 x = it.x + (it.width - WIDTH) / 2

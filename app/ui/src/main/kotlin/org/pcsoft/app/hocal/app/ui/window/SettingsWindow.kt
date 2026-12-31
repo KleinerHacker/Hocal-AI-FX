@@ -17,15 +17,17 @@ import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.util.keepNormalState
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import java.util.ResourceBundle
 
 /**
  * The window of the settings (Component, View, ViewModel).
  *
- * A window of the fixed size 664 x 478 with the frame of PaneliumFX, which offers the close button only, modal to its
- * owner: the caller calls `initOwner` before `show()`. It is centered over its owner when it is shown; without an owner
- * it stays where Java FX puts it.
+ * A window of 664 x 478 with the frame of PaneliumFX, which offers the close button only, modal to its owner: the
+ * caller calls `initOwner` before `show()`. It is centered over its owner when it is shown; without an owner it stays
+ * where Java FX puts it. It can be resized, but not below that size; a maximized or minimized state is taken back at
+ * once.
  *
  * The window works on a copy of the values of `AppSettings`, taken when it is created. Only OK hands the copy over;
  * Cancel, the close button and Escape discard it. Its content lives in `SettingsWindowView.fxml`.
@@ -40,7 +42,9 @@ class SettingsWindow : Stage() {
         titleProperty().bind(tuple.viewModel.title)
         width = WIDTH
         height = HEIGHT
-        isResizable = false
+        minWidth = WIDTH
+        minHeight = HEIGHT
+        keepNormalState()
         icons.setAll(HocalIcons.application())
         addEventHandler(WindowEvent.WINDOW_SHOWING) { centerOnOwner() }
     }

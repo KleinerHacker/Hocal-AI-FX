@@ -19,6 +19,7 @@ import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
+import org.pcsoft.app.hocal.app.ui.util.keepNormalState
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import java.util.ResourceBundle
@@ -29,8 +30,9 @@ import java.util.ResourceBundle
  *
  * A window of the fixed size 444 x 458 with the frame of PaneliumFX, which offers the close button only, modal to its
  * owner: the caller calls `initOwner` before `show()`. It is centered over its owner when it is shown; without an owner
- * it stays where Java FX puts it. It shows what [statisticsProperty] holds and changes nothing; the button "Close",
- * Escape and the close button close it. Its content lives in `FolderPropertiesWindowView.fxml`.
+ * it stays where Java FX puts it. It can only be closed: it is not resized, and a maximized or minimized state is taken
+ * back at once. It shows what [statisticsProperty] holds and changes nothing; the button "Close", Escape and the close
+ * button close it. Its content lives in `FolderPropertiesWindowView.fxml`.
  */
 class FolderPropertiesWindow : Stage() {
     private val viewModel: FolderPropertiesWindowViewModel
@@ -46,6 +48,7 @@ class FolderPropertiesWindow : Stage() {
         width = WIDTH
         height = HEIGHT
         isResizable = false
+        keepNormalState()
         icons.setAll(HocalIcons.image("properties", 32))
         addEventHandler(WindowEvent.WINDOW_SHOWING) { centerOnOwner() }
     }

@@ -32,10 +32,12 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.pcsoft.app.hocal.fx.model.TypeStatistics
 import org.pcsoft.framework.panelium.chrome.ChromePane
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.util.Locale
@@ -128,6 +130,22 @@ class FolderPropertiesWindowIT {
         assertTrue(window.scene.root.lookup(".chrome-button.close").isVisible)
         assertFalse(window.scene.root.lookup(".chrome-button.minimize").isVisible)
         assertFalse(window.scene.root.lookup(".chrome-button.max-restore").isVisible)
+    }
+
+    /**
+     * Use case: the window can only be closed. A double click on the caption bar or a maximized or minimized state asked
+     * for in another way changes nothing.
+     */
+    @Test
+    fun canOnlyBeClosed(robot: FxRobot) {
+        robot.doubleClickCaption(window)
+        fx { window.isMaximized = true }
+        fx { window.isIconified = true }
+
+        assertFalse(window.isMaximized)
+        assertFalse(window.isIconified)
+        assertEquals(444.0, window.width)
+        assertEquals(458.0, window.height)
     }
 
     /**
