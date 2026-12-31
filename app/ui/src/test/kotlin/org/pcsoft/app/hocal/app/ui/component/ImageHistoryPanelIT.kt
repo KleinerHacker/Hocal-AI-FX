@@ -56,6 +56,7 @@ import java.time.Clock
 import java.time.ZoneOffset
 import java.util.Locale
 import java.util.ResourceBundle
+import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
 
 /**
@@ -171,7 +172,10 @@ class ImageHistoryPanelIT {
             val expected = MessageFormat(bundle.getString("component.imageHistoryItem.age.hours"), Locale.getDefault())
                 .format(arrayOf<Any>(2L))
             val age = rows()[3].graphic.lookup("#lblAge") as Label
-            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) { age.text == expected }
+            // Read on the FX thread: reading beside the running timer breaks the listeners of the bound text.
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) {
+                WaitForAsyncUtils.asyncFx(Callable { age.text }).get(5, TimeUnit.SECONDS) == expected
+            }
         } finally {
             AppClock.clock = previousClock
         }
