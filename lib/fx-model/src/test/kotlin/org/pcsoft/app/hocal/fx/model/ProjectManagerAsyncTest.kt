@@ -175,8 +175,8 @@ class ProjectManagerAsyncTest {
     }
 
     /**
-     * Use case: while a save runs, a second save, a load, a reset, an import and a delete are refused with the exception
-     * and change nothing; the run itself is not disturbed. An export is allowed.
+     * Use case: while a save runs, a second save, a load, a reset, an import, an export and a delete are refused with the
+     * exception and change nothing; the run itself is not disturbed.
      */
     @Test
     fun `a running save refuses the other changing operations`() {
@@ -190,15 +190,12 @@ class ProjectManagerAsyncTest {
         assertThrows(OperationInProgressException::class.java) { ProjectManager.reset() }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.import(root, listOf(image("two.png"))) }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.delete(media) }
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.export(exportItems(media, directory)) }
         assertTrue(ProjectManager.saving)
+        assertFalse(ProjectManager.exporting)
         assertEquals(1, root.mediaModels.size)
-        val export = Done<List<ExportFailure>>()
-        ProjectManager.export(exportItems(media, directory), export.callback())
-        assertTrue(ProjectManager.exporting)
-        pump { done.ended && export.ended }
+        pump { done.ended }
         assertTrue(done.result!!.isSuccess)
-        assertTrue(export.result!!.getOrThrow().isEmpty())
-        assertTrue(Files.exists(directory.resolve("one.png")))
     }
 
     /**
@@ -344,11 +341,10 @@ class ProjectManagerAsyncTest {
     }
 
     /**
-     * Use case: while an import runs, a second import, a save, a load, a reset and a delete are refused; an export
-     * of the existing media is allowed.
+     * Use case: while an import runs, a second import, a save, a load, a reset, a delete and an export are refused.
      */
     @Test
-    fun `a running import refuses the changing operations but not the export`() {
+    fun `a running import refuses every other operation`() {
         val media = addMedia("one")
         val done = Done<ImportResult>()
         ProjectManager.import(root, listOf(image("two.png")), done.callback())
@@ -358,11 +354,9 @@ class ProjectManagerAsyncTest {
         assertThrows(OperationInProgressException::class.java) { ProjectManager.load(directory.resolve("p.hai")) }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.reset() }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.delete(media) }
-        val export = Done<List<ExportFailure>>()
-        ProjectManager.export(exportItems(media, directory), export.callback())
-        pump { done.ended && export.ended }
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.export(exportItems(media, directory)) }
+        pump { done.ended }
 
-        assertTrue(export.result!!.getOrThrow().isEmpty())
         assertEquals(2, root.mediaModels.size)
         assertFalse(ProjectManager.isBusy)
     }
@@ -488,82 +482,29 @@ class ProjectManagerAsyncTest {
     }
 
     /**
-     * Use case: while an export runs, a second export, a load, a reset and a delete are refused, because they take the
-     * content away that the export reads; a save and an import are allowed.
+     * Use case: while an export runs, a second export, a save, an import, a load, a reset and a delete are refused;
+     * after it has ended they are possible again.
      */
     @Test
-    fun `a running export refuses only what takes its content away`() {
+    fun `a running export refuses every other operation`() {
         val media = addMedia("one")
         val folder = Files.createDirectories(directory.resolve("out"))
         val done = Done<List<ExportFailure>>()
         ProjectManager.export(exportItems(media, folder), done.callback())
 
         assertThrows(OperationInProgressException::class.java) { ProjectManager.export(exportItems(media, folder)) }
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.save(directory.resolve("p.hai")) }
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.import(root, listOf(image("two.png"))) }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.load(directory.resolve("p.hai")) }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.reset() }
         assertThrows(OperationInProgressException::class.java) { ProjectManager.delete(media) }
+        pump { done.ended }
         val saved = Done<Unit>()
         ProjectManager.save(directory.resolve("project.hai"), null, saved.callback())
-        pump { done.ended && saved.ended }
-        val imported = Done<ImportResult>()
-        ProjectManager.import(root, listOf(image("two.png")), imported.callback())
-        pump { imported.ended }
+        pump { saved.ended }
 
         assertTrue(saved.result!!.isSuccess)
-        assertTrue(imported.result!!.isSuccess)
         assertFalse(ProjectManager.isBusy)
-    }
-
-    /**
-     * Use case: an export and a save at the same time disturb each other not: both deliver a complete and correct result,
-     * the saved file holds the content that is exported.
-     */
-    @Test
-    fun `export and save at the same time both deliver the right result`() {
-        val media = addMedia("one", "two", "three")
-        val folder = Files.createDirectories(directory.resolve("out"))
-        val file = directory.resolve("project.hai")
-        val exported = Done<List<ExportFailure>>()
-        val saved = Done<Unit>()
-
-        ProjectManager.export(exportItems(media, folder), exported.callback())
-        ProjectManager.save(file, null, saved.callback())
-        pump { exported.ended && saved.ended }
-
-        assertTrue(exported.result!!.getOrThrow().isEmpty())
-        assertTrue(saved.result!!.isSuccess)
-        listOf("one", "two", "three").forEach {
-            assertArrayEquals(Files.readAllBytes(directory.resolve("$it.png")), Files.readAllBytes(folder.resolve("$it.png")))
-        }
-        ProjectManager.reset()
-        val loaded = Done<Unit>()
-        ProjectManager.load(file, null, loaded.callback())
-        pump { loaded.ended }
-        assertEquals(listOf("one", "two", "three"), root.mediaModels.map { it.name })
-    }
-
-    /**
-     * Use case: an export and an import at the same time both deliver a complete result: the exported media are the old
-     * ones, the imported ones arrive in the project.
-     */
-    @Test
-    fun `export and import at the same time both deliver the right result`() {
-        val media = addMedia("one", "two")
-        val folder = Files.createDirectories(directory.resolve("out"))
-        val exported = Done<List<ExportFailure>>()
-        val imported = Done<ImportResult>()
-
-        ProjectManager.export(exportItems(media, folder), exported.callback())
-        ProjectManager.import(root, listOf(image("three.png"), image("four.png")), imported.callback())
-        pump { exported.ended && imported.ended }
-
-        assertTrue(exported.result!!.getOrThrow().isEmpty())
-        assertEquals(2, imported.result!!.getOrThrow().imported.size)
-        assertEquals(setOf("one.png", "two.png"), Files.list(folder).use { stream -> stream.map { it.fileName.toString() }.toList().toSet() })
-        assertEquals(listOf("one", "two", "three", "four"), root.mediaModels.map { it.name })
-        imported.result!!.getOrThrow().imported.forEach { medium ->
-            ProjectManager.resolveContent(medium.historyModels[0]).use { assertTrue(it.readAllBytes().isNotEmpty()) }
-        }
     }
 
     /**
@@ -584,16 +525,14 @@ class ProjectManagerAsyncTest {
     }
 
     /**
-     * Use case: "Abort" for the closing of the application stops the operations: all four states are `false` afterwards and
-     * the result of an operation is never applied.
+     * Use case: "Abort" for the closing of the application stops the running operation: every state is `false` afterwards
+     * and its result is never applied.
      */
     @Test
     fun `abort resets the states and drops the results`() {
-        val media = addMedia("one")
+        addMedia("one")
         val saved = Done<Unit>()
-        val exported = Done<List<ExportFailure>>()
         ProjectManager.save(directory.resolve("project.hai"), null, saved.callback())
-        ProjectManager.export(exportItems(media, directory.resolve("out").also(Files::createDirectories)), exported.callback())
 
         ProjectManager.abort()
 
@@ -602,7 +541,6 @@ class ProjectManagerAsyncTest {
         val limit = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(300)
         while (System.nanoTime() < limit) queue.poll(20, TimeUnit.MILLISECONDS)?.invoke()
         assertFalse(saved.ended)
-        assertFalse(exported.ended)
         assertNull(ProjectManager.projectFile)
     }
 

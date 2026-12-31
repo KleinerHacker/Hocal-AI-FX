@@ -45,6 +45,9 @@ dependencies {
     // The property models of the project and the ProjectManager; the plain model comes along as an API dependency.
     implementation(project(":lib:hocal-fx-model"))
 
+    // The asynchronous actions, in which the edits of the images run.
+    implementation(project(":lib:async"))
+
     // YAML reading and writing of the status file and the settings file; Jackson itself comes with the model.
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.3.1")
 

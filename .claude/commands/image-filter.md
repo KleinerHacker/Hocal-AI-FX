@@ -20,7 +20,7 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 
 ## Every change creates a history entry
 
-* A filter NEVER changes the image itself: `FilterRuntime.apply` returns an `ImageEdit` with a `FilterEntryData` of the
+* A filter NEVER changes the image itself: `FilterRuntime.request` computes an `ImageEdit` with a `FilterEntryData` of the
   id of the filter and its settings, which the window stores as the newest version of the medium
 * The name of the entry is the localized text of the filter
 * No new class in `lib/model` is needed

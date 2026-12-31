@@ -47,6 +47,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, a negative 
 | Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
 | Saving, loading, importing and exporting in the background   | Implemented                |
+| Background actions by priority with a queue and cancelling | Implemented                |
 | Settings file: recent files, tiles, history refresh interval | Implemented                |
 | Step of the zoom in the image editor as a setting            | Implemented                |
 | Settings window for these values                             | Implemented                |
@@ -66,6 +67,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, a negative 
 ## Project structure
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
+* `lib/async` (`hocal-async`) - the background actions, one at a time by their priority
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
 * `lib/resources` (JAR `hocal-resources`) - what several modules share, today the clock of the application

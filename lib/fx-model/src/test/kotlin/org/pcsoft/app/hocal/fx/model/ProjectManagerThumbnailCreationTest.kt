@@ -27,6 +27,9 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
+import java.util.concurrent.CountDownLatch
+import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
@@ -449,6 +452,33 @@ class ProjectManagerThumbnailCreationTest {
         }
 
         medium.historyModels.forEach(::assertThumbnail)
+        assertTrue(pending.isEmpty())
+    }
+
+    /**
+     * Use case: the user asks for an edit while thumbnails still wait. The edit goes first; the thumbnails are created
+     * afterwards.
+     */
+    @Test
+    fun `an edit overtakes the waiting thumbnails`() {
+        val medium = addMedium("Sunset")
+        ProjectManager.abort()
+        val results = LinkedBlockingQueue<() -> Unit>()
+        ProjectManager.fxDispatcher = { results.put(it) }
+        ProjectManager.thumbnails.generator = NoThumbnailCreation.original
+        val gate = CountDownLatch(1)
+        // An operation holds the place, so the thumbnails and the edit both wait.
+        AsyncTasks.submit(asyncTask("operation", TaskPriority.HIGH) { asyncStep { gate.await() } })
+        addVersion(medium)
+        val thumbnailsBeforeTheEdit = LinkedBlockingQueue<Int>()
+        AsyncTasks.submit(
+            asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { thumbnailsBeforeTheEdit.put(results.size) } },
+        )
+
+        gate.countDown()
+
+        assertEquals(0, thumbnailsBeforeTheEdit.poll(10, TimeUnit.SECONDS))
+        repeat(2) { checkNotNull(results.poll(10, TimeUnit.SECONDS)) { "No thumbnail in time" }.invoke() }
         assertTrue(pending.isEmpty())
     }
 

@@ -19,6 +19,7 @@ import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
+import javafx.beans.binding.ObjectBinding
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
@@ -32,6 +33,9 @@ import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.util.baseName
 import org.pcsoft.app.hocal.app.util.recentFolders as foldersToOffer
+import org.pcsoft.app.hocal.async.TaskInfo
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.FolderConflict
 import org.pcsoft.app.hocal.fx.model.FolderStatistics
 import org.pcsoft.app.hocal.fx.model.MediaConflict
@@ -109,24 +113,55 @@ class MainWindowViewModel : ViewModel {
     /** `true` while folders or media are moved; the state of the [ProjectManager], which the pop-up of the view shows. */
     val moving: ReadOnlyBooleanProperty = ProjectManager.movingProperty
 
+    /** The unfinished background tasks; the status bar lists those below the high priority. */
+    val tasks: ObservableList<TaskInfo> = AsyncTasks.tasks
+
     /**
-     * `true` while a CHANGING operation (save, import, load, move) runs, which disables "Save", "Save As" and "Import"
-     * and every dragging; one binding for the buttons of ribbon, caption bar and backstage alike, derived from the states
-     * of the [ProjectManager].
+     * `true` while a CHANGING operation (save, import, load, move) runs, which disables what changes the project at once,
+     * such as "New folder" and "Rename"; one binding for all of them, derived from the states of the [ProjectManager].
      */
     val changingRunning: BooleanBinding = Bindings.or(Bindings.or(saving, importing), Bindings.or(loading, moving))
 
     /**
-     * `true` while an entry that replaces the project or removes media from it must not be used - a changing operation or
-     * an export runs, which reads the media the entry would take away; it disables "New", "Open" and "Delete".
+     * `true` while any operation of the [ProjectManager] runs, of which there is only one at a time. It disables every
+     * entry that starts another one, such as "Save", "Import" and every moving.
      */
-    val replaceBlocked: BooleanBinding = Bindings.or(changingRunning, exporting)
+    val operationRunning: BooleanBinding = Bindings.or(changingRunning, exporting)
 
-    /** `true` while "Save" must not be used: without unsaved changes or while a changing operation runs. */
-    val saveDisabled: BooleanBinding = Bindings.or(modified.not(), changingRunning)
+    /**
+     * `true` while an entry that replaces the project or removes media from it must not be used: any operation runs, an
+     * export included, which reads the media the entry would take away; it disables "New", "Open" and "Delete".
+     */
+    val replaceBlocked: BooleanBinding = operationRunning
 
-    /** `true` while "Export" must not be used: without a selected medium or while an export runs. */
-    val exportDisabled: BooleanBinding = Bindings.or(selectionEmpty, exporting)
+    /** `true` while an edit of an image waits or runs. */
+    val editsPending: BooleanBinding =
+        Bindings.createBooleanBinding({ tasks.any { it.priority == TaskPriority.LOW } }, tasks)
+
+    /** `true` while an operation runs or an edit is open, which the closing of the window has to ask about. */
+    val occupied: BooleanBinding = Bindings.createBooleanBinding(
+        { ProjectManager.isBusy || tasks.any { it.priority == TaskPriority.LOW } },
+        ProjectManager.busy,
+        tasks,
+    )
+
+    /** The kind of the running task that must block the window, see `TaskKinds`; `null` while none does. */
+    val blockingKind: ObjectBinding<String?> =
+        Bindings.createObjectBinding({ tasks.firstOrNull { it.blocking }?.kind }, tasks)
+
+    /** Drops the open edits of images. */
+    fun discardEdits() = AsyncTasks.discard { it.priority == TaskPriority.LOW }
+
+    /** Cancels the background task [id], if it allows that now. */
+    fun cancelTask(id: Long) {
+        AsyncTasks.cancel(id)
+    }
+
+    /** `true` while "Save" must not be used: without unsaved changes or while an operation runs. */
+    val saveDisabled: BooleanBinding = Bindings.or(modified.not(), operationRunning)
+
+    /** `true` while "Export" must not be used: without a selected medium or while an operation runs. */
+    val exportDisabled: BooleanBinding = Bindings.or(selectionEmpty, operationRunning)
 
     /** `true` while "Delete" must not be used: without a selected medium or while the project must not lose media. */
     val deleteDisabled: BooleanBinding = Bindings.or(selectionEmpty, replaceBlocked)
@@ -149,10 +184,15 @@ class MainWindowViewModel : ViewModel {
     private fun pasteBlocked(accepts: (ProjectClipboard?) -> Boolean): BooleanBinding = Bindings.createBooleanBinding(
         {
             val target = selectedFolder.get()
-            changingRunning.get() || target == null ||
-                !(externalContent.get() || accepts(ProjectManager.clipboardProperty.get()) && ProjectManager.canPaste(target))
+            val clipboard = ProjectManager.clipboardProperty.get()
+            // Only the paste of a copied folder happens at once; every other one starts an operation.
+            val pastesFolderCopy =
+                !externalContent.get() && clipboard is ProjectClipboard.Folder && !clipboard.isCut
+            changingRunning.get() || (exporting.get() && !pastesFolderCopy) || target == null ||
+                !(externalContent.get() || accepts(clipboard) && ProjectManager.canPaste(target))
         },
         changingRunning,
+        exporting,
         selectedFolder,
         ProjectManager.clipboardProperty,
         ProjectManager.projectProperty,

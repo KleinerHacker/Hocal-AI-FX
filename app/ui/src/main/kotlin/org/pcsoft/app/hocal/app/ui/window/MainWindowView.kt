@@ -17,6 +17,10 @@ import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.DragEvent
+import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
+import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
+import org.pcsoft.app.hocal.app.ui.dialog.PendingEditsChoice
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.app.ui.component.DragOutEvent
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
@@ -24,6 +28,7 @@ import javafx.application.Platform
 import javafx.beans.InvalidationListener
 import javafx.beans.Observable
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.DoubleProperty
 import javafx.beans.value.ObservableBooleanValue
 import javafx.fxml.FXML
@@ -114,9 +119,10 @@ import java.util.ResourceBundle
  * [DragExport]. What leaves the application this way is not encrypted, also for an encrypted project.
  * Saving, loading, importing and
  * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
- * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. While a project
- * file is loaded a pop-up blocks the window. Before a project is discarded the user is asked what happens with unsaved
- * changes, see [confirmDiscard]; closing the window while an operation runs is asked about as well, see [requestClose].
+ * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. Only one of
+ * them runs at a time; while one that changes what is shown runs, a pop-up blocks the window. Before a project is
+ * replaced the user is asked what happens with open edits of images and with unsaved changes, see [confirmDiscard];
+ * closing the window while an operation runs or an edit is open is asked about as well, see [requestClose].
  * A double click on an image tile opens its editor window, see [EditorWindows]. While editor windows are open, "New",
  * "Open" and closing the window ask first whether they may be closed, and a question about removing media says when one
  * of them is open.
@@ -235,6 +241,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // close behind an operation that failed, because its error is what the user has to read.
     private var errorShown = false
 
+    // The pop-up of the running task that blocks the window, `null` while none does.
+    private var busyPopup: BusyDialog? = null
+
     /**
      * The position of the divider between the project tree and the gallery, from `0.0` to `1.0`; the window reads it to
      * remember it and sets it when it restores the remembered state.
@@ -259,23 +268,26 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         statusBar.importingProperty.bind(viewModel.importing)
         statusBar.exportingProperty.bind(viewModel.exporting)
         statusBar.gpuAvailableProperty.bind(FilterRuntime.shared.gpuAvailableProperty)
+        Bindings.bindContent(statusBar.tasks, viewModel.tasks)
+        // One place blocks the window for every task that asks for it; it closes before the result is handled.
+        viewModel.blockingKind.addListener { _, _, kind -> showBlocking(kind) }
         // The tree owns the selection while the user works with it; the view model keeps the one selection of the
         // window, which the gallery shows and the status bar counts.
         tree.selectedFolderProperty.bindBidirectional(viewModel.selectedFolder)
         // The context menu of the folders: it hands its entries over to the window, see the FXML.
         tree.changeDisabledProperty.bind(viewModel.changingRunning)
-        tree.moveDisabledProperty.bind(viewModel.changingRunning)
-        gallery.moveDisabledProperty.bind(viewModel.changingRunning)
+        tree.moveDisabledProperty.bind(viewModel.operationRunning)
+        gallery.moveDisabledProperty.bind(viewModel.operationRunning)
         // Files from outside are an import, locked like the button of it.
-        tree.importDisabledProperty.bind(viewModel.changingRunning)
-        gallery.importDisabledProperty.bind(viewModel.changingRunning)
+        tree.importDisabledProperty.bind(viewModel.operationRunning)
+        gallery.importDisabledProperty.bind(viewModel.operationRunning)
         followDragsOut()
         tree.pasteDisabledProperty.bind(viewModel.pasteDisabled)
         tree.deleteDisabledProperty.bind(viewModel.replaceBlocked)
         gallery.folderProperty.bind(viewModel.selectedFolder)
         // The gallery clears the selection when the folder changes and the view model writes it for "Select All"; both ways.
         gallery.selectedMediaProperty.bindContentBidirectional(viewModel.selectedMedia)
-        gallery.exportDisabledProperty.bind(viewModel.exporting)
+        gallery.exportDisabledProperty.bind(viewModel.operationRunning)
         gallery.deleteDisabledProperty.bind(viewModel.replaceBlocked)
         gallery.pasteDisabledProperty.bind(viewModel.mediaPasteDisabled)
         gallery.renameDisabledProperty.bind(viewModel.changingRunning)
@@ -286,8 +298,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnSave.disableProperty().bind(viewModel.saveDisabled)
         btnFileSave.disableProperty().bind(viewModel.saveDisabled)
-        btnFileSaveAs.disableProperty().bind(viewModel.changingRunning)
-        btnImport.disableProperty().bind(viewModel.changingRunning)
+        btnFileSaveAs.disableProperty().bind(viewModel.operationRunning)
+        btnImport.disableProperty().bind(viewModel.operationRunning)
         btnExport.disableProperty().bind(viewModel.exportDisabled)
         btnCut.disableProperty().bind(viewModel.selectionEmpty)
         btnCopy.disableProperty().bind(viewModel.selectionEmpty)
@@ -360,7 +372,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     private fun showRecentFolders() {
         boxRecentFolders.children.setAll(
             viewModel.recentFolders.mapIndexed { index, folder ->
-                recentEntry("btnRecentFolder$index", "folder", folder, viewModel.changingRunning) { saveIntoFolder(folder) }
+                recentEntry("btnRecentFolder$index", "folder", folder, viewModel.operationRunning) { saveIntoFolder(folder) }
                     .also { it.hint = bundle.getString("window.main.tooltip.recentFolder") }
             },
         )
@@ -431,47 +443,89 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     /**
      * Handles every request to close the window: the close button, Alt+F4 and "Exit". While editor windows are open, the
-     * user is asked first whether to quit; they are closed only when the window closes. While no operation runs, unsaved
-     * changes are asked about then, see [confirmDiscard], and the window closes. While an operation (save, import,
-     * export) runs the user is asked what happens: "Wait and exit" blocks the window with a pop-up until the operation
-     * has ended and then closes it - not behind an operation that failed -, "Exit now" aborts the operations and closes
-     * the window, with the process staying alive in the background until a project file that is just being replaced is
-     * complete, and "Cancel" leaves everything as it is. The window itself never closes on its own request; this
-     * method does it.
+     * user is asked first whether to quit; they are closed only when the window closes. While no operation runs and no
+     * edit is open, unsaved changes are asked about then, see [confirmDiscard], and the window closes. Otherwise the user
+     * is asked what happens: "Wait and exit" blocks the window with a pop-up until everything has ended and then closes
+     * it - not behind an operation or edit that failed -, "Exit now" aborts the operation and closes the window, with the
+     * process staying alive in the background until a project file that is just being replaced is complete; with open
+     * edits only, it drops them and still asks about unsaved changes. "Cancel" leaves everything as it is. The window
+     * itself never closes on its own request; this method does it.
      */
     internal fun requestClose() {
         confirmEditors(quitting = true, proceed = this::closeWhenReady)
     }
 
     private fun closeWhenReady() {
-        if (!ProjectManager.isBusy) return confirmDiscard(this::closeWindow)
+        if (!viewModel.occupied.get()) return confirmDiscard(this::closeWindow)
         when (HocalDialog.confirmCloseWhileBusy(pnlRoot.window)) {
-            CloseBusyChoice.WAIT -> waitThenClose()
-            CloseBusyChoice.EXIT_NOW -> {
-                ProjectManager.abort()
-                closeWindow()
-            }
+            CloseBusyChoice.WAIT -> afterWaiting("dialog.busy.closing", viewModel.occupied, this::closeWhenReady)
+            CloseBusyChoice.EXIT_NOW -> exitNow()
             CloseBusyChoice.CANCEL -> Unit
         }
     }
 
-    // Blocks the window with a pop-up until no operation runs any more, then goes on closing. The result handlers of
-    // the operations run right after their state was reset, so the decision follows in a later step of the FX thread.
-    private fun waitThenClose() {
+    // Open edits alone lose nothing that is stored already, so the unsaved changes are still asked about.
+    private fun exitNow() {
+        if (ProjectManager.isBusy) {
+            ProjectManager.abort()
+            closeWindow()
+        } else {
+            viewModel.discardEdits()
+            confirmDiscard(this::closeWindow)
+        }
+    }
+
+    // Blocks the window with a pop-up while [waiting] holds, then goes on - not behind an operation or an edit that
+    // failed. The result handlers run right after the state was reset, so the decision follows in a later step of the
+    // FX thread.
+    private fun afterWaiting(busyKey: String, waiting: BooleanBinding, proceed: () -> Unit) {
         errorShown = false
-        if (!ProjectManager.isBusy) return closeWhenReady()
-        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.closing")
-        ProjectManager.busy.addListener(object : InvalidationListener {
+        val failedEdits = ImageEditorWindowView.failedEdits
+        if (!waiting.get()) return proceed()
+        val popup = HocalDialog.showBusy(pnlRoot.window, busyKey)
+        waiting.addListener(object : InvalidationListener {
             override fun invalidated(observable: Observable?) {
-                if (ProjectManager.isBusy) return
-                ProjectManager.busy.removeListener(this)
+                if (waiting.get()) return
+                waiting.removeListener(this)
                 Platform.runLater {
                     popup.finish()
-                    if (!errorShown) closeWhenReady()
+                    if (!errorShown && failedEdits == ImageEditorWindowView.failedEdits) proceed()
                 }
             }
         })
     }
+
+    // What replaces the project closes the editor windows, drops the open edits and the unsaved changes: the user agrees
+    // to each of them first.
+    private fun confirmReplace(proceed: () -> Unit) {
+        confirmEditors(quitting = false) { confirmEdits { confirmDiscard(proceed) } }
+    }
+
+    // Open edits go with the project. A project that replaces it drops them itself, so "Discard" just goes on: a file
+    // that cannot be read, or a cancelled question, loses nothing.
+    private fun confirmEdits(proceed: () -> Unit) {
+        if (!viewModel.editsPending.get()) return proceed()
+        when (HocalDialog.confirmPendingEdits(pnlRoot.window)) {
+            PendingEditsChoice.WAIT -> afterWaiting("dialog.busy.edits", viewModel.editsPending, proceed)
+            PendingEditsChoice.DISCARD -> proceed()
+            PendingEditsChoice.CANCEL -> Unit
+        }
+    }
+
+    private fun showBlocking(kind: String?) {
+        busyPopup?.finish()
+        busyPopup = kind?.let {
+            val key = when (it) {
+                TaskKinds.LOAD -> "dialog.busy.loading"
+                TaskKinds.PASTE -> "dialog.busy.pasting"
+                else -> "dialog.busy.moving"
+            }
+            HocalDialog.showBusy(pnlRoot.window, key)
+        }
+    }
+
+    @FXML
+    private fun onCancelTask(event: TaskCancelEvent) = viewModel.cancelTask(event.taskId)
 
     private fun closeWindow() {
         editorWindows.closeAll()
@@ -486,11 +540,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // Starts a new project of the template through the manager: tree, gallery and counts follow it, and the project root
     // is selected. Open editor windows and unsaved changes are asked about first; the user can cancel.
     private fun newProject(template: ProjectTemplate) {
-        confirmEditors(quitting = false) {
-            confirmDiscard {
-                ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
-                viewModel.selectedFolder.set(ProjectManager.projectProperty)
-            }
+        confirmReplace {
+            ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
+            viewModel.selectedFolder.set(ProjectManager.projectProperty)
         }
     }
 
@@ -504,7 +556,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      */
     @FXML
     fun open() {
-        confirmEditors(quitting = false) { confirmDiscard(this::chooseAndLoad) }
+        confirmReplace(this::chooseAndLoad)
     }
 
     private fun chooseAndLoad() {
@@ -524,9 +576,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
             forgetIfMissing(file)
             return showError(errorText("window.main.error.open", file, reason(e, saving = false)))
         }
-        val popup = HocalDialog.showBusy(pnlRoot.window, "dialog.busy.loading")
         ProjectManager.load(file, password) { result ->
-            popup.finish()
             result
                 .onSuccess {
                     AppSettings.recordOpened(file)
@@ -757,7 +807,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     private fun openRecentFile(file: Path) {
         closeBackstage()
-        confirmEditors(quitting = false) { confirmDiscard { load(file) } }
+        confirmReplace { load(file) }
     }
 
     private fun saveIntoFolder(folder: Path) {
@@ -939,18 +989,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         if (held.isCut) return move(ProjectManager.mediaInClipboard(), target)
         val duplicates = ProjectManager.pasteDuplicates(target)
         val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
-        blocked<List<ProjectMediaModel>>("dialog.busy.pasting", "window.main.error.paste") {
-            viewModel.pasteMedia(target, conflict, it)
-        }
+        viewModel.pasteMedia(target, conflict, reportError("window.main.error.paste"))
     }
 
-    // Blocks the window with a pop-up while an operation runs, and reports its error.
-    private fun <T> blocked(busyKey: String, errorKey: String, start: ((Result<T>) -> Unit) -> Unit) {
-        val popup = HocalDialog.showBusy(pnlRoot.window, busyKey)
-        start { result ->
-            popup.finish()
-            result.onFailure { showError(MessageFormat.format(bundle.getString(errorKey), it.localizedMessage)) }
-        }
+    // Reports the error of an operation that changes the project.
+    private fun <T> reportError(errorKey: String): (Result<T>) -> Unit = { result ->
+        result.onFailure { showError(MessageFormat.format(bundle.getString(errorKey), it.localizedMessage)) }
     }
 
     @FXML
@@ -983,20 +1027,16 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         if (!ProjectManager.canMoveMedia(media, target)) return
         val duplicates = ProjectManager.mediaDuplicates(media, target)
         val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
-        blocked<List<ProjectMediaModel>>("dialog.busy.moving", "window.main.error.move") {
-            viewModel.moveMedia(media, target, conflict, it)
-        }
+        viewModel.moveMedia(media, target, conflict, reportError("window.main.error.move"))
     }
 
     // The one way a folder is moved, whether it was dragged or cut and pasted: the questions of a name conflict first,
-    // then the pop-up while the manager moves it.
+    // then the manager moves it.
     private fun move(folder: ProjectFolderModel, target: ProjectContainerModel) {
         if (!ProjectManager.canMove(folder, target)) return
         val namesake = ProjectManager.namesakeOf(folder, target)
         val conflict = if (namesake == null) null else askFolderConflict(folder, target, namesake) ?: return
-        blocked<ProjectFolderModel>("dialog.busy.moving", "window.main.error.move") {
-            viewModel.moveFolder(folder, target, conflict, it)
-        }
+        viewModel.moveFolder(folder, target, conflict, reportError("window.main.error.move"))
     }
 
     // Asks until the user decided or cancelled; a cancelled follow-up question leads back to the choice.

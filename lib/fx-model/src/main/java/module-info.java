@@ -25,6 +25,8 @@ module org.pcsoft.app.hocal.fx.model {
     requires transitive org.pcsoft.app.hocal.model;
     // Creates the missing thumbnails; a Thumbnail is part of the public signatures.
     requires transitive org.pcsoft.app.hocal.thumbnail;
+    // The asynchronous actions; its tasks are part of the public signatures.
+    requires transitive org.pcsoft.app.hocal.async;
 
     exports org.pcsoft.app.hocal.fx.model;
     exports org.pcsoft.app.hocal.fx.model.project;

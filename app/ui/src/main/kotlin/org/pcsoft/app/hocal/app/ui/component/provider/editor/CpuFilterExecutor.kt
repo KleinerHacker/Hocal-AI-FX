@@ -30,11 +30,38 @@ internal class CpuFilterExecutor(
         settings: Map<String, String>,
     ): FloatArray {
         val output = FloatArray(input.size)
-        val count = maxOf(1, minOf(stripes, height))
-        IntStream.range(0, count).parallel().forEach { stripe ->
-            val rows = height * stripe / count until height * (stripe + 1) / count
-            filter.cpuKernel(input, output, width, height, rows, settings)
-        }
+        compute(filter, input, output, width, height, 0 until height, settings)
         return output
+    }
+
+    /**
+     * The parts a picture of [height] rows is computed in one after the other, so that the computation can pause or be
+     * cancelled between two of them.
+     */
+    fun parts(height: Int): List<IntRange> {
+        val count = maxOf(1, minOf(PARTS, height))
+        return List(count) { height * it / count until height * (it + 1) / count }
+    }
+
+    /** Computes the [rows] of [output], in parallel stripes. */
+    fun compute(
+        filter: ImageFilter,
+        input: FloatArray,
+        output: FloatArray,
+        width: Int,
+        height: Int,
+        rows: IntRange,
+        settings: Map<String, String>,
+    ) {
+        val size = rows.count()
+        val count = maxOf(1, minOf(stripes, size))
+        IntStream.range(0, count).parallel().forEach { stripe ->
+            val part = rows.first + size * stripe / count until rows.first + size * (stripe + 1) / count
+            filter.cpuKernel(input, output, width, height, part, settings)
+        }
+    }
+
+    private companion object {
+        const val PARTS = 16
     }
 }

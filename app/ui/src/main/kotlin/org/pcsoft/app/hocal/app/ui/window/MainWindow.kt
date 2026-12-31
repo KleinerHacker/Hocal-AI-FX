@@ -12,7 +12,6 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import kotlin.concurrent.thread
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.DoubleProperty
@@ -30,6 +29,10 @@ import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import java.nio.file.Path
 import java.util.ResourceBundle
 
@@ -113,7 +116,9 @@ class MainWindow(
         setOnShown {
             Platform.runLater { dividerPosition.set(treeGalleryDivider) }
             // Files of runs that ended without removing them; nothing has to wait for that.
-            thread(isDaemon = true, name = "hocal-drag-cleanup") { dragExport.deleteLeftovers() }
+            AsyncTasks.submit(
+                asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW) { asyncStep { dragExport.deleteLeftovers() } },
+            )
         }
         // What another application copied meanwhile can be pasted when the window gets the focus again.
         focusedProperty().addListener { _, _, focused -> if (focused) view.readSystemClipboard() }

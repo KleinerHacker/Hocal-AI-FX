@@ -16,12 +16,16 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Group
-import javafx.event.Event
 import javafx.scene.Scene
+import org.pcsoft.app.hocal.async.TaskState
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.TaskInfo
+import org.junit.jupiter.api.Assertions.assertSame
+import javafx.scene.control.Button
+import javafx.scene.Parent
+import javafx.event.EventHandler
 import javafx.scene.control.Label
 import javafx.scene.control.ProgressIndicator
-import javafx.scene.input.MouseButton
-import javafx.scene.input.MouseEvent
 import javafx.scene.layout.HBox
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -481,26 +485,9 @@ class ProjectStatusBarIT {
 
     private fun current(): String = label("lblCurrent").text
 
-    private fun more(): Label = label("lblMore")
-
-    // The popup is a window of its own while it shows; TestFX reaches it by the id of the FXML.
-    private fun popup(): PopOver = Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popJobs" && it.isShowing }
-
-    private fun popupRow(id: String): HBox = (Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popJobs" }.contentNode.lookup("#$id") as HBox)
-
-    private fun clickJobs() = fx {
-        Event.fireEvent(
-            box("boxJobs"),
-            MouseEvent(
-                MouseEvent.MOUSE_CLICKED, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, 1, false, false, false, false,
-                true, false, false, true, false, true, null,
-            ),
-        )
-    }
-
     /**
      * Use case: while no operation runs the bar shows no indicator and takes no room for one; a running operation shows
-     * its endless indicator and its text, set from outside as the main window does it, and no count of others.
+     * its endless indicator and its text, set from outside as the main window does it.
      */
     @Test
     fun oneRunningOperationShowsIndicatorAndText() {
@@ -509,7 +496,6 @@ class ProjectStatusBarIT {
         fx { bar.savingProperty.set(true) }
         assertTrue(shown(box("boxJobs")))
         assertEquals("Saving", current())
-        assertFalse(shown(more()))
         assertTrue((box("boxJobs").children[0] as ProgressIndicator).isIndeterminate)
 
         fx { bar.savingProperty.set(false) }
@@ -525,81 +511,31 @@ class ProjectStatusBarIT {
     }
 
     /**
-     * Use case: several operations run at the same time. The bar names the first of them in the order saving, importing,
-     * exporting and counts the others like IntelliJ does (`+1`, `+2`); the count of all media stays in front of them.
+     * Use case: the background actions the caller hands over show the queue button at the very right of the bar, and
+     * what is cancelled in its list reaches the caller with the id of the task.
      */
     @Test
-    fun severalRunningOperationsAreCounted() {
-        fx { bar.exportingProperty.set(true) }
-        assertEquals("Exporting", current())
-        assertFalse(shown(more()))
+    fun backgroundActionsAreListedAndCancelled() {
+        val cancelled = mutableListOf<Long>()
+        val button = bar.lookup("#btnQueue") as Button
+        assertFalse(shown(button))
 
-        fx { bar.importingProperty.set(true) }
-        assertEquals("Importing", current())
-        assertTrue(shown(more()))
-        assertEquals("+1", more().text)
-
-        fx { bar.savingProperty.set(true) }
-        assertEquals("Saving", current())
-        assertEquals("+2", more().text)
-        assertEquals("All media: 9", total())
-
-        fx { bar.savingProperty.set(false) }
-        assertEquals("Importing", current())
-        assertEquals("+1", more().text)
         fx {
-            bar.importingProperty.set(false)
-            bar.exportingProperty.set(false)
+            bar.onCancelTask = EventHandler { cancelled.add(it.taskId) }
+            bar.tasks.add(TaskInfo(7, "filter", TaskPriority.LOW, "Sunset", "Negative", false, null, TaskState.RUNNING, true))
         }
-        assertFalse(shown(box("boxJobs")))
-    }
+        assertTrue(shown(button))
+        assertEquals("1", button.text)
+        assertSame(button, bar.rightItems.last())
 
-    /**
-     * Use case: a click on the running operation opens a popup with the list of ALL running operations, one row with an
-     * endless indicator and its text each, and no row for an operation that does not run; a second click closes it.
-     */
-    @Test
-    fun clickOpensThePopupWithAllRunningOperations() {
-        fx {
-            bar.savingProperty.set(true)
-            bar.exportingProperty.set(true)
-        }
+        fx { button.fire() }
+        val popup = Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popQueue" && it.isShowing }
+        fx { (popup.contentNode.lookup("#row-task-7") as Parent).lookup("#btnCancel").let { (it as Button).fire() } }
 
-        clickJobs()
-        val popup = popup()
-
-        assertTrue(popup.isShowing)
-        assertTrue(shown(popupRow("rowSaving")))
-        assertFalse(shown(popupRow("rowImporting")))
-        assertTrue(shown(popupRow("rowExporting")))
-        assertEquals("Saving", (popupRow("rowSaving").children[1] as Label).text)
-        assertEquals("Exporting", (popupRow("rowExporting").children[1] as Label).text)
-        assertTrue((popupRow("rowSaving").children[0] as ProgressIndicator).isIndeterminate)
-
-        fx { bar.importingProperty.set(true) }
-        assertTrue(shown(popupRow("rowImporting")))
-
-        clickJobs()
+        assertEquals(listOf(7L), cancelled)
+        fx { bar.tasks.clear() }
         assertFalse(popup.isShowing)
-        fx {
-            bar.savingProperty.set(false)
-            bar.importingProperty.set(false)
-            bar.exportingProperty.set(false)
-        }
-    }
-
-    /**
-     * Use case: the popup closes by itself when the last running operation ends, because it would be empty.
-     */
-    @Test
-    fun popupClosesWhenNoOperationRunsAnyMore() {
-        fx { bar.savingProperty.set(true) }
-        clickJobs()
-        val popup = popup()
-
-        fx { bar.savingProperty.set(false) }
-
-        assertFalse(popup.isShowing)
+        assertFalse(shown(button))
     }
 
     /**

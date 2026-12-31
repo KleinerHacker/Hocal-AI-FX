@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.GeneralOperationGroup
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEdit
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperationGroup
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageTool
 import org.testfx.api.FxRobot
@@ -216,6 +216,6 @@ class ImageToolPanelIT {
 
         override fun drag(image: Image, point: Point2D) = Unit
 
-        override fun release(image: Image, point: Point2D): ImageEdit? = null
+        override fun release(image: Image, point: Point2D): ImageEditRequest? = null
     }
 }

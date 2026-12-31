@@ -14,24 +14,19 @@ package org.pcsoft.app.hocal.thumbnail
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
-import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executor
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 /**
- * Tests of [ThumbnailGenerator]. Most of them collect the background work and run it themselves, so every state in between
- * can be looked at; two use the real threads.
+ * Tests of [ThumbnailGenerator]. They collect the background work and run it themselves, so every state in between can
+ * be looked at.
  */
 class ThumbnailGeneratorTest {
 
@@ -134,44 +129,5 @@ class ThumbnailGeneratorTest {
         request(second)
         finishWork()
         assertEquals(listOf(first, second), results.map { it.first })
-    }
-
-    /**
-     * Use case: in the application a daemon thread does the work, so the caller goes on at once and the process can end at
-     * any time.
-     */
-    @Test
-    fun `a daemon thread does the work`() {
-        val arrived = LinkedBlockingQueue<Thread>()
-
-        ThumbnailGenerator().request(first, "png", { picture }) { arrived.put(Thread.currentThread()) }
-
-        val thread = checkNotNull(arrived.poll(10, TimeUnit.SECONDS)) { "No thumbnail in time" }
-        assertNotSame(Thread.currentThread(), thread)
-        assertTrue(thread.isDaemon)
-    }
-
-    /**
-     * Use case: a generator with two threads works on two pictures at once: each waits for the other to be read as well,
-     * which a single thread would never get past. A generator without a thread cannot be built.
-     */
-    @Test
-    fun `several threads work at once`() {
-        val barrier = CyclicBarrier(2)
-        val arrived = LinkedBlockingQueue<Result<Thumbnail>>()
-        val parallel = ThumbnailGenerator(2)
-        val read = {
-            barrier.await(10, TimeUnit.SECONDS)
-            picture
-        }
-
-        parallel.request(first, "png", read) { arrived.put(it) }
-        parallel.request(second, "png", read) { arrived.put(it) }
-
-        repeat(2) {
-            val result = checkNotNull(arrived.poll(20, TimeUnit.SECONDS)) { "No thumbnail in time" }
-            assertTrue(result.isSuccess)
-        }
-        assertThrows(IllegalArgumentException::class.java) { ThumbnailGenerator(0) }
     }
 }

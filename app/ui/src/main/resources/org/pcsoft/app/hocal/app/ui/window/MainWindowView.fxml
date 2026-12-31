@@ -280,7 +280,7 @@
                 </SplitPane>
             </center>
             <bottom>
-                <ProjectStatusBar fx:id="statusBar"/>
+                <ProjectStatusBar fx:id="statusBar" onCancelTask="#onCancelTask"/>
             </bottom>
         </BorderPane>
     </body>

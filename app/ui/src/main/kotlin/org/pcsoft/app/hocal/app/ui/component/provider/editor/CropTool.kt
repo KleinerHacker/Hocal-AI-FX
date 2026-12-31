@@ -16,6 +16,7 @@ import javafx.fxml.FXMLLoader
 import javafx.scene.image.Image
 import javafx.scene.image.WritableImage
 import javafx.scene.shape.Path
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import java.util.ResourceBundle
 
@@ -47,8 +48,15 @@ class CropTool(
         if (region != null) overlay.elements.addAll(shape.outline(region))
     }
 
-    override fun apply(image: Image, region: ImageRegion?): ImageEdit? {
+    override fun apply(image: Image, region: ImageRegion?): ImageEditRequest? {
         if (region == null) return null
+        val name = resources.getString(textKey)
+        return ImageEditRequest(TaskKinds.CROP, name) { input, result ->
+            asyncStep(cancellable = true) { result(cut(input(), region, name)) }
+        }
+    }
+
+    private fun cut(image: Image, region: ImageRegion, name: String): ImageEdit {
         val cut = WritableImage(image.pixelReader, region.x, region.y, region.width, region.height)
         for (x in 0 until region.width) {
             for (y in 0 until region.height) {
@@ -56,6 +64,6 @@ class CropTool(
             }
         }
         val data = CropEntryData(region.x, region.y, region.width, region.height)
-        return ImageEdit(resources.getString(textKey), data, cut)
+        return ImageEdit(name, data, cut)
     }
 }

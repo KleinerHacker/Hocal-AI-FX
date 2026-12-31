@@ -403,29 +403,21 @@ class ProjectManagerMoveTest {
     }
 
     /**
-     * Use case: while an export runs a folder may be moved, but nothing may be replaced.
+     * Use case: while an export runs nothing is moved, because only one operation runs at a time.
      */
     @Test
-    fun `a running export allows a move that removes nothing`() {
+    fun `a running export refuses every move`() {
         val target = create("Target")
-        create("Same", target)
-        val kept = addMedia(target, "one")
-        val same = create("Same")
         val source = create("Source")
         val medium = addMedia(source, "one")
-        val results = holdResults()
+        holdResults()
         ProjectManager.export(emptyList())
 
-        assertThrows(OperationInProgressException::class.java) {
-            ProjectManager.moveFolder(same, target, FolderConflict.Replace)
-        }
-        assertThrows(OperationInProgressException::class.java) {
-            ProjectManager.moveMedia(listOf(medium), target, MediaConflict.REPLACE)
-        }
-        ProjectManager.moveFolder(source, target)
-        assertTrue(ProjectManager.moving)
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.moveFolder(source, target) }
+        assertThrows(OperationInProgressException::class.java) { ProjectManager.moveMedia(listOf(medium), target) }
 
-        assertEquals(listOf(kept), target.mediaModels)
+        assertFalse(ProjectManager.moving)
+        assertTrue(target.mediaModels.isEmpty())
     }
 
     /**

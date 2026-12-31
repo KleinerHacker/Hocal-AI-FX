@@ -30,6 +30,8 @@ module org.pcsoft.app.hocal.ui {
     // ImageIO reads the image types of the media previews.
     requires java.desktop;
     requires org.pcsoft.app.hocal.fx.model;
+    // The asynchronous actions: the edits of the images are tasks of their own.
+    requires org.pcsoft.app.hocal.async;
     // The YAML files of the application data.
     requires tools.jackson.databind;
     requires tools.jackson.dataformat.yaml;

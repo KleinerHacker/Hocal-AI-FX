@@ -22,8 +22,8 @@ import java.util.ResourceBundle
  *
  * Whoever shows the image forwards the gestures of the primary mouse button to the active tool, with every point in
  * pixels of the image, so a tool stays right whatever the zoom is. A tool cannot change the image itself: the only way
- * to a changed image is the [ImageEdit] that ends a gesture, and that always carries the data of its history entry. A
- * tool that changes nothing ends its gestures without one.
+ * to a changed image is the [ImageEditRequest] that ends a gesture; it is computed later and gives an [ImageEdit],
+ * which always carries the data of its history entry. A tool that changes nothing ends its gestures without one.
  *
  * A tool keeps the state of a running gesture, so every editor needs tools of its own. A tool that works on a region
  * the user drags is a [RegionImageTool]; the form inside that region is its [RegionShape].
@@ -44,9 +44,9 @@ interface ImageTool : ImageOperation {
     /**
      * The mouse was released at [point], which may lie outside of [image].
      *
-     * @return the edit the gesture stands for, or `null` if it changes nothing.
+     * @return the edit the gesture asks for, or `null` if it changes nothing.
      */
-    fun release(image: Image, point: Point2D): ImageEdit?
+    fun release(image: Image, point: Point2D): ImageEditRequest?
 
     /** The registration place of the tools. */
     companion object {

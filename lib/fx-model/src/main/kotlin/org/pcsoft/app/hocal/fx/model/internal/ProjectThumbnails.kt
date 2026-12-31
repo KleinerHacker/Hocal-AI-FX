@@ -15,6 +15,10 @@ package org.pcsoft.app.hocal.fx.model.internal
 import javafx.beans.InvalidationListener
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.collections.ListChangeListener
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.fx.model.ThumbnailState
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -24,6 +28,7 @@ import org.pcsoft.app.hocal.thumbnail.ThumbnailCache
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCreator
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
 import java.util.UUID
+import java.util.concurrent.Executor
 
 /**
  * The thumbnails of the open project: it finds the versions that have none, has them created by a [ThumbnailGenerator]
@@ -43,7 +48,7 @@ internal class ProjectThumbnails(
     private val logger = System.getLogger(ProjectThumbnails::class.java.name)
 
     /** Creates the thumbnails. Only the tests of this library replace it, most of them to have none created at all. */
-    var generator: ThumbnailGenerator = ThumbnailGenerator()
+    var generator: ThumbnailGenerator = ThumbnailGenerator(Executor(::submit))
 
     /** The thumbnails read last, so that one is not read from the media store again and again; emptied by [cancel]. */
     val cache = ThumbnailCache()
@@ -70,6 +75,11 @@ internal class ProjectThumbnails(
             val id = it.pojo.id
             store != null && id in store && id !in finished && ThumbnailCreator.forExtension(it.pojo.extension) != null
         }
+    }
+
+    // Every thumbnail is a task of the lowest priority of its own, so whatever the user starts goes first.
+    private fun submit(work: Runnable) {
+        AsyncTasks.submit(asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW) { asyncStep { work.run() } })
     }
 
     init {

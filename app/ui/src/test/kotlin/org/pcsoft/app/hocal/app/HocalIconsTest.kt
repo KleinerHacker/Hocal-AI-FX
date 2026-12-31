@@ -109,5 +109,12 @@ class HocalIconsTest {
             assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
         }
     }
-}
 
+    /** Use case: the button and the rows of the background actions have their icons. */
+    @Test
+    fun taskQueueIconsExist() {
+        listOf("queue", "cancel").forEach {
+            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        }
+    }
+}

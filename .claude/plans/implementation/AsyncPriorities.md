@@ -56,30 +56,30 @@
 
 ## 1. Neues Modul `lib/async` (`hocal-async`)
 
-- [ ] Modul ohne Java FX, ohne andere Module und ohne neue Abhängigkeit anlegen
-- [ ] Prioritäten `HIGH`, `LOW`, `VERY_LOW`; Aufgabe mit Art, Gegenstand, „blockierend“ und Schritten
-- [ ] `AsyncTaskBuilder` mit `@DslMarker`: `asyncStep`, `asyncUiStep`, `asyncForEach`, `onDiscard`
-- [ ] Jeder Schritt trägt `cancellable`, `pausable` und optional `onInterrupt`
-- [ ] Planer: eine laufende Aktion, je Stufe eine Warteschlange, zweite High-Aktion ablehnen
-- [ ] Pausieren, Abbruch und Neustart eines unterbrochenen Schritts vollständig im Planer
-- [ ] Ergebnisübergabe über einen eingespeisten Dispatcher, zurückgestellt bei höherer Aktion
-- [ ] Verwerfen einzelner oder aller Aufgaben, auch pausierter
-- [ ] Meldung von laufender und wartenden Aufgaben samt Zustand und Abbrechbarkeit an Beobachter
+- [x] Modul ohne Java FX, ohne andere Module und ohne neue Abhängigkeit anlegen
+- [x] Prioritäten `HIGH`, `LOW`, `VERY_LOW`; Aufgabe mit Art, Gegenstand, „blockierend“ und Schritten
+- [x] `AsyncTaskBuilder` mit `@DslMarker`: `asyncStep`, `asyncUiStep`, `asyncForEach`, `onDiscard`
+- [x] Jeder Schritt trägt `cancellable`, `pausable` und optional `onInterrupt`
+- [x] Planer: eine laufende Aktion, je Stufe eine Warteschlange, zweite High-Aktion ablehnen
+- [x] Pausieren, Abbruch und Neustart eines unterbrochenen Schritts vollständig im Planer
+- [x] Ergebnisübergabe über einen eingespeisten Dispatcher, zurückgestellt bei höherer Aktion
+- [x] Verwerfen einzelner oder aller Aufgaben, auch pausierter
+- [x] Meldung von laufender und wartenden Aufgaben samt Zustand und Abbrechbarkeit an Beobachter
 
 ## 2. High-Prio (`lib/fx-model`)
 
-- [ ] Neue Fassade über dem Planer mit beobachtbarer laufender und wartenden Aktionen
-- [ ] `ProjectManager.background` startet Laden, Speichern, Import, Export, Verschieben als High
-- [ ] Sperrprüfungen: jede asynchrone High-Aktion lehnt jede weitere ab
-- [ ] `exportDisabled`, `saveDisabled`, `changingRunning` und verwandte Bindungen anpassen
-- [ ] `abort` bricht alle drei Stufen ab
-- [ ] Neues oder geladenes Projekt verwirft Low- und Very-Low-Aufgaben des alten
+- [x] Neue Fassade über dem Planer mit beobachtbarer laufender und wartenden Aktionen
+- [x] `ProjectManager.background` startet Laden, Speichern, Import, Export, Verschieben als High
+- [x] Sperrprüfungen: jede asynchrone High-Aktion lehnt jede weitere ab
+- [x] `exportDisabled`, `saveDisabled`, `changingRunning` und verwandte Bindungen anpassen
+- [x] `abort` bricht alle drei Stufen ab
+- [x] Neues oder geladenes Projekt verwirft Low- und Very-Low-Aufgaben des alten
 
 ## 3. Very Low
 
-- [ ] `ProjectThumbnails` gibt `ThumbnailGenerator` einen Executor, der Very-Low-Aufgaben einreiht
-- [ ] `lib/thumbnail` bleibt unabhängig; eigener Thread-Pool entfällt, falls ungenutzt
-- [ ] `hocal-drag-cleanup` in `MainWindow` läuft als Very-Low-Aufgabe
+- [x] `ProjectThumbnails` gibt `ThumbnailGenerator` einen Executor, der Very-Low-Aufgaben einreiht
+- [x] `lib/thumbnail` bleibt unabhängig; eigener Thread-Pool entfällt, falls ungenutzt
+- [x] `hocal-drag-cleanup` in `MainWindow` läuft als Very-Low-Aufgabe
 
 ## 4. Low-Prio: Bearbeitungen (`app/ui`)
 
@@ -111,10 +111,10 @@
 
 ## 7. Tests
 
-- [ ] `lib/async`: Reihenfolge, Überholen, Pausieren, Neustart, Ablehnung, Zurückstellen
-- [ ] `lib/async`: Abbruch je Zustand, nicht abbrechbare Schritte, Verwerfen
-- [ ] `ProjectManagerAsyncTest` und weitere Manager-Tests auf neue Sperren umstellen
-- [ ] Thumbnail-Tests: Bearbeitung überholt wartende Thumbnails
+- [x] `lib/async`: Reihenfolge, Überholen, Pausieren, Neustart, Ablehnung, Zurückstellen
+- [x] `lib/async`: Abbruch je Zustand, nicht abbrechbare Schritte, Verwerfen
+- [x] `ProjectManagerAsyncTest` und weitere Manager-Tests auf neue Sperren umstellen
+- [x] Thumbnail-Tests: Bearbeitung überholt wartende Thumbnails
 - [ ] `ImageEditorWindowIT`, `ImageFilterPanelIT`: Einreihen, Verkettung, Sperre der Bereichswerkzeuge
 - [ ] `ProjectStatusBarIT` und neue Queue-Tests: Zeilen, Zustände, `✕`, Sichtbarkeit
 - [ ] `MainWindowBusyIT`: Sperren, Rückfragen, Pop-up erscheint oder bleibt aus
@@ -123,14 +123,14 @@
 
 ## 8. Texte, Regeln, Dokumentation
 
-- [ ] Englische Schlüssel ergänzen, entfallene entfernen, Übersetzung ausschließlich per `translator`-Agent
-- [ ] Skill `ui-async` auf Prioritäten, Abbrechen und neue Sperrmatrix umschreiben
-- [ ] `.claude/rules/architecture.md` um `lib/async` ergänzen
-- [ ] CI-Pipeline und Kover-Einbindung für das neue Modul prüfen
-- [ ] `README.md`, `main-window.md`, `image-editor.md` und `CHANGELOG.md` anpassen
+- [x] Englische Schlüssel ergänzen, entfallene entfernen, Übersetzung ausschließlich per `translator`-Agent
+- [x] Skill `ui-async` auf Prioritäten, Abbrechen und neue Sperrmatrix umschreiben
+- [x] `.claude/rules/architecture.md` um `lib/async` ergänzen
+- [x] CI-Pipeline und Kover-Einbindung für das neue Modul prüfen
+- [x] `README.md`, `main-window.md`, `image-editor.md` und `CHANGELOG.md` anpassen
 
 ## 9. Ablage und Abschluss
 
-- [ ] Diesen Plan nach `.claude/plans/implementation/AsyncPriorities.md` übernehmen
+- [x] Diesen Plan nach `.claude/plans/implementation/AsyncPriorities.md` übernehmen
 - [ ] Commit und Push auf `claude/relaxed-turing-qyz6ow`, kein Pull Request
 - [ ] Fertigen Plan im selben Änderungssatz per `git rm` entfernen

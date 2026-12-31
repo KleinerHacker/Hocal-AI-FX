@@ -17,6 +17,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.scene.image.Image
 import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.gpu.GpuException
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.slf4j.LoggerFactory
@@ -24,14 +25,15 @@ import kotlin.math.roundToInt
 
 /**
  * Runs the filters: on the GPU if there is a usable device, otherwise on all cores of the processor. It is the only
- * way to apply an [ImageFilter], and every applied filter comes with its history data. It is called on the FX thread.
+ * way to apply an [ImageFilter], and every applied filter comes with its history data. The computation runs in the
+ * background, as the steps of an [ImageEditRequest].
  *
  * @param gpu The execution on the GPU; `null` without a device.
  * @param cpu The execution on the processor.
  */
 class FilterRuntime internal constructor(
     private val gpu: FilterExecutor?,
-    private val cpu: FilterExecutor = CpuFilterExecutor(),
+    private val cpu: CpuFilterExecutor = CpuFilterExecutor(),
 ) {
     /** The property of [gpuAvailable]; it never changes. */
     val gpuAvailableProperty: ReadOnlyBooleanProperty = ReadOnlyBooleanWrapper(gpu != null).readOnlyProperty
@@ -40,33 +42,64 @@ class FilterRuntime internal constructor(
     val gpuAvailable: Boolean get() = gpuAvailableProperty.get()
 
     /**
-     * Applies [filter] with its current settings to [image].
+     * Asks for [filter] to be applied with the settings it has now.
      *
      * @param name The name of the history entry, in the language of the user interface.
-     * @return The new picture together with its history data; [image] stays as it is.
+     * @return The request, whose steps compute the new picture together with its history data; the picture they are
+     * given stays as it is.
      */
-    fun apply(filter: ImageFilter, image: Image, name: String): ImageEdit {
-        val width = image.width.toInt()
-        val height = image.height.toInt()
+    fun request(filter: ImageFilter, name: String): ImageEditRequest {
         val settings = filter.settings
-        val result = run(filter, read(image, width, height), width, height, settings)
-        return ImageEdit(name, FilterEntryData(filter.id, settings), write(result, width, height))
+        return ImageEditRequest(TaskKinds.FILTER, name) { input, result ->
+            var width = 0
+            var height = 0
+            var source = FloatArray(0)
+            var target: FloatArray? = null
+            var computed = false
+            asyncStep(cancellable = true) {
+                val image = input()
+                width = image.width.toInt()
+                height = image.height.toInt()
+                source = read(image, width, height)
+            }
+            asyncStep(cancellable = true) {
+                target = runOnDevice(filter, source, width, height, settings)
+                computed = target != null
+            }
+            // Only without a result of the device; in parts, so that other work gets its turn in between.
+            asyncForEach(
+                items = {
+                    if (computed) {
+                        emptyList()
+                    } else {
+                        target = FloatArray(source.size)
+                        cpu.parts(height)
+                    }
+                },
+                cancellable = true,
+            ) { rows -> cpu.compute(filter, source, checkNotNull(target), width, height, rows, settings) }
+            asyncStep(cancellable = true) {
+                val picture = write(checkNotNull(target), width, height)
+                result(ImageEdit(name, FilterEntryData(filter.id, settings), picture))
+            }
+        }
     }
 
-    private fun run(
+    // The result of the device, or null if the processor has to compute it.
+    private fun runOnDevice(
         filter: ImageFilter,
         input: FloatArray,
         width: Int,
         height: Int,
         settings: Map<String, String>,
-    ): FloatArray {
-        val device = gpu ?: return cpu.run(filter, input, width, height, settings)
+    ): FloatArray? {
+        val device = gpu ?: return null
         return try {
             device.run(filter, input, width, height, settings)
         } catch (exception: GpuException) {
             // A picture may be too large for the device.
             logger.warn("Filter {} failed on the GPU, it runs on the processor", filter.id, exception)
-            cpu.run(filter, input, width, height, settings)
+            null
         }
     }
 

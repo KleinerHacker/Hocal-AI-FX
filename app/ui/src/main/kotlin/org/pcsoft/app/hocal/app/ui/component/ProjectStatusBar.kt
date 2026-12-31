@@ -16,16 +16,19 @@ import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.collections.ObservableList
+import javafx.event.EventHandler
 import org.controlsfx.control.StatusBar
+import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.util.ResourceBundle
 
 /**
  * The status bar of the main window (Component, View, ViewModel), built on the ControlsFX `StatusBar`: the number
  * of all media of the project and, behind a separator, the number of media directly in the selected container in its
- * left items. A running save, import or export shows an endless progress indicator with a text in its right items; if
- * several run, the first is named and the others are counted, and a click lists them all in a popup. Its own text and
- * progress stay unused. Without GPU acceleration a warning with an icon stands in the right items, see
+ * left items. A running save, import or export shows an endless progress indicator with a text in its right items; only
+ * one of them runs at a time. At the very right the [TaskQueueButton] lists the background actions of [tasks]. Its own
+ * text and progress stay unused. Without GPU acceleration a warning with an icon stands in the right items, see
  * [gpuAvailableProperty].
  *
  * The caller binds the model of the project to [projectProperty] and the selection to [selectedFolderProperty], for
@@ -71,8 +74,7 @@ class ProjectStatusBar : StatusBar() {
     val importingProperty: BooleanProperty get() = viewModel.importing
 
     /**
-     * Whether an export runs, shown like [savingProperty] with the text "Exporting". Several running operations show
-     * their indicators side by side.
+     * Whether an export runs, shown like [savingProperty] with the text "Exporting".
      */
     val exportingProperty: BooleanProperty get() = viewModel.exporting
 
@@ -81,4 +83,15 @@ class ProjectStatusBar : StatusBar() {
      * the bar shows the warning "No GPU acceleration". It is `true` until something else is bound.
      */
     val gpuAvailableProperty: BooleanProperty get() = viewModel.gpuAvailable
+
+    /** The unfinished tasks of which the background actions are listed; the caller binds the content. */
+    val tasks: ObservableList<TaskInfo> get() = viewModel.tasks
+
+    /** What happens when the user cancels a background action, in an FXML file written as `onCancelTask="#method"`. */
+    val onCancelTaskProperty: ObjectProperty<EventHandler<TaskCancelEvent>?> get() = viewModel.onCancelTask
+
+    /** Value of [onCancelTaskProperty]; the setter is the way an FXML file reaches the property. */
+    var onCancelTask: EventHandler<TaskCancelEvent>?
+        get() = onCancelTaskProperty.get()
+        set(value) = onCancelTaskProperty.set(value)
 }

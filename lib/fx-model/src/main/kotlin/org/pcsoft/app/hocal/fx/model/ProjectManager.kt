@@ -21,6 +21,8 @@ import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ObservableBooleanValue
 import javafx.collections.ObservableList
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.internal.ProjectThumbnails
 import org.pcsoft.app.hocal.fx.model.internal.mediaBelow
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
@@ -55,7 +57,6 @@ import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.atomic.AtomicReference
 import javax.imageio.ImageIO
@@ -86,19 +87,19 @@ import javax.imageio.stream.MemoryCacheImageInputStream
  *
  * ## Background operations
  *
- * [save], [load], [import], [export], [moveFolder] and [moveMedia] return at once and do their work on a thread of their own; the project and its
+ * [save], [load], [import], [export], [moveFolder], [moveMedia] and [pasteMedia] return at once and run as a task of high
+ * priority of [AsyncTasks], so only one of them runs at a time and tasks of a lower priority pause meanwhile; the project and its
  * models are changed in ONE step on the FX thread when that work has ended successfully, and the result arrives there
  * as well. While an operation runs, its state property ([savingProperty], [loadingProperty], [importingProperty],
  * [exportingProperty], [movingProperty]) is `true`; it is reset on every end, also after an error. The lock follows the classification of
  * the `ui-async` skill and is decided BEFORE a start: a start that clashes throws an [OperationInProgressException] and
  * changes nothing.
  *
- * - [save], [import], [moveFolder] and [moveMedia] are CHANGING: they are refused while a save, an import, a load or a
- *   move runs. A move that replaces something takes media away and is refused while an export runs as well.
- * - [load] and [reset] replace the project and [delete] removes media from it: they are refused while ANY operation
- *   runs, an export included, because the export reads the media content they would take away.
- * - [export] is NON-CHANGING: it is refused while an export, a load or a move runs, and it never marks the project as
- *   modified. A save and an import run beside it.
+ * - [save], [load], [import], [export], [moveFolder], [moveMedia] and [pasteMedia] are refused while ANY of them runs.
+ *   [export] is NON-CHANGING and never marks the project as modified.
+ * - [reset] replaces the project and [delete] removes media from it: they are refused while ANY operation runs, an
+ *   export included, because the export reads the media content they would take away. A new or loaded project drops
+ *   the tasks of a lower priority of the old one, a removed medium the tasks that carry its id as their tag.
  * - [addHistoryEntry] is synchronous and CHANGING: it is refused while a save, an import, a load or a move runs.
  * - The folder operations are synchronous. [createFolder], [renameFolder] and [pasteFolder] are CHANGING and refused
  *   while a save, an import, a load or a move runs; [deleteFolder] takes media away and is refused while ANY operation
@@ -210,13 +211,6 @@ object ProjectManager {
     // The password of the held file; `null` while the held file is plain or no file is held.
     private var filePassword: CharArray? = null
 
-    // The threads of the running operations, which `abort` interrupts, and the generation they started in: an operation
-    // of an earlier generation was aborted and applies nothing any more.
-    private val workers = ConcurrentHashMap.newKeySet<Thread>()
-
-    @Volatile
-    private var generation = 0
-
     /**
      * Tells whether the held project file is encrypted, so [save] writes it with the remembered password. It is
      * `false` without a held file.
@@ -246,6 +240,7 @@ object ProjectManager {
         val old = mediaStore
         mediaStore = null
         thumbnails.cancel()
+        discardProjectTasks()
         projectProperty.set(Project(folders = folders))
         projectFileWrapper.set(null)
         unsavedChangesWrapper.set(false)
@@ -281,7 +276,7 @@ object ProjectManager {
     }
 
     /**
-     * Reads the project file [file] on a thread of its own and replaces the open project, the held file and the media
+     * Reads the project file [file] in the background and replaces the open project, the held file and the media
      * content by it, in one step on the FX thread. The password is remembered for [save] if the file is encrypted.
      * Returns at once; [loadingProperty] is `true` until [onResult] is called.
      *
@@ -309,9 +304,9 @@ object ProjectManager {
             throw e
         }
         loadingWrapper.set(true)
-        background(
-            name = "hocal-load",
-            daemon = true,
+        runHigh(
+            kind = TaskKinds.LOAD,
+            blocking = true,
             work = {
                 try {
                     val encrypted = ProjectFileReader().readHeader(file).encrypted
@@ -339,6 +334,7 @@ object ProjectManager {
                     val old = mediaStore
                     mediaStore = loaded.store
                     thumbnails.cancel()
+                    discardProjectTasks()
                     projectProperty.set(loaded.project)
                     projectFileWrapper.set(file)
                     unsavedChangesWrapper.set(false)
@@ -368,7 +364,7 @@ object ProjectManager {
      * Writes the open project to [file] on a thread of its own and holds the file afterwards, together with the
      * password for [save]. Returns at once; [savingProperty] is `true` until [onResult] is called.
      *
-     * CHANGING, see the lock matrix of the `ui-async` skill: refused while a save, an import or a load runs. The
+     * CHANGING, see the lock matrix of the `ui-async` skill: refused while any operation runs. The
      * background task only reads the project and the media store. It has two steps on two threads: the project is
      * written into a temporary file on a daemon thread, which an [abort] can still stop; then the temporary file replaces
      * the project file on a thread that is NOT a daemon thread and is not interrupted, so the process stays alive until
@@ -391,7 +387,7 @@ object ProjectManager {
         val store: EncryptedTempMediaStore
         try {
             checkThread()
-            checkChangingAllowed("save")
+            checkHighAllowed("save")
             project = checkNotNull(projectProperty.get()) { "The project holder is empty" }
             store = store()
         } catch (e: Throwable) {
@@ -400,9 +396,8 @@ object ProjectManager {
             throw e
         }
         savingWrapper.set(true)
-        background(
-            name = "hocal-save",
-            daemon = true,
+        runHigh(
+            kind = TaskKinds.SAVE,
             work = {
                 try {
                     commit(ProjectFileWriter().prepare(project, store, file, password))
@@ -435,6 +430,17 @@ object ProjectManager {
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
         return ByteArrayInputStream(current.read(id))
+    }
+
+    /**
+     * The medium of the project with the id [id], or `null` if there is none. A medium that is moved gets a new model, so
+     * whoever works on it for longer finds it by its id.
+     *
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun findMedium(id: UUID): ProjectMediaModel? {
+        checkThread()
+        return projectProperty.mediaBelow().firstOrNull { it.pojo.id == id }
     }
 
     // Thumbnails.
@@ -519,7 +525,7 @@ object ProjectManager {
      * resolved at once, saved and previewed like the content of a loaded project.
      *
      * Returns at once; [importingProperty] is `true` until [onResult] is called. CHANGING, see the lock matrix of the
-     * `ui-async` skill: refused while a save, an import or a load runs. It runs in two phases: a background thread reads
+     * `ui-async` skill: refused while any operation runs. It runs in two phases: a background thread reads
      * and checks the files and stores their content; then, on the FX thread, the names are given, the models are
      * created and all media are inserted in one step, so a half imported project is never visible.
      *
@@ -538,12 +544,11 @@ object ProjectManager {
      */
     fun import(target: ProjectContainerModel, files: List<Path>, onResult: (Result<ImportResult>) -> Unit = {}) {
         checkThread()
-        checkChangingAllowed("import")
+        checkHighAllowed("import")
         val store = store()
         importingWrapper.set(true)
-        background(
-            name = "hocal-import",
-            daemon = true,
+        runHigh(
+            kind = TaskKinds.IMPORT,
             work = { prepareImport(store, files) },
             discard = { outcomes -> outcomes.forEach { (it as? Outcome.Prepared)?.let { prepared -> dropContent(store, prepared) } } },
             done = { result ->
@@ -575,15 +580,17 @@ object ProjectManager {
             mediaStore?.let { store -> medium.pojo.history.forEach { store.remove(it.id) } }
             removed++
         }
-        if (removed > 0) markModified()
+        if (removed > 0) {
+            markModified()
+            discardOrphanedTasks()
+        }
         return removed
     }
 
     /**
      * Writes the current content of the media of [items] into the files they name. Returns at once;
      * [exportingProperty] is `true` until [onResult] is called. NON-CHANGING, see the lock matrix of the `ui-async` skill:
-     * refused while an export, a load or a move runs; a save and an import run beside it, and it does NOT mark the project as
-     * modified.
+     * refused while any operation runs, and it does NOT mark the project as modified.
      *
      * The content of each medium is requested on the FX thread and copied on a background thread. A medium that cannot
      * be written does not stop the others; its half written file is removed again and it is reported in the result.
@@ -593,17 +600,16 @@ object ProjectManager {
      * @param onResult called on the FX thread when the operation has ended, after [exportingProperty] is `false` again,
      * with the media that could not be written; empty if all were written
      * @throws IllegalStateException if the caller is not on the FX thread.
-     * @throws OperationInProgressException if an export, a load or a move runs.
+     * @throws OperationInProgressException if an operation runs.
      */
     fun export(items: List<ExportItem>, onResult: (Result<List<ExportFailure>>) -> Unit = {}) {
         checkThread()
-        if (exporting || loading || moving) throw OperationInProgressException("export")
+        checkHighAllowed("export")
         // Read on the FX thread: the models belong to it.
         val jobs = items.map { ExportJob(it.medium.name ?: "", it.medium.historyModels.lastOrNull(), it.target) }
         exportingWrapper.set(true)
-        background(
-            name = "hocal-export",
-            daemon = true,
+        runHigh(
+            kind = TaskKinds.EXPORT,
             work = { jobs.mapNotNull(::copyContent) },
             discard = {},
             done = { result -> finish(exportingWrapper, result, onResult) { it } },
@@ -611,8 +617,8 @@ object ProjectManager {
     }
 
     /**
-     * Aborts every running operation, for the closing of the application: the background threads are interrupted, their
-     * results are never applied and all five state properties are `false` afterwards. A save that is writing its
+     * Aborts every task of [AsyncTasks], for the closing of the application: the background threads are interrupted,
+     * their results are never applied and all five state properties are `false` afterwards. A save that is writing its
      * temporary file stops at once and leaves the project file as it was; a save that is just replacing the project file
      * is not stopped half way: that step runs on a thread of its own that is not a daemon thread and is not interrupted,
      * so the process waits for it in the background. No operation of the project is possible afterwards but a new start.
@@ -622,11 +628,7 @@ object ProjectManager {
      */
     fun abort() {
         checkThread()
-        generation++
-        // Iterated in place: a worker removes itself while this runs, and a copy by toList() can then fail, because
-        // it asks for the size first. The iterator of the concurrent set tolerates the removal.
-        workers.forEach(Thread::interrupt)
-        workers.clear()
+        AsyncTasks.abortAll()
         thumbnails.cancel()
         savingWrapper.set(false)
         loadingWrapper.set(false)
@@ -644,28 +646,39 @@ object ProjectManager {
         if (isBusy) throw OperationInProgressException(operation)
     }
 
-    // Runs [work] on a thread of its own; its result is handed to [done] on the FX thread, unless the operation was
-    // aborted meanwhile, then [discard] frees what the work produced.
-    private fun <T> background(name: String, daemon: Boolean, work: () -> T, discard: (T) -> Unit, done: (Result<T>) -> Unit) {
-        val started = generation
-        val thread = Thread({
-            val result = try {
-                Result.success(work())
-            } catch (e: Throwable) {
-                Result.failure(e)
-            }
-            workers.remove(Thread.currentThread())
-            if (started != generation) {
-                result.onSuccess(discard)
-            } else {
-                fxDispatcher {
-                    if (started == generation) done(result) else result.onSuccess(discard)
-                }
-            }
-        }, name)
-        thread.isDaemon = daemon
-        workers.add(thread)
-        thread.start()
+    // Only one operation of high priority runs at a time.
+    private fun checkHighAllowed(operation: String) {
+        if (isBusy) throw OperationInProgressException(operation)
+    }
+
+    // Runs [work] in the background as a task of high priority; its result is handed to [done] on the FX thread, unless
+    // the task was aborted meanwhile, then [discard] frees what the work produced.
+    private fun <T> runHigh(
+        kind: String,
+        blocking: Boolean = false,
+        work: () -> T,
+        discard: (T) -> Unit,
+        done: (Result<T>) -> Unit,
+    ) {
+        var produced: Result<T>? = null
+        AsyncTasks.submit(
+            asyncTask(kind, TaskPriority.HIGH, blocking = blocking) {
+                asyncStep { produced = runCatching(work) }
+                onDiscard { produced?.onSuccess(discard) }
+                asyncDone { failure -> done(produced ?: Result.failure(checkNotNull(failure))) }
+            },
+        )
+    }
+
+    // A project that is replaced takes its tasks of a lower priority with it.
+    private fun discardProjectTasks() {
+        AsyncTasks.discard { it.priority != TaskPriority.HIGH && it.kind != TaskKinds.CLEANUP }
+    }
+
+    // Drops the tasks of media that are no part of the project any more.
+    private fun discardOrphanedTasks() {
+        val present = projectProperty.mediaBelow().mapTo(HashSet<Any?>()) { it.pojo.id }
+        AsyncTasks.discard { it.tag is UUID && it.tag !in present }
     }
 
     // The second step of a save: replaces the project file by the temporary file on a thread of its own. That thread is
@@ -988,6 +1001,7 @@ object ProjectManager {
         parent.foldersProperty.removeIf { it === folder.pojo }
         mediaStore?.let { store -> versions.forEach { store.remove(it.id) } }
         markModified()
+        discardOrphanedTasks()
         return true
     }
 
@@ -1110,7 +1124,7 @@ object ProjectManager {
      * of one of the clipboard media in their own folder gets ` (2)`, ` (3)` and so on without a question. Cut media are
      * not pasted, they are moved by [moveMedia].
      *
-     * CHANGING, see the lock matrix of the `ui-async` skill; replacing is refused while an export runs as well.
+     * CHANGING, see the lock matrix of the `ui-async` skill.
      *
      * @param conflict what to do with media whose name the target has already, see [pasteDuplicates]; ignored without any
      * @param onResult called on the FX thread when the operation has ended, with the pasted media
@@ -1125,17 +1139,17 @@ object ProjectManager {
         onResult: (Result<List<ProjectMediaModel>>) -> Unit = {},
     ) {
         checkThread()
-        checkChangingAllowed("pasteMedia")
+        checkHighAllowed("pasteMedia")
         val held = clipboardWrapper.get() as? ProjectClipboard.Media
         require(held != null && !held.isCut && canPaste(target)) { "No media can be pasted into this folder" }
         if (pasteDuplicates(target).isNotEmpty()) {
             val choice = requireNotNull(conflict) { "Media of these names exist, the conflict has to be decided" }
-            if (choice == MediaConflict.REPLACE) checkRemovalAllowed("pasteMedia")
         }
         // A folder that only carries the media gets them copied the way a copied folder does.
         val copy = ProjectFolder(name = "clipboard", media = held.media.toMutableList()).deepCopy()
         val store = mediaStore
         move(
+            TaskKinds.PASTE,
             onResult,
             prepare = { copyStoredContent(copy.contentIds) },
             discard = { copy.contentIds.values.forEach { id -> runCatching { store?.remove(id) } } },
@@ -1204,8 +1218,7 @@ object ProjectManager {
      * content of replaced media is removed afterwards in the background. Media are kept by their id, so no file of a
      * moved medium is touched. A folder that is moved leaves the clipboard.
      *
-     * CHANGING, see the lock matrix of the `ui-async` skill; a move that replaces something is refused while an export
-     * runs as well.
+     * CHANGING, see the lock matrix of the `ui-async` skill.
      *
      * @param conflict what to do if [namesakeOf] finds a folder of the same name; ignored without one
      * @param onResult called on the FX thread when the operation has ended, after [movingProperty] is `false` again, with
@@ -1222,21 +1235,14 @@ object ProjectManager {
         onResult: (Result<ProjectFolderModel>) -> Unit = {},
     ) {
         checkThread()
-        checkChangingAllowed("moveFolder")
+        checkHighAllowed("moveFolder")
         require(canMove(folder, target)) { "The folder cannot be moved there" }
         val namesake = namesakeOf(folder, target)
         if (namesake != null) {
             val choice = requireNotNull(conflict) { "A folder of this name exists, the conflict has to be decided" }
-            when (choice) {
-                is FolderConflict.Rename -> checkName(choice.name, target.folderModels.map { it.name.orEmpty() })
-                is FolderConflict.Replace -> checkRemovalAllowed("moveFolder")
-                is FolderConflict.Merge ->
-                    if (choice.media == MediaConflict.REPLACE && mergeDuplicates(folder, namesake).isNotEmpty()) {
-                        checkRemovalAllowed("moveFolder")
-                    }
-            }
+            if (choice is FolderConflict.Rename) checkName(choice.name, target.folderModels.map { it.name.orEmpty() })
         }
-        move(onResult) { obsolete -> applyFolderMove(folder, target, namesake, conflict, obsolete) }
+        move(TaskKinds.MOVE, onResult) { obsolete -> applyFolderMove(folder, target, namesake, conflict, obsolete) }
     }
 
     /**
@@ -1281,47 +1287,42 @@ object ProjectManager {
         onResult: (Result<List<ProjectMediaModel>>) -> Unit = {},
     ) {
         checkThread()
-        checkChangingAllowed("moveMedia")
+        checkHighAllowed("moveMedia")
         require(canMoveMedia(media, target)) { "The media cannot be moved there" }
         if (mediaDuplicates(media, target).isNotEmpty()) {
-            val choice = requireNotNull(conflict) { "Media of these names exist, the conflict has to be decided" }
-            if (choice == MediaConflict.REPLACE) checkRemovalAllowed("moveMedia")
+            requireNotNull(conflict) { "Media of these names exist, the conflict has to be decided" }
         }
         val moved = media.toList()
-        move(onResult) { obsolete -> applyMediaMove(moved, target, conflict ?: MediaConflict.RENAME, obsolete) }
-    }
-
-    // A move that removes media takes content away that an export might read.
-    private fun checkRemovalAllowed(operation: String) {
-        if (exporting) throw OperationInProgressException(operation)
+        move(TaskKinds.MOVE, onResult) { obsolete -> applyMediaMove(moved, target, conflict ?: MediaConflict.RENAME, obsolete) }
     }
 
     // The frame of both moves: [apply] changes the project in one step on the FX thread and collects the ids of the
     // content nobody needs any more, which is removed in the background before the result is reported.
     private fun <T> move(
+        kind: String,
         onResult: (Result<T>) -> Unit,
         prepare: () -> Unit = {},
         discard: () -> Unit = {},
         apply: (MutableList<UUID>) -> T,
     ) {
         val store = mediaStore
+        val obsolete = ArrayList<UUID>()
+        var outcome: Result<T>? = null
         movingWrapper.set(true)
-        background(
-            name = "hocal-move",
-            daemon = true,
-            work = prepare,
-            discard = { discard() },
-            done = { prepared ->
-                val obsolete = ArrayList<UUID>()
-                val result = prepared.mapCatching { apply(obsolete) }
-                background(
-                    name = "hocal-move-cleanup",
-                    daemon = true,
-                    // Content that cannot be removed stays as an encrypted file of the temporary directory.
-                    work = { obsolete.forEach { id -> runCatching { store?.remove(id) } } },
-                    discard = {},
-                    done = { _ -> finish(movingWrapper, result, onResult) { it } },
-                )
+        AsyncTasks.submit(
+            asyncTask(kind, TaskPriority.HIGH, blocking = true) {
+                asyncStep { prepare() }
+                asyncUiStep {
+                    outcome = runCatching { apply(obsolete) }
+                    discardOrphanedTasks()
+                }
+                // Content that cannot be removed stays as an encrypted file of the temporary directory.
+                asyncStep { obsolete.forEach { id -> runCatching { store?.remove(id) } } }
+                // What was prepared is only dropped while it is not part of the project.
+                onDiscard { if (outcome == null) discard() }
+                asyncDone { failure ->
+                    finish(movingWrapper, outcome ?: Result.failure(checkNotNull(failure)), onResult) { it }
+                }
             },
         )
     }

@@ -45,6 +45,11 @@ import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.fx.model.ExportItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import java.util.concurrent.CountDownLatch
+import org.pcsoft.app.hocal.fx.model.TaskKinds
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
+import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.async.TaskPriority
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -118,9 +123,29 @@ class MainWindowBusyIT {
     /** Waits until no operation runs any more and leaves an empty project behind, because the manager is a singleton. */
     @AfterEach
     fun resetProject() {
+        edits.forEach { it.countDown() }
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
         fx { ProjectManager.reset() }
     }
+
+    // What holds the edits of a test open until it lets them end.
+    private val edits = mutableListOf<CountDownLatch>()
+
+    // Queues an edit that stays open until the latch is counted down.
+    private fun openEdit(): CountDownLatch {
+        val latch = CountDownLatch(1).also(edits::add)
+        fx {
+            AsyncTasks.submit(
+                asyncTask(TaskKinds.FILTER, TaskPriority.LOW, name = "Negative") { asyncStep { latch.await() } },
+            )
+        }
+        return latch
+    }
+
+    private fun busyPopupShown(): Boolean =
+        Window.getWindows().filterIsInstance<Stage>().any { it.isShowing && it.title == "Please wait" }
+
+    private fun pressCancel() = AlertSupport.press(AlertSupport.shown(), ButtonType.CANCEL)
 
     private fun image(name: String): Path {
         val file = directory.resolve(name)
@@ -191,6 +216,10 @@ class MainWindowBusyIT {
     private val replacing = setOf("new", "newMedia", "recentFile", "open", "openButton", "tileDelete")
     private val changing =
         setOf("save", "saveButton", "saveAs", "recentFolder", "import", "importButton", "galleryDrop", "treeDrop")
+    private val exporting = setOf("export", "exportButton", "tileExport")
+
+    // Only one operation runs at a time, so every one disables all entries that start one.
+    private val everyOperation = replacing + changing + exporting
 
     /**
      * Use case: nothing runs and the project has unsaved changes and a selected medium. Every entry is enabled.
@@ -201,49 +230,41 @@ class MainWindowBusyIT {
     }
 
     /**
-     * Use case: a save runs. "New", "Open", "Save", "Save As", "Import" and "Delete" are disabled in the backstage, the ribbon, the caption bar
-     * and the context menu of the tiles; "Export" stays enabled.
+     * Use case: a save runs. "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" are disabled in the
+     * backstage, the ribbon, the caption bar and the context menu of the tiles.
      */
     @Test
-    fun savingDisablesTheChangingEntriesAndKeepsExport() {
+    fun savingDisablesEveryOperation() {
         val disabled = disabledWhile { ProjectManager.save(directory.resolve("other.hai")) }
 
-        assertEquals(replacing + changing, disabled)
+        assertEquals(everyOperation, disabled)
     }
 
-    /**
-     * Use case: an import runs. The same entries are disabled as while saving and "Export" stays enabled.
-     */
+    /** Use case: an import runs. The same entries are disabled as while saving. */
     @Test
-    fun importingDisablesTheChangingEntriesAndKeepsExport() {
+    fun importingDisablesEveryOperation() {
         val disabled = disabledWhile { ProjectManager.import(ProjectManager.projectProperty, listOf(image("two.png"))) }
 
-        assertEquals(replacing + changing, disabled)
+        assertEquals(everyOperation, disabled)
     }
 
-    /**
-     * Use case: a project file is loaded. The changing entries are disabled; "Export" is enabled by the entry itself, because
-     * the pop-up of the loading blocks the whole window and needs no state per entry.
-     */
+    /** Use case: a project file is loaded. The same entries are disabled as while saving. */
     @Test
-    fun loadingDisablesTheChangingEntries() {
+    fun loadingDisablesEveryOperation() {
         val disabled = disabledWhile { ProjectManager.load(projectFile) }
 
-        assertEquals(replacing + changing, disabled)
+        assertEquals(everyOperation, disabled)
     }
 
-    /**
-     * Use case: an export runs. "Export" itself, "New", "Open" and "Delete" are disabled, because they replace the project or
-     * remove media the export reads; "Save", "Save As" and "Import" stay enabled.
-     */
+    /** Use case: an export runs. The same entries are disabled as while saving. */
     @Test
-    fun exportingDisablesExportAndTheEntriesThatTakeMediaAway() {
+    fun exportingDisablesEveryOperation() {
         val disabled = disabledWhile {
             val medium = ProjectManager.projectProperty.mediaModels[0]
             ProjectManager.export(listOf(ExportItem(medium, directory.resolve("exported.png"))))
         }
 
-        assertEquals(replacing + setOf("export", "exportButton", "tileExport"), disabled)
+        assertEquals(everyOperation, disabled)
     }
 
     /**
@@ -368,5 +389,86 @@ class MainWindowBusyIT {
 
         assertFalse(statusBarShowsJobs)
         awaitThumbnails()
+    }
+
+    /**
+     * Use case: saving rebuilds nothing that is shown, so the window stays usable; loading does, so a pop-up blocks it
+     * until the file is read.
+     */
+    @Test
+    fun onlyABlockingOperationShowsThePopUp() {
+        var whileSaving = true
+        fx {
+            ProjectManager.save(directory.resolve("other.hai"))
+            whileSaving = busyPopupShown()
+        }
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+
+        var whileLoading = false
+        fx {
+            ProjectManager.load(projectFile)
+            whileLoading = busyPopupShown()
+        }
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertFalse(whileSaving)
+        assertTrue(whileLoading)
+        assertFalse(busyPopupShown())
+    }
+
+    /** Use case: an open edit shows the queue button in the status bar with its number. */
+    @Test
+    fun anOpenEditShowsTheQueueButton() {
+        openEdit()
+
+        val queue = window.scene.lookup("#btnQueue") as Button
+        assertTrue(queue.isVisible)
+        assertEquals("1", queue.text)
+    }
+
+    /** Use case: the window is closed while an edit is open. The user is asked; "Cancel" keeps the window open. */
+    @Test
+    fun closingWithAnOpenEditAsks() {
+        openEdit()
+
+        AlertSupport.start { window.fireEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)) }
+        pressCancel()
+
+        assertTrue(window.isShowing)
+    }
+
+    /**
+     * Use case: "New" while an edit is open asks what happens with it. "Wait" blocks the window until the edit has ended
+     * and goes on with the question about the unsaved changes.
+     */
+    @Test
+    fun newProjectWaitsForAnOpenEdit() {
+        val edit = openEdit()
+
+        AlertSupport.start { button("btnTemplate0").fire() }
+        press("Wait")
+        assertTrue(busyPopupShown())
+        edit.countDown()
+
+        // The pop-up is a dialog pane as well, so the question is waited for by its text.
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
+            AlertSupport.isShown() && AlertSupport.shown().contentText == "There are unsaved changes. Save them?"
+        }
+        pressCancel()
+        assertFalse(ProjectManager.projectProperty.mediaModels.isEmpty())
+    }
+
+    /** Use case: "Discard" starts the new project, which drops the open edit. */
+    @Test
+    fun newProjectDiscardsAnOpenEdit() {
+        openEdit()
+
+        AlertSupport.start { button("btnTemplate0").fire() }
+        press("Discard")
+        AlertSupport.press(AlertSupport.shown(), ButtonType.NO)
+
+        assertTrue(ProjectManager.projectProperty.mediaModels.isEmpty())
+        assertTrue(AsyncTasks.tasks.none { it.priority == TaskPriority.LOW })
     }
 }
