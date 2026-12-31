@@ -58,7 +58,7 @@ object AsyncTasks {
      * @return the id of the task.
      * @throws IllegalStateException if the task is of high priority and another one of that priority is not finished.
      */
-    fun submit(task: AsyncTask): Long = scheduler.submit(task)
+    fun submit(task: AsyncTask<*>): Long = scheduler.submit(task)
 
     /** Cancels the task [id], see [AsyncScheduler.cancel]; `false` if it does not allow it. */
     fun cancel(id: Long): Boolean = scheduler.cancel(id)

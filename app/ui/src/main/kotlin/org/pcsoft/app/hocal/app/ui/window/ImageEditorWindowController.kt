@@ -72,23 +72,18 @@ internal class ImageEditorWindowController {
     fun edit(medium: ProjectMediaModel, request: ImageEditRequest, onFailure: (ImageEditFailure) -> Unit) {
         if (isFull(medium)) return fail(ImageEditFailure.Full, onFailure)
         val id = checkNotNull(medium.id)
-        var content = ByteArray(0)
-        var picture: Image? = null
-        var edit: ImageEdit? = null
-        var refused: ImageEditFailure? = null
         AsyncTasks.submit(
             asyncTask(request.kind, TaskPriority.LOW, medium.name.orEmpty(), request.name, tag = id) {
                 // A medium that was moved has a new model, so it is found by its id; a removed one drops the task.
-                asyncUiStep(cancellable = true) {
-                    content = ProjectManager.resolveContent(current(id).historyModels.last()).use { it.readAllBytes() }
+                val content = asyncUiStep {
+                    ProjectManager.resolveContent(current(id).historyModels.last()).use { it.readAllBytes() }
                 }
-                asyncStep(cancellable = true) { picture = decoded(content) }
-                request.addTo(this, { checkNotNull(picture) }) { edit = it }
-                asyncUiStep { refused = store(current(id), checkNotNull(edit)) }
-                asyncDone { failure ->
-                    val problem = failure?.let { ImageEditFailure.NotStored(it.message.orEmpty()) } ?: refused
-                    problem?.let { fail(it, onFailure) }
-                }
+                val picture = asyncStep { decoded(content) }
+                val edit = request.asyncApply(this, picture)
+                asyncUiStep(cancellable = false) { store(current(id), edit) }
+            }.asyncDone { result ->
+                val problem = result.fold({ it }, { ImageEditFailure.NotStored(it.message.orEmpty()) })
+                problem?.let { fail(it, onFailure) }
             },
         )
     }

@@ -110,13 +110,10 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         backgroundQueue()
     }
 
-    // The button of the background actions and its list, while an edit and an automatic action are held open.
+    // The button of the background actions and its list, while an edit is held open.
     private fun backgroundQueue() {
         val medium = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels[0] }
-        holdingEdit(medium) { release ->
-            fx.run {
-                AsyncTasks.submit(asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW) { asyncStep { release.await() } })
-            }
+        holdingEdit(medium) {
             fx.picture(main, "main-window-queue")
             val button = fx.node(main.scene, "btnQueue") as Button
             val list = fx.openWindow { button.fire() }
@@ -126,18 +123,18 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
     }
 
     // Runs [pictures] while an edit of [medium] is open; the edit changes nothing and ends afterwards.
-    private fun holdingEdit(medium: ProjectMediaModel, pictures: (CountDownLatch) -> Unit) {
+    private fun holdingEdit(medium: ProjectMediaModel, pictures: () -> Unit) {
         val release = CountDownLatch(1)
         val name = ResourceBundle.getBundle("messages/bundle").getString("component.imageFilterPanel.filter.negative")
         fx.run {
             AsyncTasks.submit(
                 asyncTask(TaskKinds.FILTER, TaskPriority.LOW, subject = medium.name.orEmpty(), name = name, tag = medium.id) {
-                    asyncStep(cancellable = true) { release.await() }
+                    asyncStep { release.await() }
                 },
             )
         }
         try {
-            pictures(release)
+            pictures()
         } finally {
             release.countDown()
         }

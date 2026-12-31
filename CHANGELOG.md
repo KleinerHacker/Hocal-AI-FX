@@ -7,7 +7,7 @@
   created when nothing else waits
 * Filters and "Crop" of the image editor run in the background, also while the project is saved; several filters can be
   applied one after the other, and an indicator over the image shows open edits
-* A new button at the right of the status bar lists the edits and automatic actions that run or wait; edits can be
+* A new button at the right of the status bar lists the edits that run or wait; edits can be
   cancelled there
 * While edits are open, "New", "Open" and closing the application ask whether to wait or to discard them
 * While the application starts, a splash screen without a window frame shows the logo with a shadow and a turning

@@ -660,13 +660,13 @@ object ProjectManager {
         discard: (T) -> Unit,
         done: (Result<T>) -> Unit,
     ) {
-        var produced: Result<T>? = null
         AsyncTasks.submit(
             asyncTask(kind, TaskPriority.HIGH, blocking = blocking) {
-                asyncStep { produced = runCatching(work) }
-                onDiscard { produced?.onSuccess(discard) }
-                asyncDone { failure -> done(produced ?: Result.failure(checkNotNull(failure))) }
-            },
+                val produced = asyncStep { work() }
+                // Only if the task is aborted before [done] gets the result.
+                onDiscard { discard(produced) }
+                produced
+            }.asyncDone(done),
         )
     }
 
@@ -1307,23 +1307,21 @@ object ProjectManager {
     ) {
         val store = mediaStore
         val obsolete = ArrayList<UUID>()
-        var outcome: Result<T>? = null
         movingWrapper.set(true)
         AsyncTasks.submit(
             asyncTask(kind, TaskPriority.HIGH, blocking = true) {
+                var applied = false
+                // What was prepared is only dropped while it is not part of the project.
+                onDiscard { if (!applied) discard() }
                 asyncStep { prepare() }
-                asyncUiStep {
-                    outcome = runCatching { apply(obsolete) }
-                    discardOrphanedTasks()
+                val outcome = asyncUiStep {
+                    applied = true
+                    runCatching { apply(obsolete) }.also { discardOrphanedTasks() }
                 }
                 // Content that cannot be removed stays as an encrypted file of the temporary directory.
                 asyncStep { obsolete.forEach { id -> runCatching { store?.remove(id) } } }
-                // What was prepared is only dropped while it is not part of the project.
-                onDiscard { if (outcome == null) discard() }
-                asyncDone { failure ->
-                    finish(movingWrapper, outcome ?: Result.failure(checkNotNull(failure)), onResult) { it }
-                }
-            },
+                outcome
+            }.asyncDone { result -> finish(movingWrapper, result.mapCatching { it.getOrThrow() }, onResult) { it } },
         )
     }
 

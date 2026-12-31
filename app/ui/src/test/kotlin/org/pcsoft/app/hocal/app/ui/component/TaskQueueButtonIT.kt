@@ -23,6 +23,7 @@ import org.controlsfx.control.PopOver
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -80,7 +81,8 @@ class TaskQueueButtonIT {
         name: String = "Negative",
         state: TaskState = TaskState.WAITING,
         cancellable: Boolean = true,
-    ) = TaskInfo(id, kind, priority, "Sunset", name, false, null, state, cancellable)
+        visible: Boolean = true,
+    ) = TaskInfo(id, kind, priority, "Sunset", name, false, null, state, cancellable, visible)
 
     private fun thumbnail(id: Long) = task(id, TaskPriority.VERY_LOW, "thumbnail", "")
 
@@ -156,6 +158,31 @@ class TaskQueueButtonIT {
         fx { cancel("row-task-2").fire() }
 
         assertEquals(listOf(2L), cancelled)
+    }
+
+    /**
+     * Use case: hidden actions neither show the button nor count or appear in the list; the list closes when only they
+     * are left.
+     */
+    @Test
+    fun leavesOutHiddenActions() {
+        val hidden = task(1, TaskPriority.VERY_LOW, "thumbnail", "", visible = false)
+        fx { button.tasks.setAll(hidden, task(2, visible = false)) }
+        assertFalse(button.isVisible)
+
+        fx {
+            button.tasks.add(task(3))
+            button.fire()
+        }
+        assertEquals("1", button.text)
+        assertEquals("Negative", texts("row-task-3").first())
+        assertNull(popup().contentNode.lookup("#row-task-2"))
+        assertNull(popup().contentNode.lookup("#row-kind-thumbnail"))
+        val popup = popup()
+
+        fx { button.tasks.removeIf { it.id == 3L } }
+
+        assertFalse(popup.isShowing)
     }
 
     /** Use case: a second click closes the list, and it closes by itself when nothing is left. */

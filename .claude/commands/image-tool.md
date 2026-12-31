@@ -18,13 +18,13 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 
 ## Every change creates a history entry
 
-* A tool NEVER changes the image itself. The only way is the `ImageEditRequest(kind, name, steps)` that `release`
-  returns; the window queues it, its steps compute the `ImageEdit(name, data, image)` from the newest version of the
+* A tool NEVER changes the image itself. The only way is the `ImageEditRequest(kind, name) { image -> }` that `release`
+  returns; the window queues it, its function computes the `ImageEdit(name, data, image)` from the newest version of the
   medium, and the window stores that as the next version
-* The steps run in the background (`asyncStep(cancellable = true)`, see the `ui-async` skill); what the user set is
-  fixed when the request is built, the picture is read by the steps only
+* The computation runs in the background in steps (`asyncStep`, see the `ui-async` skill); what the user set is fixed
+  when the request is built, the picture is read inside the function only
 * A tool that changes nothing, a selection for instance, returns `null`
-* The computation and the steps of the request live in the controller of the tool, `<Name>Controller`
+* The computation and the request live in the controller of the tool, `<Name>Controller`
   (`CropController`); the tool keeps overlay and gesture only (`ui-architecture`)
 * The name of the entry is the localized text of the tool; the data is a `HistoryEntryData` of `lib/model`
 

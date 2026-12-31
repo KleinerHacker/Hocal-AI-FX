@@ -24,19 +24,14 @@ import java.util.concurrent.TimeUnit
  * for the edit; a failure of a step is thrown.
  */
 fun ImageEditRequest.compute(input: Image): ImageEdit {
-    var edit: ImageEdit? = null
-    var failure: Throwable? = null
+    var outcome: Result<ImageEdit>? = null
     val done = CountDownLatch(1)
     AsyncScheduler { it() }.submit(
-        asyncTask(kind, TaskPriority.LOW) {
-            addTo(this, { input }) { edit = it }
-            asyncDone {
-                failure = it
-                done.countDown()
-            }
+        asyncTask(kind, TaskPriority.LOW) { asyncApply(this, input) }.asyncDone {
+            outcome = it
+            done.countDown()
         },
     )
     check(done.await(30, TimeUnit.SECONDS)) { "The edit was not computed in time" }
-    failure?.let { throw it }
-    return checkNotNull(edit)
+    return checkNotNull(outcome).getOrThrow()
 }

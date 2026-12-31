@@ -29,6 +29,7 @@ import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.Project
 import java.util.concurrent.CountDownLatch
 import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
@@ -457,7 +458,7 @@ class ProjectManagerThumbnailCreationTest {
 
     /**
      * Use case: the user asks for an edit while thumbnails still wait. The edit goes first; the thumbnails are created
-     * afterwards.
+     * afterwards. They are not listed by a user interface.
      */
     @Test
     fun `an edit overtakes the waiting thumbnails`() {
@@ -474,6 +475,15 @@ class ProjectManagerThumbnailCreationTest {
         AsyncTasks.submit(
             asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { thumbnailsBeforeTheEdit.put(results.size) } },
         )
+        val waiting = mutableListOf<TaskInfo>()
+        // Reads the tasks only, nothing is dropped.
+        AsyncTasks.discard {
+            waiting.add(it)
+            false
+        }
+        val thumbnailTasks = waiting.filter { it.kind == TaskKinds.THUMBNAIL }
+        assertTrue(thumbnailTasks.isNotEmpty())
+        assertTrue(thumbnailTasks.none { it.visible })
 
         gate.countDown()
 

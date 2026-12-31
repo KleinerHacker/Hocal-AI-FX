@@ -77,9 +77,14 @@ internal class ProjectThumbnails(
         }
     }
 
-    // Every thumbnail is a task of the lowest priority of its own, so whatever the user starts goes first.
+    // Every thumbnail is a task of the lowest priority of its own, so whatever the user starts goes first. The user
+    // interface does not list them: the versions themselves show that their thumbnail is still to come.
     private fun submit(work: Runnable) {
-        AsyncTasks.submit(asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW) { asyncStep { work.run() } })
+        AsyncTasks.submit(
+            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW, cancellable = false, visible = false) {
+                asyncStep { work.run() }
+            },
+        )
     }
 
     init {
