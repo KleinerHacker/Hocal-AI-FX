@@ -94,11 +94,11 @@ class ImageFilterWindowIT {
     }
 
     /**
-     * Use case: the window can only be closed. The caption bar has no other button, and a maximized or minimized state
-     * asked for in another way is taken back; the size stays.
+     * Use case: the window has a fixed size. The caption bar has no button but "close", and a double click on it does
+     * not maximize.
      */
     @Test
-    fun canOnlyBeClosed(robot: FxRobot) {
+    fun keepsItsFixedSize(robot: FxRobot) {
         open(NegativeFilter)
         node("pnlRoot")
         val root = window.scene.root
@@ -109,11 +109,8 @@ class ImageFilterWindowIT {
         assertFalse(window.isResizable)
 
         robot.doubleClickCaption(window)
-        fx { window.isMaximized = true }
-        fx { window.isIconified = true }
 
         assertFalse(window.isMaximized)
-        assertFalse(window.isIconified)
         assertEquals(720.0 to 480.0, window.width to window.height)
     }
 

@@ -1,6 +1,6 @@
 /*
- * Frame of a window that is neither maximized nor minimized: the caption bar offers the close button only. Whether the
- * window can be resized is set by its stage.
+ * Frame of a window whose caption bar offers the close button only. Whether the window can be resized is set by its
+ * stage.
  */
 .chrome-caption-buttons .chrome-button.minimize,
 .chrome-caption-buttons .chrome-button.max-restore {

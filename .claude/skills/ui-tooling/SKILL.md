@@ -57,12 +57,6 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
 * FORBIDDEN: setting `StageStyle.TRANSPARENT`, the scene fill and `attachStage` by hand
 * The rules of the frame are in the `window` skill
 
-## No Maximize, No Minimize - `keepNormalState`
-
-* A window that offers the close button only calls `stage.keepNormalState()` (`ui.util.WindowState.kt`), which takes a
-  maximized or minimized state back at once
-* FORBIDDEN: listeners on `maximizedProperty` or `iconifiedProperty` of a stage for this by hand
-
 ## Remembered Place Of A Window - `NormalBounds`
 
 * A window that remembers its bounds uses `NormalBounds(stage, bounds, maximized, minWidth, minHeight)`

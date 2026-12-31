@@ -30,7 +30,7 @@
 
 - [x] `ChromePane`, `FixedWindow.css`, fest 720×480, fenstermodal zum Editor, mittig darüber
 - [x] Titel `<Filtername> - Hocal AI`, Anwendungsicon
-- [x] Nur schließbar: Maximieren und Minimieren sofort zurücknehmen, mit Test
+- [ ] Minimieren und Maximieren sperren, sobald PaneliumFX die Optionen dafür anbietet
 - [x] Links Vorschaubild, rechts Einstellungen; ohne Einstellungen ein Hinweistext
 - [x] Darunter Trenner; unten rechts „Anwenden“, dann „Abbrechen“; Enter und Escape
 - [x] Änderungen an den Einstellungen berechnen nur die Vorschau neu

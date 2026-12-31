@@ -132,18 +132,12 @@ class FolderPropertiesWindowIT {
         assertFalse(window.scene.root.lookup(".chrome-button.max-restore").isVisible)
     }
 
-    /**
-     * Use case: the window can only be closed. A double click on the caption bar or a maximized or minimized state asked
-     * for in another way changes nothing.
-     */
+    /** Use case: a double click on the caption bar does not maximize the window, which has a fixed size. */
     @Test
-    fun canOnlyBeClosed(robot: FxRobot) {
+    fun aDoubleClickOnTheCaptionBarDoesNotMaximize(robot: FxRobot) {
         robot.doubleClickCaption(window)
-        fx { window.isMaximized = true }
-        fx { window.isIconified = true }
 
         assertFalse(window.isMaximized)
-        assertFalse(window.isIconified)
         assertEquals(444.0, window.width)
         assertEquals(458.0, window.height)
     }

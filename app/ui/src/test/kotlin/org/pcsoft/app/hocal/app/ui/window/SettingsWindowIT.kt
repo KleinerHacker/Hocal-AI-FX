@@ -42,9 +42,7 @@ import org.pcsoft.app.hocal.app.data.GeneralSettings
 import org.pcsoft.app.hocal.app.data.ImageEditorSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
-import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
 import org.pcsoft.framework.panelium.chrome.ChromePane
-import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -228,25 +226,6 @@ class SettingsWindowIT {
         assertEquals(664.0, window.minWidth)
         assertEquals(478.0, window.minHeight)
         assertEquals(contentWidth + 136.0, widened, 1.0)
-    }
-
-    /**
-     * Use case: the window is maximized or minimized past its caption buttons, also by a double click on the caption
-     * bar; it stays as it is.
-     */
-    @Test
-    fun cannotBeMaximizedOrMinimized(robot: FxRobot) {
-        robot.doubleClickCaption(window)
-
-        assertFalse(window.isMaximized)
-        assertEquals(664.0, window.width, 0.5)
-        assertEquals(478.0, window.height, 0.5)
-
-        fx { window.isMaximized = true }
-        fx { window.isIconified = true }
-
-        assertFalse(window.isMaximized)
-        assertFalse(window.isIconified)
     }
 
     /** Use case: the user opens the window and sees the stored values. */
