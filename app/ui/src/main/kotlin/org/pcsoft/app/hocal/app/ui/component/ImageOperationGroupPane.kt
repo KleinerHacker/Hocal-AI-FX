@@ -13,7 +13,6 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
-import javafx.beans.property.ObjectProperty
 import javafx.collections.ObservableList
 import javafx.scene.Node
 import javafx.scene.control.TitledPane
@@ -46,9 +45,6 @@ class ImageOperationGroupPane : TitledPane() {
     var group: ImageOperationGroup?
         get() = viewModel.group.get()
         set(value) = viewModel.group.set(value)
-
-    /** The property of [group]. */
-    val groupProperty: ObjectProperty<ImageOperationGroup?> get() = viewModel.group
 
     /** The buttons of the operations in the order they are shown. */
     val buttons: ObservableList<Node> get() = viewModel.buttons
