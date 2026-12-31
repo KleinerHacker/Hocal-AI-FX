@@ -209,14 +209,14 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     private fun applyFilter(event: ImageEditEvent) = edit(event.request)
 
     private fun edit(request: ImageEditRequest) {
-        val id = viewModel.media.get()?.pojo?.id
+        val id = viewModel.media.get()?.id
         viewModel.edit(request) { message ->
             failedEdits++
             // The edit goes on without the window, so the error goes where the user is. Shown later, so that the dialog
             // does not hold up the queue of the tasks.
             Platform.runLater {
                 val windows = Window.getWindows()
-                val owner = windows.filterIsInstance<ImageEditorWindow>().firstOrNull { it.media?.pojo?.id == id }
+                val owner = windows.filterIsInstance<ImageEditorWindow>().firstOrNull { it.media?.id == id }
                     ?: windows.filterIsInstance<MainWindow>().firstOrNull()
                 HocalDialog.error(owner, message)
             }

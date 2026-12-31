@@ -69,7 +69,7 @@ class ImageEditorWindowViewModel : ViewModel {
     /** `true` while an edit of the medium waits or runs. */
     val editPending: BooleanBinding = Bindings.createBooleanBinding(
         {
-            val id = media.get()?.pojo?.id
+            val id = media.get()?.id
             id != null && AsyncTasks.tasks.any { it.priority == TaskPriority.LOW && it.tag == id }
         },
         AsyncTasks.tasks,
@@ -86,7 +86,7 @@ class ImageEditorWindowViewModel : ViewModel {
     fun edit(request: ImageEditRequest, report: (String) -> Unit) {
         val medium = checkNotNull(media.get()) { "The window has no medium" }
         fullMessage(medium)?.let { return report(it) }
-        val id = medium.pojo.id
+        val id = checkNotNull(medium.id)
         var content = ByteArray(0)
         var picture: Image? = null
         var edit: ImageEdit? = null
