@@ -5,9 +5,11 @@ description: Architecture of a Java FX component (NOT a window) - structure, bin
 
 # Java FX Components
 
-* The rules of `ui-styling` apply; how a caller declares and binds a component is described there
+* The rules of `ui-architecture` apply; how a caller declares and binds a component is described there. Its texts and
+  look follow `ui-styling`
+* A component with business logic has a controller as fourth class (`ui-architecture`); one that only shows has none
 * Templates: `TemplateComponent.kt`, `TemplateComponentView.kt`, `TemplateComponentViewModel.kt`,
-  `TemplateComponentView.fxml` under `templates/`; `GalleryItem` with its view, view model and FXML is the built example
+  `TemplateComponentController.kt`, `TemplateComponentView.fxml` under `templates/`; `GalleryItem` with its view, view model and FXML is the built example
 
 ## Structure
 

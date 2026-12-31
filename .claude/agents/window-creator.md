@@ -4,6 +4,7 @@ description: Creates a new Java FX window that does not exist yet, based on the 
 model: sonnet
 effort: low
 skills:
+  - ui-architecture
   - ui-styling
   - window
   - icons

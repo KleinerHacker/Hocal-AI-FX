@@ -40,7 +40,7 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 * Icon: `<name>@32.png`, drawn by the `icon-creator` agent (skill `icons`)
 * Message keys: `component.imageFilterPanel.filter.<id>` and those of the settings in the base bundle; every
   translation by the `translator` agent (skill `translation`), never inline
-* Skills before the change: `gpu`, `ui-styling`, `testing`, `project-docs`
+* Skills before the change: `gpu`, `ui-architecture`, `ui-styling`, `testing`, `project-docs`
 * Tests: a developer test of the filter like `NegativeFilterTest`, and its use in the panel and the editor window
   (`ImageFilterPanelIT`, `ImageEditorWindowIT`)
 * Demo: none of its own; `ImageEditorWindowDemo` opens the real editor, which offers every registered filter

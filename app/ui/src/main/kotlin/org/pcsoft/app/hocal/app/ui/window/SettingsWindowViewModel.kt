@@ -23,42 +23,43 @@ import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
-import org.pcsoft.app.hocal.app.data.AppSettings
 import java.text.MessageFormat
 import java.util.ResourceBundle
 import kotlin.math.roundToInt
 
 /**
- * Holds the copy of the settings the window of the settings works on; it is taken from [AppSettings] when the view model
- * is created, and [AppSettings] changes only with [apply].
+ * Holds the copy of the settings the window of the settings works on; its [SettingsWindowController] reads it when the
+ * view model is created, and the settings change only with [apply].
  */
 class SettingsWindowViewModel : ViewModel {
 
     @InjectResourceBundle
     private lateinit var resources: ResourceBundle
 
+    private val controller = SettingsWindowController()
+
     /** The text of the field of the largest number of recent files. */
     val maxOpenRecent: StringProperty =
-        SimpleStringProperty(this, "maxOpenRecent", AppSettings.maxOpenRecentProperty.get().toString())
+        SimpleStringProperty(this, "maxOpenRecent", controller.maxOpenRecent.toString())
 
     /** The size of a tile in percent. */
     val tileScalePercent: DoubleProperty =
-        SimpleDoubleProperty(this, "tileScalePercent", AppSettings.tileScaleProperty.get() * PERCENT)
+        SimpleDoubleProperty(this, "tileScalePercent", controller.tileScale * PERCENT)
 
     /** The zoom of the tile under the mouse in percent. */
     val hoverZoomPercent: DoubleProperty =
-        SimpleDoubleProperty(this, "hoverZoomPercent", AppSettings.hoverZoomProperty.get() * PERCENT)
+        SimpleDoubleProperty(this, "hoverZoomPercent", controller.hoverZoom * PERCENT)
 
     /** How often, in seconds, the age of the versions in a history is brought up to date. */
     val historyRefreshSeconds: DoubleProperty = SimpleDoubleProperty(
         this,
         "historyRefreshSeconds",
-        AppSettings.historyRefreshSecondsProperty.get().toDouble(),
+        controller.historyRefreshSeconds.toDouble(),
     )
 
     /** By how much one step changes the zoom of the picture in the image editor, in percent. */
     val zoomStepPercent: DoubleProperty =
-        SimpleDoubleProperty(this, "zoomStepPercent", AppSettings.imageEditorZoomStepProperty.get() * PERCENT)
+        SimpleDoubleProperty(this, "zoomStepPercent", controller.imageEditorZoomStep * PERCENT)
 
     private val clearRecentWrapper = ReadOnlyBooleanWrapper(this, "clearRecent", false)
 
@@ -66,9 +67,7 @@ class SettingsWindowViewModel : ViewModel {
     val clearRecent: ReadOnlyBooleanProperty = clearRecentWrapper.readOnlyProperty
 
     /** `true` while there is nothing to clear: clearing is remembered already, or both lists are empty. */
-    val clearRecentDisabled: BooleanBinding = clearRecentWrapper.or(
-        Bindings.isEmpty(AppSettings.openRecent).and(Bindings.isEmpty(AppSettings.recentlySaved)),
-    )
+    val clearRecentDisabled: BooleanBinding = clearRecentWrapper.or(controller.noRecentFiles)
 
     /** `true` while the field of the largest number of recent files holds no number, so OK is not allowed. */
     val okDisabled: BooleanBinding =
@@ -96,10 +95,10 @@ class SettingsWindowViewModel : ViewModel {
         clearRecentWrapper.set(true)
     }
 
-    /** Hands the copy over to [AppSettings] with one write; does nothing while [okDisabled]. */
+    /** Hands the copy over to the settings with one write; does nothing while [okDisabled]. */
     fun apply() {
         val maximum = maxOpenRecent.get().toIntOrNull() ?: return
-        AppSettings.apply(
+        controller.apply(
             maxOpenRecent = maximum,
             tileScale = tileScalePercent.get().roundToInt() / PERCENT,
             hoverZoom = hoverZoomPercent.get().roundToInt() / PERCENT,

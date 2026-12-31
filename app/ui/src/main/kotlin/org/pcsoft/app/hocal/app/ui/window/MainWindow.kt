@@ -19,20 +19,12 @@ import javafx.stage.Stage
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
-import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.MainWindowDividers
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
-import org.pcsoft.app.hocal.app.data.ProjectTemplateStore
 import org.pcsoft.app.hocal.app.data.Settings
-import org.pcsoft.app.hocal.app.data.SettingsStore
-import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
-import org.pcsoft.app.hocal.async.TaskPriority
-import org.pcsoft.app.hocal.async.asyncTask
-import org.pcsoft.app.hocal.fx.model.AsyncTasks
-import org.pcsoft.app.hocal.fx.model.TaskKinds
 import java.nio.file.Path
 import java.util.ResourceBundle
 
@@ -49,8 +41,8 @@ import java.util.ResourceBundle
  * at one quarter.
  * It opens the editor windows of its media, which remember their state in the same status file, see [EditorWindows].
  * Settings, state and templates are read while the application starts and handed over with [restore]. A window that is
- * shown without that reads them itself: it loads the settings into [AppSettings] and creates the folder of the project
- * templates of the user if it is missing.
+ * shown without that reads them itself: it takes over the settings and creates the folder of the project templates of
+ * the user if it is missing. What it reads and writes goes through its view model, see [MainWindowController].
  * Its content lives in `MainWindowView.fxml`; the integration happens via the `scene`.
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
@@ -61,16 +53,12 @@ import java.util.ResourceBundle
  */
 class MainWindow(
     statusFile: Path = AppHome.statusFile,
-    private val settingsFile: Path = AppHome.settingsFile,
+    settingsFile: Path = AppHome.settingsFile,
     templatesDirectory: Path = AppHome.templatesDirectory,
     dragDirectory: Path = Path.of(System.getProperty("java.io.tmpdir")),
 ) : Stage() {
     /** The position of the divider between tree and gallery, which the view owns. */
     private val dividerPosition: DoubleProperty
-
-    private val statusStore = StatusStore(statusFile)
-
-    private val templateStore = ProjectTemplateStore(templatesDirectory)
 
     private val viewModel: MainWindowViewModel
 
@@ -93,8 +81,7 @@ class MainWindow(
         // window is shown.
         view.registerShortcuts(useChromeFrame(tuple.view))
         dividerPosition = view.dividerPosition
-        val dragExport = DragExport(dragDirectory)
-        view.dragExport = dragExport
+        viewModel.useFiles(statusFile, settingsFile, templatesDirectory, dragDirectory)
         view.editorWindows = EditorWindows(statusFile)
 
         titleProperty().bind(viewModel.title)
@@ -116,17 +103,11 @@ class MainWindow(
         setOnShown {
             Platform.runLater { dividerPosition.set(treeGalleryDivider) }
             // Files of runs that ended without removing them; nothing has to wait for that.
-            AsyncTasks.submit(
-                asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW) { asyncStep { dragExport.deleteLeftovers() } },
-            )
+            viewModel.deleteLeftovers()
         }
         // What another application copied meanwhile can be pasted when the window gets the focus again.
-        focusedProperty().addListener { _, _, focused -> if (focused) view.readSystemClipboard() }
-        setOnHidden {
-            statusStore.save(currentStatus())
-            view.releaseSystemClipboard()
-            dragExport.close()
-        }
+        focusedProperty().addListener { _, _, focused -> if (focused) viewModel.readSystemClipboard() }
+        setOnHidden { viewModel.close(currentStatus()) }
     }
 
     /**
@@ -140,9 +121,8 @@ class MainWindow(
     fun restore(settings: Settings, status: MainWindowStatus, templates: List<ProjectTemplate>) {
         check(!restored) { "The window was restored already" }
         restored = true
-        AppSettings.load(settingsFile, settings)
         // The base bundle names no language and is English.
-        viewModel.readTemplatesFrom(templateStore, bundle.locale.language.ifEmpty { "en" }, templates)
+        viewModel.restore(settings, bundle.locale.language.ifEmpty { "en" }, templates)
         treeGalleryDivider = status.dividers.treeGallery
         normalBounds = NormalBounds(
             this,
@@ -155,8 +135,8 @@ class MainWindow(
 
     // A window shown without [restore] reads its files itself.
     private fun readAndRestore() {
-        templateStore.createDirectory()
-        restore(SettingsStore(settingsFile).load(), statusStore.load(), templateStore.load())
+        val templates = viewModel.loadTemplates()
+        restore(viewModel.loadSettings(), viewModel.loadStatus(), templates)
     }
 
     private fun currentStatus() = MainWindowStatus(

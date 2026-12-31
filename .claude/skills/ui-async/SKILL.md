@@ -35,6 +35,8 @@ description: Rules for operations of the Java FX UI that run in the background -
   * A medium is found by its id when the step runs (`ProjectManager.findMedium`), never by a kept model
 * A new or loaded project drops every task below `HIGH`; a failed load drops nothing
 
+* In `app/ui` a task is started by a controller only (`ui-architecture`), never by a view, a view model, a window or a component
+
 ## Locking
 
 * While a `HIGH` action runs, every other entry that would start one is disabled (`operationRunning`)
@@ -56,7 +58,7 @@ description: Rules for operations of the Java FX UI that run in the background -
   in the progressive form (`saving`, `importing`, `exporting`, `loading`, `moving`)
   * It is changed on the FX thread only, and reset on EVERY end of the operation - success, error, exception
 * `AsyncTasks.tasks` lists every unfinished task with its state; it belongs to the FX thread
-* What a view disables is a BINDING over these (`ui-styling`), one per kind of lock; buttons of the same action (ribbon,
+* What a view disables is a BINDING over these (`ui-architecture`), one per kind of lock; buttons of the same action (ribbon,
   caption bar, backstage) bind to the same one
 
 ## Work And Result

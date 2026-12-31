@@ -22,7 +22,6 @@ import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
 import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
-import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.ui.util.NormalBounds
 import org.pcsoft.app.hocal.app.ui.util.useChromeFrame
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -48,8 +47,6 @@ import java.util.ResourceBundle
 class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     private val viewModel: ImageEditorWindowViewModel
 
-    private val statusStore = StatusStore(statusFile)
-
     // The bounds of the window in its normal state; a maximized window comes back to them.
     private val normalBounds: NormalBounds
 
@@ -57,6 +54,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val tuple = FluentViewLoader.fxmlView(ImageEditorWindowView::class.java).resourceBundle(bundle).load()
         viewModel = tuple.viewModel
+        viewModel.useFiles(statusFile)
         val view = tuple.codeBehind
         // The frame of PaneliumFX draws the window itself; this has to happen before the window is shown.
         view.registerShortcuts(useChromeFrame(tuple.view))
@@ -66,7 +64,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         isResizable = true
         icons.setAll(HocalIcons.application())
 
-        val status = statusStore.loadImageEditorWindow()
+        val status = viewModel.loadStatus()
         normalBounds = NormalBounds(
             this,
             status.bounds,
@@ -80,7 +78,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
         // once the window is shown with its final size.
         addEventHandler(WindowEvent.WINDOW_SHOWN) { Platform.runLater { view.restoreDividers(status.dividers) } }
         addEventHandler(WindowEvent.WINDOW_HIDDEN) {
-            statusStore.save(view.status(normalBounds.current(), isMaximized))
+            viewModel.saveStatus(view.status(normalBounds.current(), isMaximized))
         }
     }
 

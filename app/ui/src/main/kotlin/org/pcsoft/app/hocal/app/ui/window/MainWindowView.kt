@@ -12,7 +12,6 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import javafx.scene.image.Image
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
@@ -43,8 +42,6 @@ import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.layout.VBox
 import org.pcsoft.app.hocal.fx.model.ImportFailure
-import org.pcsoft.app.hocal.app.util.ImageFiles
-import org.pcsoft.app.hocal.app.util.ImageFormat
 import org.pcsoft.app.hocal.app.ui.component.FilesDropEvent
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
@@ -57,7 +54,6 @@ import org.pcsoft.app.hocal.app.ui.component.MediaActivateEvent
 import org.pcsoft.app.hocal.app.ui.component.MediaMoveEvent
 import org.pcsoft.app.hocal.app.ui.component.ProjectStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ProjectTree
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
@@ -69,7 +65,6 @@ import org.pcsoft.app.hocal.app.ui.util.window
 import org.pcsoft.app.hocal.app.util.displayName
 import org.pcsoft.app.hocal.fx.model.FolderConflict
 import org.pcsoft.app.hocal.fx.model.MediaConflict
-import org.pcsoft.app.hocal.fx.model.ProjectClipboard
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -88,7 +83,6 @@ import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.io.IOException
 import java.net.URL
-import java.nio.file.Files
 import java.nio.file.Path
 import java.text.MessageFormat
 import java.util.ResourceBundle
@@ -108,17 +102,20 @@ import java.util.ResourceBundle
  * The ribbon knows no shortcuts, so the view registers them at the scene, see [registerShortcuts]; a shortcut presses
  * the button of its action and so follows its enabled state.
  *
- * The view carries out "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the context
- * menu of the tiles and the Delete key). Folders and media dropped onto the tree, and a cut folder that is pasted, are
- * moved: the view asks about names that are taken first and blocks the window with a pop-up while the manager moves.
+ * The view only shows and asks: what an action does is carried out through the view model by its
+ * [MainWindowController]. For "New", "Open", "Save", "Save As", "Import", "Export" and "Delete" ("Delete" through the
+ * context menu of the tiles and the Delete key) the view asks what is needed and shows the errors; what the controller
+ * has to ask while it works comes through [MainWindowPrompts]. Folders and media dropped onto the tree, and a cut
+ * folder that is pasted, are moved: names that are taken are asked about first and a pop-up blocks the window while
+ * the manager moves.
  * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
  * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
  * A copy also puts the media or the folder as files onto the clipboard of the system, and "Paste" imports what another
- * application put there, image files or a picture, see [SystemClipboard].
- * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window, see
- * [DragExport]. What leaves the application this way is not encrypted, also for an encrypted project.
+ * application put there, image files or a picture.
+ * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window. What
+ * leaves the application this way is not encrypted, also for an encrypted project.
  * Saving, loading, importing and
- * exporting run in the background of the [ProjectManager]: the view starts them and handles the result, which arrives
+ * exporting run in the background: the view has them started and handles the result, which arrives
  * on the FX thread, and the entries that would clash with a running operation are disabled by bindings. Only one of
  * them runs at a time; while one that changes what is shown runs, a pop-up blocks the window. Before a project is
  * replaced the user is asked what happens with open edits of images and with unsaved changes, see [confirmDiscard];
@@ -126,8 +123,7 @@ import java.util.ResourceBundle
  * A double click on an image tile opens its editor window, see [EditorWindows]. While editor windows are open, "New",
  * "Open" and closing the window ask first whether they may be closed, and a question about removing media says when one
  * of them is open.
- * A project file that was opened or saved successfully is remembered in [AppSettings], and the size and the zoom of
- * the tiles of the gallery follow the settings.
+ * The recent files, the size and the zoom of the tiles of the gallery follow [AppSettings].
  * The dialogs are those of [HocalDialog], with the window of the view as parent.
  */
 class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
@@ -267,7 +263,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         statusBar.savingProperty.bind(viewModel.saving)
         statusBar.importingProperty.bind(viewModel.importing)
         statusBar.exportingProperty.bind(viewModel.exporting)
-        statusBar.gpuAvailableProperty.bind(FilterRuntime.shared.gpuAvailableProperty)
+        statusBar.gpuAvailableProperty.bind(viewModel.gpuAvailable)
         Bindings.bindContent(statusBar.tasks, viewModel.tasks)
         // One place blocks the window for every task that asks for it; it closes before the result is handled.
         viewModel.blockingKind.addListener { _, _, kind -> showBlocking(kind) }
@@ -401,9 +397,9 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * of the window, which [requestClose] handles.
      */
     internal fun registerShortcuts(scene: Scene) {
-        scene.addEventFilter(KeyEvent.KEY_PRESSED) { readSystemClipboard() }
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED) { readSystemClipboard() }
-        scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { readSystemClipboard() }
+        scene.addEventFilter(KeyEvent.KEY_PRESSED) { viewModel.readSystemClipboard() }
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED) { viewModel.readSystemClipboard() }
+        scene.addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { viewModel.readSystemClipboard() }
         fun combination(code: KeyCode, vararg modifiers: KeyCombination.Modifier) = KeyCodeCombination(code, *modifiers)
 
         mapOf(
@@ -428,7 +424,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      * "No" runs it, "Cancel" does not.
      */
     internal fun confirmDiscard(proceed: () -> Unit) {
-        if (!ProjectManager.hasUnsavedChanges) return proceed()
+        if (!viewModel.hasUnsavedChanges) return proceed()
         when (HocalDialog.confirmUnsavedChanges(pnlRoot.window)) {
             UnsavedChoice.SAVE -> saveThen(proceed)
             UnsavedChoice.DISCARD -> proceed()
@@ -466,8 +462,8 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     // Open edits alone lose nothing that is stored already, so the unsaved changes are still asked about.
     private fun exitNow() {
-        if (ProjectManager.isBusy) {
-            ProjectManager.abort()
+        if (viewModel.busy) {
+            viewModel.abort()
             closeWindow()
         } else {
             viewModel.discardEdits()
@@ -480,7 +476,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // FX thread.
     private fun afterWaiting(busyKey: String, waiting: BooleanBinding, proceed: () -> Unit) {
         errorShown = false
-        val failedEdits = ImageEditorWindowView.failedEdits
+        val failedEdits = viewModel.failedEdits
         if (!waiting.get()) return proceed()
         val popup = HocalDialog.showBusy(pnlRoot.window, busyKey)
         waiting.addListener(object : InvalidationListener {
@@ -489,7 +485,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 waiting.removeListener(this)
                 Platform.runLater {
                     popup.finish()
-                    if (!errorShown && failedEdits == ImageEditorWindowView.failedEdits) proceed()
+                    if (!errorShown && failedEdits == viewModel.failedEdits) proceed()
                 }
             }
         })
@@ -540,10 +536,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // Starts a new project of the template through the manager: tree, gallery and counts follow it, and the project root
     // is selected. Open editor windows and unsaved changes are asked about first; the user can cancel.
     private fun newProject(template: ProjectTemplate) {
-        confirmReplace {
-            ProjectManager.reset(template.folderStructure(viewModel.templateLanguage))
-            viewModel.selectedFolder.set(ProjectManager.projectProperty)
-        }
+        confirmReplace { viewModel.newProject(template) }
     }
 
     /**
@@ -567,31 +560,17 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // The one way a project file is loaded, whether it was chosen in the chooser or in the recent files.
     private fun load(file: Path) {
         val password = try {
-            if (ProjectManager.requiresPassword(file)) {
+            if (viewModel.requiresPassword(file)) {
                 HocalDialog.passwordPrompt(pnlRoot.window, file.displayName()) ?: return
             } else {
                 null
             }
         } catch (e: IOException) {
-            forgetIfMissing(file)
             return showError(errorText("window.main.error.open", file, reason(e, saving = false)))
         }
-        ProjectManager.load(file, password) { result ->
-            result
-                .onSuccess {
-                    AppSettings.recordOpened(file)
-                    viewModel.selectedFolder.set(ProjectManager.projectProperty)
-                }
-                .onFailure {
-                    forgetIfMissing(file)
-                    showFileError(it, "window.main.error.open", file, saving = false)
-                }
+        viewModel.load(file, password) { result ->
+            result.onFailure { showFileError(it, "window.main.error.open", file, saving = false) }
         }
-    }
-
-    // A recent file that does not exist any more is not offered again.
-    private fun forgetIfMissing(file: Path) {
-        if (Files.notExists(file)) AppSettings.removeRecent(file)
     }
 
     /**
@@ -616,31 +595,25 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
 
     // Saves to the held file, to a chosen one without it; runs [onSaved] only after the project was written.
     private fun saveThen(onSaved: () -> Unit) {
-        val file = ProjectManager.projectFile ?: return saveAsThen(onSaved = onSaved)
-        ProjectManager.save { result ->
+        val file = viewModel.heldFile ?: return saveAsThen(onSaved = onSaved)
+        viewModel.save { result ->
             result
-                .onSuccess {
-                    AppSettings.recordSaved(file)
-                    onSaved()
-                }
+                .onSuccess { onSaved() }
                 .onFailure { showFileError(it, "window.main.error.save", file, saving = true) }
         }
     }
 
     // Saves to a chosen file; the chooser starts in the given folder, without one at the held file.
     private fun saveAsThen(directory: Path? = null, onSaved: () -> Unit) {
-        val file = HocalDialog.saveProjectFile(pnlRoot.window, ProjectManager.projectFile, directory) ?: return
+        val file = HocalDialog.saveProjectFile(pnlRoot.window, viewModel.heldFile, directory) ?: return
         val password = when (val choice = HocalDialog.passwordChoice(pnlRoot.window)) {
             is PasswordChoice.Cancelled -> return
             is PasswordChoice.Unprotected -> null
             is PasswordChoice.Protected -> choice.password
         }
-        ProjectManager.save(file, password) { result ->
+        viewModel.saveAs(file, password) { result ->
             result
-                .onSuccess {
-                    AppSettings.recordSaved(file)
-                    onSaved()
-                }
+                .onSuccess { onSaved() }
                 .onFailure { showFileError(it, "window.main.error.save", file, saving = true) }
         }
     }
@@ -655,45 +628,45 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     fun import() {
         val files = HocalDialog.openImageFiles(pnlRoot.window)
         if (files.isEmpty()) return
-        importInto(viewModel.selectedFolder.get() ?: ProjectManager.projectProperty, files)
+        viewModel.importFiles(files, prompts)
     }
 
-    // What is dragged out of the window: the files to fill once the drag leaves it.
-    private class OutwardDrag(val drag: DragExport.Drag) {
-        var droppedInside = false
+    // What the controller asks and reports while it works.
+    private val prompts = object : MainWindowPrompts {
+        override fun folderConflict(
+            folder: ProjectFolderModel,
+            target: ProjectContainerModel,
+            namesake: ProjectFolderModel,
+        ): FolderConflict? = askFolderConflict(folder, target, namesake)
+
+        override fun mediaConflict(duplicates: List<ProjectMediaModel>, target: ProjectContainerModel): MediaConflict? =
+            askMediaConflict(duplicates, target)
+
+        override fun importEnded(failed: List<ImportFailure>) {
+            if (failed.isNotEmpty()) showError(failed.toErrorText(bundle))
+        }
+
+        override fun moveEnded(result: Result<*>) = showFailure(result, "window.main.error.move")
+
+        override fun pasteEnded(result: Result<*>) = showFailure(result, "window.main.error.paste")
+
+        override fun copyOutFailed(error: IOException) =
+            showError(MessageFormat.format(bundle.getString("window.main.error.copyOut"), error.localizedMessage))
     }
-
-    private var outwardDrag: OutwardDrag? = null
-
-    private val systemClipboard = SystemClipboard()
 
     /** The open editor windows; the window sets them. */
     internal lateinit var editorWindows: EditorWindows
 
-    /** The temporary files of what is dragged or copied out; the window sets its own and closes it. */
-    internal var dragExport = DragExport()
-
-    // The content of the dragged files is written only when the drag leaves the window, and removed again after a drag
-    // that ended inside.
+    // What is dragged out of the window is filled with its content only when the drag leaves it.
     private fun followDragsOut() {
-        pnlRoot.addEventFilter(DragEvent.DRAG_DROPPED) { outwardDrag?.droppedInside = true }
-        pnlRoot.addEventHandler(DragEvent.DRAG_EXITED) {
-            outwardDrag?.takeUnless { it.droppedInside }?.drag?.fill(ProjectManager::resolveContent)
-        }
-        pnlRoot.addEventHandler(DragEvent.DRAG_DONE) { finishDragOut() }
+        pnlRoot.addEventFilter(DragEvent.DRAG_DROPPED) { viewModel.droppedInside() }
+        pnlRoot.addEventHandler(DragEvent.DRAG_EXITED) { viewModel.dragLeft() }
+        pnlRoot.addEventHandler(DragEvent.DRAG_DONE) { viewModel.dragDone() }
     }
 
     @FXML
     private fun onDragOut(event: DragOutEvent) {
-        val drag = event.folder?.let { dragExport.prepare(it) } ?: dragExport.prepare(event.media)
-        outwardDrag = OutwardDrag(drag)
-        event.files = drag.files
-    }
-
-    private fun finishDragOut() {
-        val current = outwardDrag ?: return
-        outwardDrag = null
-        if (!current.drag.filled || current.droppedInside) current.drag.discard()
+        event.files = viewModel.dragOut(event.folder, event.media)
     }
 
     /**
@@ -702,21 +675,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      */
     @FXML
     private fun onDropFiles(event: FilesDropEvent) {
-        val (files, rejected) = ImageFiles.split(event.files)
-        importInto(event.target, files, rejected)
-    }
-
-    private fun importInto(
-        target: ProjectContainerModel,
-        files: List<Path>,
-        rejected: List<ImportFailure> = emptyList(),
-        ended: () -> Unit = {},
-    ) {
-        ProjectManager.import(target, files) { result ->
-            ended()
-            val failed = result.getOrThrow().failed + rejected
-            if (failed.isNotEmpty()) showError(failed.toErrorText(bundle))
-        }
+        viewModel.importDropped(event.target, event.files, prompts)
     }
 
     /**
@@ -732,16 +691,16 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         val items = when (media.size) {
             0 -> return
             1 -> {
-                val target = HocalDialog.saveExportFile(pnlRoot.window, MediaExport.fileName(media[0])) ?: return
-                MediaExport.toFile(media[0], target)
+                val target = HocalDialog.saveExportFile(pnlRoot.window, viewModel.exportFileName(media[0])) ?: return
+                viewModel.exportIntoFile(media[0], target)
             }
             else -> {
                 val folder = HocalDialog.chooseExportFolder(pnlRoot.window) ?: return
-                MediaExport.toFolder(media, folder) { HocalDialog.confirmExportCollision(pnlRoot.window, it) } ?: return
+                viewModel.exportIntoFolder(media, folder) { HocalDialog.confirmExportCollision(pnlRoot.window, it) }
+                    ?: return
             }
         }
-        ProjectManager.export(items) { result ->
-            val failures = result.getOrThrow()
+        viewModel.export(items) { failures ->
             if (failures.isNotEmpty()) showError(failures.toExportErrorText(bundle))
         }
     }
@@ -844,40 +803,25 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private fun onRenameFolder() {
         val folder = viewModel.selectedFolder.get() as? ProjectFolderModel ?: return
-        val parent = ProjectManager.parentOf(folder) ?: return
-        val siblings = parent.folderModels.filter { it !== folder }.map { it.name.orEmpty() }
+        val siblings = viewModel.siblingNames(folder) ?: return
         val name = HocalDialog.renameFolderName(pnlRoot.window, folder.name.orEmpty(), siblings) ?: return
         viewModel.renameFolder(folder, name)
     }
 
     @FXML
     private fun onCutFolder() {
-        if (viewModel.selectedFolder.get() !is ProjectFolderModel) return
         viewModel.cutFolder()
-        putOwn(null)
     }
 
     @FXML
     private fun onCopyFolder() {
-        val folder = viewModel.selectedFolder.get() as? ProjectFolderModel ?: return
-        viewModel.copyFolder()
-        copyOut { dragExport.prepare(folder) }
+        viewModel.copyFolder(prompts)
     }
 
-    // "Paste" of the tree: what the clipboard holds goes into the selected node. A cut folder or cut media are moved like
-    // dragged ones. Copying the content writes files, which can fail; nothing is added to the project then.
+    // "Paste" of the tree: what a clipboard holds goes into the selected node.
     @FXML
     private fun onPaste() {
-        val target = viewModel.selectedFolder.get() ?: return
-        if (pasteFromOutside(target)) return
-        if (ProjectManager.clipboardProperty.get() is ProjectClipboard.Media) return pasteMedia(target)
-        val cut = ProjectManager.cutFolderInClipboard()
-        if (cut != null) return move(cut, target)
-        try {
-            viewModel.pasteFolder()
-        } catch (e: IOException) {
-            showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
-        }
+        viewModel.pasteIntoSelected(prompts)
     }
 
     /**
@@ -887,8 +831,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     fun renameMedia() {
         val medium = viewModel.selectedMedia.singleOrNull() ?: return
-        val container = viewModel.selectedFolder.get() ?: return
-        val others = container.mediaModels.filter { it !== medium }.map { it.name.orEmpty() }
+        val others = viewModel.otherMediaNames(medium) ?: return
         val name = HocalDialog.renameMediaName(pnlRoot.window, medium.name.orEmpty(), others) ?: return
         viewModel.renameMedia(medium, name)
     }
@@ -896,9 +839,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     /** Puts the selected media into the clipboard to be moved. Called by ribbon button, tile menu and Ctrl+X. */
     @FXML
     fun cut() {
-        if (viewModel.selectedMedia.isEmpty()) return
         viewModel.cutMedia()
-        putOwn(null)
     }
 
     /**
@@ -907,10 +848,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      */
     @FXML
     fun copy() {
-        val media = viewModel.selectedMedia.toList()
-        if (media.isEmpty()) return
-        viewModel.copyMedia()
-        copyOut { dragExport.prepare(media) }
+        viewModel.copyMedia(prompts)
     }
 
     /**
@@ -919,81 +857,11 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
      */
     @FXML
     fun paste() {
-        val target = viewModel.selectedFolder.get() ?: return
-        if (!pasteFromOutside(target)) pasteMedia(target)
+        viewModel.paste(prompts)
     }
 
-    /** Reads whether the clipboard of the system holds something from outside, which "Paste" follows. */
-    internal fun readSystemClipboard() {
-        viewModel.externalContent.set(systemClipboard.hasExternalContent())
-    }
-
-    /** Takes the files of this run off the clipboard of the system, before they are removed. */
-    internal fun releaseSystemClipboard() {
-        systemClipboard.release()
-    }
-
-    private fun putOwn(files: DragExport.Drag?) {
-        systemClipboard.putOwn(files)
-        readSystemClipboard()
-    }
-
-    // Copies are files with their content at once, because nothing tells when they are pasted.
-    private fun copyOut(prepare: () -> DragExport.Drag) {
-        val files = try {
-            prepare().also { it.fill(ProjectManager::resolveContent) }
-        } catch (e: IOException) {
-            showError(MessageFormat.format(bundle.getString("window.main.error.copyOut"), e.localizedMessage))
-            null
-        }
-        putOwn(files)
-    }
-
-    // Imports the image files or the picture another application put onto the clipboard; false without any.
-    private fun pasteFromOutside(target: ProjectContainerModel): Boolean {
-        val files = systemClipboard.externalFiles()
-        if (files.any(ImageFiles::isSupported)) {
-            val (supported, rejected) = ImageFiles.split(files)
-            importInto(target, supported, rejected)
-            return true
-        }
-        val image = systemClipboard.externalImage() ?: return false
-        pastePicture(target, image)
-        return true
-    }
-
-    // A picture without a file is written into one, which is imported and removed again. Its name is numbered if taken.
-    private fun pastePicture(target: ProjectContainerModel, image: Image) {
-        val base = bundle.getString("window.main.paste.imageName")
-        val taken = target.mediaModels.map { it.name.orEmpty().lowercase() }.toSet()
-        val name = generateSequence(1) { it + 1 }
-            .map { if (it == 1) base else "$base ($it)" }
-            .first { it.lowercase() !in taken }
-        val file = try {
-            dragExport.emptyDirectory().resolve("$name.png").also { ImageFiles.write(image, it, ImageFormat.PNG) }
-        } catch (e: IOException) {
-            return showError(MessageFormat.format(bundle.getString("window.main.error.paste"), e.localizedMessage))
-        }
-        importInto(target, listOf(file)) {
-            runCatching {
-                Files.delete(file)
-                Files.delete(file.parent)
-            }
-        }
-    }
-
-    // The media of the clipboard go into [target]: cut ones are moved, copied ones are copied.
-    private fun pasteMedia(target: ProjectContainerModel) {
-        val held = ProjectManager.clipboardProperty.get() as? ProjectClipboard.Media ?: return
-        if (!ProjectManager.canPaste(target)) return
-        if (held.isCut) return move(ProjectManager.mediaInClipboard(), target)
-        val duplicates = ProjectManager.pasteDuplicates(target)
-        val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
-        viewModel.pasteMedia(target, conflict, reportError("window.main.error.paste"))
-    }
-
-    // Reports the error of an operation that changes the project.
-    private fun <T> reportError(errorKey: String): (Result<T>) -> Unit = { result ->
+    // Shows the error of an operation that changes the project, if it failed.
+    private fun showFailure(result: Result<*>, errorKey: String) {
         result.onFailure { showError(MessageFormat.format(bundle.getString(errorKey), it.localizedMessage)) }
     }
 
@@ -1014,29 +882,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     // What was dragged onto a node of the tree.
     @FXML
     private fun onMoveFolder(event: FolderMoveEvent) {
-        move(event.folder, event.target)
+        viewModel.moveFolder(event.folder, event.target, prompts)
     }
 
     @FXML
     private fun onMoveMedia(event: MediaMoveEvent) {
-        move(viewModel.selectedMedia.toList(), event.target)
-    }
-
-    // The one way media are moved, whether they were dragged or cut and pasted.
-    private fun move(media: List<ProjectMediaModel>, target: ProjectContainerModel) {
-        if (!ProjectManager.canMoveMedia(media, target)) return
-        val duplicates = ProjectManager.mediaDuplicates(media, target)
-        val conflict = if (duplicates.isEmpty()) null else askMediaConflict(duplicates, target) ?: return
-        viewModel.moveMedia(media, target, conflict, reportError("window.main.error.move"))
-    }
-
-    // The one way a folder is moved, whether it was dragged or cut and pasted: the questions of a name conflict first,
-    // then the manager moves it.
-    private fun move(folder: ProjectFolderModel, target: ProjectContainerModel) {
-        if (!ProjectManager.canMove(folder, target)) return
-        val namesake = ProjectManager.namesakeOf(folder, target)
-        val conflict = if (namesake == null) null else askFolderConflict(folder, target, namesake) ?: return
-        viewModel.moveFolder(folder, target, conflict, reportError("window.main.error.move"))
+        viewModel.moveSelected(event.target, prompts)
     }
 
     // Asks until the user decided or cancelled; a cancelled follow-up question leads back to the choice.
@@ -1051,12 +902,12 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 pnlRoot.window,
                 name,
                 nameOf(target),
-                ProjectManager.exportingProperty,
+                viewModel.exporting,
             )
             when (choice) {
                 FolderConflictChoice.CANCEL -> return null
                 FolderConflictChoice.REPLACE -> {
-                    val content = ProjectManager.replacedContent(folder, target)
+                    val content = viewModel.replacedContent(folder, target)
                     // The moved folder may lie inside the replaced one; its own media stay.
                     val moved = folder.mediaBelow().toSet()
                     val confirmed = HocalDialog.confirmReplaceFolder(
@@ -1069,7 +920,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                     if (confirmed) return FolderConflict.Replace
                 }
                 FolderConflictChoice.MERGE -> {
-                    val duplicates = ProjectManager.mergeDuplicates(folder, namesake)
+                    val duplicates = viewModel.mergeDuplicates(folder, namesake)
                     if (duplicates.isEmpty()) return FolderConflict.Merge()
                     askMediaConflict(duplicates, namesake)?.let { return FolderConflict.Merge(it) }
                 }
@@ -1087,7 +938,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
                 pnlRoot.window,
                 duplicates.size,
                 nameOf(target),
-                ProjectManager.exportingProperty,
+                viewModel.exporting,
             )
             if (choice != MediaConflict.REPLACE) return choice
             val open = editorWindows.isOpen(duplicates)

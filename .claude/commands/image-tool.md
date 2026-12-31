@@ -24,6 +24,8 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 * The steps run in the background (`asyncStep(cancellable = true)`, see the `ui-async` skill); what the user set is
   fixed when the request is built, the picture is read by the steps only
 * A tool that changes nothing, a selection for instance, returns `null`
+* The computation and the steps of the request live in the controller of the tool, `<Name>Controller`
+  (`CropController`); the tool keeps overlay and gesture only (`ui-architecture`)
 * The name of the entry is the localized text of the tool; the data is a `HistoryEntryData` of `lib/model`
 
 ## Where it goes
@@ -53,8 +55,8 @@ Needed if the tool changes the image and no existing `HistoryEntryData` describe
 * Icon: `<name>@32.png`, drawn by the `icon-creator` agent (skill `icons`)
 * Message keys: `component.imageToolPanel.tool.<id>` in the base bundle; every translation by the `translator` agent
   (skill `translation`), never inline
-* Skills before the change: `ui-styling`, `ui-tooling`, `testing`, `project-docs`
-* Tests: a developer test of the tool like `CropToolTest`, and its use in the panel and the editor window
+* Skills before the change: `ui-architecture`, `ui-styling`, `ui-tooling`, `testing`, `project-docs`
+* Tests: a developer test of the tool like `CropToolTest` and of its controller like `CropControllerTest`, and its use in the panel and the editor window
   (`ImageToolPanelIT`, `ImageEditorWindowIT`)
 * Demo: none of its own; `ImageEditorWindowDemo` opens the real editor, which offers every registered tool
 * Documentation: `docs/docs/image-editor.md`, `CHANGELOG.md`, the screenshot tour
