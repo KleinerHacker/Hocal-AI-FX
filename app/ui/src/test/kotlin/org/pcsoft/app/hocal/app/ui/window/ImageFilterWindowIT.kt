@@ -94,18 +94,18 @@ class ImageFilterWindowIT {
     }
 
     /**
-     * Use case: the window has a fixed size. The caption bar has no button but "close", and a double click on it does
-     * not maximize.
+     * Use case: the window can only be closed. The caption bar has no button but "close", a double click on it does not
+     * maximize, and the size stays.
      */
     @Test
-    fun keepsItsFixedSize(robot: FxRobot) {
+    fun canOnlyBeClosed(robot: FxRobot) {
         open(NegativeFilter)
         node("pnlRoot")
         val root = window.scene.root
 
         assertTrue(root.lookup(".chrome-button.close").isVisible)
-        assertFalse(root.lookup(".chrome-button.minimize").isVisible)
-        assertFalse(root.lookup(".chrome-button.max-restore").isVisible)
+        assertNull(root.lookup(".chrome-button.minimize"))
+        assertNull(root.lookup(".chrome-button.max-restore"))
         assertFalse(window.isResizable)
 
         robot.doubleClickCaption(window)

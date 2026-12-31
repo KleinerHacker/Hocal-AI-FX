@@ -27,6 +27,7 @@ import javafx.stage.StageStyle
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -128,8 +129,8 @@ class FolderPropertiesWindowIT {
         assertEquals(StageStyle.TRANSPARENT, window.style)
         assertEquals(Modality.WINDOW_MODAL, window.modality)
         assertTrue(window.scene.root.lookup(".chrome-button.close").isVisible)
-        assertFalse(window.scene.root.lookup(".chrome-button.minimize").isVisible)
-        assertFalse(window.scene.root.lookup(".chrome-button.max-restore").isVisible)
+        assertNull(window.scene.root.lookup(".chrome-button.minimize"))
+        assertNull(window.scene.root.lookup(".chrome-button.max-restore"))
     }
 
     /** Use case: a double click on the caption bar does not maximize the window, which has a fixed size. */
