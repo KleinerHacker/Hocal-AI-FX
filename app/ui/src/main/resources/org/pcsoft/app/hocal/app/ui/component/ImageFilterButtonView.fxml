@@ -16,5 +16,7 @@
             <HocalIcon fx:id="icoIcon" size="48"/>
         </graphic>
     </Button>
-    <Label fx:id="lblName" wrapText="true" textAlignment="CENTER" alignment="TOP_CENTER" maxWidth="88.0"/>
+    <!-- Room for two lines: the surrounding FlowPane would give a wrapping name one line only. -->
+    <Label fx:id="lblName" wrapText="true" textAlignment="CENTER" alignment="TOP_CENTER" maxWidth="88.0"
+           style="-fx-min-height: 2.8em; -fx-pref-height: 2.8em;"/>
 </fx:root>

@@ -18,6 +18,7 @@ import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.image.ImageView
+import javafx.scene.text.Text
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.BlackWhiteFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
@@ -75,6 +77,16 @@ class ImageFilterButtonIT {
 
         assertNull(icon.image)
         assertEquals("", label.text)
+    }
+
+    /** Use case: a name too long for one line is shown completely in two, not cut off. */
+    @Test
+    fun showsALongNameCompletely() {
+        fx { filterButton.operation = BlackWhiteFilter }
+        layout()
+        val label = filterButton.lookup("#lblName") as Label
+
+        assertEquals(label.text, (label.lookup(".text") as Text).text)
     }
 
     /**
