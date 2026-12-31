@@ -42,7 +42,7 @@
                 <Tooltip text="%component.imageStatusBar.gpuWarning.tooltip"/>
             </tooltip>
             <padding>
-                <Insets right="3.0" left="3.0"/>
+                <Insets top="4.0" right="3.0" left="3.0"/>
             </padding>
         </Label>
         <Separator fx:id="sepGpu" orientation="VERTICAL" visible="false" managed="false"/>

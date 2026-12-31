@@ -39,7 +39,7 @@
                 <Tooltip text="%component.projectStatusBar.gpuWarning.tooltip"/>
             </tooltip>
             <padding>
-                <Insets right="6.0" left="3.0"/>
+                <Insets top="4.0" right="6.0" left="3.0"/>
             </padding>
         </Label>
         <!-- The running operation; only one runs at a time. -->
