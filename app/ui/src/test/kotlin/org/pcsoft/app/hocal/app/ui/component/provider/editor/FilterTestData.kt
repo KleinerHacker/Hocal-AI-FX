@@ -13,7 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 /** A filter with a setting that reaches both versions: it adds the amount to every colour channel. */
-internal class ShiftFilter(override val settings: Map<String, String> = mapOf("amount" to "0.25")) : ImageFilter {
+internal class ShiftFilter : ImageFilter {
     override val id: String = "shift"
     override val textKey: String = "component.imageFilterPanel.filter.negative"
     override val icon: String = "negative"
@@ -27,7 +27,7 @@ internal class ShiftFilter(override val settings: Map<String, String> = mapOf("a
         rows: IntRange,
         settings: Map<String, String>,
     ) {
-        val amount = settings.getValue("amount").toFloat()
+        val amount = amount(settings)
         for (pixel in rows.first * width * 4 until (rows.last + 1) * width * 4) {
             output[pixel] = if (pixel % 4 == 3) input[pixel] else input[pixel] + amount
         }
@@ -37,7 +37,7 @@ internal class ShiftFilter(override val settings: Map<String, String> = mapOf("a
         """
         __kernel void filter_image(__global const float* input, __global float* output,
                                    const int width, const int height) {
-            const float amount = ${settings.getValue("amount").toFloat()}f;
+            const float amount = ${amount(settings)}f;
             const size_t pixel = (get_global_id(1) * width + get_global_id(0)) * 4;
             output[pixel] = input[pixel] + amount;
             output[pixel + 1] = input[pixel + 1] + amount;
@@ -45,6 +45,8 @@ internal class ShiftFilter(override val settings: Map<String, String> = mapOf("a
             output[pixel + 3] = input[pixel + 3];
         }
         """.trimIndent()
+
+    private fun amount(settings: Map<String, String>): Float = settings["amount"]?.toFloat() ?: 0.25f
 }
 
 /** Pixel values of a picture of [width] x [height], different in every channel of every pixel. */

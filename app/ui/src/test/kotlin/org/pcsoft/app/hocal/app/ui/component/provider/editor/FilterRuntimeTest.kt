@@ -77,11 +77,38 @@ class FilterRuntimeTest {
      */
     @Test
     fun applyingReportsNameAndEntryData() {
-        val edit = FilterRuntime(null).request(ShiftFilter(), "Shift").compute(picture)
+        val edit = FilterRuntime(null).request(ShiftFilter(), "Shift", mapOf("amount" to "0.25")).compute(picture)
 
         assertEquals("Shift", edit.name)
         assertEquals(FilterEntryData("shift", mapOf("amount" to "0.25")), edit.data)
         assertTrue(edit.content.isNotEmpty())
+    }
+
+    /**
+     * Use case: the settings are fixed when the filter is asked for; a later change of the controls, while the edit
+     * still waits, does not reach it.
+     */
+    @Test
+    fun settingsAreFixedWhenTheFilterIsAskedFor() {
+        val settings = mutableMapOf("amount" to "0.25")
+        val request = FilterRuntime(null).request(ShiftFilter(), "Shift", settings)
+
+        settings["amount"] = "0.5"
+
+        assertEquals(FilterEntryData("shift", mapOf("amount" to "0.25")), request.compute(picture).data)
+    }
+
+    /**
+     * Use case: a preview is computed on the processor, also with a device, and leaves the given picture as it is.
+     */
+    @Test
+    fun previewRunsOnTheProcessor() {
+        val runtime = FilterRuntime(FilterExecutor { _, _, _, _, _ -> throw AssertionError("The device is not used") })
+
+        val preview = runtime.preview(NegativeFilter, picture, emptyMap())
+
+        assertEquals(0xFFEFDFCF.toInt(), preview.pixelReader.getArgb(0, 0))
+        assertEquals(0xFF102030.toInt(), picture.pixelReader.getArgb(0, 0))
     }
 
     /**

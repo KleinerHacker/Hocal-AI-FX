@@ -41,6 +41,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -53,6 +54,7 @@ import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterButton
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
@@ -296,6 +298,29 @@ class ImageEditorWindowIT {
     }
 
     /**
+     * Use case: a click on a filter opens its tool window over the editor, modal for it, with a preview. Until "Apply"
+     * nothing changes, and the window goes away with the editor.
+     */
+    @Test
+    fun aFilterOpensItsToolWindow() {
+        open()
+
+        fx { negative().fire() }
+
+        val tool = WaitForAsyncUtils.asyncFx(Callable { filterWindow() }).get()
+        assertSame(window, tool.owner)
+        assertEquals(Modality.WINDOW_MODAL, tool.modality)
+        assertEquals(WIDTH.toDouble(), tool.image?.width)
+        assertEquals(1, medium.historyModels.size)
+        assertEquals(Color.RED, shownColor())
+
+        fx { window.hide() }
+
+        assertFalse(tool.isShowing)
+        assertEquals(1, medium.historyModels.size)
+    }
+
+    /**
      * Use case: several edits follow each other. Every change of the picture adds exactly one version, the history list
      * shows each of them, newest first, and each edit works on the result of the one before.
      */
@@ -313,8 +338,7 @@ class ImageEditorWindowIT {
         assertEquals(50.0 to 40.0, shownSize())
         assertEquals(Color.CYAN, shownColor())
 
-        fx { apply().fire() }
-        awaitEdits()
+        applyNegative()
         assertEquals(4, historySize())
         assertEquals(Color.RED, shownColor())
 
@@ -538,9 +562,10 @@ class ImageEditorWindowIT {
         open()
 
         fx {
-            negative().fire()
-            apply().fire()
-            apply().fire()
+            repeat(2) {
+                negative().fire()
+                apply().fire()
+            }
         }
         awaitEdits()
 
@@ -590,8 +615,7 @@ class ImageEditorWindowIT {
         open()
 
         assertTrue(node("imgUnsupported").isVisible)
-        fx { negative().fire() }
-        assertTrue(apply().isDisabled)
+        assertTrue(negative().isDisabled)
         assertEquals(1, medium.historyModels.size)
     }
 
@@ -644,9 +668,10 @@ class ImageEditorWindowIT {
         open()
 
         fx {
-            negative().fire()
-            apply().fire()
-            apply().fire()
+            repeat(2) {
+                negative().fire()
+                apply().fire()
+            }
         }
 
         val alert = AlertSupport.shown()
@@ -800,9 +825,18 @@ class ImageEditorWindowIT {
         Event.fireEvent(window.scene.root, KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, ctrl, false, false))
     }
 
-    private fun negative(): ToggleButton = node("operation-negative") as ToggleButton
+    private fun negative(): Button = (node("operation-negative") as ImageFilterButton).lookup("#btnFilter") as Button
 
-    private fun apply(): Button = node("btnApply") as Button
+    private fun filterWindow(): ImageFilterWindow =
+        Window.getWindows().filterIsInstance<ImageFilterWindow>().single { it.isShowing }
+
+    // "Apply" of the open tool window; on the FX thread only.
+    private fun apply(): Button {
+        val root = filterWindow().scene.root
+        root.applyCss()
+        root.layout()
+        return root.lookup("#btnApply") as Button
+    }
 
     private fun applyNegative() {
         fx { negative().fire() }

@@ -15,12 +15,10 @@ package org.pcsoft.app.hocal.app.ui.component
 import javafx.event.EventHandler
 import javafx.fxml.FXMLLoader
 import javafx.scene.Group
-import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.TitledPane
-import javafx.scene.control.ToggleButton
 import javafx.scene.image.Image
 import javafx.scene.image.WritableImage
 import javafx.stage.Stage
@@ -33,15 +31,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.GeneralOperationGroup
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.compute
-import org.pcsoft.app.hocal.fx.model.TaskKinds
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.BlackWhiteFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperationGroup
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
-import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -49,13 +41,11 @@ import org.testfx.util.WaitForAsyncUtils
 import java.util.ResourceBundle
 
 /**
- * Integration test of the image filter panel, shown in a real stage and operated on its real controls. The filters run
- * on the processor.
+ * Integration test of the image filter panel, shown in a real stage and operated on its real controls.
  */
 @ExtendWith(ApplicationExtension::class)
 class ImageFilterPanelIT {
 
-    private lateinit var stage: Stage
     private lateinit var panel: ImageFilterPanel
 
     private val bundle = ResourceBundle.getBundle("messages/bundle")
@@ -67,8 +57,7 @@ class ImageFilterPanelIT {
      */
     @Start
     fun start(stage: Stage) {
-        this.stage = stage
-        panel = ImageFilterPanel(runtime = FilterRuntime(null))
+        panel = ImageFilterPanel()
         stage.scene = Scene(Group(panel), 400.0, 500.0)
         stage.show()
     }
@@ -88,112 +77,53 @@ class ImageFilterPanelIT {
         assertEquals("general", panel.expandedGroup)
     }
 
-    /** Use case: the group "General" is open and shows the negative filter; no filter is selected. */
+    /** Use case: the group "General" is open and shows one button with a name per filter. */
     @Test
-    fun showsTheNegativeFilterInTheGeneralGroup() {
+    fun showsTheFiltersInTheGeneralGroup() {
         layout()
 
         val pane = panel.lookup("#group-general") as TitledPane
         assertEquals(bundle.getString("component.imageOperation.group.general"), pane.text)
         assertTrue(pane.isExpanded)
-        assertEquals(bundle.getString("component.imageFilterPanel.filter.negative"), filter("negative").tooltip.text)
-        assertFalse(filter("negative").isSelected)
-        assertNull(panel.selectedFilter)
+        assertEquals(listOf(NegativeFilter, BlackWhiteFilter), ImageFilter.standard())
+        ImageFilter.standard().forEach {
+            assertEquals(bundle.getString(it.textKey), (entry(it).lookup("#lblName") as Label).text)
+        }
     }
 
-    /** Use case: without a selected filter "Apply" is invisible and disabled, even with a picture. */
+    /** Use case: without a picture no filter can be chosen. */
     @Test
-    fun hidesApplyWithoutASelection() {
-        fx { panel.image = picture() }
+    fun disablesTheFiltersWithoutAPicture() {
         layout()
+        assertTrue(button(NegativeFilter).isDisabled)
 
-        assertFalse(apply().isVisible)
-        assertTrue(apply().isDisabled)
+        fx { panel.image = picture() }
+
+        assertFalse(button(NegativeFilter).isDisabled)
+        assertFalse(button(BlackWhiteFilter).isDisabled)
     }
 
     /**
-     * Use case: selecting a filter shows "Apply"; it stays disabled until there is a picture.
+     * Use case: a click on a filter reports it; the picture of the panel stays.
      *
      * @param robot the robot that clicks
      */
     @Test
-    fun enablesApplyWithAFilterAndAPicture(robot: FxRobot) {
-        layout()
-
-        robot.clickOn(filter("negative"))
-        layout()
-
-        assertSame(NegativeFilter, panel.selectedFilter)
-        assertEquals(bundle.getString("component.imageFilterPanel.apply"), apply().text)
-        assertTrue(apply().isVisible)
-        assertTrue(apply().isDisabled)
-
-        fx { panel.image = picture() }
-
-        assertFalse(apply().isDisabled)
-    }
-
-    /**
-     * Use case: "Apply" reports the request for the filter; computed, it gives the name, the history data and the inverted
-     * picture. The picture of the panel stays.
-     *
-     * @param robot the robot that clicks
-     */
-    @Test
-    fun reportsTheResultOfTheFilter(robot: FxRobot) {
+    fun reportsTheChosenFilter(robot: FxRobot) {
         val picture = picture()
-        val reported = mutableListOf<ImageEditRequest>()
+        val chosen = mutableListOf<ImageFilter>()
         fx {
             panel.image = picture
-            panel.onApply = EventHandler { reported.add(it.request) }
+            panel.onOpenFilter = EventHandler { chosen.add(it.filter) }
         }
         layout()
-        robot.clickOn(filter("negative"))
-        layout()
 
-        robot.clickOn(apply())
+        robot.clickOn(button(BlackWhiteFilter))
+        robot.clickOn(button(NegativeFilter))
         WaitForAsyncUtils.waitForFxEvents()
 
-        val request = reported.single()
-        assertEquals(TaskKinds.FILTER, request.kind)
-        val edit = request.compute(picture)
-        assertEquals(bundle.getString("component.imageFilterPanel.filter.negative"), edit.name)
-        assertEquals(FilterEntryData("negative"), edit.data)
-        for (x in 0 until WIDTH) for (y in 0 until HEIGHT) {
-            val expected = picture.pixelReader.getArgb(x, y) xor 0x00FFFFFF
-            assertEquals(expected, edit.image.pixelReader.getArgb(x, y), "Pixel $x/$y")
-        }
+        assertEquals(listOf(BlackWhiteFilter, NegativeFilter), chosen)
         assertSame(picture, panel.image)
-    }
-
-    /**
-     * Use case: a filter with settings shows their node below the list; choosing a filter without settings removes it.
-     *
-     * @param robot the robot that clicks
-     */
-    @Test
-    fun showsTheSettingsOfTheSelectedFilter(robot: FxRobot) {
-        lateinit var settings: Label
-        fx {
-            settings = Label("Amount")
-            settings.id = "lblSettings"
-            panel = ImageFilterPanel(listOf(NegativeFilter, SettingsFilter(settings)), FilterRuntime(null))
-            stage.scene.root = Group(panel)
-        }
-        layout()
-        assertNull(panel.lookup("#lblSettings"))
-
-        robot.clickOn(filter("settings"))
-        layout()
-
-        assertSame(settings, panel.lookup("#lblSettings"))
-        val list = panel.lookup("#lstFilters")
-        assertTrue(settings.localToScene(settings.boundsInLocal).minY >= list.localToScene(list.boundsInLocal).maxY)
-
-        robot.clickOn(filter("negative"))
-        layout()
-
-        assertNull(panel.lookup("#lblSettings"))
     }
 
     /** Use case: an FXML file of a caller declares the panel without arguments; its fx:id becomes the id. */
@@ -208,48 +138,17 @@ class ImageFilterPanelIT {
         fx { loaded = FXMLLoader().load(fxml.byteInputStream()) }
 
         assertEquals("pnlFilters", loaded.id)
-        assertNotNull(loaded.lookup("#btnApply"))
+        assertNotNull(loaded.panes.single())
     }
 
-    private fun layout() {
-        fx {
-            panel.scene.root.applyCss()
-            panel.scene.root.layout()
-        }
+    private fun layout() = fx {
+        panel.scene.root.applyCss()
+        panel.scene.root.layout()
     }
 
-    private fun filter(id: String): ToggleButton = panel.lookup("#operation-$id") as ToggleButton
+    private fun entry(filter: ImageFilter) = panel.lookup("#operation-${filter.id}") as ImageFilterButton
 
-    private fun apply(): Button = panel.lookup("#btnApply") as Button
+    private fun button(filter: ImageFilter) = entry(filter).lookup("#btnFilter") as Button
 
-    private fun picture(): Image {
-        val image = WritableImage(WIDTH, HEIGHT)
-        for (x in 0 until WIDTH) for (y in 0 until HEIGHT) {
-            image.pixelWriter.setArgb(x, y, (0xFF shl 24) or (x * 60 shl 16) or (y * 80 shl 8) or 30)
-        }
-        return image
-    }
-
-    /** A filter with a settings node that leaves the picture as it is. */
-    private class SettingsFilter(override val settingsNode: Node) : ImageFilter {
-        override val id = "settings"
-        override val textKey = "component.imageFilterPanel.filter.negative"
-        override val icon = "negative"
-        override val group: ImageOperationGroup = GeneralOperationGroup
-        override fun cpuKernel(
-            input: FloatArray,
-            output: FloatArray,
-            width: Int,
-            height: Int,
-            rows: IntRange,
-            settings: Map<String, String>,
-        ) = Unit
-
-        override fun gpuKernel(settings: Map<String, String>): String = ""
-    }
-
-    private companion object {
-        const val WIDTH = 4
-        const val HEIGHT = 3
-    }
+    private fun picture(): Image = WritableImage(4, 3)
 }

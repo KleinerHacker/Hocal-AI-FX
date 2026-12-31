@@ -12,15 +12,13 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
-import javafx.scene.Node
-
 /**
  * A filter of the image: an [ImageOperation] that computes a new image from all of its pixels. Every filter brings the
  * same computation twice, as [cpuKernel] for the processor and as [gpuKernel] for the GPU; which one runs is decided by
  * the [FilterRuntime] alone, and the runtime is the only way to apply a filter.
  *
  * Both get the same input: the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), row by row, the
- * width, the height and the settings.
+ * width, the height and the settings. A setting that is missing has its default value.
  */
 interface ImageFilter : ImageOperation {
     /**
@@ -45,14 +43,14 @@ interface ImageFilter : ImageOperation {
      */
     fun gpuKernel(settings: Map<String, String>): String
 
-    /** The control of the settings, shown below the selected filter; `null` for a filter without settings. */
-    val settingsNode: Node? get() = null
-
-    /** The settings as chosen at the moment, as the history entry keeps them. */
-    val settings: Map<String, String> get() = emptyMap()
+    /**
+     * Creates the controls of the settings; every filter window gets a set of its own, so that two windows never share
+     * them. `null` for a filter without settings.
+     */
+    fun createSettings(): FilterSettings? = null
 
     companion object {
         /** The filters of the application in the order they are shown; a new filter is registered here. */
-        fun standard(): List<ImageFilter> = listOf(NegativeFilter)
+        fun standard(): List<ImageFilter> = listOf(NegativeFilter, BlackWhiteFilter)
     }
 }

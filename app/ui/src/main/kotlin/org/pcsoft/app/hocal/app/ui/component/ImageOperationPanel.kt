@@ -21,9 +21,8 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
  * A panel of image operations of one kind (Component, View, ViewModel): one [ImageOperationGroupPane] per group, one
  * [ImageOperationButton] per operation. At most one group is open, the first one at first.
  *
- * At most one operation is selected; choosing another one replaces it, and the selection cannot be taken back. A panel
- * that preselects starts with the first operation selected, otherwise none is selected until the user chooses one.
- * See [selectedOperation].
+ * Exactly one operation is selected, the first one at first; choosing another one replaces it, and the selection cannot
+ * be taken back. See [selectedOperation].
  *
  * The panes belong to the component and must not be changed from outside. Its content lives in
  * `ImageOperationPanelView.fxml`. Every kind of operations has a panel of its own that derives from this class,
@@ -31,12 +30,8 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
  *
  * @param T The kind of the operations.
  * @param operations The operations in the order they are shown; the groups follow the order of their first operation.
- * @param preselected Whether the first operation is selected as soon as the operations are shown.
  */
-abstract class ImageOperationPanel<T : ImageOperation>(
-    operations: List<T>,
-    private val preselected: Boolean = true,
-) : Accordion() {
+abstract class ImageOperationPanel<T : ImageOperation>(operations: List<T>) : Accordion() {
 
     private val view: ImageOperationPanelView
 
@@ -49,7 +44,7 @@ abstract class ImageOperationPanel<T : ImageOperation>(
             .root(this)
             .load()
         view = tuple.codeBehind
-        showOperations(operations)
+        view.showOperations(operations)
         // Only buttons of [operations] can be selected, so the selection is always a T.
         @Suppress("UNCHECKED_CAST")
         val selection = tuple.viewModel.selectedOperation.readOnlyProperty as ReadOnlyObjectProperty<T?>
@@ -58,7 +53,7 @@ abstract class ImageOperationPanel<T : ImageOperation>(
         id = null
     }
 
-    /** The operation the user has chosen; `null` without any operation and, without preselection, before a choice. */
+    /** The operation the user has chosen; `null` without any operation. */
     val selectedOperation: T? get() = selectedOperationProperty.get()
 
     /**
@@ -72,9 +67,4 @@ abstract class ImageOperationPanel<T : ImageOperation>(
             panes.forEach { it.isExpanded = it === pane }
             expandedPane = pane
         }
-
-    /** Shows [operations]; for a subclass that gets its operations after its construction, which does so once. */
-    protected fun showOperations(operations: List<T>) {
-        view.showOperations(operations, preselected)
-    }
 }

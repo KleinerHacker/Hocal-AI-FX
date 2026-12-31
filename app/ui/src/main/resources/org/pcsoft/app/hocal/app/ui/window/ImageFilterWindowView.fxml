@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.framework.panelium.chrome.ChromePane?>
+
+<ChromePane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.pcsoft.app.hocal.app.ui.window.ImageFilterWindowView"
+            fx:id="pnlChrome" stylesheets="@FixedWindow.css">
+    <VBox fx:id="pnlRoot" spacing="12.0">
+        <padding>
+            <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
+        </padding>
+        <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+            <StackPane fx:id="pnlPreview" minWidth="400.0" prefWidth="400.0" maxWidth="400.0">
+                <ImageView fx:id="imgPreview"/>
+            </StackPane>
+            <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+                <VBox fx:id="boxSettings"/>
+                <Label fx:id="lblNoSettings" text="%window.imageFilter.noSettings" wrapText="true"/>
+            </VBox>
+        </HBox>
+        <Separator/>
+        <HBox spacing="8.0" alignment="CENTER_RIGHT">
+            <Button fx:id="btnApply" text="%window.imageFilter.action.apply" defaultButton="true" prefWidth="90.0"
+                    onAction="#apply"/>
+            <Button fx:id="btnCancel" text="%window.imageFilter.action.cancel" cancelButton="true" prefWidth="90.0"
+                    onAction="#cancel"/>
+        </HBox>
+    </VBox>
+</ChromePane>

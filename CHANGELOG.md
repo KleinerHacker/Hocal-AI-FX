@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+* Image editor: the new filter "Black and White" turns an image into two colours by an adjustable threshold, optionally
+  inverted, with a light and a dark colour of your choice
+* Image editor: each filter is a button with icon and name; it opens a window with a preview and the settings of the
+  filter. Changes show in the preview only until you press "Apply"; "Cancel" leaves the image as it is
 * The image editor has a status bar: resolution, file size and zoom of the image on the left; on the right the warning
   "No GPU acceleration", the number of versions, their total size and the open edits of this image, which can be
   cancelled there

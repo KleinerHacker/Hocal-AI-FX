@@ -45,8 +45,8 @@ class ImageOperationPanelView : FxmlView<ImageOperationPanelViewModel>, Initiali
         )
     }
 
-    /** Builds the panes of [operations] once; [preselected] selects the first operation. */
-    fun showOperations(operations: List<ImageOperation>, preselected: Boolean) {
+    /** Builds the panes of [operations] once and selects the first operation. */
+    fun showOperations(operations: List<ImageOperation>) {
         val panes = operations.groupBy { it.group }.map { (operationGroup, groupOperations) ->
             ImageOperationGroupPane().also { pane ->
                 pane.id = "group-${operationGroup.id}"
@@ -58,7 +58,7 @@ class ImageOperationPanelView : FxmlView<ImageOperationPanelViewModel>, Initiali
         panes.forEachIndexed { index, pane -> pane.isExpanded = index == 0 }
         pnlRoot.panes.setAll(panes)
         pnlRoot.expandedPane = panes.firstOrNull()
-        if (preselected) group.toggles.firstOrNull()?.let(group::selectToggle)
+        group.toggles.firstOrNull()?.let(group::selectToggle)
     }
 
     private fun createButton(operation: ImageOperation): ImageOperationButton = ImageOperationButton().also {

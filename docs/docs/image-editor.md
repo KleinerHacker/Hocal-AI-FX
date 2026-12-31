@@ -55,8 +55,10 @@ cancel them. Closing the editor window does not cancel them.
 
 * **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
   drag; the image is cut when you release the mouse button.
-* **Negative** (filters, group **General**): choose the filter and press **Apply** to invert the colours. Filters run
-  on the graphics card if there is an OpenCL device, otherwise on the processor.
+* **Filters** (tab **Filters**, group **General**): click the button of a filter. Its window shows a preview and the
+  settings of the filter; **Apply** changes the image, **Cancel** leaves it. **Negative** and **Black and White** are
+  described with example images under [Image Filters](filters.md). Filters run on the graphics card if there is an
+  OpenCL device, otherwise on the processor.
 
 The tab **AI** beside **Filters** has no functions yet.
 

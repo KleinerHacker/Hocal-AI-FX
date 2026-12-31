@@ -14,65 +14,46 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
-import javafx.beans.InvalidationListener
-import javafx.beans.binding.Bindings
+import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
-import javafx.scene.control.Button
-import javafx.scene.layout.VBox
+import javafx.scene.control.Accordion
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import java.net.URL
 import java.util.ResourceBundle
 
 /**
- * View living in the component itself (`fx:root`): the list of the filters, the settings of the selected one and the
- * button that applies it.
+ * View living in the component itself (`fx:root`): one pane per group.
  */
 class ImageFilterPanelView : FxmlView<ImageFilterPanelViewModel>, Initializable {
     @FXML
-    private lateinit var lstFilters: ImageFilterList
-
-    @FXML
-    private lateinit var boxSettings: VBox
-
-    @FXML
-    private lateinit var btnApply: Button
+    private lateinit var pnlRoot: Accordion
 
     @InjectViewModel
     private lateinit var viewModel: ImageFilterPanelViewModel
 
-    private lateinit var bundle: ResourceBundle
+    /** Called by the FXML loader; the content follows with [showFilters]. */
+    override fun initialize(location: URL?, resources: ResourceBundle?) = Unit
 
-    /** Called by the FXML loader; wires the content to the view model. */
-    override fun initialize(location: URL?, resources: ResourceBundle?) {
-        bundle = requireNotNull(resources) { "The view is loaded with the bundle of the application" }
-        viewModel.selectedFilter.bind(lstFilters.selectedOperationProperty)
-        viewModel.selectedFilter.addListener(
-            InvalidationListener {
-                boxSettings.children.setAll(listOfNotNull(viewModel.selectedFilter.get()?.settingsNode))
-            },
-        )
-        boxSettings.visibleProperty().bind(Bindings.isNotEmpty(boxSettings.children))
-        boxSettings.managedProperty().bind(boxSettings.visibleProperty())
-        btnApply.visibleProperty().bind(viewModel.selectedFilter.isNotNull)
-        btnApply.disableProperty().bind(viewModel.selectedFilter.isNull.or(viewModel.image.isNull))
-    }
-
-    /** The open group of the list of filters, see [ImageOperationPanel.expandedGroup]. */
-    var expandedGroup: String?
-        get() = lstFilters.expandedGroup
-        set(value) {
-            lstFilters.expandedGroup = value
-        }
-
-    /** Shows [filters] in the list; called once. */
+    /** Builds the panes of [filters] once. */
     fun showFilters(filters: List<ImageFilter>) {
-        lstFilters.showFilters(filters)
+        val panes = filters.groupBy { it.group }.map { (group, groupFilters) ->
+            ImageOperationGroupPane().also { pane ->
+                pane.id = "group-${group.id}"
+                pane.group = group
+                pane.buttons.setAll(groupFilters.map(::createButton))
+            }
+        }
+        // A TitledPane is expanded by default, so every pane but the first one is closed here.
+        panes.forEachIndexed { index, pane -> pane.isExpanded = index == 0 }
+        pnlRoot.panes.setAll(panes)
+        pnlRoot.expandedPane = panes.firstOrNull()
     }
 
-    @FXML
-    private fun apply() {
-        val filter = checkNotNull(viewModel.selectedFilter.get()) { "No filter is selected" }
-        viewModel.apply(bundle.getString(filter.textKey))
+    private fun createButton(filter: ImageFilter): ImageFilterButton = ImageFilterButton().also {
+        it.id = "operation-${filter.id}"
+        it.operation = filter
+        it.disableProperty().bind(viewModel.image.isNull)
+        it.onAction = EventHandler { viewModel.open(filter) }
     }
 }

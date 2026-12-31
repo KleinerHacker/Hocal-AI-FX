@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.framework.junit5.ApplicationExtension
@@ -50,9 +51,8 @@ class NegativeFilterTest {
      */
     @Test
     fun filterIsRegisteredInTheGeneralGroup() {
-        assertEquals(listOf<ImageFilter>(NegativeFilter), ImageFilter.standard())
+        assertEquals(NegativeFilter, ImageFilter.standard().first())
         assertEquals(GeneralOperationGroup, NegativeFilter.group)
-        assertEquals(null, NegativeFilter.settingsNode)
-        assertEquals(emptyMap<String, String>(), NegativeFilter.settings)
+        assertNull(NegativeFilter.createSettings())
     }
 }

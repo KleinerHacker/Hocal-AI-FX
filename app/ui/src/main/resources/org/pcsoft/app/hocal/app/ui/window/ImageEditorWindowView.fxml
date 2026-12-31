@@ -100,7 +100,7 @@
                     <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"
                                SplitPane.resizableWithParent="false">
                         <StackPane alignment="TOP_LEFT">
-                            <ImageFilterPanel fx:id="pnlFilters" onApply="#applyFilter"/>
+                            <ImageFilterPanel fx:id="pnlFilters" onOpenFilter="#openFilter"/>
                             <ImageAiPanel fx:id="pnlAi"/>
                         </StackPane>
                         <ImageHistoryPanel fx:id="pnlHistory"/>

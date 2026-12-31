@@ -210,6 +210,17 @@ tasks.register<JavaExec>("screenshots") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
+// The example pictures of the image filters in the documentation. They are committed, so the task is started by hand
+// after a filter was added or changed; a test fails if they are out of date.
+tasks.register<JavaExec>("filterExamples") {
+    group = "documentation"
+    description = "Makes the example pictures of the image filters in docs/docs/assets/images/filters"
+    classpath = screenshotSourceSet.runtimeClasspath
+    mainClass.set("org.pcsoft.app.hocal.app.screenshots.FilterExamplesKt")
+    args(rootProject.layout.projectDirectory.dir("docs/docs/assets/images/filters").asFile.absolutePath)
+    systemProperty("java.awt.headless", "true")
+}
+
 // Demos and the screenshot program are no production code: they are neither measured for coverage nor part of the API
 // documentation.
 extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {

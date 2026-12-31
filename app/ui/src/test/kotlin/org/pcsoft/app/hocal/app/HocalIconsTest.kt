@@ -105,9 +105,10 @@ class HocalIconsTest {
      */
     @Test
     fun imageFilterIconsExist() {
-        (ImageFilter.standard().map { it.icon } + "warning").forEach {
-            assertEquals(32.0, HocalIcons.image(it, 32).width, "Width of $it@32")
+        ImageFilter.standard().forEach {
+            assertEquals(48.0, HocalIcons.image(it.icon, 48).width, "Width of ${it.icon}@48")
         }
+        assertEquals(32.0, HocalIcons.image("warning", 32).width, "Width of warning@32")
     }
 
     /** Use case: the button and the rows of the background actions have their icons. */

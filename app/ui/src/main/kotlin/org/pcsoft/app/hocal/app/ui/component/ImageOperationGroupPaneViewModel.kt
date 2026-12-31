@@ -17,6 +17,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import javafx.scene.Node
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperationGroup
 
 /**
@@ -28,5 +29,5 @@ class ImageOperationGroupPaneViewModel : ViewModel {
     val group: ObjectProperty<ImageOperationGroup?> = SimpleObjectProperty(this, "group")
 
     /** The buttons of the operations. */
-    val buttons: ObservableList<ImageOperationButton> = FXCollections.observableArrayList()
+    val buttons: ObservableList<Node> = FXCollections.observableArrayList()
 }

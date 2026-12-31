@@ -16,6 +16,7 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
+import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Scene
@@ -37,7 +38,7 @@ import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel
-import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterEvent
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
@@ -215,9 +216,18 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     @FXML
     private fun resetZoom() = imgView.resetZoom()
 
-    /** Called by the FXML loader when the user applies a filter. */
+    /** Called by the FXML loader when the user chooses a filter: opens its tool window over this one. */
     @FXML
-    private fun applyFilter(event: ImageEditEvent) = edit(event.request)
+    private fun openFilter(event: ImageFilterEvent) {
+        val filterWindow = ImageFilterWindow()
+        filterWindow.initOwner(pnlFilters.window)
+        filterWindow.filter = event.filter
+        // The preview follows the shown picture, also when an edit that was still open changes it.
+        filterWindow.imageProperty.bind(viewModel.image.map { image -> image?.takeUnless(Image::isError) })
+        filterWindow.editingLockedProperty.bind(viewModel.editingLocked)
+        filterWindow.onApply = EventHandler { edit(it.request) }
+        filterWindow.show()
+    }
 
     /** Called by the FXML loader when the user cancels a background action of the status bar. */
     @FXML
