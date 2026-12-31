@@ -20,9 +20,12 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
+import javafx.collections.ObservableList
 import javafx.scene.image.Image
 import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
+import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
@@ -72,6 +75,15 @@ class ImageEditorWindowViewModel : ViewModel {
         AsyncTasks.tasks,
         media,
     )
+
+    /** Whether an OpenCL device runs the image filters. */
+    val gpuAvailable: ReadOnlyBooleanProperty get() = FilterRuntime.shared.gpuAvailableProperty
+
+    /** All unfinished tasks; the status bar lists those of the medium. */
+    val tasks: ObservableList<TaskInfo> get() = AsyncTasks.tasks
+
+    /** Cancels the background task [id], if it allows that now. */
+    fun cancelTask(id: Long) = controller.cancelTask(id)
 
     /**
      * Queues [request] for the medium of the window, see [ImageEditorWindowController.edit]; the shown picture and the

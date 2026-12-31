@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* The image editor has a status bar: resolution, file size and zoom of the image on the left; on the right the warning
+  "No GPU acceleration", the number of versions, their total size and the open edits of this image, which can be
+  cancelled there
 * Only one action runs in the background at a time: saving, loading, importing, exporting, moving and pasting start at
   once and disable each other (export included); edits of images wait in line and pause meanwhile; thumbnails are
   created when nothing else waits

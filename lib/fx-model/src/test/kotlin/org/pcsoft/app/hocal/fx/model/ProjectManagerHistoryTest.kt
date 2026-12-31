@@ -106,6 +106,37 @@ class ProjectManagerHistoryTest {
     }
 
     /**
+     * Use case: the user interface names the size of every version without reading its content; a version the open
+     * project holds no content for, because the project was replaced, counts 0.
+     */
+    @Test
+    fun `the size of a version is that of its content`() {
+        savedMedium()
+        val original = content(medium, 0)
+
+        val entry = add()
+
+        assertEquals(original.size.toLong(), ProjectManager.contentSize(medium.historyModels.first()))
+        assertEquals(edited.size.toLong(), ProjectManager.contentSize(entry))
+
+        ProjectManager.reset()
+
+        assertEquals(0L, ProjectManager.contentSize(entry))
+    }
+
+    /**
+     * Use case: the size of a version is asked for off the FX thread, which is refused.
+     */
+    @Test
+    fun `asking for a size off the FX thread is refused`() {
+        savedMedium()
+        val entry = medium.historyModels.first()
+        ProjectManager.threadCheck = { false }
+
+        assertThrows(IllegalStateException::class.java) { ProjectManager.contentSize(entry) }
+    }
+
+    /**
      * Use case: a new version is an unsaved change.
      */
     @Test

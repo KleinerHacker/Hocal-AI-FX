@@ -41,8 +41,10 @@ import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
+import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
+import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageEditRequest
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageToolInteraction
@@ -107,6 +109,9 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     @FXML
     private lateinit var pnlHistory: ImageHistoryPanel
 
+    @FXML
+    private lateinit var barStatus: ImageStatusBar
+
     @InjectViewModel
     private lateinit var viewModel: ImageEditorWindowViewModel
 
@@ -130,6 +135,12 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         pnlHistory.refreshIntervalProperty.bind(
             AppSettings.historyRefreshSecondsProperty.map { Duration.seconds(it.toDouble()) },
         )
+
+        barStatus.mediaProperty.bind(viewModel.media)
+        barStatus.imageProperty.bind(viewModel.image)
+        barStatus.zoomProperty.bind(imgView.zoomProperty)
+        barStatus.gpuAvailableProperty.bind(viewModel.gpuAvailable)
+        Bindings.bindContent(barStatus.tasks, viewModel.tasks)
 
         // A tool works on a region of the shown picture, which an open edit is about to replace; filters queue up.
         val toolsLocked = viewModel.editingLocked.or(viewModel.editPending)
@@ -207,6 +218,10 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     /** Called by the FXML loader when the user applies a filter. */
     @FXML
     private fun applyFilter(event: ImageEditEvent) = edit(event.request)
+
+    /** Called by the FXML loader when the user cancels a background action of the status bar. */
+    @FXML
+    private fun cancelTask(event: TaskCancelEvent) = viewModel.cancelTask(event.taskId)
 
     private fun edit(request: ImageEditRequest) {
         val id = viewModel.media.get()?.id
