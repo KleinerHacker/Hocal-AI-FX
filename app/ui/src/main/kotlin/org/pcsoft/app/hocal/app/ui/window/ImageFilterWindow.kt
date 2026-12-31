@@ -13,6 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FluentViewLoader
+import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.event.EventHandler
@@ -36,7 +37,8 @@ import java.util.ResourceBundle
  * no picture.
  *
  * The window has a fixed size of 720 x 480, is modal for its owner and appears over the middle of it; the caller sets
- * the owner and the [filter] before the window is shown. Its content lives in `ImageFilterWindowView.fxml`.
+ * the owner and the [filter] before the window is shown. It can only be closed: it is not resized, and a maximized or
+ * minimized state is taken back at once. Its content lives in `ImageFilterWindowView.fxml`.
  *
  * @param runtime Computes the preview and applies the filter; only tests pass it.
  */
@@ -56,6 +58,9 @@ class ImageFilterWindow(runtime: FilterRuntime = FilterRuntime.shared) : Stage()
         isResizable = false
         icons.setAll(HocalIcons.application())
         initModality(Modality.WINDOW_MODAL)
+        // The caption bar offers no button for it, but the window system or a double click on the bar still may ask.
+        maximizedProperty().addListener { _, _, maximized -> if (maximized) Platform.runLater { isMaximized = false } }
+        iconifiedProperty().addListener { _, _, iconified -> if (iconified) Platform.runLater { isIconified = false } }
         addEventHandler(WindowEvent.WINDOW_SHOWING) {
             owner?.let {
                 x = it.x + (it.width - WIDTH) / 2

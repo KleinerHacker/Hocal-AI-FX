@@ -92,6 +92,29 @@ class ImageFilterWindowIT {
     }
 
     /**
+     * Use case: the window can only be closed. The caption bar has no other button, and a maximized or minimized state
+     * asked for in another way is taken back; the size stays.
+     */
+    @Test
+    fun canOnlyBeClosed() {
+        open(NegativeFilter)
+        node("pnlRoot")
+        val root = window.scene.root
+
+        assertTrue(root.lookup(".chrome-button.close").isVisible)
+        assertFalse(root.lookup(".chrome-button.minimize").isVisible)
+        assertFalse(root.lookup(".chrome-button.max-restore").isVisible)
+        assertFalse(window.isResizable)
+
+        fx { window.isMaximized = true }
+        fx { window.isIconified = true }
+
+        assertFalse(window.isMaximized)
+        assertFalse(window.isIconified)
+        assertEquals(720.0 to 480.0, window.width to window.height)
+    }
+
+    /**
      * Use case: the preview is a small copy of the picture with the filter; the picture itself stays. A filter without
      * settings says so.
      */
