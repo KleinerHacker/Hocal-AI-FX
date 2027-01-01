@@ -41,7 +41,7 @@ class VideoEditorWindowStatusTest {
         maximized = true,
         dividers = VideoEditorWindowDividers(0.2, 0.7, 0.4),
         tabs = VideoEditorWindowTabs(VideoEditorWindowTabs.AI),
-        groups = VideoEditorWindowGroups(filters = ""),
+        groups = VideoEditorWindowGroups(tools = "general", filters = ""),
         volume = 0.25,
     )
 
@@ -70,6 +70,7 @@ class VideoEditorWindowStatusTest {
         assertFalse(loaded.maximized)
         assertEquals(VideoEditorWindowDividers(0.13, null, 0.55), loaded.dividers)
         assertEquals(VideoEditorWindowTabs.FILTERS, loaded.tabs.rightTop)
+        assertNull(loaded.groups.tools)
         assertNull(loaded.groups.filters)
         assertEquals(1.0, loaded.volume)
         assertFalse(Files.exists(file))

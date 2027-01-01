@@ -10,9 +10,9 @@ message says so and no window opens.
 +--------------------------------------------------------------+
 | View                                                         |
 +----+--------------+----------------------+------------+------+
-| T  | [Trim        |                      | Filters/AI | F    |
-| o  |  Sequence]   |        video         +------------+ A    |
-| o  |              | [>] ---o---- 0:02 / 0:10 (( ---o  | H    |
+| T  | Tools        |                      | Filters/AI | F    |
+| o  |  > General   |        video         +------------+ A    |
+| o  |    [Trim]    | [>] ---o---- 0:02 / 0:10 (( ---o  | H    |
 +----+--------------+----------------------+------------+------+
 | 1920 × 1080 | 0:10 | ≈ 8.4 MB       History: 1 | Total: ≈ 8.4 MB |
 +--------------------------------------------------------------+
@@ -36,7 +36,8 @@ If the video cannot be played, a message stands in its place and the controls ar
 
 ## Tools, filters and AI
 
-**Trim Sequence**, the filters and the tab **AI** are visible, but do nothing yet.
+The tools on the left work like those of the [image editor](image-editor.md#changing-the-image): the group **General**
+holds **Trim Sequence**. It, the filters and the tab **AI** are visible, but do nothing yet.
 
 ## Status bar
 
@@ -66,7 +67,7 @@ their row or play all the time.
 ## What is remembered
 
 The window opens the way you closed it last: position, size, maximized or not, the three dividers, the chosen tab, the
-open group of the filters and the volume. There is one state for all video windows, so the window closed last wins. The
+open groups of the tools and filters and the volume. There is one state for all video windows, so the window closed last wins. The
 first window is 1200 x 800 and centered over the main window.
 
 The values are kept in the file `status.yaml` in the folder `.hocal-ai` of your home directory, under the key
@@ -87,6 +88,7 @@ videoEditorWindow:
   tabs:
     rightTop: filters
   groups:
+    tools: general
     filters: color
   volume: 1.0
 ```
@@ -100,5 +102,5 @@ videoEditorWindow:
 | `dividers.videoPanels`        | Divider between video and right side, from `0.0` to `1.0`    | two filter buttons wide |
 | `dividers.filtersHistory`     | Divider between upper panel and history, from `0.0` to `1.0` | `0.55`     |
 | `tabs.rightTop`               | Chosen tab, `filters` or `ai`                                | `filters`  |
-| `groups.filters`              | Open group; an empty text for all groups closed              | none       |
+| `groups.tools`, `.filters`    | Open group; an empty text for all groups closed              | none       |
 | `volume`                      | Loudness of the sound, from `0.0` to `1.0`                   | `1.0`      |

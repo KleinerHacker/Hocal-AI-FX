@@ -69,7 +69,7 @@ data class VideoEditorWindowStatus(
             maximized = document?.maximized ?: false,
             dividers = VideoEditorWindowDividers.of(document?.dividers, problems),
             tabs = VideoEditorWindowTabs.of(document?.tabs, problems),
-            groups = VideoEditorWindowGroups(document?.groups?.filters),
+            groups = VideoEditorWindowGroups(document?.groups?.tools, document?.groups?.filters),
             volume = document?.volume?.limited("videoEditorWindow.volume", problems, 0.0, 1.0) ?: DEFAULT_VOLUME,
         )
     }

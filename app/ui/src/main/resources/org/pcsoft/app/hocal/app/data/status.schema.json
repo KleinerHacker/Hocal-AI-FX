@@ -314,6 +314,10 @@
       "description": "Open group of each operation panel by its id; an empty text closes all, a missing one leaves the panel as it starts.",
       "additionalProperties": false,
       "properties": {
+        "tools": {
+          "type": "string",
+          "description": "Open group of the tool panel."
+        },
         "filters": {
           "type": "string",
           "description": "Open group of the filter panel."

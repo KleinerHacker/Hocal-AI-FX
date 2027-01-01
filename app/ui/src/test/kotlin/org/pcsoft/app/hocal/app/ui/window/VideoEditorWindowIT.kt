@@ -239,7 +239,7 @@ class VideoEditorWindowIT {
 
         space(window.scene.root)
         await { state() == VideoPlayerState.PLAYING }
-        space(node("btnTrim"))
+        space(node("operation-trim"))
         await { state() == VideoPlayerState.PAUSED }
         space(node("btnPlay"))
         await { state() == VideoPlayerState.PLAYING }
@@ -257,11 +257,12 @@ class VideoEditorWindowIT {
         val before = pixels()
         val windows = onFx { Window.getWindows().size }
         val filter = onFx { (node("operation-negative") as ImageFilterButton).lookup("#btnFilter") as Button }
-        assertFalse(button("btnTrim").isDisabled)
+        val trim = onFx { node("operation-trim") as ToggleButton }
+        assertFalse(trim.isDisabled)
         assertFalse(filter.isDisabled)
-        assertEquals(bundle.getString("window.videoEditor.action.trim"), button("btnTrim").text)
+        assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), trim.tooltip.text)
 
-        click("btnTrim")
+        onFx { trim.fire() }
         onFx { filter.fire() }
         onFx { tab("barRightTop", "ai").fire() }
 
@@ -359,7 +360,7 @@ class VideoEditorWindowIT {
                 bounds = WindowBounds(25.0, 35.0, 1000.0, 700.0),
                 dividers = VideoEditorWindowDividers(0.2, 0.7, 0.4),
                 tabs = VideoEditorWindowTabs(VideoEditorWindowTabs.AI),
-                groups = VideoEditorWindowGroups(""),
+                groups = VideoEditorWindowGroups(filters = ""),
                 volume = 0.3,
             ),
         )

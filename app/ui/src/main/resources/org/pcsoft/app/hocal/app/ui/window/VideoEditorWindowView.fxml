@@ -17,6 +17,7 @@
 <?import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoView?>
 <?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
 <?import org.pcsoft.framework.panelium.menupane.FXMenuPane?>
@@ -47,18 +48,7 @@
             </left>
             <center>
                 <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
-                    <VBox fx:id="pnlTools" spacing="6.0" SplitPane.resizableWithParent="false">
-                        <padding>
-                            <Insets top="6.0" right="6.0" bottom="6.0" left="6.0"/>
-                        </padding>
-                        <!-- Without a function so far, so it has no handler. -->
-                        <Button fx:id="btnTrim" text="%window.videoEditor.action.trim" maxWidth="Infinity"
-                                wrapText="true">
-                            <graphic>
-                                <HocalIcon name="trim"/>
-                            </graphic>
-                        </Button>
-                    </VBox>
+                    <VideoToolPanel fx:id="pnlTools" SplitPane.resizableWithParent="false"/>
                     <BorderPane fx:id="pnlVideo" minWidth="0.0" minHeight="0.0">
                         <center>
                             <StackPane minWidth="0.0" minHeight="0.0">

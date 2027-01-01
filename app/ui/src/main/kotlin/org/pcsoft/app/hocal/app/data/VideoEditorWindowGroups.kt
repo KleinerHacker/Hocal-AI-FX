@@ -14,13 +14,17 @@ package org.pcsoft.app.hocal.app.data
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.annotation.JsonPropertyOrder
 
 /**
  * The open group of each operation panel of the video window, by its id. An empty text stands for a panel with all
  * groups closed, `null` for a panel that has nothing remembered and starts as usual.
  *
+ * @property tools the open group of the tool panel
  * @property filters the open group of the filter panel
  */
+@JsonPropertyOrder("tools", "filters")
 data class VideoEditorWindowGroups(
+    @get:JsonProperty("tools") @get:JsonInclude(JsonInclude.Include.NON_NULL) val tools: String? = null,
     @get:JsonProperty("filters") @get:JsonInclude(JsonInclude.Include.NON_NULL) val filters: String? = null,
 )

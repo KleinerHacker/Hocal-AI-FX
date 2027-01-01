@@ -106,6 +106,8 @@ internal data class VideoEditorTabsDocument @JsonCreator constructor(
 
 /** The section `groups` of the video window, see [VideoEditorWindowGroups]. */
 internal data class VideoEditorGroupsDocument @JsonCreator constructor(
+    @param:JsonProperty("tools") @param:JsonDeserialize(using = TextDeserializer::class)
+    val tools: String?,
     @param:JsonProperty("filters") @param:JsonDeserialize(using = TextDeserializer::class)
     val filters: String?,
 )

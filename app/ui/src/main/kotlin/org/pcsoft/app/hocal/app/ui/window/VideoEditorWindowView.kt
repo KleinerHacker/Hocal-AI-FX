@@ -37,6 +37,7 @@ import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
 import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
+import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoView
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
 import org.pcsoft.app.hocal.app.util.toPlayingTime
@@ -71,6 +72,9 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
 
     @FXML
     private lateinit var pnlRightSplit: SplitPane
+
+    @FXML
+    private lateinit var pnlTools: VideoToolPanel
 
     @FXML
     private lateinit var vidView: VideoView
@@ -200,9 +204,10 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         }
     }
 
-    /** Restores what can be set before the window is shown: the chosen tab, the open group and the volume. */
+    /** Restores what can be set before the window is shown: the chosen tab, the open groups and the volume. */
     fun restore(status: VideoEditorWindowStatus) {
         barRightTop.selectedTab = barRightTop.tabs.first { it.id == status.tabs.rightTop }
+        status.groups.tools?.let { pnlTools.expandedGroup = it }
         status.groups.filters?.let { pnlFilters.expandedGroup = it }
         vidView.volume = status.volume
     }
@@ -239,7 +244,10 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
             filtersHistory = pnlRightSplit.dividerPositions[0],
         ),
         tabs = VideoEditorWindowTabs(checkNotNull(barRightTop.selectedTab).id),
-        groups = VideoEditorWindowGroups(pnlFilters.expandedGroup.orEmpty()),
+        groups = VideoEditorWindowGroups(
+            tools = pnlTools.expandedGroup.orEmpty(),
+            filters = pnlFilters.expandedGroup.orEmpty(),
+        ),
         volume = vidView.volume,
     )
 
