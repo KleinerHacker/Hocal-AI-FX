@@ -12,8 +12,6 @@
 
 package org.pcsoft.app.hocal.app.ui.window
 
-import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.property.BooleanProperty
 import de.saxsys.mvvmfx.InjectResourceBundle
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.InvalidationListener
@@ -21,9 +19,11 @@ import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.ObjectBinding
 import javafx.beans.binding.StringBinding
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ListProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
@@ -167,6 +167,9 @@ class MainWindowViewModel : ViewModel {
 
     /** How many edits of images failed since the application started. */
     val failedEdits: Int get() = ImageEditorWindowController.failedEdits
+
+    /** Whether there is an FFmpeg for the video functions; shown in the status bar. */
+    val videoAvailable: BooleanProperty = SimpleBooleanProperty(this, "videoAvailable", true)
 
     /** Whether the filters of the image editor compute on the GPU; shown in the status bar. */
     val gpuAvailable: ReadOnlyBooleanProperty get() = FilterRuntime.shared.gpuAvailableProperty

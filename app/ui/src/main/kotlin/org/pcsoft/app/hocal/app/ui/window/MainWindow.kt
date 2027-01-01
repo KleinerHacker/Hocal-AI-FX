@@ -111,6 +111,14 @@ class MainWindow(
     }
 
     /**
+     * Whether there is an FFmpeg for the video functions; the status bar warns if not. It is `true` until something
+     * else is set.
+     */
+    var videoAvailable: Boolean
+        get() = viewModel.videoAvailable.get()
+        set(value) = viewModel.videoAvailable.set(value)
+
+    /**
      * Takes over what was read for the window before it is shown, so it does not read its files itself. Only the first
      * call before the window is shown is allowed.
      *

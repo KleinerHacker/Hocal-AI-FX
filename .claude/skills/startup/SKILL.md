@@ -40,6 +40,8 @@ description: The background area behind the splash screen that runs every job th
   creates the steps anew each time it is read, so the default is the one of the running start
 * A step MUST finish on its own: no endless wait, no blocking on user input; the splash stays on screen until every
   step returned, so keep steps reasonably quick
+* What the application can do without (downloaded software) is not a reason to end the start: such a step catches
+  everything and hands over the failure (`PrepareExternalAppsStep`, `ExternalAppsState`)
 * Whatever a step throws ends the start: the steps after it do not run, an error alert (`window.splash.error`) is shown
   and the application stops
 
@@ -49,6 +51,8 @@ description: The background area behind the splash screen that runs every job th
   before the step runs, so the splash always says what happens
 * A progress is OPTIONAL: ONLY a step that can really measure it calls
   `context.report(fraction, messageKey, arguments...)`; the fraction is that of the step
+  * A step that does several things names them with the same call and the fraction `null`, which keeps the bar
+    indeterminate
   * FORBIDDEN: a made up progress, for instance one derived from the number of steps
 * The reports arrive as `StartupProgress` in `onProgress` on the FX thread, the fraction `null` until the step reports
   one; `HocalApplication` hands them to `SplashWindow.messageProperty` and `progressProperty`, `null` as indeterminate

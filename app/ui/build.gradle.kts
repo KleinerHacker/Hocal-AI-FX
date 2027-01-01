@@ -56,6 +56,10 @@ dependencies {
     // The image filters run on the GPU; everything native of it is behind this library.
     implementation(project(":lib:gpu"))
 
+    // The software that is downloaded, FFmpeg, and everything done with videos.
+    implementation(project(":lib:apps"))
+    implementation(project(":lib:video"))
+
     // The clock of the application, which tells how long ago something happened.
     implementation(project(":lib:resources"))
 
@@ -82,7 +86,21 @@ dependencies {
     testImplementation("org.testfx:openjfx-monocle:${monocleVersion}")
 }
 
+// Downloaded software lies below the installation directory. A start from Gradle has none, so it gets one in the build
+// folder; tests, demos and screenshots never download anything.
+val installationDirectory = layout.buildDirectory.dir("installation").get().asFile.absolutePath
+
+fun JavaForkOptions.withoutDownloads() {
+    systemProperty("org.pcsoft.app.hocal.installDirectory", installationDirectory)
+    systemProperty("org.pcsoft.app.hocal.downloads", "false")
+}
+
+tasks.named<JavaExec>("run") {
+    systemProperty("org.pcsoft.app.hocal.installDirectory", installationDirectory)
+}
+
 tasks.withType<Test> {
+    withoutDownloads()
     // The UI tests must not open a window.
     systemProperty("testfx.robot", "glass")
     systemProperty("testfx.headless", "true")
@@ -160,6 +178,7 @@ demos.forEach { (demo, demoPackage) ->
         classpath = demoSourceSet.runtimeClasspath
         mainClass.set("$demoPackage.${demo}DemoKt")
         jvmArgs("--enable-native-access=ALL-UNNAMED")
+        withoutDownloads()
     }
 }
 
@@ -178,6 +197,7 @@ tasks.register<JavaExec>("runDemo") {
             .orElse(provider { throw GradleException("Name the demo: -Pdemo=<Name>, or start runDemo<Name> instead") }),
     )
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    withoutDownloads()
 }
 
 // The program that takes the pictures of the user interface lives in a source set of its own like the demos. It runs
@@ -208,6 +228,7 @@ tasks.register<JavaExec>("screenshots") {
     systemProperty("prism.order", "sw")
     systemProperty("java.awt.headless", "true")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    withoutDownloads()
 }
 
 // The example pictures of the image filters in the documentation. They are committed, so the task is started by hand

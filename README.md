@@ -38,6 +38,8 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 | Observable Java FX models of a project                       | Implemented (library)      |
 | Main window with application icon, English and German texts  | Implemented                |
 | Splash screen while the application starts                   | Implemented                |
+| Download of FFmpeg at the start                              | Implemented                |
+| Videos in a project, video preview and video player          | Planned                    |
 | Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
@@ -67,6 +69,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 ## Project structure
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
+* `lib/apps` (`hocal-apps`) - the software that is downloaded at the start, FFmpeg
 * `lib/async` (`hocal-async`) - the background actions, one at a time by their priority
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
@@ -74,6 +77,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 * `lib/thumbnail` (`hocal-thumbnail`) - the creation of small preview images in the background and their cache in memory
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
+* `lib/video` (`hocal-video`) - the calls to FFmpeg
 * `docs` - the MkDocs user documentation
 
 ## Prerequisites

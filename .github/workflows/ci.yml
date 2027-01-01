@@ -168,7 +168,8 @@ jobs:
           # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
-        run: ./gradlew build -x test -x integrationTest --stacktrace --info
+        # The jlink image is built as well: only it shows whether every module of the runtime resolves.
+        run: ./gradlew build :app:hocal-ui:jlink -x test -x integrationTest --stacktrace --info
 
       - name: Stop Gradle daemon
         run: ./gradlew --stop
@@ -218,6 +219,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
+
+      - name: Set up FFmpeg
+        uses: ./.github/actions/setup-ffmpeg
 
       - name: Run developer tests
         env:
@@ -272,6 +276,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
+
+      - name: Set up FFmpeg
+        uses: ./.github/actions/setup-ffmpeg
 
       - name: Run integration tests
         env:
@@ -336,6 +343,9 @@ jobs:
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
+
+      - name: Set up FFmpeg
+        uses: ./.github/actions/setup-ffmpeg
 
       - name: Take screenshots
         env:

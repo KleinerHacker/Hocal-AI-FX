@@ -1,0 +1,33 @@
+# The FFmpeg the application is pinned to (ExternalApps.FFMPEG in lib/apps), for the tests and screenshots. Version,
+# address and checksum are the same there; change both together.
+name: Set up FFmpeg
+description: Provides the pinned FFmpeg build and names the folder of its programs in HOCAL_FFMPEG_DIRECTORY.
+
+runs:
+  using: composite
+  steps:
+    - name: Cache FFmpeg
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/ffmpeg
+        key: ffmpeg-${{ runner.os }}-n8.1.4-54-gc9f829d653-20261231
+
+    - name: Download FFmpeg
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        FFMPEG_URL: https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/ffmpeg-n8.1.4-54-gc9f829d653-linux64-lgpl-8.1.tar.xz
+        FFMPEG_SHA256: 935863fe4aa505d11892c08e390f50d73072487528ecaede0d11d03d48311d7b
+      run: |
+        set -euo pipefail
+        curl -fsSL --retry 3 -o "${RUNNER_TEMP}/ffmpeg.tar.xz" "${FFMPEG_URL}"
+        echo "${FFMPEG_SHA256}  ${RUNNER_TEMP}/ffmpeg.tar.xz" | sha256sum -c -
+        mkdir -p "${RUNNER_TEMP}/ffmpeg"
+        tar -xJf "${RUNNER_TEMP}/ffmpeg.tar.xz" -C "${RUNNER_TEMP}/ffmpeg" --strip-components=1
+
+    - name: Name the FFmpeg folder
+      shell: bash
+      run: |
+        echo "HOCAL_FFMPEG_DIRECTORY=${RUNNER_TEMP}/ffmpeg/bin" >> "$GITHUB_ENV"
+        echo "HOCAL_FFMPEG_REQUIRED=true" >> "$GITHUB_ENV"

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Preparation for videos: at the start the application downloads FFmpeg into the folder "Apps" of its installation and
+  checks it at every further start; without it the application starts as before and its status bar warns "No video
+  support"
 * Image editor: the new filter "Black and White" turns an image into two colours by an adjustable threshold, optionally
   inverted, with a light and a dark colour of your choice
 * Image editor: the new filter "Grayscale" turns an image into shades of grey; you set how much red, green and blue

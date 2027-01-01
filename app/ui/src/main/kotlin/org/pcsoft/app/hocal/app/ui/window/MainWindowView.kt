@@ -264,6 +264,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         statusBar.importingProperty.bind(viewModel.importing)
         statusBar.exportingProperty.bind(viewModel.exporting)
         statusBar.gpuAvailableProperty.bind(viewModel.gpuAvailable)
+        statusBar.videoAvailableProperty.bind(viewModel.videoAvailable)
         Bindings.bindContent(statusBar.tasks, viewModel.tasks)
         // One place blocks the window for every task that asks for it; it closes before the result is handled.
         viewModel.blockingKind.addListener { _, _, kind -> showBlocking(kind) }

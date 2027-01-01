@@ -740,6 +740,23 @@ class MainWindowIT {
     }
 
     /**
+     * Use case: without FFmpeg the window warns in its status bar that videos cannot be used; with it there is no
+     * warning.
+     */
+    @Test
+    fun statusBarWarnsWithoutFfmpeg() {
+        val statusBar = (window.scene.lookup("#pnlBody") as BorderPane).bottom
+        assertFalse(statusBar.lookup("#lblVideoWarning").isVisible)
+
+        fx { window.videoAvailable = false }
+        assertTrue(statusBar.lookup("#lblVideoWarning").isVisible)
+        assertFalse(window.videoAvailable)
+
+        fx { window.videoAvailable = true }
+        assertFalse(statusBar.lookup("#lblVideoWarning").isVisible)
+    }
+
+    /**
      * Use case: the status bar warns of the missing GPU acceleration exactly when no OpenCL device was found.
      */
     @Test

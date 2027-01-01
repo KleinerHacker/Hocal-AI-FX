@@ -29,6 +29,19 @@
         </Label>
     </leftItems>
     <rightItems>
+        <!-- Shown only without FFmpeg; videos cannot be used then. -->
+        <Label fx:id="lblVideoWarning" text="%component.projectStatusBar.videoWarning" minWidth="-Infinity"
+               visible="false" managed="false">
+            <graphic>
+                <HocalIcon name="warning"/>
+            </graphic>
+            <tooltip>
+                <Tooltip text="%component.projectStatusBar.videoWarning.tooltip"/>
+            </tooltip>
+            <padding>
+                <Insets top="4.0" right="6.0" left="3.0"/>
+            </padding>
+        </Label>
         <!-- Shown only without GPU acceleration; the image filters then run on the processor. -->
         <Label fx:id="lblGpuWarning" text="%component.projectStatusBar.gpuWarning" minWidth="-Infinity"
                visible="false" managed="false">

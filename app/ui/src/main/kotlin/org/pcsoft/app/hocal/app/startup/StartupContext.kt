@@ -28,7 +28,7 @@ class StartupContext {
     private val values = ConcurrentHashMap<KType, Any>()
 
     // Set by [Startup] for the step that runs; outside of a start a report goes nowhere.
-    internal var onReport: (Double, String, List<Any>) -> Unit = { _, _, _ -> }
+    internal var onReport: (Double?, String, List<Any>) -> Unit = { _, _, _ -> }
 
     /**
      * Hands over a value under the type it is declared with.
@@ -56,14 +56,15 @@ class StartupContext {
     internal fun get(type: KType): Any = checkNotNull(values[type]) { "No step of the start has handed over $type" }
 
     /**
-     * Tells the splash how far the running step is, for a step that can measure it. Until a step calls this, the bar of
-     * the splash runs without telling how far.
+     * Tells the splash what the running step does and how far it is. Until a step calls this, the bar of the splash runs
+     * without telling how far.
      *
-     * @param fraction how much of the step is done, from 0 to 1; a value outside is limited
+     * @param fraction how much of the step is done, from 0 to 1; a value outside is limited. `null` for a part of the
+     * step that cannot be measured
      * @param messageKey the key of the text in the message bundle to show from now on
      * @param arguments what the placeholders of the text stand for
      */
-    fun report(fraction: Double, messageKey: String, vararg arguments: Any) {
-        onReport(fraction.coerceIn(0.0, 1.0), messageKey, arguments.toList())
+    fun report(fraction: Double?, messageKey: String, vararg arguments: Any) {
+        onReport(fraction?.coerceIn(0.0, 1.0), messageKey, arguments.toList())
     }
 }

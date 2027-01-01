@@ -78,6 +78,9 @@ class ProjectStatusBarViewModel : ViewModel {
     /** `false` without GPU acceleration, which shows the warning; written from outside, the caller binds it. */
     val gpuAvailable: BooleanProperty = SimpleBooleanProperty(this, "gpuAvailable", true)
 
+    /** `false` without FFmpeg, which shows the warning; written from outside, the caller binds it. */
+    val videoAvailable: BooleanProperty = SimpleBooleanProperty(this, "videoAvailable", true)
+
     /** The unfinished tasks, written from outside, for the queue of the background actions. */
     val tasks: ObservableList<TaskInfo> = FXCollections.observableArrayList()
 
