@@ -28,17 +28,14 @@ import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.scene.image.Image
+import org.pcsoft.app.hocal.app.ui.util.ofMedium
+import org.pcsoft.app.hocal.app.ui.util.versionSizes
 import org.pcsoft.app.hocal.app.util.toFileSize
-import org.pcsoft.app.hocal.app.util.toPlayingTime
 import org.pcsoft.app.hocal.async.TaskInfo
-import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
-import org.pcsoft.app.hocal.video.VideoResolution
 import java.text.MessageFormat
-import java.time.Duration
 import java.util.Locale
 import java.util.ResourceBundle
-import java.util.function.Predicate
 import kotlin.math.roundToInt
 
 /**
@@ -55,18 +52,6 @@ class ImageStatusBarViewModel : ViewModel {
     /** The shown picture, written from outside. */
     val image: ObjectProperty<Image?> = SimpleObjectProperty(this, "image")
 
-    /** Whether a video is described instead of an image, written from outside. */
-    val video: BooleanProperty = SimpleBooleanProperty(this, "video")
-
-    /** The size of the video, written from outside. */
-    val videoResolution: ObjectProperty<VideoResolution?> = SimpleObjectProperty(this, "videoResolution")
-
-    /** The length of the video, written from outside. */
-    val duration: ObjectProperty<Duration?> = SimpleObjectProperty(this, "duration")
-
-    /** The length of the video as shown, "–" while it is not known. */
-    val durationText: ObservableValue<String> = duration.map { requireNotNull(it).toPlayingTime() }.orElse("–")
-
     /** The zoom factor, written from outside. */
     val zoom: DoubleProperty = SimpleDoubleProperty(this, "zoom", 1.0)
 
@@ -77,40 +62,23 @@ class ImageStatusBarViewModel : ViewModel {
     val tasks: ObservableList<TaskInfo> = FXCollections.observableArrayList()
 
     /** The tasks that work on [media]: those tagged with its id. Without a medium there are none. */
-    val ownTasks: FilteredList<TaskInfo> = FilteredList(tasks).also { own ->
-        own.predicateProperty().bind(
-            media.map { medium ->
-                val id = requireNotNull(medium).id
-                Predicate<TaskInfo> { it.tag == id }
-            }.orElse(Predicate { false }),
-        )
-    }
+    val ownTasks: FilteredList<TaskInfo> = tasks.ofMedium(media)
 
     /** What happens when the user cancels a background action. */
     val onCancelTask: ObjectProperty<EventHandler<TaskCancelEvent>?> = SimpleObjectProperty(this, "onCancelTask")
 
-    private val imageResolutionText: ObservableValue<String> = image.map {
+    /** Width and height of the picture in pixels; a dash for a picture that could not be read. */
+    val resolutionText: ObservableValue<String> = image.map {
         val picture = requireNotNull(it)
         if (picture.isError) "–" else "${picture.width.toInt()} × ${picture.height.toInt()}"
     }
-
-    private val videoResolutionText: ObservableValue<String> =
-        videoResolution.map { "${requireNotNull(it).width} × ${requireNotNull(it).height}" }.orElse("–")
-
-    /** The resolution of the shown picture or video. */
-    val resolutionText: ObservableValue<String> =
-        video.flatMap { if (it) videoResolutionText else imageResolutionText }
 
     /** The zoom in whole percent. */
     val zoomText: StringBinding by lazy {
         Bindings.createStringBinding({ text("zoom", (zoom.get() * 100).roundToInt()) }, zoom)
     }
 
-    // The sizes of all versions in bytes, the oldest first.
-    private val versionSizes: ObservableValue<List<Long>> = media.flatMap { medium ->
-        val history = requireNotNull(medium).historyModels
-        Bindings.createObjectBinding({ history.map(ProjectManager::contentSize) }, history)
-    }
+    private val versionSizes: ObservableValue<List<Long>> = media.versionSizes()
 
     /** The size of the current version. */
     val sizeText: ObservableValue<String> = versionSizes.map { requireNotNull(it).last().toFileSize() }

@@ -11,12 +11,12 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
-<?import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel?>
-<?import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoView?>
 <?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
@@ -89,7 +89,7 @@
                                SplitPane.resizableWithParent="false">
                         <StackPane alignment="TOP_LEFT">
                             <ImageFilterPanel fx:id="pnlFilters" requiresImage="false"/>
-                            <ImageAiPanel fx:id="pnlAi"/>
+                            <VideoAiPanel fx:id="pnlAi"/>
                         </StackPane>
                         <ImageHistoryPanel fx:id="pnlHistory"/>
                     </SplitPane>
@@ -111,7 +111,7 @@
                 </VBox>
             </right>
             <bottom>
-                <ImageStatusBar fx:id="barStatus" video="true" onCancelTask="#cancelTask"/>
+                <VideoStatusBar fx:id="barStatus" onCancelTask="#cancelTask"/>
             </bottom>
         </BorderPane>
     </body>

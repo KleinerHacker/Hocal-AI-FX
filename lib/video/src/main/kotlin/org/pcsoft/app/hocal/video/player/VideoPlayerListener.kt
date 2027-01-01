@@ -27,8 +27,9 @@ interface VideoPlayerListener {
      *
      * @param duration how long it plays; `null` if the video does not tell
      * @param hasSound whether it has a sound track
+     * @param frameRate the average number of pictures per second; `null` if the video does not tell
      */
-    fun opened(duration: Duration?, hasSound: Boolean)
+    fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?)
 
     /**
      * The size of the video as it is shown, turned as the video says. Told once, with the first picture; the pictures

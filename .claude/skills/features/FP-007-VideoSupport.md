@@ -21,7 +21,7 @@ content of a project is written to disk in the clear.
 * `lib/fx-model` - import of videos, `ProjectManager.videoTools` and `contentSource(entry)`
 * `lib/thumbnail` - `ThumbnailType.VIDEO` and `VideoThumbnailCreator`
 * `app/ui` - startup steps that inspect and download, `ui.component.VideoPreview` and `AnimatedPicture`,
-  `ui.component.VideoView`, `ui.window.VideoEditorWindow` (view, view model, controller), `ui.window.EditorWindow` and
+  `ui.component.VideoView`, `ui.component.VideoStatusBar`, `VideoAiPanel`, `VideoToolPanel`, `ui.window.VideoEditorWindow` (view, view model, controller), `ui.window.EditorWindow` and
   `EditorWindows`, demo `VideoEditorWindowDemo`
 
 ### Downloaded software
@@ -56,7 +56,7 @@ content of a project is written to disk in the clear.
   a message appears instead
 * Ribbon tab "View" without content; tool "Trim Sequence" in the group "General" of `ui.component.VideoToolPanel`, filters and AI tab without function; history of the medium;
   play and pause (space key), position, time, volume; the video starts paused and does not loop
-* Status bar: resolution, length and size on the left; versions, total size and background actions of the medium on the
+* Status bar of its own: resolution, frame rate, length and size on the left; versions, total size and background actions of the medium on the
   right
 * `status.yaml`: `videoEditorWindow` with bounds, dividers, tab, open tool and filter group and volume
 
@@ -64,8 +64,8 @@ content of a project is written to disk in the clear.
 
 * Playback does not use Jaffree; the player starts FFmpeg itself
 * A preview has a fixed length of five seconds
-* The status bar, history, filter and AI components of the image editor serve the video window as well and keep their
-  names
+* The history and filter components of the image editor serve the video window as well and keep their names; status
+  bar and AI panel are components of their own
 * `lib/thumbnail` depends on `lib/video`
 
 ## Known Limits

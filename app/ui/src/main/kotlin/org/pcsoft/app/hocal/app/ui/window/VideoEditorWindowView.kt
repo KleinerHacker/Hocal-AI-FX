@@ -31,12 +31,12 @@ import org.pcsoft.app.hocal.app.data.VideoEditorWindowGroups
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowStatus
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
-import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
-import org.pcsoft.app.hocal.app.ui.component.ImageStatusBar
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
 import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
+import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel
+import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar
 import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoView
 import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
@@ -101,13 +101,13 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     private lateinit var pnlFilters: ImageFilterPanel
 
     @FXML
-    private lateinit var pnlAi: ImageAiPanel
+    private lateinit var pnlAi: VideoAiPanel
 
     @FXML
     private lateinit var pnlHistory: ImageHistoryPanel
 
     @FXML
-    private lateinit var barStatus: ImageStatusBar
+    private lateinit var barStatus: VideoStatusBar
 
     @InjectViewModel
     private lateinit var viewModel: VideoEditorWindowViewModel
@@ -137,7 +137,8 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         )
 
         barStatus.mediaProperty.bind(viewModel.media)
-        barStatus.videoResolutionProperty.bind(vidView.resolutionProperty)
+        barStatus.resolutionProperty.bind(vidView.resolutionProperty)
+        barStatus.frameRateProperty.bind(vidView.frameRateProperty)
         barStatus.durationProperty.bind(vidView.durationProperty)
         Bindings.bindContent(barStatus.tasks, viewModel.tasks)
     }

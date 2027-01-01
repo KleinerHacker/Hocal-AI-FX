@@ -149,7 +149,7 @@ class VideoPlayer internal constructor(
             codedSize = probe.resolution
             probe.frameRate?.let { pictureTime = Duration.ofNanos((NANOS / it).toLong()) }
             if (probe.hasSound) output = audioOutputs()
-            if (!closed) listener.opened(probe.duration, probe.hasSound)
+            if (!closed) listener.opened(probe.duration, probe.hasSound, probe.frameRate)
             server = ContentServer(content)
             address = server.address
             startRun(Duration.ZERO)

@@ -52,7 +52,7 @@ class VideoViewControllerTest {
     private val positions = CopyOnWriteArrayList<Duration>()
     private val sink = VideoFrameSink(VideoFrame::release)
     private val listener = object : VideoPlayerListener {
-        override fun opened(duration: Duration?, hasSound: Boolean) = Unit
+        override fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?) = Unit
 
         override fun resolutionKnown(resolution: VideoResolution) = Unit
 

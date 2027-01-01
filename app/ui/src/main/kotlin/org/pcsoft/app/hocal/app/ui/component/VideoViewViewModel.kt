@@ -73,6 +73,11 @@ class VideoViewViewModel : ViewModel {
     /** The size of the video as it is shown, `null` if not known. */
     val resolution: ReadOnlyObjectProperty<VideoResolution?> = resolutionWrapper.readOnlyProperty
 
+    private val frameRateWrapper = ReadOnlyObjectWrapper<Double?>(this, "frameRate")
+
+    /** The pictures per second of the video, `null` if not known. */
+    val frameRate: ReadOnlyObjectProperty<Double?> = frameRateWrapper.readOnlyProperty
+
     private val imageWrapper = ReadOnlyObjectWrapper<Image?>(this, "image")
 
     /** The picture shown at the moment, `null` without one. */
@@ -93,6 +98,7 @@ class VideoViewViewModel : ViewModel {
             positionWrapper.set(Duration.ZERO)
             durationWrapper.set(null)
             resolutionWrapper.set(null)
+            frameRateWrapper.set(null)
             open()
         }
         volume.addListener { _, _, value -> player?.volume = value.toDouble() }
@@ -191,7 +197,10 @@ class VideoViewViewModel : ViewModel {
             if (previous != null) previous.release() else Platform.runLater { draw(this) }
         }
 
-        override fun opened(duration: Duration?, hasSound: Boolean) = ifCurrent { durationWrapper.set(duration) }
+        override fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?) = ifCurrent {
+            durationWrapper.set(duration)
+            frameRateWrapper.set(frameRate)
+        }
 
         override fun resolutionKnown(resolution: VideoResolution) = ifCurrent { resolutionWrapper.set(resolution) }
 

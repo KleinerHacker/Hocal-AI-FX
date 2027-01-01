@@ -274,18 +274,19 @@ class VideoEditorWindowIT {
         assertArrayEquals(before, pixels())
     }
 
-    /** Use case: the status bar names resolution and length of the video and the number of its versions. */
+    /** Use case: the status bar names resolution, frame rate and length of the video and the number of its versions. */
     @Test
     fun statusBarDescribesTheVideo() {
         open()
 
         assertEquals("64 × 48", label("lblResolution"))
+        assertEquals("10 fps", label("lblFrameRate"))
         assertEquals("0:10", label("lblDuration"))
         assertTrue(label("lblSize").isNotBlank())
         assertTrue(label("lblHistory").contains("1"))
         assertTrue(label("lblTotalSize").isNotBlank())
-        assertFalse(node("lblZoom").isVisible)
-        assertFalse(node("lblGpuWarning").isVisible)
+        assertNull(window.scene.lookup("#lblZoom"))
+        assertNull(window.scene.lookup("#lblGpuWarning"))
     }
 
     /** Use case: the history lists the one version of the video; selecting it leaves the picture as it is. */

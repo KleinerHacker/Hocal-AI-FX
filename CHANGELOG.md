@@ -4,7 +4,7 @@
 
 * A double click on a video opens it in a window of its own, which plays it with sound: play and pause (also with the
   space key), a position slider, the time and a volume slider; it shows the history of the video and its resolution,
-  length and size. Trimming and filtering videos is not possible yet
+  frame rate, length and size. Trimming and filtering videos is not possible yet
 * Videos show a short animated preview in the gallery and the history instead of the icon; it plays while the mouse is
   over it. In the settings ("Appearance") you choose for the gallery and the history separately whether the previews
   never play, play on mouse over or always play

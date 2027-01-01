@@ -14,7 +14,7 @@ message says so and no window opens.
 | o  |  > General   |        video         +------------+ A    |
 | o  |    [Trim]    | [>] ---o---- 0:02 / 0:10 (( ---o  | H    |
 +----+--------------+----------------------+------------+------+
-| 1920 × 1080 | 0:10 | ≈ 8.4 MB       History: 1 | Total: ≈ 8.4 MB |
+| 1920 × 1080 | 25 fps | 0:10 | ≈ 8.4 MB  History: 1 | Total: ≈ 8.4 MB |
 +--------------------------------------------------------------+
 ```
 
@@ -44,6 +44,7 @@ holds **Trim Sequence**. It, the filters and the tab **AI** are visible, but do 
 | Position | Entry                    | Meaning                                                       |
 |----------|--------------------------|---------------------------------------------------------------|
 | Left     | Resolution               | Width and height of the video in pixels                       |
+| Left     | Frame rate               | Pictures per second, on average                               |
 | Left     | Length                   | How long the video plays                                      |
 | Left     | Size                     | File size of the current version                              |
 | Right    | History                  | Number of versions of the video                               |

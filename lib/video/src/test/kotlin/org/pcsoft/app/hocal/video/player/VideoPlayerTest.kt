@@ -146,6 +146,9 @@ class VideoPlayerTest {
         @Volatile
         var resolution: VideoResolution? = null
 
+        @Volatile
+        var frameRate: Double? = null
+
         val position: Duration? get() = pictures.lastOrNull()?.position
         val state: VideoPlayerState? get() = states.lastOrNull()
 
@@ -159,9 +162,10 @@ class VideoPlayerTest {
             while (frames.size > held) frames.removeFirst().release()
         }
 
-        override fun opened(duration: Duration?, hasSound: Boolean) {
+        override fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?) {
             this.duration = duration
             this.hasSound = hasSound
+            this.frameRate = frameRate
         }
 
         override fun resolutionKnown(resolution: VideoResolution) {
@@ -268,6 +272,7 @@ class VideoPlayerTest {
         assertEquals(listOf(VideoPlayerState.OPENING, VideoPlayerState.PAUSED), recorder.states.toList())
         assertEquals(millis(2000), recorder.duration)
         assertEquals(false, recorder.hasSound)
+        assertEquals(10.0, checkNotNull(recorder.frameRate), 0.01)
         val picture = recorder.pictures.single()
         assertEquals(Duration.ZERO, picture.position)
         assertEquals(VideoResolution(64, 48), picture.size)

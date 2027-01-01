@@ -74,6 +74,8 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
 
 * Whether the current version of a medium is an image or a video is asked with `medium.isImage` and `medium.isVideo`
   (`ui.util.ProjectModels.kt`), never by looking at its extension by hand
+* The sizes of the versions of a medium and the tasks that work on it are read with `media.versionSizes()` and
+  `tasks.ofMedium(media)` (`ui.util.MediaFacts.kt`)
 * All media of the project root or of a folder, those of every folder below included, are read with
   `container.mediaBelow()` (`ui.util.ProjectModels.kt`)
   * FORBIDDEN: walking `folderModels` by hand for it

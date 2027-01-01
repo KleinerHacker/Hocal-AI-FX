@@ -28,7 +28,7 @@ import java.time.Duration
  * application and Java FX. The picture is centred and keeps its ratio. A video opens paused and does not loop.
  *
  * A player exists only while the component is on screen and has a [source]. Off screen the player and the picture are
- * released; [position], [duration] and [resolution] stay, and on screen again the video is opened paused at that position. Its content
+ * released; [position], [duration], [resolution] and [frameRate] stay, and on screen again the video is opened paused at that position. Its content
  * lives in `VideoViewView.fxml`.
  */
 class VideoView : StackPane() {
@@ -78,6 +78,12 @@ class VideoView : StackPane() {
 
     /** Value of [resolutionProperty]. */
     val resolution: VideoResolution? get() = resolutionProperty.get()
+
+    /** The pictures per second of the video; `null` until it is known or if the video does not tell. */
+    val frameRateProperty: ReadOnlyObjectProperty<Double?> get() = viewModel.frameRate
+
+    /** Value of [frameRateProperty]. */
+    val frameRate: Double? get() = frameRateProperty.get()
 
     /** How loud the sound is, from `0.0` (silent) to `1.0` (as recorded, the start value). */
     val volumeProperty: DoubleProperty get() = viewModel.volume
