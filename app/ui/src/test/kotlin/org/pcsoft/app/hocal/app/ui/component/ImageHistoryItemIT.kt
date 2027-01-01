@@ -151,6 +151,9 @@ class ImageHistoryItemIT {
         assertEquals("media-video", icon().name)
         assertEquals(age("days", 2), shownText(age()))
 
+        fx { medium.historyModels[0].extension = "bin" }
+        assertEquals("media-other", icon().name)
+
         fx {
             val pojo = project.pojoOf(medium)!!.history[0]
             pojo.name = "Written past the model"
@@ -174,7 +177,7 @@ class ImageHistoryItemIT {
 
         fx { item.entry = medium.historyModels[2] }
         assertEquals(text("kind.crop"), name().text)
-        assertEquals("media-other", icon().name)
+        assertEquals("media-video", icon().name)
         assertEquals(age("now", 0), shownText(age()))
 
         fx { item.entry = null }
