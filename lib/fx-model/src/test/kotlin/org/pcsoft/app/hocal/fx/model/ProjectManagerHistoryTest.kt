@@ -21,6 +21,8 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.ProjectFileFormat
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import java.awt.image.BufferedImage
@@ -82,7 +84,7 @@ class ProjectManagerHistoryTest {
     private fun content(medium: ProjectMediaModel, index: Int): ByteArray =
         ProjectManager.resolveContent(medium.historyModels[index]).use { it.readAllBytes() }
 
-    private fun add(data: HistoryEntryData = FilterEntryData("negative"), content: ByteArray = edited) =
+    private fun add(data: HistoryEntryData = FilterEntryData(NegativeFilterSettings), content: ByteArray = edited) =
         ProjectManager.addHistoryEntry(medium, "Negative", content, data)
 
     /**
@@ -100,7 +102,7 @@ class ProjectManagerHistoryTest {
         assertSame(medium.historyModels.last(), entry)
         assertEquals("Negative", entry.name)
         assertEquals("png", entry.extension)
-        assertEquals(FilterEntryData("negative"), entry.data)
+        assertEquals(FilterEntryData(NegativeFilterSettings), entry.data)
         assertArrayEquals(edited, content(medium, 1))
         assertArrayEquals(original, content(medium, 0))
     }
@@ -156,9 +158,9 @@ class ProjectManagerHistoryTest {
     @Test
     fun `added entries survive saving and loading`() {
         savedMedium()
-        val filter = FilterEntryData("brightness", mapOf("amount" to "0.5"))
+        val filter = FilterEntryData(BlackWhiteFilterSettings(threshold = 0.25))
         val crop = CropEntryData(1, 0, 1, 2)
-        ProjectManager.addHistoryEntry(medium, "Brightness", "filtered".toByteArray(), filter)
+        ProjectManager.addHistoryEntry(medium, "Black and White", "filtered".toByteArray(), filter)
         ProjectManager.addHistoryEntry(medium, "", "cropped".toByteArray(), crop)
         val file = directory.resolve("edited.hai")
 
@@ -167,7 +169,7 @@ class ProjectManagerHistoryTest {
         ProjectManager.loadAndWait(file)
 
         val history = medium.historyModels
-        assertEquals(listOf("", "Brightness", ""), history.map { it.name })
+        assertEquals(listOf("", "Black and White", ""), history.map { it.name })
         assertEquals(listOf(OriginalEntryData, filter, crop), history.map { it.data })
         assertArrayEquals("filtered".toByteArray(), content(medium, 1))
         assertArrayEquals("cropped".toByteArray(), content(medium, 2))
@@ -224,7 +226,7 @@ class ProjectManagerHistoryTest {
         ProjectManager.delete(listOf(removed))
 
         assertThrows(IllegalArgumentException::class.java) {
-            ProjectManager.addHistoryEntry(removed, "Negative", edited, FilterEntryData("negative"))
+            ProjectManager.addHistoryEntry(removed, "Negative", edited, FilterEntryData(NegativeFilterSettings))
         }
         assertEquals(1, removed.historyModels.size)
     }

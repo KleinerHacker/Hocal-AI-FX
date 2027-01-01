@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.util
 
+import javafx.scene.control.ButtonBase
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -20,9 +21,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.data.WindowBounds
+import org.pcsoft.framework.panelium.chrome.ChromePane
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 
 /** Integration test of the remembered place of a stage, on the headless toolkit. */
 @ExtendWith(ApplicationExtension::class)
@@ -83,6 +86,30 @@ class NormalBoundsIT {
 
             assertEquals(WindowBounds(40.0, 50.0, 600.0, 450.0), bounds.current())
         }
+    }
+
+    /**
+     * Use case: a window that was closed maximized opens maximized, and "restore" of its caption bar brings it back to
+     * the remembered size.
+     */
+    @Test
+    fun restoringAWindowOpenedMaximizedGivesTheRememberedSize(robot: FxRobot) {
+        lateinit var stage: Stage
+        robot.interact {
+            stage = Stage()
+            stage.useChromeFrame(ChromePane())
+            bounds(stage, 20.0, 30.0, maximized = true)
+            stage.show()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        robot.interact { (stage.scene.root.lookup(".chrome-button.max-restore") as ButtonBase).fire() }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertFalse(stage.isMaximized)
+        assertEquals(500.0, stage.width, 0.5)
+        assertEquals(400.0, stage.height, 0.5)
+        robot.interact { stage.close() }
     }
 
     private companion object {

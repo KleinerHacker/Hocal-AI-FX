@@ -30,6 +30,15 @@ description: Rules for KDoc, README, MkDocs under docs and CHANGELOG.md. Load af
     * `docs/docs/assets` - Further asset files (MUST reside inside `docs_dir` so that MkDocs ships them)
     * `docs/docs/stylesheets` - Additional CSS files
 
+## Image Filters In MkDocs
+
+* EVERY image filter MUST have a section in `docs/docs/filters.md`: what it does, its settings with their defaults and
+  an example picture of what it makes of `docs/docs/assets/images/filters/original.png`
+* The example picture shows the result with the default settings only, is named `<id>.png`, lies beside `original.png`
+  and is committed
+* It is made by `:app:hocal-ui:filterExamples`, never by hand; after every change of a kernel or a default the task MUST
+  run again in the same change set (`FilterExamplesTest` fails otherwise)
+
 ## CHANGELOG.md
 
 * It MUST be updated after a change with what an END USER of the application can see or notice, and ONLY that

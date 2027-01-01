@@ -21,6 +21,9 @@ description: Source code architecture of the Java FX UI module app/ui - MVVM FX,
   * `val onExportProperty: ObjectProperty<EventHandler<ActionEvent>?> get() = viewModel.onExport`
   * The `var onExport` that delegates to it stays, because the FXML loader needs the setter
   * The properties Java FX itself brings (`textProperty()`, `titleProperty()` of a stage) stay functions
+* A component or a window offers `val <name>Property` ONLY if production code binds or observes it
+  * A value that a caller only sets once is a plain `var` without the getter, for instance `ImageOperationGroupPane.group`
+  * A getter that production code no longer uses is removed in the same change
 
 # The Four Classes
 

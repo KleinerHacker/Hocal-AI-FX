@@ -21,6 +21,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.model.project.manifest.ManifestReader
@@ -73,7 +74,7 @@ class ProjectValidatorTest {
      */
     @Test
     fun `first history entry has to be original`() {
-        assertInvalid { media[0].history[0].data = FilterEntryData("negative") }
+        assertInvalid { media[0].history[0].data = FilterEntryData(NegativeFilterSettings) }
     }
 
     /**
@@ -90,7 +91,7 @@ class ProjectValidatorTest {
     @Test
     fun `later history entry may carry other data`() {
         val project = TestProjects.project()
-        project.folders[0].media[0].history[1].data = FilterEntryData("negative")
+        project.folders[0].media[0].history[1].data = FilterEntryData(NegativeFilterSettings)
 
         assertDoesNotThrow { ProjectValidator.validate(project) }
     }
@@ -152,7 +153,7 @@ class ProjectValidatorTest {
         assertInvalid { media[0].history.clear() }
         assertInvalid {
             val history = media[0].history
-            repeat(1000) { history.add(HistoryEntry(extension = "png", data = FilterEntryData("negative"))) }
+            repeat(1000) { history.add(HistoryEntry(extension = "png", data = FilterEntryData(NegativeFilterSettings))) }
         }
     }
 

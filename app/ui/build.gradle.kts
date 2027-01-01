@@ -62,7 +62,7 @@ dependencies {
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
     // The window frame (ChromePane) and the ribbon (FXMenuPane) of the main window; the library has no module descriptor.
-    implementation("org.pcsoft.framework:panelium:0.5.1")
+    implementation("org.pcsoft.framework:panelium:0.5.3")
 
     // The application logs against the SLF4J API only; Log4j 2 is the implementation behind it and
     // is bound through the SLF4J provider, so no code ever touches a Log4j type.
@@ -208,6 +208,17 @@ tasks.register<JavaExec>("screenshots") {
     systemProperty("prism.order", "sw")
     systemProperty("java.awt.headless", "true")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// The example pictures of the image filters in the documentation. They are committed, so the task is started by hand
+// after a filter was added or changed; a test fails if they are out of date.
+tasks.register<JavaExec>("filterExamples") {
+    group = "documentation"
+    description = "Makes the example pictures of the image filters in docs/docs/assets/images/filters"
+    classpath = screenshotSourceSet.runtimeClasspath
+    mainClass.set("org.pcsoft.app.hocal.app.screenshots.FilterExamplesKt")
+    args(rootProject.layout.projectDirectory.dir("docs/docs/assets/images/filters").asFile.absolutePath)
+    systemProperty("java.awt.headless", "true")
 }
 
 // Demos and the screenshot program are no production code: they are neither measured for coverage nor part of the API

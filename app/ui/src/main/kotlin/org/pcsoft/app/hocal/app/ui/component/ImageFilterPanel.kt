@@ -14,31 +14,23 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.event.EventHandler
+import javafx.scene.control.Accordion
 import javafx.scene.image.Image
-import javafx.scene.layout.VBox
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import java.util.ResourceBundle
 
 /**
- * The panel of the image filters (Component, View, ViewModel): the filters by group, below them the settings of the
- * selected filter and the button that applies it. No filter is selected at first.
+ * The panel of the image filters (Component, View, ViewModel): one [ImageOperationGroupPane] per group, one
+ * [ImageFilterButton] per filter. At most one group is open, the first one at first.
  *
- * Applying reports the request to [onApply]; the component itself computes nothing and leaves [image] as it is.
- * Its content lives in `ImageFilterPanelView.fxml`.
+ * Pressing a button reports the filter to [onOpenFilter]; the component itself computes nothing and leaves [image] as it
+ * is. Without a picture the buttons are disabled. Its content lives in `ImageFilterPanelView.fxml`.
  *
  * @param filters The filters in the order they are shown; only tests pass it.
- * @param runtime Applies the filters; only tests pass it.
  */
-class ImageFilterPanel(
-    filters: List<ImageFilter> = ImageFilter.standard(),
-    runtime: FilterRuntime = FilterRuntime.shared,
-) : VBox() {
+class ImageFilterPanel(filters: List<ImageFilter<*>> = ImageFilter.standard()) : Accordion() {
     private val viewModel: ImageFilterPanelViewModel
-
-    private val view: ImageFilterPanelView
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
@@ -48,9 +40,7 @@ class ImageFilterPanel(
             .root(this)
             .load()
         viewModel = tuple.viewModel
-        viewModel.runtime = runtime
-        view = tuple.codeBehind
-        view.showFilters(filters)
+        tuple.codeBehind.showFilters(filters)
         // The loader took the fx:id of the root as the id; freed again, so the fx:id of a caller becomes the id.
         id = null
     }
@@ -60,18 +50,14 @@ class ImageFilterPanel(
      * other value closes all.
      */
     var expandedGroup: String?
-        get() = view.expandedGroup
+        get() = panes.firstOrNull { it.isExpanded }?.let { (it as ImageOperationGroupPane).group?.id }
         set(value) {
-            view.expandedGroup = value
+            val pane = panes.firstOrNull { (it as ImageOperationGroupPane).group?.id == value }
+            panes.forEach { it.isExpanded = it === pane }
+            expandedPane = pane
         }
 
-    /** The property of [selectedFilter]. */
-    val selectedFilterProperty: ReadOnlyObjectProperty<ImageFilter?> get() = viewModel.selectedFilter.readOnlyProperty
-
-    /** The filter the user has chosen; `null` before a choice. */
-    val selectedFilter: ImageFilter? get() = selectedFilterProperty.get()
-
-    /** The picture the filters are applied to; written from outside, without one nothing can be applied. */
+    /** The picture the filters are applied to; written from outside, without one no filter can be chosen. */
     val imageProperty: ObjectProperty<Image?> get() = viewModel.image
 
     /** Value of [imageProperty]. */
@@ -79,11 +65,11 @@ class ImageFilterPanel(
         get() = imageProperty.get()
         set(value) = imageProperty.set(value)
 
-    /** What happens when the user applies a filter, in an FXML file written as `onApply="#method"`. */
-    val onApplyProperty: ObjectProperty<EventHandler<ImageEditEvent>?> get() = viewModel.onApply
+    /** What happens when the user chooses a filter, in an FXML file written as `onOpenFilter="#method"`. */
+    val onOpenFilterProperty: ObjectProperty<EventHandler<ImageFilterEvent>?> get() = viewModel.onOpenFilter
 
-    /** Value of [onApplyProperty]; the setter is the way an FXML file reaches the property. */
-    var onApply: EventHandler<ImageEditEvent>?
-        get() = onApplyProperty.get()
-        set(value) = onApplyProperty.set(value)
+    /** Value of [onOpenFilterProperty]; the setter is the way an FXML file reaches the property. */
+    var onOpenFilter: EventHandler<ImageFilterEvent>?
+        get() = onOpenFilterProperty.get()
+        set(value) = onOpenFilterProperty.set(value)
 }

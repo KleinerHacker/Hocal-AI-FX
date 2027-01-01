@@ -17,7 +17,7 @@
 <ChromePane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.pcsoft.app.hocal.app.ui.window.SettingsWindowView"
-            fx:id="pnlChrome" stylesheets="@FixedWindow.css">
+            fx:id="pnlChrome" minimizable="false" maximizable="false" stylesheets="@SettingsWindow.css">
     <BorderPane fx:id="pnlRoot">
         <padding>
             <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>

@@ -14,38 +14,24 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.property.SimpleObjectProperty
 import javafx.event.EventHandler
 import javafx.scene.image.Image
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.FilterRuntime
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 
 /**
- * View model of the image filter panel: the chosen filter, the picture and the request to apply the one to the other.
+ * View model of the image filter panel: the picture and the report of the chosen filter.
  */
 class ImageFilterPanelViewModel : ViewModel {
-
-    /** Applies the filters; set by the component right after loading. */
-    lateinit var runtime: FilterRuntime
-
-    /** The filter the user has chosen. */
-    val selectedFilter: ReadOnlyObjectWrapper<ImageFilter?> = ReadOnlyObjectWrapper(this, "selectedFilter")
 
     /** The picture the filters are applied to. */
     val image: ObjectProperty<Image?> = SimpleObjectProperty(this, "image")
 
-    /** What happens with the result of a filter. */
-    val onApply: ObjectProperty<EventHandler<ImageEditEvent>?> = SimpleObjectProperty(this, "onApply")
+    /** What happens when the user chooses a filter. */
+    val onOpenFilter: ObjectProperty<EventHandler<ImageFilterEvent>?> = SimpleObjectProperty(this, "onOpenFilter")
 
-    /**
-     * Asks for the selected filter to be applied; needs a filter and a picture. It is called on the FX thread.
-     *
-     * @param name The name of the history entry, in the language of the user interface.
-     */
-    fun apply(name: String) {
-        val filter = checkNotNull(selectedFilter.get()) { "No filter is selected" }
-        checkNotNull(image.get()) { "There is no picture" }
-        onApply.get()?.handle(ImageEditEvent(runtime.request(filter, name)))
+    /** Reports that the user has chosen [filter]. */
+    fun open(filter: ImageFilter<*>) {
+        onOpenFilter.get()?.handle(ImageFilterEvent(filter))
     }
 }

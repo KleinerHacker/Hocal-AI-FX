@@ -41,8 +41,11 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
 * The stage gets the frame with `useChromeFrame(tuple.view)` (`ui-tooling`), before it is shown
 * A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window and the
   image editor window ONLY and MUST NOT appear in the templates or in another window
-* A window of a fixed size references `FixedWindow.css` (`stylesheets="@FixedWindow.css"`), which leaves the close button
-  as the only caption button
+* A window that can only be closed locks the other actions on its `ChromePane`: `minimizable="false"`, and
+  `maximizable="false"` if it is resizable (a window that is not resizable cannot be maximized anyway)
+  * The caption bar then shows the close button only; FORBIDDEN: hiding caption buttons with a style sheet or taking a
+    maximized or minimized state back by code
+  * This applies to every window of a fixed size; `SettingsWindow` is resizable, locks both and sets its minimum size
 * The size of the stage includes the frame: the content plus 24 in width and plus 58 in height
 
 ## Actions - Ribbon, Menu And Toolbar

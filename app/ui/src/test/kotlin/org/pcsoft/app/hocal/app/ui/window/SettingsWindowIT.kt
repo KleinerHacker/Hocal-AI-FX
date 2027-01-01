@@ -32,6 +32,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -42,7 +43,9 @@ import org.pcsoft.app.hocal.app.data.GeneralSettings
 import org.pcsoft.app.hocal.app.data.ImageEditorSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
+import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
 import org.pcsoft.framework.panelium.chrome.ChromePane
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -194,25 +197,48 @@ class SettingsWindowIT {
     }
 
     /**
-     * Use case: the window has the frame of the application, is modal, of a fixed size with title and icon, centered over
-     * its owner; its caption bar offers the close button only.
+     * Use case: the window has the frame of the application, is modal, with title and icon, centered over its owner; its
+     * caption bar offers the close button only.
      */
     @Test
-    fun windowIsAModalFixedWindowCenteredOverItsOwner() {
+    fun windowIsAModalWindowCenteredOverItsOwner() {
         fx { window.scene.root.applyCss() }
         assertTrue(window.scene.root is ChromePane)
         assertTrue(window.scene.root.lookup(".chrome-button.close").isVisible)
-        assertFalse(window.scene.root.lookup(".chrome-button.minimize").isVisible)
-        assertFalse(window.scene.root.lookup(".chrome-button.max-restore").isVisible)
+        assertNull(window.scene.root.lookup(".chrome-button.minimize"))
+        assertNull(window.scene.root.lookup(".chrome-button.max-restore"))
         assertEquals("Settings", window.title)
         assertEquals(StageStyle.TRANSPARENT, window.style)
         assertEquals(Modality.WINDOW_MODAL, window.modality)
-        assertFalse(window.isResizable)
+        assertTrue(window.isResizable)
         assertEquals(664.0, window.width, 0.5)
         assertEquals(478.0, window.height, 0.5)
         assertFalse(window.icons.isEmpty())
         assertEquals(owner.x + (owner.width - window.width) / 2, window.x, 1.0)
         assertEquals(owner.y + (owner.height - window.height) / 2, window.y, 1.0)
+    }
+
+    /** Use case: the user enlarges the window; its content follows, and it cannot get smaller than it started. */
+    @Test
+    fun canBeResizedButNotBelowItsStartSize() {
+        val contentWidth = fx { window.scene.root.layout(); node<Node>("pnlRoot").boundsInParent.width }
+
+        fx { window.width = 800.0 }
+        val widened = fx { window.scene.root.layout(); node<Node>("pnlRoot").boundsInParent.width }
+
+        assertEquals(664.0, window.minWidth)
+        assertEquals(478.0, window.minHeight)
+        assertEquals(contentWidth + 136.0, widened, 1.0)
+    }
+
+    /** Use case: a double click on the caption bar does not maximize the window, although it can be resized. */
+    @Test
+    fun aDoubleClickOnTheCaptionBarDoesNotMaximize(robot: FxRobot) {
+        robot.doubleClickCaption(window)
+
+        assertFalse(window.isMaximized)
+        assertEquals(664.0, window.width, 0.5)
+        assertEquals(478.0, window.height, 0.5)
     }
 
     /** Use case: the user opens the window and sees the stored values. */

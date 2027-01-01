@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.resources.AppClock
@@ -123,35 +125,32 @@ class ProjectModelTest {
     }
 
     /**
-     * Use case: [FilterEntryData] is a value object - equal by id and settings, without settings by default, and
-     * not affected by later changes of the map it was built from, nor changeable through its own map.
+     * Use case: [FilterEntryData] is a value object - equal by its settings, whose class names the filter.
      */
     @Test
-    fun `FilterEntryData is an immutable value object`() {
-        val source = mutableMapOf("amount" to "0.5")
-        val data = FilterEntryData("brightness", source)
-        source["mode"] = "soft"
+    fun `FilterEntryData is a value object of its settings`() {
+        val data = FilterEntryData(BlackWhiteFilterSettings(threshold = 0.25))
 
-        assertEquals(mapOf("amount" to "0.5"), data.settings)
-        assertEquals(FilterEntryData("brightness", mapOf("amount" to "0.5")), data)
-        assertEquals(FilterEntryData("brightness", mapOf("amount" to "0.5")).hashCode(), data.hashCode())
-        assertNotEquals(FilterEntryData("contrast", data.settings), data)
-        assertNotEquals(FilterEntryData("brightness"), data)
-        assertTrue(FilterEntryData("negative").settings.isEmpty())
-        assertThrows(UnsupportedOperationException::class.java) {
-            (data.settings as MutableMap<String, String>)["mode"] = "soft"
-        }
+        assertEquals("blackWhite", data.filterId)
+        assertEquals("negative", FilterEntryData(NegativeFilterSettings).filterId)
+        assertEquals(FilterEntryData(BlackWhiteFilterSettings(threshold = 0.25)), data)
+        assertEquals(FilterEntryData(BlackWhiteFilterSettings(threshold = 0.25)).hashCode(), data.hashCode())
+        assertNotEquals(FilterEntryData(BlackWhiteFilterSettings()), data)
+        assertNotEquals(FilterEntryData(NegativeFilterSettings), data)
     }
 
     /**
-     * Use case: a filter without an id or a setting without a value cannot be built.
+     * Use case: settings of the black and white filter with a value that is not allowed cannot be built.
      */
     @Test
-    @Suppress("UNCHECKED_CAST")
-    fun `FilterEntryData rejects an empty id and a missing setting value`() {
-        assertThrows(IllegalArgumentException::class.java) { FilterEntryData("") }
-        val settings = mapOf<String, String?>("amount" to null) as Map<String, String>
-        assertThrows(IllegalArgumentException::class.java) { FilterEntryData("brightness", settings) }
+    fun `BlackWhiteFilterSettings rejects a wrong threshold and colour`() {
+        listOf(-0.1, 1.1, Double.NaN).forEach {
+            assertThrows(IllegalArgumentException::class.java) { BlackWhiteFilterSettings(threshold = it) }
+        }
+        listOf("", "red", "#12", "#GG0000").forEach {
+            assertThrows(IllegalArgumentException::class.java) { BlackWhiteFilterSettings(light = it) }
+            assertThrows(IllegalArgumentException::class.java) { BlackWhiteFilterSettings(dark = it) }
+        }
     }
 
     /**

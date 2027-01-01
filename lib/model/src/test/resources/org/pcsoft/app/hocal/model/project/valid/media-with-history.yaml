@@ -14,13 +14,15 @@ media:
       - id: 22334455-6677-4889-9aab-bccddeeff011
         extension: png
         created: "2026-02-11T08:15:00Z"
-        name: Brightness
+        name: Black and White
         data:
           type: filter
-          filterId: brightness
+          filterId: blackWhite
           settings:
-            amount: "0.5"
-            mode: soft
+            threshold: 0.25
+            inverted: true
+            light: "#FFCC00"
+            dark: "#102030"
       - id: 33445566-7788-4990-abbc-cddeeff01122
         extension: png
         created: "2026-02-12T09:00:00Z"

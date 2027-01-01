@@ -16,6 +16,7 @@ import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
+import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.Scene
@@ -37,7 +38,7 @@ import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.ImageAiPanel
-import org.pcsoft.app.hocal.app.ui.component.ImageEditEvent
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterEvent
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageInteraction
@@ -53,6 +54,7 @@ import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.net.URL
 import java.util.ResourceBundle
+import kotlin.math.ceil
 
 /**
  * View of [ImageEditorWindow]; its content lives in `ImageEditorWindowView.fxml`. It joins the components of the editor,
@@ -180,13 +182,30 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         barRightTop.selectedTab = barRightTop.tabs.first { it.id == status.tabs.rightTop }
         imgView.zoom = status.zoom
         status.groups.tools?.let { pnlTools.expandedGroup = it }
-        status.groups.filters?.let { pnlFilters.expandedGroup = it }
+        // The filters were in a group "General" once; a status of that time leaves their panel as it starts.
+        status.groups.filters?.takeUnless { it == "general" }?.let { pnlFilters.expandedGroup = it }
     }
 
-    /** Sets the dividers; they keep their place only if the window already has its final size. */
+    /**
+     * Sets the dividers; they keep their place only if the window already has its final size. Without a remembered
+     * position of the right side, it gets the width of its filters.
+     */
     fun restoreDividers(dividers: ImageEditorWindowDividers) {
-        pnlSplit.setDividerPositions(dividers.toolsImage, dividers.imagePanels)
+        pnlSplit.setDividerPositions(dividers.toolsImage)
+        val imagePanels = dividers.imagePanels
+        if (imagePanels == null) fitPanelsToFilters() else pnlSplit.setDividerPosition(1, imagePanels)
         pnlRightSplit.setDividerPositions(dividers.filtersHistory)
+    }
+
+    /** Moves the right divider so that the panels are as wide as the filters prefer: two of them next to each other. */
+    private fun fitPanelsToFilters() {
+        pnlSplit.applyCss()
+        pnlSplit.layout()
+        val insets = pnlRightSplit.insets
+        // Rounded up with a pixel to spare, because a pixel too little already wraps the second button.
+        val width = ceil(pnlFilters.prefWidth(-1.0)) + insets.left + insets.right + 1.0
+        val surplus = pnlRightSplit.width - width
+        pnlSplit.setDividerPosition(1, pnlSplit.dividerPositions[1] + surplus / pnlSplit.width)
     }
 
     /** What is remembered of the window: its [bounds] and [maximized] state and what its content shows. */
@@ -215,9 +234,18 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
     @FXML
     private fun resetZoom() = imgView.resetZoom()
 
-    /** Called by the FXML loader when the user applies a filter. */
+    /** Called by the FXML loader when the user chooses a filter: opens its tool window over this one. */
     @FXML
-    private fun applyFilter(event: ImageEditEvent) = edit(event.request)
+    private fun openFilter(event: ImageFilterEvent) {
+        val filterWindow = ImageFilterWindow()
+        filterWindow.initOwner(pnlFilters.window)
+        filterWindow.filter = event.filter
+        // The preview follows the shown picture, also when an edit that was still open changes it.
+        filterWindow.imageProperty.bind(viewModel.image.map { image -> image?.takeUnless(Image::isError) })
+        filterWindow.editingLockedProperty.bind(viewModel.editingLocked)
+        filterWindow.onApply = EventHandler { edit(it.request) }
+        filterWindow.show()
+    }
 
     /** Called by the FXML loader when the user cancels a background action of the status bar. */
     @FXML

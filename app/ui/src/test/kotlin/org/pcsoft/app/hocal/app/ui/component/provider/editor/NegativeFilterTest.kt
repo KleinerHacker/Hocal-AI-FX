@@ -14,8 +14,10 @@ package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 
 @ExtendWith(ApplicationExtension::class)
@@ -27,7 +29,7 @@ class NegativeFilterTest {
      */
     @Test
     fun coloursAreInvertedAndAlphaStays() {
-        val output = cpu.run(NegativeFilter, floatArrayOf(0f, 0.25f, 1f, 0.5f), 1, 1, emptyMap())
+        val output = cpu.run(NegativeFilter, floatArrayOf(0f, 0.25f, 1f, 0.5f), 1, 1, NegativeFilterSettings)
 
         assertArrayEquals(floatArrayOf(1f, 0.75f, 0f, 0.5f), output)
     }
@@ -39,20 +41,21 @@ class NegativeFilterTest {
     fun applyingTwiceGivesTheOriginal() {
         val input = testPixels(9, 6)
 
-        val once = cpu.run(NegativeFilter, input, 9, 6, emptyMap())
-        val twice = cpu.run(NegativeFilter, once, 9, 6, emptyMap())
+        val once = cpu.run(NegativeFilter, input, 9, 6, NegativeFilterSettings)
+        val twice = cpu.run(NegativeFilter, once, 9, 6, NegativeFilterSettings)
 
         assertArrayEquals(input, twice, 0.0001f)
     }
 
     /**
-     * Use case: the negative is registered as a filter of the group "General" without settings.
+     * Use case: the negative is registered as a filter of the group "Color Filters"; it has no controls and its settings are
+     * the empty object.
      */
     @Test
-    fun filterIsRegisteredInTheGeneralGroup() {
-        assertEquals(listOf<ImageFilter>(NegativeFilter), ImageFilter.standard())
-        assertEquals(GeneralOperationGroup, NegativeFilter.group)
-        assertEquals(null, NegativeFilter.settingsNode)
-        assertEquals(emptyMap<String, String>(), NegativeFilter.settings)
+    fun filterIsRegisteredInTheColourGroup() {
+        assertEquals(NegativeFilter, ImageFilter.standard().first())
+        assertEquals(ColorFilterOperationGroup, NegativeFilter.group)
+        assertNull(NegativeFilter.createSettings())
+        assertEquals(NegativeFilterSettings, NegativeFilter.defaultSettings)
     }
 }

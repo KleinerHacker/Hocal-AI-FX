@@ -55,8 +55,10 @@ cancel them. Closing the editor window does not cancel them.
 
 * **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
   drag; the image is cut when you release the mouse button.
-* **Negative** (filters, group **General**): choose the filter and press **Apply** to invert the colours. Filters run
-  on the graphics card if there is an OpenCL device, otherwise on the processor.
+* **Filters** (tab **Filters**, group **Color Filters**): click the button of a filter. Its window shows a preview and
+  the settings of the filter; **Apply** changes the image, **Cancel** leaves it. **Negative**, **Black and White** and
+  **Grayscale** are described with example images under [Image Filters](filters.md). Filters run on the graphics card
+  if there is an OpenCL device, otherwise on the processor.
 
 The tab **AI** beside **Filters** has no functions yet.
 
@@ -117,7 +119,7 @@ imageEditorWindow:
   zoom: 1.0
   groups:
     tools: general
-    filters: general
+    filters: color
 ```
 
 | Key below `imageEditorWindow` | Meaning                                                    | Default    |
@@ -126,7 +128,7 @@ imageEditorWindow:
 | `bounds.width`, `.height`     | Size of the window in the normal state                     | 1200 x 800 |
 | `maximized`                   | `true` if the window is maximized                          | `false`    |
 | `dividers.toolsImage`         | Divider between tools and image, from `0.0` to `1.0`       | `0.13`     |
-| `dividers.imagePanels`        | Divider between image and right side, from `0.0` to `1.0`  | `0.85`     |
+| `dividers.imagePanels`        | Divider between image and right side, from `0.0` to `1.0`  | two filter buttons wide |
 | `dividers.filtersHistory`     | Divider between upper panel and history, from `0.0` to `1.0` | `0.55`   |
 | `tabs.rightTop`               | Chosen tab, `filters` or `ai`                              | `filters`  |
 | `zoom`                        | Zoom of the image, from `0.5` to `2.0`                     | `1.0`      |

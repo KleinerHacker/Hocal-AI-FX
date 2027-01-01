@@ -5,6 +5,9 @@ on:
     tags:
       - '*'
 
+# Gradle cache: same keys as in ci.yml. A tag run only sees the caches of the default branch, which CI writes, and
+# the ones of its own tag.
+
 permissions:
   contents: write
 
@@ -41,7 +44,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-licences-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-licences-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -52,6 +65,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew licensee --stacktrace
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # JavaFX resolves to the classifier of the building host, so every host family produces its own
   # archive. Packaging skips every kind of test - they run as their own jobs below, each on the same
@@ -78,7 +94,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         if: runner.os != 'Windows'
@@ -100,6 +126,9 @@ jobs:
           name: distribution-${{ matrix.os }}
           path: app/ui/build/distributions/hocal-ui-*.zip
           if-no-files-found: error
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Developer tests (plain, unsuffixed test classes) run on every host family, since they exercise
   # the real JavaFX toolkit.
@@ -125,7 +154,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-developer-test-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            gradle-${{ runner.os }}-developer-test-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         if: runner.os != 'Windows'
@@ -137,6 +177,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew test --stacktrace
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Integration tests ("...IT") cover a complete feature or aim at performance, per the `testing`
   # skill, and run apart from the plain developer tests, on every host family as well.
@@ -162,7 +205,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-integration-test-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            gradle-${{ runner.os }}-integration-test-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         if: runner.os != 'Windows'
@@ -174,6 +228,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew integrationTest --stacktrace
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Build the docs as a generation test (mkdocs --strict) before they get deployed.
   validate-docs:
@@ -200,7 +257,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-docs-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-docs-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -211,6 +278,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew buildDocs --stacktrace --info
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Publish the docs to gh-pages (mike). A deployment failure must not fail the release.
   deploy-docs:
@@ -239,7 +309,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-docs-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-docs-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -264,6 +344,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew setDefaultDocs --stacktrace --info
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   release:
     runs-on: ubuntu-latest
@@ -302,7 +385,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ github.ref_name }}"
-          if [[ "$TAG" =~ ^(0|[a-zA-Z]) ]]; then
+          # An existing release of this tag (e.g. from an earlier run) is replaced completely, so
+          # title, notes, flags and assets match a freshly created one. The git tag is kept.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::warning::Release $TAG already exists and is replaced."
+            gh release delete "$TAG" --yes
+          fi
+          # Pre-release: every 0.x version (SemVer initial development) and every version with a
+          # "-" suffix (e.g. 1.2.0-EP.01). A bare version from 1.0.0 on is final.
+          if [[ "$TAG" == 0.* || "$TAG" == *-* ]]; then
             gh release create "$TAG" \
               --title "$TAG" \
               --notes "$RELEASE_NOTES" \

@@ -17,20 +17,22 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 import java.util.concurrent.ConcurrentLinkedQueue
 
 @ExtendWith(ApplicationExtension::class)
 class CpuFilterExecutorTest {
     /** Records the rows it is asked to compute. */
-    private class Recording(private val calls: MutableCollection<IntRange>) : ImageFilter by NegativeFilter {
+    private class Recording(private val calls: MutableCollection<IntRange>) :
+        ImageFilter<NegativeFilterSettings> by NegativeFilter {
         override fun cpuKernel(
             input: FloatArray,
             output: FloatArray,
             width: Int,
             height: Int,
             rows: IntRange,
-            settings: Map<String, String>,
+            settings: NegativeFilterSettings,
         ) {
             calls.add(rows)
         }
@@ -43,7 +45,7 @@ class CpuFilterExecutorTest {
     fun pictureIsCutIntoStripes() {
         val calls = ConcurrentLinkedQueue<IntRange>()
 
-        CpuFilterExecutor(4).run(Recording(calls), testPixels(3, 10), 3, 10, emptyMap())
+        CpuFilterExecutor(4).run(Recording(calls), testPixels(3, 10), 3, 10, NegativeFilterSettings)
 
         assertEquals(4, calls.size)
         assertEquals((0 until 10).toList(), calls.flatMap { it.toList() }.sorted())
@@ -56,7 +58,7 @@ class CpuFilterExecutorTest {
     fun flatPictureGetsOneStripePerRow() {
         val calls = ConcurrentLinkedQueue<IntRange>()
 
-        CpuFilterExecutor(8).run(Recording(calls), testPixels(5, 2), 5, 2, emptyMap())
+        CpuFilterExecutor(8).run(Recording(calls), testPixels(5, 2), 5, 2, NegativeFilterSettings)
 
         assertTrue(calls.size == 2 && calls.all { it.first == it.last }, "Stripes: $calls")
     }
@@ -68,8 +70,8 @@ class CpuFilterExecutorTest {
     fun stripesGiveTheSameResultAsOnePiece() {
         val input = testPixels(7, 13)
 
-        val whole = CpuFilterExecutor(1).run(NegativeFilter, input, 7, 13, emptyMap())
-        val striped = CpuFilterExecutor(5).run(NegativeFilter, input, 7, 13, emptyMap())
+        val whole = CpuFilterExecutor(1).run(NegativeFilter, input, 7, 13, NegativeFilterSettings)
+        val striped = CpuFilterExecutor(5).run(NegativeFilter, input, 7, 13, NegativeFilterSettings)
 
         assertArrayEquals(whole, striped)
     }

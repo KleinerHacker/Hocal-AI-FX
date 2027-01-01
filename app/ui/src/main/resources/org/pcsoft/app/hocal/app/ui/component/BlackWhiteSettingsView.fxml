@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ColorPicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.BlackWhiteSettingsView"
+         fx:id="pnlRoot" styleClass="black-white-settings" spacing="8.0">
+    <Label text="%component.blackWhiteSettings.threshold" labelFor="$sldThreshold"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Slider fx:id="sldThreshold" min="0.0" max="1.0" blockIncrement="0.01" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblThreshold" minWidth="36.0" alignment="CENTER_RIGHT"/>
+    </HBox>
+    <CheckBox fx:id="chkInverted" text="%component.blackWhiteSettings.inverted"/>
+    <Label text="%component.blackWhiteSettings.light" labelFor="$clrLight"/>
+    <ColorPicker fx:id="clrLight" maxWidth="Infinity"/>
+    <Label text="%component.blackWhiteSettings.dark" labelFor="$clrDark"/>
+    <ColorPicker fx:id="clrDark" maxWidth="Infinity"/>
+</fx:root>

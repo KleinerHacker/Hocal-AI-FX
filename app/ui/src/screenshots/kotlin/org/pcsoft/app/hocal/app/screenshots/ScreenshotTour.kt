@@ -232,8 +232,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         dialog("dialog-error") { HocalDialog.error(main, error) }
     }
 
-    // The editor window of the first picture, after it was cropped and filtered: the filters with the chosen negative
-    // filter, then a drag with the crop tool, then the AI tab at 200 %. The versions are made in the editor itself, with
+    // The editor window of the first picture, after it was cropped and filtered: the filters, the tool window of each
+    // of them, then a drag with the crop tool, then the AI tab at 200 %. The versions are made in the editor itself, with
     // the clock moved ahead in between, so that they show different ages in the window opened afterwards.
     private fun imageEditor() {
         val clock = AppClock.clock
@@ -247,8 +247,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         // The version gets the time of the moment it is stored, so the clock moves on only afterwards.
         awaitActions()
         fx.run { AppClock.clock = Clock.offset(clock, later.minusMinutes(5)) }
-        chooseNegative(window)
-        val apply = fx.node(window.scene, "btnApply") as Button
+        val negative = openFilter(window, "negative")
+        val apply = fx.node(negative.scene, "btnApply") as Button
         fx.run {
             apply.fire()
             window.hide()
@@ -257,8 +257,17 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.run { AppClock.clock = Clock.offset(clock, later) }
 
         window = openEditor(medium)
-        chooseNegative(window)
         fx.picture(window, "image-editor")
+        // The tool window of each filter, those with settings with their controls.
+        listOf(
+            "negative" to "image-filter-negative",
+            "blackWhite" to "image-filter-black-white",
+            "grayscale" to "image-filter-grayscale",
+        ).forEach { (id, name) ->
+            val filterWindow = openFilter(window, id)
+            fx.picture(filterWindow, name)
+            fx.run { filterWindow.hide() }
+        }
         holdingEdit(medium) { fx.picture(window, "image-editor-editing") }
         drag(window, Point2D(120.0, 80.0), Point2D(420.0, 300.0), release = false)
         fx.picture(window, "image-editor-crop")
@@ -290,9 +299,12 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         return window as Stage
     }
 
-    private fun chooseNegative(window: Stage) {
-        val button = fx.node(window.scene, "operation-negative") as ToggleButton
-        fx.run { button.fire() }
+    // Presses the button of the filter [id] and returns the tool window it opens.
+    private fun openFilter(window: Stage, id: String): Stage {
+        val button = (fx.node(window.scene, "operation-$id") as Parent).let { entry ->
+            fx.run { entry.lookup("#btnFilter") as Button }
+        }
+        return fx.openWindow { button.fire() } as Stage
     }
 
     // Drags with the active tool from one pixel of the picture to another.

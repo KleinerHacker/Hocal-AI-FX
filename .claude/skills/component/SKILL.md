@@ -26,6 +26,7 @@ description: Architecture of a Java FX component (NOT a window) - structure, bin
     model; tree items only present the model
 * EVERYTHING the component shows or reads from outside is a PROPERTY of the component: `projectProperty`,
   `folderProperty`, `selectedFolderProperty`
+  * Offered only if production code binds or observes it; otherwise a plain `var` is enough (`ui-architecture`)
   * Typed with the model interface, `ObjectProperty<ProjectContainerModel?>`; the project root and a folder are one
     case, the holder `ProjectProperty` enters as `ProjectContainerModel`
   * The view model of the component owns the property and takes the model with a listener on it; before that the

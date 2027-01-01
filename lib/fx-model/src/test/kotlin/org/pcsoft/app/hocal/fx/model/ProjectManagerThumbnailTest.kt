@@ -29,6 +29,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailType
 import java.awt.image.BufferedImage
@@ -90,7 +91,7 @@ class ProjectManagerThumbnailTest {
     }
 
     private fun addVersion(medium: ProjectMediaModel): HistoryEntryModel =
-        ProjectManager.addHistoryEntry(medium, "Negative", png(2), FilterEntryData("negative"))
+        ProjectManager.addHistoryEntry(medium, "Negative", png(2), FilterEntryData(NegativeFilterSettings))
 
     private fun read(entry: HistoryEntryModel): ByteArray? = ProjectManager.thumbnail(entry)?.content
 

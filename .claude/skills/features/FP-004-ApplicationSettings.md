@@ -50,7 +50,7 @@ templates, recently used files and folders, and the direct actions "Settings" an
 
 * A successful "Open" puts the file at the front of `openRecent`, a successful "Save" or "Save As" at the front of
   both lists; a listed file moves to the front, a failed or cancelled operation changes nothing
-* Settings window: `ChromePane` window, 664 x 478 with its frame, modal to the main window; categories "General" (maximum of recent files,
+* Settings window: `ChromePane` window, 664 x 478 with its frame (resizable, not below that), modal to the main window; categories "General" (maximum of recent files,
   clearing them), "Appearance" (tile size, hover zoom) and "Image Editor" (step of the zoom); "OK" applies everything in one write, "Cancel", Escape and
   the close button discard it
 * "File" page: the pages "New", "Open" and "Save" and at the bottom the icon only actions "Settings" and "Exit";

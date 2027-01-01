@@ -30,6 +30,7 @@ import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.ScrollEvent
+import javafx.scene.layout.FlowPane
 import javafx.scene.layout.Pane
 import javafx.scene.paint.Color
 import javafx.stage.Modality
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -53,6 +55,7 @@ import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.component.ImageFilterButton
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageToolPanel
@@ -156,8 +159,20 @@ class ImageEditorWindowIT {
         assertEquals(1, historySize())
         val sides = (node("pnlSplit") as SplitPane).dividerPositions
         assertEquals(0.13, sides[0], 0.01)
-        assertEquals(0.85, sides[1], 0.01)
         assertEquals(0.55, (node("pnlRightSplit") as SplitPane).dividerPositions[0], 0.02)
+    }
+
+    /**
+     * Use case: no width of the right side is remembered: it holds exactly two filter buttons next to each other, and
+     * keeps that width when the window is widened.
+     */
+    @Test
+    fun rightSideHoldsTwoFiltersNextToEachOther() {
+        open()
+
+        assertTwoFiltersSideBySide()
+        fx { window.width = 1500.0 }
+        assertTwoFiltersSideBySide()
     }
 
     /**
@@ -296,6 +311,29 @@ class ImageEditorWindowIT {
     }
 
     /**
+     * Use case: a click on a filter opens its tool window over the editor, modal for it, with a preview. Until "Apply"
+     * nothing changes, and the window goes away with the editor.
+     */
+    @Test
+    fun aFilterOpensItsToolWindow() {
+        open()
+
+        fx { negative().fire() }
+
+        val tool = WaitForAsyncUtils.asyncFx(Callable { filterWindow() }).get()
+        assertSame(window, tool.owner)
+        assertEquals(Modality.WINDOW_MODAL, tool.modality)
+        assertEquals(WIDTH.toDouble(), tool.image?.width)
+        assertEquals(1, medium.historyModels.size)
+        assertEquals(Color.RED, shownColor())
+
+        fx { window.hide() }
+
+        assertFalse(tool.isShowing)
+        assertEquals(1, medium.historyModels.size)
+    }
+
+    /**
      * Use case: several edits follow each other. Every change of the picture adds exactly one version, the history list
      * shows each of them, newest first, and each edit works on the result of the one before.
      */
@@ -313,8 +351,7 @@ class ImageEditorWindowIT {
         assertEquals(50.0 to 40.0, shownSize())
         assertEquals(Color.CYAN, shownColor())
 
-        fx { apply().fire() }
-        awaitEdits()
+        applyNegative()
         assertEquals(4, historySize())
         assertEquals(Color.RED, shownColor())
 
@@ -538,9 +575,10 @@ class ImageEditorWindowIT {
         open()
 
         fx {
-            negative().fire()
-            apply().fire()
-            apply().fire()
+            repeat(2) {
+                negative().fire()
+                apply().fire()
+            }
         }
         awaitEdits()
 
@@ -590,8 +628,7 @@ class ImageEditorWindowIT {
         open()
 
         assertTrue(node("imgUnsupported").isVisible)
-        fx { negative().fire() }
-        assertTrue(apply().isDisabled)
+        assertTrue(negative().isDisabled)
         assertEquals(1, medium.historyModels.size)
     }
 
@@ -644,9 +681,10 @@ class ImageEditorWindowIT {
         open()
 
         fx {
-            negative().fire()
-            apply().fire()
-            apply().fire()
+            repeat(2) {
+                negative().fire()
+                apply().fire()
+            }
         }
 
         val alert = AlertSupport.shown()
@@ -682,6 +720,19 @@ class ImageEditorWindowIT {
     }
 
     /**
+     * Use case: the window was closed while the filters were still in the group "General". Their new group is open, as
+     * at first.
+     */
+    @Test
+    fun opensTheColourFiltersForTheFormerGeneralGroup() {
+        StatusStore(statusFile).save(remembered.copy(groups = ImageEditorWindowGroups("", "general")))
+
+        open()
+
+        assertEquals("color", (node("pnlFilters") as ImageFilterPanel).expandedGroup)
+    }
+
+    /**
      * Use case: the user arranges the window and closes it. Place, size, dividers, tab, zoom and groups are written to
      * the status file.
      */
@@ -711,11 +762,11 @@ class ImageEditorWindowIT {
         assertEquals(750.0, written.bounds.height, 1.0)
         assertFalse(written.maximized)
         assertEquals(0.25, written.dividers.toolsImage, 0.01)
-        assertEquals(0.75, written.dividers.imagePanels, 0.01)
+        assertEquals(0.75, checkNotNull(written.dividers.imagePanels), 0.01)
         assertEquals(0.6, written.dividers.filtersHistory, 0.02)
         assertEquals(ImageEditorWindowTabs.AI, written.tabs.rightTop)
         assertEquals(2.0, written.zoom)
-        assertEquals(ImageEditorWindowGroups("", "general"), written.groups)
+        assertEquals(ImageEditorWindowGroups("", "color"), written.groups)
     }
 
     /** Use case: a maximized window is remembered as maximized, together with the size it comes back to. */
@@ -770,6 +821,15 @@ class ImageEditorWindowIT {
     private fun status(key: String, argument: Int): String =
         MessageFormat.format(bundle.getString("component.imageStatusBar.$key"), argument)
 
+    private fun assertTwoFiltersSideBySide() = fx {
+        val negative = node("operation-negative")
+        val blackWhite = node("operation-blackWhite")
+        assertEquals(negative.boundsInParent.minY, blackWhite.boundsInParent.minY, 0.5)
+        assertTrue(blackWhite.boundsInParent.minX >= negative.boundsInParent.maxX)
+        // Two buttons of 72, the gap of 4 and the padding of 6 on each side.
+        assertEquals(160.0, (negative.parent as FlowPane).width, 2.0)
+    }
+
     private fun node(id: String): Node = checkNotNull(window.scene.lookup("#$id")) { "No node $id" }
 
     private fun tab(bar: String, id: String): ToggleButton = (node(bar) as Parent).lookup("#tab-$id") as ToggleButton
@@ -800,9 +860,18 @@ class ImageEditorWindowIT {
         Event.fireEvent(window.scene.root, KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, ctrl, false, false))
     }
 
-    private fun negative(): ToggleButton = node("operation-negative") as ToggleButton
+    private fun negative(): Button = (node("operation-negative") as ImageFilterButton).lookup("#btnFilter") as Button
 
-    private fun apply(): Button = node("btnApply") as Button
+    private fun filterWindow(): ImageFilterWindow =
+        Window.getWindows().filterIsInstance<ImageFilterWindow>().single { it.isShowing }
+
+    // "Apply" of the open tool window; on the FX thread only.
+    private fun apply(): Button {
+        val root = filterWindow().scene.root
+        root.applyCss()
+        root.layout()
+        return root.lookup("#btnApply") as Button
+    }
 
     private fun applyNegative() {
         fx { negative().fire() }

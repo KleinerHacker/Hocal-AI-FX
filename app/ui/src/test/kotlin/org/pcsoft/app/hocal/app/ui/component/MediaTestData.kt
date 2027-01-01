@@ -18,6 +18,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
@@ -40,7 +41,7 @@ internal object MediaTestData {
         HistoryEntry(id(n), extension, stamp, data)
 
     /** Creates a later history entry, the result of a filter, with fixed values and the given [extension]. */
-    fun edit(n: Long, extension: String): HistoryEntry = entry(n, extension, FilterEntryData("negative"))
+    fun edit(n: Long, extension: String): HistoryEntry = entry(n, extension, FilterEntryData(NegativeFilterSettings))
 
     /**
      * Creates a medium named [name] whose history holds one entry per given extension, in this order: the first one is

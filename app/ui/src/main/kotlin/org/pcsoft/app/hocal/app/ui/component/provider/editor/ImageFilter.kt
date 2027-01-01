@@ -12,7 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
-import javafx.scene.Node
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 
 /**
  * A filter of the image: an [ImageOperation] that computes a new image from all of its pixels. Every filter brings the
@@ -21,20 +21,20 @@ import javafx.scene.Node
  *
  * Both get the same input: the pixels as floats from 0 to 1, four per pixel (red, green, blue, alpha), row by row, the
  * width, the height and the settings.
+ *
+ * @param S The settings class of the filter; every filter has one of its own, also a filter without settings.
  */
-interface ImageFilter : ImageOperation {
+interface ImageFilter<S : FilterSettings> : ImageOperation {
+    /** The settings with every value at its default. */
+    val defaultSettings: S
+
+    override val id: String get() = defaultSettings.filterId
+
     /**
      * The computation on the processor: computes the pixels of the rows [rows] of [output] from [input]. It is called
      * from several threads at once, each with rows of its own; it may read all of [input].
      */
-    fun cpuKernel(
-        input: FloatArray,
-        output: FloatArray,
-        width: Int,
-        height: Int,
-        rows: IntRange,
-        settings: Map<String, String>,
-    )
+    fun cpuKernel(input: FloatArray, output: FloatArray, width: Int, height: Int, rows: IntRange, settings: S)
 
     /**
      * The computation on the GPU: the source of an OpenCL C program with the settings written into it.
@@ -43,16 +43,20 @@ interface ImageFilter : ImageOperation {
      * `const int width` and `const int height`. It runs once per pixel, with `get_global_id(0)` as the column and
      * `get_global_id(1)` as the row.
      */
-    fun gpuKernel(settings: Map<String, String>): String
+    fun gpuKernel(settings: S): String
 
-    /** The control of the settings, shown below the selected filter; `null` for a filter without settings. */
-    val settingsNode: Node? get() = null
+    /**
+     * Creates the controls of the settings; every filter window gets a set of its own, so that two windows never share
+     * them. `null` for a filter without settings.
+     */
+    fun createSettings(): FilterSettingsControls<S>? = null
 
-    /** The settings as chosen at the moment, as the history entry keeps them. */
-    val settings: Map<String, String> get() = emptyMap()
+    /** [settings] if they are those of this filter, otherwise the [defaultSettings]. */
+    fun settingsOrDefault(settings: FilterSettings?): S =
+        if (defaultSettings.javaClass.isInstance(settings)) defaultSettings.javaClass.cast(settings) else defaultSettings
 
     companion object {
         /** The filters of the application in the order they are shown; a new filter is registered here. */
-        fun standard(): List<ImageFilter> = listOf(NegativeFilter)
+        fun standard(): List<ImageFilter<*>> = listOf(NegativeFilter, BlackWhiteFilter, GrayscaleFilter)
     }
 }

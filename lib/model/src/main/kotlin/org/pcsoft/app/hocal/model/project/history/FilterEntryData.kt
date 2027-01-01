@@ -21,46 +21,37 @@ import tools.jackson.core.JsonToken
 import tools.jackson.databind.DeserializationContext
 import tools.jackson.databind.ValueDeserializer
 import tools.jackson.databind.annotation.JsonDeserialize
-import java.util.Collections
 
 /**
  * The data of a history entry a filter produced. It is a read-only value object: it never changes after its
  * creation, so it has no FX model.
  *
- * @param filterId id of the filter that produced the version, not empty.
- * @param settings settings the filter was applied with, as text by their names; the map is copied.
- * @throws IllegalArgumentException if [filterId] is empty or a setting has no value.
+ * @param settings The settings the filter was applied with; their class says which filter it was.
  */
 @JsonPropertyOrder("filterId", "settings")
-class FilterEntryData(filterId: String, settings: Map<String, String> = emptyMap()) : HistoryEntryData {
+class FilterEntryData(
+    /** The settings the filter was applied with; an empty object for a filter without settings. */
+    @get:JsonProperty("settings")
+    @get:JsonInclude(JsonInclude.Include.CUSTOM, valueFilter = NoValuesFilter::class)
+    val settings: FilterSettings,
+) : HistoryEntryData {
 
     /** Id of the filter that produced the version. */
     @get:JsonProperty("filterId")
-    val filterId: String = filterId
-
-    /** Settings the filter was applied with, by their names; unmodifiable and empty if there are none. */
-    @get:JsonProperty("settings")
-    @get:JsonInclude(JsonInclude.Include.NON_EMPTY)
-    val settings: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(settings))
-
-    init {
-        require(filterId.isNotEmpty()) { "The id of a filter must not be empty" }
-        // Java callers and the manifest can hand over null values despite the Kotlin type.
-        require((this.settings as Map<String, Any?>).values.none { it == null }) { "A filter setting needs a value" }
-    }
+    val filterId: String get() = settings.filterId
 
     override fun equals(other: Any?): Boolean =
-        this === other || other is FilterEntryData && filterId == other.filterId && settings == other.settings
+        this === other || other is FilterEntryData && settings == other.settings
 
-    override fun hashCode(): Int = 31 * filterId.hashCode() + settings.hashCode()
+    override fun hashCode(): Int = settings.hashCode()
 
-    override fun toString(): String = "FilterEntryData(filterId=$filterId, settings=$settings)"
+    override fun toString(): String = "FilterEntryData(settings=$settings)"
 
     private companion object {
 
         /**
-         * Creates the data read from a manifest, where missing or `null` [settings] mean none. Only text is
-         * accepted; Jackson on its own would turn a number or a boolean into text.
+         * Creates the data read from a manifest, where missing or `null` [settings] mean that no field is set. Only
+         * values of the right type are accepted; Jackson on its own would turn a number into text and back.
          */
         @JvmStatic
         @JsonCreator
@@ -69,10 +60,17 @@ class FilterEntryData(filterId: String, settings: Map<String, String> = emptyMap
             @JsonDeserialize(using = TextDeserializer::class)
             filterId: String,
             @JsonProperty("settings")
-            @JsonDeserialize(contentUsing = TextDeserializer::class)
-            settings: Map<String, String>?,
-        ): FilterEntryData = FilterEntryData(filterId, settings ?: emptyMap())
+            settings: FilterSettingsDocument?,
+        ): FilterEntryData = FilterEntryData((settings ?: FilterSettingsDocument()).settingsOf(filterId))
     }
+}
+
+/** A value that equals it is not written: a filter without settings has no `settings` mapping in the manifest. */
+internal class NoValuesFilter {
+
+    override fun equals(other: Any?): Boolean = other is FilterSettings && other.hasNoValues()
+
+    override fun hashCode(): Int = 0
 }
 
 /** Reads a [String] from a text value only. */

@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.data
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonPropertyOrder
 
@@ -19,13 +20,16 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  * The positions of the three dividers of the image editor window, each from `0.0` to `1.0` of its split pane.
  *
  * @property toolsImage the divider between the tools and the picture, from the left
- * @property imagePanels the divider between the picture and the panels on the right, from the left
+ * @property imagePanels the divider between the picture and the panels on the right, from the left; `null` while none
+ * is remembered: the panels are then as wide as two filter buttons next to each other
  * @property filtersHistory the divider between the filter or AI panel and the history, from the top
  */
 @JsonPropertyOrder("toolsImage", "imagePanels", "filtersHistory")
 data class ImageEditorWindowDividers(
     @get:JsonProperty("toolsImage") val toolsImage: Double = DEFAULT_TOOLS_IMAGE,
-    @get:JsonProperty("imagePanels") val imagePanels: Double = DEFAULT_IMAGE_PANELS,
+    @get:JsonProperty("imagePanels")
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val imagePanels: Double? = null,
     @get:JsonProperty("filtersHistory") val filtersHistory: Double = DEFAULT_FILTERS_HISTORY,
 ) {
 
@@ -33,23 +37,22 @@ data class ImageEditorWindowDividers(
         /** Default position of the divider between the tools and the picture. */
         const val DEFAULT_TOOLS_IMAGE = 0.13
 
-        /** Default position of the divider between the picture and the panels on the right. */
-        const val DEFAULT_IMAGE_PANELS = 0.85
-
         /** Default position of the divider between the upper panel and the history. */
         const val DEFAULT_FILTERS_HISTORY = 0.55
 
-        /** Reads the dividers; a missing or unusable position has its default. */
+        /** Reads the dividers; a missing or unusable position has its default, that of the right side none. */
         internal fun of(
             document: ImageEditorDividersDocument?,
             problems: MutableList<String>,
         ): ImageEditorWindowDividers {
-            fun position(value: Double?, key: String, default: Double) =
-                value?.limited("imageEditorWindow.dividers.$key", problems, 0.0, 1.0) ?: default
+            fun remembered(value: Double?, key: String) =
+                value?.limited("imageEditorWindow.dividers.$key", problems, 0.0, 1.0)
+
+            fun position(value: Double?, key: String, default: Double) = remembered(value, key) ?: default
 
             return ImageEditorWindowDividers(
                 toolsImage = position(document?.toolsImage, "toolsImage", DEFAULT_TOOLS_IMAGE),
-                imagePanels = position(document?.imagePanels, "imagePanels", DEFAULT_IMAGE_PANELS),
+                imagePanels = remembered(document?.imagePanels, "imagePanels"),
                 filtersHistory = position(document?.filtersHistory, "filtersHistory", DEFAULT_FILTERS_HISTORY),
             )
         }

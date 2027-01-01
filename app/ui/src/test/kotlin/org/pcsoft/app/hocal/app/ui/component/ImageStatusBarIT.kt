@@ -43,6 +43,7 @@ import org.pcsoft.app.hocal.async.TaskState
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.awt.image.BufferedImage
@@ -144,7 +145,7 @@ class ImageStatusBarIT {
         TaskInfo(id, "filter", TaskPriority.LOW, "Sunset", "Negative", false, tag, TaskState.WAITING, true, true)
 
     private fun addVersion(content: ByteArray) = fx {
-        ProjectManager.addHistoryEntry(medium, "Negative", content, FilterEntryData("negative"))
+        ProjectManager.addHistoryEntry(medium, "Negative", content, FilterEntryData(NegativeFilterSettings))
     }
 
     /**

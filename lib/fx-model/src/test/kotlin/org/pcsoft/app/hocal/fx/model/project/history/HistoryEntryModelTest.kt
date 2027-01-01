@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.fx.model.project.entry
 import org.pcsoft.app.hocal.fx.model.project.uuid
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 
@@ -91,7 +92,7 @@ class HistoryEntryModelTest {
         root.assertField(model.idProperty, { pojo.id }, uuid(200), uuid(201))
         root.assertField(model.extensionProperty, { pojo.extension }, "jpg", "webp")
         root.assertField(model.createdProperty, { pojo.created }, LATER, LATEST)
-        root.assertField(model.dataProperty, { pojo.data }, FilterEntryData("negative"), CropEntryData(0, 0, 640, 480))
+        root.assertField(model.dataProperty, { pojo.data }, FilterEntryData(NegativeFilterSettings), CropEntryData(0, 0, 640, 480))
         root.assertField(model.nameProperty, { pojo.name }, "Negative", "Crop")
         assertEquals(15, parentEvents)
         model.id = uuid(202)

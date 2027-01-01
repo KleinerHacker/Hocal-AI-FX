@@ -12,16 +12,21 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.event.Event
+import javafx.event.EventType
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 
 /**
- * The list of the image filters inside [ImageFilterPanel]: an [ImageOperationPanel] without preselection. It is empty
- * at first, so it can be declared in an FXML file, and gets its filters through [showFilters].
+ * The user has chosen a filter; opening its window is the job of the handler.
+ *
+ * @property filter the chosen filter
  */
-class ImageFilterList : ImageOperationPanel<ImageFilter>(emptyList(), preselected = false) {
+class ImageFilterEvent(val filter: ImageFilter<*>) : Event(TYPE) {
 
-    /** Shows [filters] in the order given; called once. */
-    fun showFilters(filters: List<ImageFilter>) {
-        showOperations(filters)
+    /** The type of this event. */
+    companion object {
+        /** Type of an [ImageFilterEvent]. */
+        @JvmField
+        val TYPE: EventType<ImageFilterEvent> = EventType(Event.ANY, "HOCAL_IMAGE_FILTER")
     }
 }

@@ -105,7 +105,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-licences-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-licences-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -116,6 +126,9 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew licensee --stacktrace --info
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Compiling only needs the platform independent JavaFX API, so one runner is enough here.
   build:
@@ -135,7 +148,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -145,7 +168,14 @@ jobs:
           # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
-        run: ./gradlew build -x test --stacktrace --info
+        run: ./gradlew build -x test -x integrationTest --stacktrace --info
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
+
+  # Gradle cache: one cache per job type and operating system, because a cache entry is immutable and a shared one
+  # only ever holds what the first finished job downloaded. The daemon is stopped at the end of each job, otherwise
+  # its lock files keep Windows from saving the cache.
 
   # Developer tests (plain, unsuffixed test classes). The regular pipeline runs on Linux only; the release workflow
   # tests on Linux and Windows.
@@ -166,7 +196,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-developer-test-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            gradle-${{ runner.os }}-developer-test-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -187,6 +228,9 @@ jobs:
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew test --stacktrace --info
 
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
+
   # Integration tests ("...IT") cover a complete feature or aim at performance, per the `testing`
   # skill, and run apart from the plain developer tests.
   integration-test:
@@ -206,7 +250,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-integration-test-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            gradle-${{ runner.os }}-integration-test-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -224,6 +279,26 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew integrationTest --stacktrace --info
+
+      # The report needs the results of every test, so this runs the developer tests here once more.
+      - name: Coverage report (Kover)
+        env:
+          HOCAL_OPENCL_REQUIRED: true
+          # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
+          PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
+          PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
+        run: ./gradlew koverXmlReport --stacktrace
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kover-report
+          path: '**/build/reports/kover/**'
+          if-no-files-found: warn
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Pictures of the user interface, rendered without a screen, as a download of the run. They check nothing about the
   # look; the job fails only if a picture cannot be taken. The release workflow takes none.
@@ -246,7 +321,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-screenshots-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-build-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            gradle-${{ runner.os }}-screenshots-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -265,6 +351,9 @@ jobs:
           path: app/ui/build/screenshots/*.png
           retention-days: 1
           if-no-files-found: error
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop
 
   # Build the docs as a generation test (mkdocs --strict) on every push and PR. No deployment here.
   validate-docs:
@@ -292,7 +381,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-docs-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-docs-
+            gradle-${{ runner.os }}-
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -303,3 +402,6 @@ jobs:
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
         run: ./gradlew buildDocs --stacktrace --info
+
+      - name: Stop Gradle daemon
+        run: ./gradlew --stop

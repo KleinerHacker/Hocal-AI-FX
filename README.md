@@ -28,7 +28,7 @@ The context menu of the folder tree creates, renames, cuts, copies, pastes and d
 properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
 and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
 tree takes the same shortcuts while it has the focus. A double click on an image opens the image editor in a window of
-its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, a negative filter and the history of the image; every change is a new version.
+its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color filters "Negative", "Black and White" and "Grayscale" with a preview window, and the history of the image; every change is a new version.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|

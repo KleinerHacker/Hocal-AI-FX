@@ -1,0 +1,4 @@
+/* The heading of a section within a category of the settings. */
+.settings-heading {
+    -fx-font-weight: bold;
+}

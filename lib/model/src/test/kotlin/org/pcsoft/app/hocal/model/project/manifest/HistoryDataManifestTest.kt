@@ -21,7 +21,10 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
+import org.pcsoft.app.hocal.model.project.history.GrayscaleFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
@@ -109,28 +112,66 @@ class HistoryDataManifestTest {
     }
 
     /**
-     * Use case: filter data with settings is written with type, id and settings and read back equal.
+     * Use case: filter data with settings is written with type, id and typed settings and read back equal.
      */
     @Test
     fun `filter data with settings round trips`() {
-        val yaml = assertRoundTrip(project(FilterEntryData("brightness", mapOf("amount" to "0.5", "mode" to "soft"))))
-        assertTrue(yaml.contains("filter") && yaml.contains("filterId") && yaml.contains("settings")) { yaml }
+        val settings = BlackWhiteFilterSettings(0.25, true, "#FFCC00", "#102030")
+        val yaml = assertRoundTrip(project(FilterEntryData(settings)))
+        listOf("filterId: ", "settings:", "threshold: 0.25", "inverted: true").forEach {
+            assertTrue(yaml.contains(it)) { yaml }
+        }
     }
 
     /**
-     * Use case: empty settings are not written; missing and `null` settings read as none.
+     * Use case: a filter without settings writes no settings; missing, `null` and empty settings read as its empty
+     * object.
      */
     @Test
     fun `filter data without settings omits and tolerates them`() {
-        val yaml = assertRoundTrip(project(FilterEntryData("negative")))
+        val negative = FilterEntryData(NegativeFilterSettings)
+        val yaml = assertRoundTrip(project(negative))
         assertFalse(yaml.contains("settings")) { yaml }
         val data = listOf("type: filter", "filterId: negative")
-        assertEquals(FilterEntryData("negative"), readEntry(manifest(data)).data)
-        assertEquals(FilterEntryData("negative"), readEntry(manifest(data + "settings: null")).data)
+        assertEquals(negative, readEntry(manifest(data)).data)
+        assertEquals(negative, readEntry(manifest(data + "settings: null")).data)
+        assertEquals(negative, readEntry(manifest(data + "settings: {}")).data)
     }
 
     /**
-     * Use case: filter data without a usable id, or with a setting that is no text, is a structural fault.
+     * Use case: a setting that is missing in the manifest has its default.
+     */
+    @Test
+    fun `missing filter settings have their defaults`() {
+        val data = listOf("type: filter", "filterId: blackWhite")
+        assertEquals(FilterEntryData(BlackWhiteFilterSettings()), readEntry(manifest(data)).data)
+        assertEquals(
+            FilterEntryData(BlackWhiteFilterSettings(threshold = 1.0)),
+            readEntry(manifest(data + "settings:" + "  threshold: 1")).data,
+        )
+    }
+
+    /**
+     * Use case: the weights of the grayscale filter are written and read back equal; a missing one has its default.
+     */
+    @Test
+    fun `grayscale settings round trip`() {
+        val yaml = assertRoundTrip(project(FilterEntryData(GrayscaleFilterSettings(0.9, 0.3, 0.1))))
+        listOf("filterId: ", "red: 0.9", "green: 0.3", "blue: 0.1").forEach {
+            assertTrue(yaml.contains(it)) { yaml }
+        }
+
+        val data = listOf("type: filter", "filterId: grayscale")
+        assertEquals(FilterEntryData(GrayscaleFilterSettings()), readEntry(manifest(data)).data)
+        assertEquals(
+            FilterEntryData(GrayscaleFilterSettings(red = 1.0)),
+            readEntry(manifest(data + "settings:" + "  red: 1")).data,
+        )
+    }
+
+    /**
+     * Use case: filter data without a known id, with a setting of another filter or with a value of the wrong type or
+     * range is a structural fault.
      */
     @Test
     fun `faulty filter data is rejected`() {
@@ -138,9 +179,18 @@ class HistoryDataManifestTest {
         assertRejected("type: filter", "filterId: null")
         assertRejected("type: filter", "filterId: \"\"")
         assertRejected("type: filter", "filterId: 5")
-        assertRejected("type: filter", "filterId: brightness", "settings:", "  amount: 5")
-        assertRejected("type: filter", "filterId: brightness", "settings:", "  amount: null")
-        assertRejected("type: filter", "filterId: brightness", "unknown: 1")
+        assertRejected("type: filter", "filterId: brightness")
+        assertRejected("type: filter", "filterId: negative", "unknown: 1")
+        assertRejected("type: filter", "filterId: negative", "settings:", "  threshold: 0.5")
+        listOf(
+            "threshold: \"0.5\"", "threshold: 2", "threshold: -0.1", "inverted: \"true\"", "inverted: 1",
+            "light: 5", "light: red", "dark: \"#12\"", "amount: 1",
+        ).forEach { assertRejected("type: filter", "filterId: blackWhite", "settings:", "  $it") }
+        listOf("red: \"0.5\"", "green: 2", "blue: -0.1", "threshold: 0.5").forEach {
+            assertRejected("type: filter", "filterId: grayscale", "settings:", "  $it")
+        }
+        assertRejected("type: filter", "filterId: blackWhite", "settings:", "  red: 0.5")
+        assertRejected("type: filter", "filterId: negative", "settings:", "  blue: 0.5")
     }
 
     /**

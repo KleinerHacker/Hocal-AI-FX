@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component.provider.editor
 
+import org.pcsoft.app.hocal.model.project.history.FilterSettings
 import java.util.stream.IntStream
 
 /**
@@ -22,12 +23,12 @@ import java.util.stream.IntStream
 internal class CpuFilterExecutor(
     private val stripes: Int = Runtime.getRuntime().availableProcessors(),
 ) : FilterExecutor {
-    override fun run(
-        filter: ImageFilter,
+    override fun <S : FilterSettings> run(
+        filter: ImageFilter<S>,
         input: FloatArray,
         width: Int,
         height: Int,
-        settings: Map<String, String>,
+        settings: S,
     ): FloatArray {
         val output = FloatArray(input.size)
         compute(filter, input, output, width, height, 0 until height, settings)
@@ -44,14 +45,14 @@ internal class CpuFilterExecutor(
     }
 
     /** Computes the [rows] of [output], in parallel stripes. */
-    fun compute(
-        filter: ImageFilter,
+    fun <S : FilterSettings> compute(
+        filter: ImageFilter<S>,
         input: FloatArray,
         output: FloatArray,
         width: Int,
         height: Int,
         rows: IntRange,
-        settings: Map<String, String>,
+        settings: S,
     ) {
         val size = rows.count()
         val count = maxOf(1, minOf(stripes, size))

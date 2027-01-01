@@ -38,7 +38,8 @@ demonstrative content per area, not a finished editor.
 * Zoom with `Ctrl` + wheel, the ribbon (tab "View", group "Zoom": in, out, reset; no "File" tab) and `Ctrl` with plus,
   minus and 0, from 50 to 200 %; a smaller image stays centred
     * The setting `imageEditor.zoomStep` (10 % by default) is the step of all three; the steps count from 100 %
-* Tools and filters sit in groups of an accordion; exactly one tool is always active, a filter is chosen and applied
+* Tools and filters sit in groups of an accordion; exactly one tool is always active; a filter opens its tool window
+  (`ImageFilterWindow`, changed after the feature) with preview, settings, "Apply" and "Cancel"
 * Every change is stored at once as a new history entry; `ImageEdit` is the only result an operation can report
 * A filter has a kernel for the GPU and a version for the processor with the same result; without an OpenCL device the
   status bar of the main window warns
@@ -55,6 +56,8 @@ demonstrative content per area, not a finished editor.
 * A removed or replaced medium closes its window, a moved one is handed to it again as its new model
 * The project file stays readable: `name` is optional, the file version stays `1`
 * `FilterEntryData` and `CropEntryData` have no FX models of their own
+* The settings of a filter are a class of its own (`FilterSettings` of `lib/model`, empty for the negative), which the
+  kernels compute with and the history entry keeps (changed after the feature)
 * Only the first entry of a history is `original`
 
 ## 4. Known Limits
