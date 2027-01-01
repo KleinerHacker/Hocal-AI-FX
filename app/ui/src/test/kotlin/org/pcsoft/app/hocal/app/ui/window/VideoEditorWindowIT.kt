@@ -229,6 +229,19 @@ class VideoEditorWindowIT {
         assertEquals(0.75, slider("sldVolume").value)
     }
 
+    /** Use case: the button of the endless loop and the loop of the video are one value, in both directions. */
+    @Test
+    fun loopButtonSetsTheLoop() {
+        open()
+        assertFalse(toggle("tglLoop").isSelected)
+
+        onFx { toggle("tglLoop").fire() }
+        assertTrue(video().loop)
+
+        onFx { video().loop = false }
+        assertFalse(toggle("tglLoop").isSelected)
+    }
+
     /**
      * Use case: the space key plays and pauses from anywhere, also while a button has the key: the button is not
      * pressed as well.
@@ -353,7 +366,7 @@ class VideoEditorWindowIT {
         assertEquals(VideoPlayerState.FAILED, state())
     }
 
-    /** Use case: the window was closed before. It opens again with the remembered place, sides, tab and volume. */
+    /** Use case: the window was closed before. It opens again with the remembered place, sides, tab, volume and loop. */
     @Test
     fun opensWithTheRememberedState() {
         StatusStore(statusFile).save(
@@ -363,6 +376,7 @@ class VideoEditorWindowIT {
                 tabs = VideoEditorWindowTabs(VideoEditorWindowTabs.AI),
                 groups = VideoEditorWindowGroups(filters = ""),
                 volume = 0.3,
+                loop = true,
             ),
         )
 
@@ -377,6 +391,7 @@ class VideoEditorWindowIT {
         assertEquals(0.7, sides[1], 0.01)
         assertTrue(tab("barRightTop", "ai").isSelected)
         assertEquals(0.3, slider("sldVolume").value)
+        assertTrue(toggle("tglLoop").isSelected)
     }
 
     /** Use case: the user arranges the window and closes it; the state is written to the status file. */
@@ -392,6 +407,7 @@ class VideoEditorWindowIT {
             (node("pnlSplit") as SplitPane).setDividerPositions(0.25, 0.75)
             tab("barRightTop", "ai").fire()
             slider("sldVolume").value = 0.5
+            toggle("tglLoop").fire()
         }
         onFx { window.hide() }
 
@@ -401,6 +417,7 @@ class VideoEditorWindowIT {
         assertEquals(0.25, written.dividers.toolsVideo, 0.01)
         assertEquals(VideoEditorWindowTabs.AI, written.tabs.rightTop)
         assertEquals(0.5, written.volume)
+        assertTrue(written.loop)
     }
 
     /** Use case: the window is closed while the video plays. No player thread and no process of FFmpeg is left. */
@@ -443,6 +460,8 @@ class VideoEditorWindowIT {
     private fun button(id: String): Button = node(id) as Button
 
     private fun slider(id: String): Slider = node(id) as Slider
+
+    private fun toggle(id: String): ToggleButton = node(id) as ToggleButton
 
     private fun label(id: String): String = (node(id) as Label).text
 

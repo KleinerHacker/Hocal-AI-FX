@@ -43,6 +43,7 @@ class VideoEditorWindowStatusTest {
         tabs = VideoEditorWindowTabs(VideoEditorWindowTabs.AI),
         groups = VideoEditorWindowGroups(tools = "general", filters = ""),
         volume = 0.25,
+        loop = true,
     )
 
     private val main = MainWindowStatus(WindowBounds(1.0, 2.0, 1100.0, 750.0), false, MainWindowDividers(0.3))
@@ -57,7 +58,7 @@ class VideoEditorWindowStatusTest {
 
     /**
      * Use case: nothing was remembered yet. The window is 1200 x 800 without a position, not maximized, with narrow
-     * sides, the filters chosen, with the groups as they start and at full volume. No file is created by asking.
+     * sides, the filters chosen, with the groups as they start, at full volume and without loop. No file is created by asking.
      */
     @Test
     fun defaultsWithoutFile() {
@@ -73,6 +74,7 @@ class VideoEditorWindowStatusTest {
         assertNull(loaded.groups.tools)
         assertNull(loaded.groups.filters)
         assertEquals(1.0, loaded.volume)
+        assertFalse(loaded.loop)
         assertFalse(Files.exists(file))
     }
 
@@ -99,10 +101,10 @@ class VideoEditorWindowStatusTest {
     /** Use case: values of a wrong type give their defaults and a warning each. */
     @Test
     fun wrongTypesGiveDefaultsAndProblems() {
-        val loaded = read("maximized: maybe\nvolume: loud\ndividers: wide\ntabs:\n  rightTop: 3\n")
+        val loaded = read("maximized: maybe\nvolume: loud\nloop: often\ndividers: wide\ntabs:\n  rightTop: 3\n")
 
         assertEquals(VideoEditorWindowStatus.DEFAULT, loaded)
-        assertEquals(4, problems.size)
+        assertEquals(5, problems.size)
     }
 
     /** Use case: values outside of their limits are limited: size, volume and the three dividers. */

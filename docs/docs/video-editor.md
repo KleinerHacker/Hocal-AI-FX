@@ -23,7 +23,7 @@ images can be open at the same time, and you can go on working in the main windo
 
 ## Playing the video
 
-The video is shown paused at its start and does not repeat. The bar below it plays it:
+The video is shown paused at its start and repeats only if you ask for it. The bar below it plays it:
 
 | Control            | Keyboard | Effect                                                            |
 |--------------------|----------|-------------------------------------------------------------------|
@@ -31,6 +31,7 @@ The video is shown paused at its start and does not repeat. The bar below it pla
 | Position slider    | -        | Jumps to a place; while you drag it, the jump happens when you let go |
 | Time               | -        | Where the video is and how long it is                             |
 | Volume slider      | -        | How loud the sound is                                             |
+| **Endless loop**   | -        | While pressed, the video starts again at its end                  |
 
 If the video cannot be played, a message stands in its place and the controls are disabled.
 
@@ -68,7 +69,7 @@ their row or play all the time.
 ## What is remembered
 
 The window opens the way you closed it last: position, size, maximized or not, the three dividers, the chosen tab, the
-open groups of the tools and filters and the volume. There is one state for all video windows, so the window closed last wins. The
+open groups of the tools and filters, the volume and the endless loop. There is one state for all video windows, so the window closed last wins. The
 first window is 1200 x 800 and centered over the main window.
 
 The values are kept in the file `status.yaml` in the folder `.hocal-ai` of your home directory, under the key
@@ -92,6 +93,7 @@ videoEditorWindow:
     tools: general
     filters: color
   volume: 1.0
+  loop: false
 ```
 
 | Key below `videoEditorWindow` | Meaning                                                      | Default    |
@@ -105,3 +107,4 @@ videoEditorWindow:
 | `tabs.rightTop`               | Chosen tab, `filters` or `ai`                                | `filters`  |
 | `groups.tools`, `.filters`    | Open group; an empty text for all groups closed              | none       |
 | `volume`                      | Loudness of the sound, from `0.0` to `1.0`                   | `1.0`      |
+| `loop`                        | Whether a video starts again at its end                      | `false`    |

@@ -22,6 +22,7 @@ import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.Slider
 import javafx.scene.control.SplitPane
+import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.util.Duration
@@ -98,6 +99,9 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     private lateinit var sldVolume: Slider
 
     @FXML
+    private lateinit var tglLoop: ToggleButton
+
+    @FXML
     private lateinit var pnlFilters: ImageFilterPanel
 
     @FXML
@@ -166,6 +170,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
             ),
         )
         sldVolume.valueProperty().bindBidirectional(vidView.volumeProperty)
+        tglLoop.selectedProperty().bindBidirectional(vidView.loopProperty)
 
         // The slider follows the video and seeks it; a drag seeks once, when it is released.
         vidView.positionProperty.addListener { _, _, _ -> showPosition() }
@@ -205,12 +210,13 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         }
     }
 
-    /** Restores what can be set before the window is shown: the chosen tab, the open groups and the volume. */
+    /** Restores what can be set before the window is shown: the chosen tab, the open groups, volume and loop. */
     fun restore(status: VideoEditorWindowStatus) {
         barRightTop.selectedTab = barRightTop.tabs.first { it.id == status.tabs.rightTop }
         status.groups.tools?.let { pnlTools.expandedGroup = it }
         status.groups.filters?.let { pnlFilters.expandedGroup = it }
         vidView.volume = status.volume
+        vidView.loop = status.loop
     }
 
     /**
@@ -250,6 +256,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
             filters = pnlFilters.expandedGroup.orEmpty(),
         ),
         volume = vidView.volume,
+        loop = vidView.loop,
     )
 
     /** Called by the FXML loader for the button "Play". */

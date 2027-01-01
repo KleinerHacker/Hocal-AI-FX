@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
@@ -25,7 +26,7 @@ import java.time.Duration
 
 /**
  * Shows and plays one video (Component, View, ViewModel, Controller): the bridge between the video player of the
- * application and Java FX. The picture is centred and keeps its ratio. A video opens paused and does not loop.
+ * application and Java FX. The picture is centred and keeps its ratio. A video opens paused; it loops only if asked for, see [loop].
  *
  * A player exists only while the component is on screen and has a [source]. Off screen the player and the picture are
  * released; [position], [duration], [resolution] and [frameRate] stay, and on screen again the video is opened paused at that position. Its content
@@ -92,6 +93,14 @@ class VideoView : StackPane() {
     var volume: Double
         get() = volumeProperty.get()
         set(value) = volumeProperty.set(value)
+
+    /** Whether the video starts again at its end; `false` at first. */
+    val loopProperty: BooleanProperty get() = viewModel.loop
+
+    /** Value of [loopProperty]. */
+    var loop: Boolean
+        get() = loopProperty.get()
+        set(value) = loopProperty.set(value)
 
     /** Plays from the position, after the end from the start; does nothing without a player. */
     fun play() = viewModel.play()

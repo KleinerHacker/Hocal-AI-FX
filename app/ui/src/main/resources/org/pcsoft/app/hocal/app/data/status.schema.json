@@ -208,7 +208,7 @@
       "type": "object",
       "description": "State of the video window, taken from the one closed last. Missing until one was closed.",
       "additionalProperties": false,
-      "required": ["bounds", "maximized", "dividers", "tabs", "groups", "volume"],
+      "required": ["bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop"],
       "properties": {
         "bounds": {
           "$ref": "#/$defs/videoEditorWindowBounds"
@@ -233,6 +233,11 @@
           "maximum": 1,
           "default": 1,
           "description": "Volume of the sound, 1 as recorded."
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a video starts again at its end."
         }
       }
     },

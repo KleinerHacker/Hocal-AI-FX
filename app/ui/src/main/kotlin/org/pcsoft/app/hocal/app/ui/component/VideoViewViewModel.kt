@@ -14,10 +14,12 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
 import javafx.application.Platform
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.image.Image
@@ -52,6 +54,9 @@ class VideoViewViewModel : ViewModel {
     val volume: DoubleProperty = object : SimpleDoubleProperty(this, "volume", 1.0) {
         override fun set(newValue: Double) = super.set(newValue.coerceIn(0.0, 1.0))
     }
+
+    /** Whether the video starts again at its end. */
+    val loop: BooleanProperty = SimpleBooleanProperty(this, "loop")
 
     private val stateWrapper = ReadOnlyObjectWrapper<VideoPlayerState?>(this, "state")
 
@@ -102,6 +107,7 @@ class VideoViewViewModel : ViewModel {
             open()
         }
         volume.addListener { _, _, value -> player?.volume = value.toDouble() }
+        loop.addListener { _, _, value -> player?.loop = value }
     }
 
     /** The component came on screen: opens the video at the position it was left at. */
@@ -137,6 +143,7 @@ class VideoViewViewModel : ViewModel {
         val opened = Session()
         session = opened
         player = controller.open(content, volume.get(), positionWrapper.get(), opened, opened)
+        player?.loop = loop.get()
         stateWrapper.set(if (player == null) VideoPlayerState.FAILED else VideoPlayerState.OPENING)
     }
 

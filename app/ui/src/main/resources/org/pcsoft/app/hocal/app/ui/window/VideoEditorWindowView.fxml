@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -82,6 +83,14 @@
                                 <Label fx:id="lblTime" minWidth="-Infinity"/>
                                 <HocalIcon name="volume"/>
                                 <Slider fx:id="sldVolume" max="1.0" prefWidth="90.0" minWidth="-Infinity"/>
+                                <ToggleButton fx:id="tglLoop" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.loop"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="loop"/>
+                                    </graphic>
+                                </ToggleButton>
                             </HBox>
                         </bottom>
                     </BorderPane>

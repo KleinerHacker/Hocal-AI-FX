@@ -198,6 +198,40 @@ class VideoViewIT {
         assertArrayEquals(sought, onFx { pixels() })
     }
 
+    /** Use case: a video asked to loop starts again at its end and goes on playing. */
+    @Test
+    fun loopsWhenAskedBeforeItOpens() {
+        onFx { view.loop = true }
+        open(video())
+        onFx { view.play() }
+
+        assertStartsAgain()
+    }
+
+    /** Use case: the loop is switched on while the video is open. */
+    @Test
+    fun loopsWhenAskedWhileItIsOpen() {
+        open(video())
+        onFx {
+            view.loop = true
+            view.play()
+        }
+
+        assertStartsAgain()
+    }
+
+    // The position goes back while the video is still playing.
+    private fun assertStartsAgain() {
+        var last = Duration.ZERO
+        await {
+            val now = onFx { view.position }
+            val back = now < last
+            last = now
+            back
+        }
+        assertEquals(VideoPlayerState.PLAYING, onFx { view.state })
+    }
+
     /** Use case: the volume is the recorded one at first and stays between silent and that. */
     @Test
     fun keepsTheVolumeInItsRange() {

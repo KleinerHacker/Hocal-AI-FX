@@ -55,10 +55,10 @@ content of a project is written to disk in the clear.
 * A double click on a video tile opens it, one window per medium, handled like the image editor windows; without FFmpeg
   a message appears instead
 * Ribbon tab "View" without content; tool "Trim Sequence" in the group "General" of `ui.component.VideoToolPanel`, filters and AI tab without function; history of the medium;
-  play and pause (space key), position, time, volume; the video starts paused and does not loop
+  play and pause (space key), position, time, volume, endless loop; the video starts paused
 * Status bar of its own: resolution, frame rate, length and size on the left; versions, total size and background actions of the medium on the
   right
-* `status.yaml`: `videoEditorWindow` with bounds, dividers, tab, open tool and filter group and volume
+* `status.yaml`: `videoEditorWindow` with bounds, dividers, tab, open tool and filter group, volume and loop
 
 ## Decisions That Differ From The Plan
 
