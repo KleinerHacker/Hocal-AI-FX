@@ -15,7 +15,6 @@ package org.pcsoft.app.hocal.thumbnail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -24,12 +23,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.pcsoft.app.hocal.video.ContentSource
 import java.awt.Color
 import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
+import java.nio.channels.SeekableByteChannel
 import javax.imageio.ImageIO
 
 /**
@@ -58,7 +57,7 @@ class ImageThumbnailCreatorTest {
     private fun image(content: ByteArray): Thumbnail = Thumbnail(ThumbnailType.IMAGE, content)
 
     private fun create(content: ByteArray): BufferedImage {
-        val created = creator.create(content.inputStream())
+        val created = creator.create(content.asSource())
         assertEquals(ThumbnailType.IMAGE, created.type)
         val thumbnail = created.content
         assertArrayEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), thumbnail.copyOf(4))
@@ -143,7 +142,7 @@ class ImageThumbnailCreatorTest {
         val cut = picture(300, 300).let { it.copyOf(it.size / 2) }
 
         for (content in listOf("no image".toByteArray(), ByteArray(0), cut)) {
-            assertThrows(ThumbnailException::class.java) { creator.create(content.inputStream()) }
+            assertThrows(ThumbnailException::class.java) { creator.create(content.asSource()) }
         }
     }
 
@@ -154,7 +153,7 @@ class ImageThumbnailCreatorTest {
     @ParameterizedTest
     @CsvSource("1, 1", "512, 144", "1000, 2000")
     fun `a created thumbnail is recognized`(width: Int, height: Int) {
-        val created = creator.create(picture(width, height).inputStream())
+        val created = creator.create(picture(width, height).asSource())
 
         assertTrue(creator.isUsable(created))
         assertTrue(ThumbnailCreator.canShow(created))
@@ -195,34 +194,31 @@ class ImageThumbnailCreatorTest {
     }
 
     /**
-     * Use case: a stream that fails while it is read is a problem of the source, not of the picture; its own error
+     * Use case: a content that fails while it is read is a problem of the source, not of the picture; its own error
      * arrives at the caller.
      */
     @Test
-    fun `a failing stream keeps its error`() {
+    fun `a failing content keeps its error`() {
         val failure = IOException("disk failure")
-        val failing = object : InputStream() {
-            override fun read(): Int = throw failure
+        val failing = object : ContentSource {
+            override val size: Long = 1
+
+            override fun open(): SeekableByteChannel = throw failure
         }
 
         assertSame(failure, assertThrows(IOException::class.java) { creator.create(failing) })
     }
 
     /**
-     * Use case: the stream belongs to the caller and is not closed.
+     * Use case: what the creator opens of the content it closes again.
      */
     @Test
-    fun `the given stream stays open`() {
-        var closed = false
-        val input = object : ByteArrayInputStream(picture(4, 4)) {
-            override fun close() {
-                closed = true
-            }
-        }
+    fun `the opened content is closed`() {
+        val content = picture(4, 4).asSource()
 
-        creator.create(input)
+        creator.create(content)
 
-        assertFalse(closed)
+        assertEquals(0, content.open)
     }
 
     /**
@@ -232,16 +228,17 @@ class ImageThumbnailCreatorTest {
     @ValueSource(strings = ["png", "PNG", "jpg", "jpeg", "gif", "bmp", "tif"])
     fun `image extensions are supported`(extension: String) {
         assertTrue(creator.supports(extension))
-        assertNotNull(ThumbnailCreator.forExtension(extension))
+        assertTrue(ThumbnailCreator.standard().any { it.supports(extension) })
     }
 
     /**
-     * Use case: sound, video, unknown types and a missing extension have no creator and therefore no thumbnail.
+     * Use case: sound, video, unknown types and a missing extension are no images; without FFmpeg they have no creator
+     * and therefore no thumbnail.
      */
     @ParameterizedTest
     @ValueSource(strings = ["mp3", "mp4", "txt", ".png", ""])
     fun `other extensions are refused`(extension: String) {
         assertFalse(creator.supports(extension))
-        assertNull(ThumbnailCreator.forExtension(extension))
+        assertTrue(ThumbnailCreator.standard().none { it.supports(extension) })
     }
 }

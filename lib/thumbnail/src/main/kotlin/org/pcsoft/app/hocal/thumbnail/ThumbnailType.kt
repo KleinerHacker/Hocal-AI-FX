@@ -22,7 +22,10 @@ package org.pcsoft.app.hocal.thumbnail
 enum class ThumbnailType(val key: String) {
 
     /** A still picture. */
-    IMAGE("image");
+    IMAGE("image"),
+
+    /** An animated preview of a video. */
+    VIDEO("video");
 
     /** Finds a kind by its name. */
     companion object {

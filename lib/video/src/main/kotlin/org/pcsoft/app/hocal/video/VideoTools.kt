@@ -14,16 +14,26 @@ package org.pcsoft.app.hocal.video
 
 import com.github.kokorin.jaffree.JaffreeException
 import com.github.kokorin.jaffree.StreamType
+import com.github.kokorin.jaffree.ffmpeg.FFmpeg
+import com.github.kokorin.jaffree.ffmpeg.PipeInput
+import com.github.kokorin.jaffree.ffmpeg.PipeOutput
+import com.github.kokorin.jaffree.ffmpeg.UrlInput
 import com.github.kokorin.jaffree.ffprobe.FFprobe
 import com.github.kokorin.jaffree.ffprobe.FFprobeResult
 import com.github.kokorin.jaffree.ffprobe.Stream
 import com.github.kokorin.jaffree.process.JaffreeAbnormalExitException
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlin.math.roundToLong
 
 /**
- * The calls to FFmpeg. Every call starts a process of its own and blocks until it has ended.
+ * The calls to FFmpeg. Every call starts one or more processes of its own and blocks until they have ended.
  *
  * @param programs the folder that holds the programs `ffmpeg` and `ffprobe`
  */
@@ -35,7 +45,7 @@ class VideoTools(private val programs: Path) {
      * @return what the file holds
      * @throws VideoToolException if ffprobe cannot be started or cannot read the file
      */
-    fun probe(file: Path): VideoProbe = read {
+    fun probe(file: Path): VideoProbe = call("ffprobe") {
         // An absolute path cannot be mistaken for a protocol of FFmpeg.
         prober().setInput(file.toAbsolutePath()).execute()
     }.toProbe()
@@ -47,25 +57,164 @@ class VideoTools(private val programs: Path) {
      * @return what the content holds
      * @throws VideoToolException if ffprobe cannot be started or cannot read the content
      */
-    fun probe(content: ContentSource): VideoProbe = ContentServer(content).use { server ->
-        read {
-            prober()
-                // The content must never pass a proxy the environment names; anything but an HTTP address disables it.
-                .addArguments("-http_proxy", "none")
-                .setInput(server.address)
-                .execute()
-        }.toProbe()
-    }
+    fun probe(content: ContentSource): VideoProbe = ContentServer(content).use { probeServed(it) }
+
+    /**
+     * Creates the animated preview of the video in [content]: a WebP without sound that loops forever and plays
+     * [PREVIEW_FRAME_RATE] pictures per second. It holds [PREVIEW_FRAMES] pictures spread evenly over the whole video,
+     * or every picture of a video that has fewer. The pictures are scaled into [box] keeping their ratio, turned as the
+     * video says, and never enlarged. Nothing is written to disk.
+     *
+     * @param maxSize the largest size of the preview in bytes; one that is larger is created again in lower quality
+     * @return the bytes of the WebP
+     * @throws VideoToolException if FFmpeg cannot be started, the content holds no video it can read or the preview does
+     * not fit into [maxSize] even in the lowest quality
+     * @throws InterruptedException if the calling thread is interrupted; the running process is stopped then
+     */
+    fun preview(content: ContentSource, box: VideoResolution, maxSize: Int): ByteArray =
+        ContentServer(content).use { server ->
+            val probe = interruptible { probeServed(server) }
+            if (probe.pictureKind != VideoPictureKind.MOVING) throw VideoToolException("The content is no video", "")
+            encode(pictures(server.address, box, probe), maxSize)
+        }
+
+    private fun probeServed(server: ContentServer): VideoProbe = call("ffprobe") {
+        prober()
+            // The content must never pass a proxy the environment names; anything but an HTTP address disables it.
+            .addArguments("-http_proxy", "none")
+            .setInput(server.address)
+            .execute()
+    }.toProbe()
 
     private fun prober(): FFprobe = FFprobe.atPath(programs).setShowStreams(true).setShowFormat(true)
 
-    private fun read(call: () -> FFprobeResult): FFprobeResult = try {
-        call()
+    // The pictures of the preview as PNG files, one behind the other.
+    private fun pictures(address: String, box: VideoResolution, probe: VideoProbe): ByteArray {
+        val duration = probe.duration
+        val rate = probe.frameRate
+        val short = duration == null || (rate != null && duration.toMillis() * rate / MILLIS <= PREVIEW_FRAMES)
+        var pictures = if (short) ByteArray(0) else sampled(address, box, duration!!)
+        // A short video, one of unknown length and one FFmpeg cannot seek in are read from their start.
+        if (pictures.isEmpty()) pictures = extract(address, box, null, PREVIEW_FRAMES)
+        if (pictures.isEmpty()) throw VideoToolException("The video has no picture", "")
+        return pictures
+    }
+
+    // One picture per position, each reached by a seek, so a long video is not decoded as a whole.
+    private fun sampled(address: String, box: VideoResolution, duration: Duration): ByteArray {
+        val pictures = ByteArrayOutputStream()
+        var failure: VideoToolException? = null
+        for (index in 0 until PREVIEW_FRAMES) {
+            val position = duration.multipliedBy(index.toLong()).dividedBy(PREVIEW_FRAMES.toLong())
+            try {
+                pictures.write(extract(address, box, position, 1))
+            } catch (e: VideoToolException) {
+                // A damaged part of a video costs its picture only.
+                failure = e
+            }
+        }
+        if (pictures.size() == 0) failure?.let { throw it }
+        return pictures.toByteArray()
+    }
+
+    private fun extract(address: String, box: VideoResolution, position: Duration?, count: Int): ByteArray {
+        val pictures = ByteArrayOutputStream()
+        val input = UrlInput.fromUrl(address).addArguments("-http_proxy", "none")
+        if (position != null) input.setPosition(position.toMillis(), TimeUnit.MILLISECONDS)
+        // First square pixels, then into the box; FFmpeg has turned the picture before.
+        val scale = "scale=w=iw*sar:h=ih,setsar=1," +
+            "scale=w='min(${box.width},iw)':h='min(${box.height},ih)':force_original_aspect_ratio=decrease"
+        interruptible {
+            call("ffmpeg") {
+                FFmpeg.atPath(programs)
+                    .addInput(input)
+                    .addOutput(
+                        PipeOutput.pumpTo(pictures)
+                            .setFormat("image2pipe")
+                            // The first picture stream that is no cover picture.
+                            .addArguments("-map", "0:V:0")
+                            .addArguments("-frames:v", count.toString())
+                            .addArguments("-fps_mode", "passthrough")
+                            .addArguments("-vf", scale)
+                            .addArguments("-c:v", "png"),
+                    )
+                    .execute()
+            }
+        }
+        return pictures.toByteArray()
+    }
+
+    private fun encode(pictures: ByteArray, maxSize: Int): ByteArray {
+        for (quality in QUALITIES) {
+            var preview = webp(pictures, quality)
+            // A single picture becomes a still WebP; twice the same one becomes an animation like any other preview.
+            if (!isAnimated(preview)) preview = webp(pictures + pictures, quality)
+            if (preview.size <= maxSize) return preview
+        }
+        throw VideoToolException("The preview does not fit into $maxSize bytes", "")
+    }
+
+    // The encoder of single pictures keeps every frame; the one of animations would merge equal ones.
+    private fun webp(pictures: ByteArray, quality: Int): ByteArray {
+        val preview = ByteArrayOutputStream()
+        interruptible {
+            call("ffmpeg") {
+                FFmpeg.atPath(programs)
+                    .addInput(
+                        PipeInput.pumpFrom(pictures.inputStream())
+                            .setFormat("image2pipe")
+                            .addArguments("-framerate", PREVIEW_FRAME_RATE.toString())
+                            .addArguments("-c:v", "png"),
+                    )
+                    .addOutput(
+                        PipeOutput.pumpTo(preview)
+                            .setFormat("webp")
+                            .addArguments("-c:v", "libwebp")
+                            .addArguments("-pix_fmt", "yuv420p")
+                            .addArguments("-q:v", quality.toString())
+                            .addArguments("-loop", "0"),
+                    )
+                    .execute()
+            }
+        }
+        val bytes = preview.toByteArray()
+        if (bytes.size < RIFF_HEADER) throw VideoToolException("ffmpeg has written no preview", "")
+        // FFmpeg cannot go back in a stream, so the size in the header is still missing.
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(RIFF_SIZE_OFFSET, bytes.size - RIFF_HEADER)
+        return bytes
+    }
+
+    // The first chunk of an animation is the extended header.
+    private fun isAnimated(webp: ByteArray): Boolean =
+        webp.size > CHUNK_TYPE_END && webp.copyOfRange(CHUNK_TYPE_START, CHUNK_TYPE_END).decodeToString() == "VP8X"
+
+    // Runs [call] on a thread of its own: Jaffree stops its process if that thread is interrupted, and this method
+    // passes on an interrupt of the caller to it.
+    private fun <T> interruptible(call: () -> T): T {
+        if (Thread.interrupted()) throw InterruptedException()
+        val task = FutureTask(call)
+        val worker = Thread(task, "hocal-video").apply {
+            isDaemon = true
+            start()
+        }
+        return try {
+            task.get()
+        } catch (e: InterruptedException) {
+            worker.interrupt()
+            worker.join(STOP_TIMEOUT)
+            throw e
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        }
+    }
+
+    private fun <T> call(program: String, run: () -> T): T = try {
+        run()
     } catch (e: JaffreeAbnormalExitException) {
         val output = e.processErrorLogMessages.joinToString("\n") { it.message }
-        throw VideoToolException("ffprobe cannot read the file", output, e)
+        throw VideoToolException("$program cannot process the file", output, e)
     } catch (e: JaffreeException) {
-        throw VideoToolException("ffprobe cannot be run", "", e)
+        throw VideoToolException("$program cannot be run", "", e)
     }
 
     private fun FFprobeResult.toProbe(): VideoProbe {
@@ -102,4 +251,27 @@ class VideoTools(private val programs: Path) {
     }
 
     private fun Stream.isCover(): Boolean = disposition?.attachedPic == true
+
+    /** The form of a preview. */
+    companion object {
+        /** Number of pictures of a preview of a video that has at least as many. */
+        const val PREVIEW_FRAMES: Int = 40
+
+        /** Number of pictures a preview shows per second. */
+        const val PREVIEW_FRAME_RATE: Int = 8
+
+        // Tried one after another until the preview is small enough.
+        private val QUALITIES = listOf(75, 50, 25, 5)
+
+        private const val MILLIS = 1000.0
+        private const val STOP_TIMEOUT = 10_000L
+
+        // "RIFF" and the size, which counts everything behind it.
+        private const val RIFF_HEADER = 8
+        private const val RIFF_SIZE_OFFSET = 4
+
+        // Behind "RIFF", the size and "WEBP".
+        private const val CHUNK_TYPE_START = 12
+        private const val CHUNK_TYPE_END = 16
+    }
 }

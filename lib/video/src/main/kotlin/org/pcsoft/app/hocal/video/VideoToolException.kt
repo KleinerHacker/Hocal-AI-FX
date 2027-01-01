@@ -14,9 +14,9 @@ package org.pcsoft.app.hocal.video
 
 /**
  * FFmpeg cannot do what it was asked for: it cannot be started, or it ends with an error, for a file it cannot read
- * for instance.
+ * for instance, or what it delivers cannot be used.
  *
  * @property processOutput the errors the process has written; empty if it wrote none
  */
-class VideoToolException(message: String, val processOutput: String, cause: Throwable) :
+class VideoToolException(message: String, val processOutput: String, cause: Throwable? = null) :
     RuntimeException(if (processOutput.isEmpty()) message else "$message\n$processOutput", cause)

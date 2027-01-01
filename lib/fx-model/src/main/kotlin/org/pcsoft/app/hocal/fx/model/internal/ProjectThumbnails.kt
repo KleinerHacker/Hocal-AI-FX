@@ -27,6 +27,7 @@ import org.pcsoft.app.hocal.thumbnail.Thumbnail
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCache
 import org.pcsoft.app.hocal.thumbnail.ThumbnailCreator
 import org.pcsoft.app.hocal.thumbnail.ThumbnailGenerator
+import org.pcsoft.app.hocal.video.VideoTools
 import java.util.UUID
 import java.util.concurrent.Executor
 
@@ -47,8 +48,12 @@ internal class ProjectThumbnails(
 
     private val logger = System.getLogger(ProjectThumbnails::class.java.name)
 
+    // The medium of every version that was requested, so that its task is dropped with the medium.
+    private var media: Map<UUID, UUID> = emptyMap()
+
     /** Creates the thumbnails. Only the tests of this library replace it, most of them to have none created at all. */
-    var generator: ThumbnailGenerator = ThumbnailGenerator(Executor(::submit))
+    var generator: ThumbnailGenerator =
+        ThumbnailGenerator(Executor(::submit), { id -> Executor { work -> submitInterruptible(work, media[id]) } })
 
     /** The thumbnails read last, so that one is not read from the media store again and again; emptied by [cancel]. */
     val cache = ThumbnailCache()
@@ -73,7 +78,7 @@ internal class ProjectThumbnails(
         val store = mediaStore()
         missing.filter {
             val id = it.pojo.id
-            store != null && id in store && id !in finished && ThumbnailCreator.forExtension(it.pojo.extension) != null
+            store != null && id in store && id !in finished && generator.supports(it.pojo.extension)
         }
     }
 
@@ -85,6 +90,22 @@ internal class ProjectThumbnails(
                 asyncStep { work.run() }
             },
         )
+    }
+
+    // The preview of a video takes long and runs in processes of its own: it is interrupted and done again if the user
+    // starts something, and ended with its medium or project.
+    private fun submitInterruptible(work: Runnable, medium: UUID?) {
+        AsyncTasks.submit(
+            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW, tag = medium, cancellable = false, visible = false) {
+                asyncStep(pausable = false) { work.run() }
+            },
+        )
+    }
+
+    /** Creates the previews of videos with [tools] from now on, or none without them. Stored previews stay. */
+    fun useVideoTools(tools: VideoTools?) {
+        generator.creators = ThumbnailCreator.standard(tools)
+        countResult()
     }
 
     init {
@@ -138,9 +159,11 @@ internal class ProjectThumbnails(
     private fun requestPending() {
         val store = mediaStore() ?: return
         val current = run
+        media = project.mediaBelow().flatMap { medium -> medium.historyModels.map { it.pojo.id to medium.pojo.id } }
+            .toMap()
         for (entry in pending.toList()) {
             val id = entry.pojo.id
-            generator.request(id, entry.pojo.extension, { store.read(id) }) { result ->
+            generator.request(id, entry.pojo.extension, { StoredContent(store, id) }) { result ->
                 dispatch { if (run === current) finish(entry, result) }
             }
         }

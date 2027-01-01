@@ -15,6 +15,11 @@ plugins {
     id("org.javamodularity.moduleplugin") version "2.0.1"
 }
 
+dependencies {
+    // The seekable content a thumbnail is created from is part of the API; videos are previewed by this module.
+    api(project(":lib:video"))
+}
+
 // Like the other libraries, the tests run on the classpath.
 tasks.named<Test>("test") {
     extensions.getByType(org.javamodularity.moduleplugin.extensions.TestModuleOptions::class.java)

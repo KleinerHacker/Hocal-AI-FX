@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.pcsoft.app.hocal.video.ContentSource
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -42,7 +43,7 @@ class ThumbnailGeneratorTest {
     private val results = ArrayList<Pair<UUID, Result<Thumbnail>>>()
 
     private fun request(id: UUID, extension: String = "png", read: () -> ByteArray = { picture }) =
-        generator.request(id, extension, read) { results += id to it }
+        generator.request(id, extension, { read().asSource() }) { results += id to it }
 
     private fun finishWork() {
         while (work.isNotEmpty()) work.removeFirst().run()
@@ -129,5 +130,55 @@ class ThumbnailGeneratorTest {
         request(second)
         finishWork()
         assertEquals(listOf(first, second), results.map { it.first })
+    }
+
+    /**
+     * Use case: a creator that may be interrupted runs on the executor of its medium. An interrupted creation is no
+     * result: run again, it creates the thumbnail and reports it once.
+     */
+    @Test
+    fun `an interrupted creation is run again`() {
+        val interruptible = ArrayList<Pair<UUID, Runnable>>()
+        val generator = ThumbnailGenerator(Executor { work.add(it) }, { id -> Executor { interruptible += id to it } })
+        var runs = 0
+        generator.creators = listOf(
+            object : ThumbnailCreator {
+                override val type = ThumbnailType.VIDEO
+                override val interruptible = true
+
+                override fun supports(extension: String) = true
+
+                override fun create(content: ContentSource): Thumbnail {
+                    if (++runs == 1) throw InterruptedException()
+                    return Thumbnail(type, ByteArray(1))
+                }
+
+                override fun isUsable(thumbnail: Thumbnail) = true
+            },
+        )
+
+        generator.request(first, "mp4", { picture.asSource() }) { results += first to it }
+        assertTrue(work.isEmpty())
+        val (id, task) = interruptible.single()
+        assertEquals(first, id)
+
+        task.run()
+        assertTrue(results.isEmpty())
+        task.run()
+        task.run()
+
+        assertEquals(2, runs)
+        assertTrue(results.single().second.isSuccess)
+    }
+
+    /** Use case: which types get a thumbnail follows the creators. */
+    @Test
+    fun `the creators decide what is supported`() {
+        assertTrue(generator.supports("png"))
+        assertFalse(generator.supports("mp4"))
+
+        generator.creators = emptyList()
+
+        assertFalse(generator.supports("png"))
     }
 }
