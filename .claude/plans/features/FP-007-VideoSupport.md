@@ -2,10 +2,9 @@
 
 ## 1. Objective
 
-Videos become media of a project like images: they are imported, exported, shown in the gallery with an animated
-preview and opened in a window of their own that plays them. FFmpeg does the decoding; it is not shipped but downloaded
-at startup by a mechanism that can later fetch further software. No video content of a project is ever written to disk
-in the clear.
+Videos become media of a project like images: they are imported, exported, shown with an animated preview and opened
+in a window of their own that plays them. FFmpeg does the decoding; it is not shipped but downloaded at startup by a
+mechanism that can later fetch further software. No video content of a project is ever written to disk in the clear.
 
 ## 2. Current State
 
@@ -18,8 +17,8 @@ in the clear.
 * The temporary store never writes content to disk in the clear; the project file is already encrypted block by block
 * `lib/thumbnail` creates PNG previews of images only, at most 256 x 72 pixels and 1 MiB; `ThumbnailCreator` works on an
   `InputStream`, the list of creators is fixed and the module depends on no other module
-* The gallery shows the type icon for a medium without thumbnail; a double click opens images only (`EditorWindows`,
-  `ImageEditorWindow`)
+* Gallery tile and history row share `EntryThumbnail`, which shows the type icon for a medium without thumbnail; a
+  double click opens images only (`EditorWindows`, `ImageEditorWindow`)
 * The start runs `StartupStep`s behind the splash screen; a step that throws ends the start
 * `AppHome` is the folder of the user data; nothing knows the installation directory. Releases are built for Linux and
   Windows (`libs` ZIP, optionally a `jlink` image)
@@ -30,7 +29,8 @@ in the clear.
 * At every start the splash screen checks FFmpeg below `<installation directory>/Apps/ffmpeg` and downloads it if it is
   missing, outdated or broken
 * Every video FFmpeg can read is imported; an export writes the imported file byte by byte
-* A video tile shows the first frame and, depending on a setting, an endlessly looping preview without sound
+* A video tile and a history row show the first frame and, each depending on its own setting, an endlessly looping
+  preview without sound
 * A double click opens a video window laid out like the image editor; it plays the video, its editing entries are
   visible but have no function
 * Playback uses an own player on FFmpeg; JavaFX Media is not used
@@ -44,7 +44,8 @@ in the clear.
 * Every start: installed? pinned version? runs? - otherwise download
 * The application pins version, source and SHA-256 per platform (Linux x64, Windows x64); a newer version arrives with
   an update of the application
-* A failed check or download never ends the start: the application runs without video functions and says so
+* A failed check or download never ends the start: the application runs without video functions and the status bar of
+  the main window shows a warning
 * A download shows a real progress on the splash screen and has network timeouts
 
 ### Import and export
@@ -54,14 +55,16 @@ in the clear.
 * A format `ImageIO` reads stays an image (an animated GIF included)
 * One list of video extensions feeds the file chooser and the category; the probe decides about the content
 * Export, drag out and clipboard deliver the original content; nothing is converted
+* The limit of 512 MiB per version holds for videos as for every medium
 
 ### Preview
 
 * WebP, animated, without sound, small: a fixed number of frames spread evenly over the whole video, fixed frame rate,
-  within the size limit of a thumbnail
-* Setting with three values: never animated, animated while the mouse is over the tile (default), always animated
+  within the size limit and the box of a thumbnail
+* Gallery tiles and history rows animate by the same mechanism
+* Two settings, one for the gallery and one for the history, each with three values: never animated, animated while the
+  mouse is over the tile or row (default), always animated
 * Not animated: the first frame. Animated: endless loop
-* Only gallery tiles animate; history rows show the first frame
 
 ### Video window
 
@@ -69,10 +72,10 @@ in the clear.
 * Ribbon: one tab "View" without content
 * Left: tool bar with one button to trim a sequence, without function
 * Right: filters by category and the AI tab as in the image editor, without function
-* Right bottom: history of the medium as in the image editor
-* Centre: the picture with play, pause, position, time and volume
+* Right bottom: history of the medium as in the image editor, with the preview setting of the history
+* Centre: the picture with play, pause, position, time and volume; the video starts paused and does not loop
 * Status bar: resolution, length and size on the left; number of versions, total size and background actions on the
-  right
+  right; no GPU warning, because no filter runs there
 
 ### Protection of the content
 
@@ -103,7 +106,14 @@ in the clear.
 * `lib/model` - temporary store encrypting block by block, content read and written as a stream, seekable access
 * `lib/fx-model` - import of videos, seekable content of a history entry
 * `lib/thumbnail` - `ThumbnailType.VIDEO` and `VideoThumbnailCreator` on `lib/video`
-* `app/ui` - startup steps, import filters, tiles, setting, video window, bridge between player and Java FX
+* `app/ui` - startup steps, import filters, tiles and history rows, settings, video window, bridge between player and
+  Java FX
+
+### Decisions about existing rules
+
+* `lib/thumbnail` may depend on `lib/video`; it is no longer free of every other module (architecture rule)
+* The content server and the player run threads of their own: playback is no `AsyncTask` (`ui-async` skill)
+* Both rule texts change in the same change set as the code that needs them
 
 ### Data flow of playback
 
@@ -129,7 +139,8 @@ encrypted temporary file
 
 * Project file: unchanged format, file version `1`; a video is a version like any other
 * Preview: `<version id>.thumb.video` beside the version, encrypted like the media
-* `settings.yaml`: `appearance.videoPreview` with `never`, `hover` (default), `always`
+* `settings.yaml`: `appearance.galleryVideoPreview` and `appearance.historyVideoPreview`, each `never`, `hover`
+  (default) or `always`
 * `status.yaml`: `videoEditorWindow`, the state of the video window
 
 ### External integrations
@@ -138,7 +149,7 @@ encrypted temporary file
   shipped
 * [Jaffree](https://github.com/kokorin/Jaffree), Apache-2.0: starts FFmpeg with `ProcessBuilder`, declares no native
   dependency
-* An animated WebP decoder for the tiles; candidate: `imageio-webp` of
+* An animated WebP decoder for the previews; candidate: `imageio-webp` of
   [TwelveMonkeys](https://github.com/haraldk/TwelveMonkeys), BSD-3-Clause
 
 ## 6. Implementation Plan Overview
@@ -148,9 +159,9 @@ encrypted temporary file
 | IP-01 | Software Download And FFmpeg Wrapper | FFmpeg is there after the start and callable | - |
 | IP-02 | Video Import And Export | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator | Every video version gets an animated WebP | IP-02 |
-| IP-04 | Animated Video Tiles | Tiles show and animate the preview by the setting | IP-03 |
+| IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
 | IP-05 | Video Player Core | Playback with picture and sound, free of Java FX | IP-02 |
-| IP-06 | Video Editor Window | The window plays a video | IP-05 |
+| IP-06 | Video Editor Window | The window plays a video | IP-04, IP-05 |
 | IP-07 | Open The Video Window | A double click on a video tile opens the window | IP-06 |
 
 ## 7. Implementation Plans
@@ -166,7 +177,7 @@ encrypted temporary file
   architecture rule, links of the external documentation
 * **Dependencies** - none
 * **Expected Result** - a first start downloads with progress, a second one only checks; without network the application
-  starts and reports that videos are unavailable
+  starts and the status bar warns that videos are unavailable
 * **Technical Considerations** - the archive for Linux is `tar.xz`, which the JDK cannot unpack: use `tar` of the system
   or add a dependency; verify that the chosen LGPL build encodes WebP; tests never download from the internet;
   `jlink` with Jaffree
@@ -180,7 +191,8 @@ encrypted temporary file
 * **Dependencies** - IP-01
 * **Expected Result** - a large video survives import, save, opening and export unchanged, with and without password
 * **Technical Considerations** - the change of the store must keep the behaviour for images; the failure reason
-  `NOT_AN_IMAGE` no longer fits; an import without FFmpeg rejects videos with a reason of its own
+  `NOT_AN_IMAGE` no longer fits; an import without FFmpeg rejects videos with a reason of its own; the limit of
+  512 MiB stays
 
 ### IP-03: Video Preview Generator
 
@@ -194,17 +206,19 @@ encrypted temporary file
   process without a plain file; check that an animated WebP written into a stream is valid; without FFmpeg no creator
   is offered
 
-### IP-04: Animated Video Tiles
+### IP-04: Animated Video Previews
 
-* **Objective** - tiles show the preview and animate it as set
-* **Scope** - WebP decoder library, renderer of the video thumbnail, the three modes, setting in `settings.yaml` and in
-  the settings window. Not: video window
-* **Affected Areas** - `app/ui` (`EntryThumbnail`, gallery, settings), translations, documentation
+* **Objective** - gallery tiles and history rows show the preview and animate it as set
+* **Scope** - WebP decoder library, renderer of the video thumbnail, the three modes, both settings in `settings.yaml`
+  and in the settings window, tile and history row. Not: video window
+* **Affected Areas** - `app/ui` (`EntryThumbnail`, gallery, history row, settings), translations, documentation
 * **Dependencies** - IP-03
-* **Expected Result** - first frame at rest, endless loop on hover or always, the change of the setting applies at once
-* **Technical Considerations** - the decoder reads from memory (`MemoryCacheImageInputStream`), never from a file cache;
-  it gives no frame durations, so the fixed rate of the generator is used; verify first that it reads all frames of the
-  generated files; only visible tiles animate
+* **Expected Result** - first frame at rest, endless loop on hover or always, separately for gallery and history; a
+  changed setting applies at once
+* **Technical Considerations** - one mechanism in the shared component, the setting is handed in by its user; the
+  decoder reads from memory (`MemoryCacheImageInputStream`), never from a file cache; it gives no frame durations, so
+  the fixed rate of the generator is used; verify first that it reads all frames of the generated files; only visible
+  previews animate. A video history is only on screen once IP-06 exists
 
 ### IP-05: Video Player Core
 
@@ -226,8 +240,9 @@ encrypted temporary file
 * **Scope** - window, view, view model, controller, tool, filter, AI and history areas, transport controls, status bar,
   window state, demo. Not: any editing function, opening from the gallery
 * **Affected Areas** - `app/ui` (window, components, icons, translations, status file)
-* **Dependencies** - IP-05
-* **Expected Result** - the demo shows the window playing; tools, filters and AI react to nothing
+* **Dependencies** - IP-04 (animated history rows), IP-05
+* **Expected Result** - the demo shows the window playing; tools, filters and AI react to nothing; the history animates
+  by its setting
 * **Technical Considerations** - reuse `SideTabBar`, filter, AI, history panel and status bar of the image editor where
   they are not bound to images; ask for the window properties before it is built (proposal: like the image editor)
 
@@ -248,13 +263,13 @@ encrypted temporary file
 IP-01 Software download and FFmpeg wrapper
 └── IP-02 Video import and export
     ├── IP-03 Video preview generator
-    │   └── IP-04 Animated video tiles
+    │   └── IP-04 Animated video previews
     └── IP-05 Video player core
-        └── IP-06 Video editor window
+        └── IP-06 Video editor window (needs IP-04 as well)
             └── IP-07 Open the video window
 ```
 
-The two branches below IP-02 are independent of each other.
+IP-03 with IP-04 and IP-05 are independent of each other; both are needed by IP-06.
 
 ## 9. Risks and Open Questions
 
@@ -263,36 +278,30 @@ The two branches below IP-02 are independent of each other.
 * Own player: synchronisation, seeking and the amount of raw data are unproven until the prototype of IP-05
 * Plain content is in the memory of both processes and passes the loopback interface; the address with its token is part
   of the command line of FFmpeg, which other users of a shared machine may be able to read
-* BtbN keeps the last build of a month for two years only: a pinned address expires. Either every release moves the
-  pin, or the archives are mirrored, which brings the duties of redistribution
+* BtbN keeps the last build of a month for two years only: a pinned address expires. The owner of the repository moves
+  the pin in time; the archives are not mirrored
 * The installation directory may not be writable (for example below `Program Files`); then videos are unavailable
 * The first start downloads a large archive
 * macOS is not supported, like the releases
+* Accepted for now: the box of 256 x 72 pixels makes the preview of a 16:9 video 128 x 72, which a tile enlarges
 
 ### Open questions
 
-* May the limit of 512 MiB per version stay? It is kept until decided otherwise
-* The box of 256 x 72 pixels makes the preview of a 16:9 video 128 x 72, which a tile enlarges
-* The server and the player run threads of their own, which the rule "every background action is an `AsyncTask`" does
-  not foresee: the `ui-async` skill needs an exception for playback
-* `lib/thumbnail` depends on `lib/video`: the rule that it is free of every other module changes
 * The licence of `nanojson` (dependency of Jaffree) is not checked; new licences have to be added to the allowed ones
 * Documentation of Jaffree, FFmpeg and the WebP decoder has to be linked in the rules before their API is used
 
 ### Assumptions
 
-* A video in the window starts paused and does not loop
-* The status bar of the video window has no GPU warning, because no filter runs there
 * The installation directory is the folder above `libs`
 
 ## 10. Feature Completion Criteria
 
 * A start without FFmpeg downloads it into `Apps/ffmpeg`; a broken or outdated one is replaced; a start without network
-  still opens the application
+  still opens the application and warns in the status bar
 * A further piece of software needs only its definition
 * Videos of common containers are imported by file chooser, drop and clipboard and exported unchanged
 * No decrypted video content is written to disk by import, preview or playback
-* Video tiles show the first frame and animate by the setting; hover is the default
+* Video tiles and history rows show the first frame and animate by their own setting; hover is the default of both
 * A double click on a video tile opens a window that plays picture and sound, can pause and seek
 * Tools, filters and AI of that window are visible and do nothing; history and status bar show the data of the medium
 * `build` passes with the tests of all modules; README, MkDocs, KDoc, CHANGELOG, rules, skills and pipeline are up to
