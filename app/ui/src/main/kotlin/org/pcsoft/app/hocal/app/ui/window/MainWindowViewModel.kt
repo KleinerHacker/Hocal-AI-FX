@@ -174,6 +174,9 @@ class MainWindowViewModel : ViewModel {
     /** Whether the filters of the image editor compute on the GPU; shown in the status bar. */
     val gpuAvailable: ReadOnlyBooleanProperty get() = FilterRuntime.shared.gpuAvailableProperty
 
+    /** Whether there is an FFmpeg that videos can be played with. */
+    val videoAvailable: Boolean get() = ProjectManager.videoTools != null
+
     /** `true` while "Save" must not be used: without unsaved changes or while an operation runs. */
     val saveDisabled: BooleanBinding = Bindings.or(modified.not(), operationRunning)
 

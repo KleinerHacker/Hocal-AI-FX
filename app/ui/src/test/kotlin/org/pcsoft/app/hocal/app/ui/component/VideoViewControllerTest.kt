@@ -24,6 +24,7 @@ import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
 import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.content
 import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.nothingRuns
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.VideoTools
 import org.pcsoft.app.hocal.video.player.VideoFrame
@@ -52,6 +53,8 @@ class VideoViewControllerTest {
     private val sink = VideoFrameSink(VideoFrame::release)
     private val listener = object : VideoPlayerListener {
         override fun opened(duration: Duration?, hasSound: Boolean) = Unit
+
+        override fun resolutionKnown(resolution: VideoResolution) = Unit
 
         override fun stateChanged(state: VideoPlayerState) {
             states.add(state)

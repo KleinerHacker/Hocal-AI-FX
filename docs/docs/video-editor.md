@@ -1,0 +1,104 @@
+# Video Editor
+
+Double click the tile of a video in the gallery of the [main window](main-window.md) to watch it. The video opens in a
+window of its own, with an entry of its own in the task bar. It needs [FFmpeg](main-window.md#ffmpeg): without it a
+message says so and no window opens.
+
+```text
++--------------------------------------------------------------+
+| Waterfall - Hocal AI                            _  [ ]  X    |
++--------------------------------------------------------------+
+| View                                                         |
++----+--------------+----------------------+------------+------+
+| T  | [Trim        |                      | Filters/AI | F    |
+| o  |  Sequence]   |        video         +------------+ A    |
+| o  |              | [>] ---o---- 0:02 / 0:10 (( ---o  | H    |
++----+--------------+----------------------+------------+------+
+| 1920 × 1080 | 0:10 | ≈ 8.4 MB       History: 1 | Total: ≈ 8.4 MB |
++--------------------------------------------------------------+
+```
+
+Every video gets one window. A double click on a video that is open already brings its window to the front. Videos and
+images can be open at the same time, and you can go on working in the main window.
+
+## Playing the video
+
+The video is shown paused at its start and does not repeat. The bar below it plays it:
+
+| Control            | Keyboard | Effect                                                            |
+|--------------------|----------|-------------------------------------------------------------------|
+| **Play** / **Pause** | Space  | Starts or stops the video; the space key works everywhere in the window |
+| Position slider    | -        | Jumps to a place; while you drag it, the jump happens when you let go |
+| Time               | -        | Where the video is and how long it is                             |
+| Volume slider      | -        | How loud the sound is                                             |
+
+If the video cannot be played, a message stands in its place and the controls are disabled.
+
+## Tools, filters and AI
+
+**Trim Sequence**, the filters and the tab **AI** are visible, but do nothing yet.
+
+## Status bar
+
+| Position | Entry                    | Meaning                                                       |
+|----------|--------------------------|---------------------------------------------------------------|
+| Left     | Resolution               | Width and height of the video in pixels                       |
+| Left     | Length                   | How long the video plays                                      |
+| Left     | Size                     | File size of the current version                              |
+| Right    | History                  | Number of versions of the video                               |
+| Right    | Total                    | File size of all versions together                            |
+| Right    | Button of the open edits | Only while actions for this video run or wait                 |
+
+## History
+
+**History** lists the versions of the video, the newest first. Selecting one only marks it; the window plays the newest
+version. The settings of the main window decide whether the previews in the list never play, play while the mouse is over
+their row or play all the time.
+
+## When the video or the project goes away
+
+* A medium that you move to another folder keeps its window, and the video goes on.
+* A medium that you delete or replace closes its window at once. The question of the main window before that says that it
+  is open.
+* **New**, **Open** and closing the main window ask first while editor windows are open. If you go on, they close once the
+  project is replaced or the application is left.
+
+## What is remembered
+
+The window opens the way you closed it last: position, size, maximized or not, the three dividers, the chosen tab, the
+open group of the filters and the volume. There is one state for all video windows, so the window closed last wins. The
+first window is 1200 x 800 and centered over the main window.
+
+The values are kept in the file `status.yaml` in the folder `.hocal-ai` of your home directory, under the key
+`videoEditorWindow`:
+
+```yaml
+videoEditorWindow:
+  bounds:
+    x: 30.0
+    y: 40.0
+    width: 1200.0
+    height: 800.0
+  maximized: false
+  dividers:
+    toolsVideo: 0.13
+    videoPanels: 0.85
+    filtersHistory: 0.55
+  tabs:
+    rightTop: filters
+  groups:
+    filters: color
+  volume: 1.0
+```
+
+| Key below `videoEditorWindow` | Meaning                                                      | Default    |
+|-------------------------------|--------------------------------------------------------------|------------|
+| `bounds.x`, `bounds.y`        | Position of the window; without them it is centered          | none       |
+| `bounds.width`, `.height`     | Size of the window in the normal state                       | 1200 x 800 |
+| `maximized`                   | `true` if the window is maximized                            | `false`    |
+| `dividers.toolsVideo`         | Divider between tools and video, from `0.0` to `1.0`         | `0.13`     |
+| `dividers.videoPanels`        | Divider between video and right side, from `0.0` to `1.0`    | two filter buttons wide |
+| `dividers.filtersHistory`     | Divider between upper panel and history, from `0.0` to `1.0` | `0.55`     |
+| `tabs.rightTop`               | Chosen tab, `filters` or `ai`                                | `filters`  |
+| `groups.filters`              | Open group; an empty text for all groups closed              | none       |
+| `volume`                      | Loudness of the sound, from `0.0` to `1.0`                   | `1.0`      |

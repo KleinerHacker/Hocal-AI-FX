@@ -143,6 +143,9 @@ class VideoPlayerTest {
         @Volatile
         var hasSound: Boolean? = null
 
+        @Volatile
+        var resolution: VideoResolution? = null
+
         val position: Duration? get() = pictures.lastOrNull()?.position
         val state: VideoPlayerState? get() = states.lastOrNull()
 
@@ -159,6 +162,10 @@ class VideoPlayerTest {
         override fun opened(duration: Duration?, hasSound: Boolean) {
             this.duration = duration
             this.hasSound = hasSound
+        }
+
+        override fun resolutionKnown(resolution: VideoResolution) {
+            this.resolution = resolution
         }
 
         override fun stateChanged(state: VideoPlayerState) {
@@ -477,6 +484,7 @@ class VideoPlayerTest {
         opened(rotated, recorder)
 
         assertEquals(VideoResolution(48, 64), recorder.pictures.first().size)
+        await("the resolution") { recorder.resolution == VideoResolution(48, 64) }
     }
 
     /** Use case: the pictures fit into the box with square pixels, keep their ratio and are never enlarged. */
@@ -496,6 +504,10 @@ class VideoPlayerTest {
         val large = silentVideo("large.mp4", "640x360", 1)
 
         assertEquals(VideoResolution(320, 180), size(large, VideoResolution(320, 320)))
+        // The size of the video is not that of the scaled pictures.
+        val scaled = Recorder()
+        player(large, scaled, box = VideoResolution(320, 320)).open()
+        await("the resolution") { scaled.resolution == VideoResolution(640, 360) }
         assertEquals(VideoResolution(640, 360), size(large, VideoResolution(1920, 1080)))
         assertEquals(VideoResolution(128, 48), size(wide, VideoResolution(256, 144)))
     }

@@ -26,6 +26,7 @@ import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.player.VideoFrame
 import org.pcsoft.app.hocal.video.player.VideoFrameSink
@@ -67,6 +68,11 @@ class VideoViewViewModel : ViewModel {
     /** How long the video plays, `null` if not known. */
     val duration: ReadOnlyObjectProperty<Duration?> = durationWrapper.readOnlyProperty
 
+    private val resolutionWrapper = ReadOnlyObjectWrapper<VideoResolution?>(this, "resolution")
+
+    /** The size of the video as it is shown, `null` if not known. */
+    val resolution: ReadOnlyObjectProperty<VideoResolution?> = resolutionWrapper.readOnlyProperty
+
     private val imageWrapper = ReadOnlyObjectWrapper<Image?>(this, "image")
 
     /** The picture shown at the moment, `null` without one. */
@@ -86,6 +92,7 @@ class VideoViewViewModel : ViewModel {
             close()
             positionWrapper.set(Duration.ZERO)
             durationWrapper.set(null)
+            resolutionWrapper.set(null)
             open()
         }
         volume.addListener { _, _, value -> player?.volume = value.toDouble() }
@@ -185,6 +192,8 @@ class VideoViewViewModel : ViewModel {
         }
 
         override fun opened(duration: Duration?, hasSound: Boolean) = ifCurrent { durationWrapper.set(duration) }
+
+        override fun resolutionKnown(resolution: VideoResolution) = ifCurrent { resolutionWrapper.set(resolution) }
 
         override fun stateChanged(state: VideoPlayerState) = ifCurrent { stateWrapper.set(state) }
 

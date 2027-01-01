@@ -20,12 +20,20 @@
             </padding>
         </Label>
         <Separator orientation="VERTICAL"/>
+        <!-- The length, shown for a video only. -->
+        <Label fx:id="lblDuration" minWidth="-Infinity" visible="false" managed="false">
+            <padding>
+                <Insets top="4.0" right="3.0" left="3.0"/>
+            </padding>
+        </Label>
+        <Separator fx:id="sepDuration" orientation="VERTICAL" visible="false" managed="false"/>
         <Label fx:id="lblSize" minWidth="-Infinity">
             <padding>
                 <Insets top="4.0" right="3.0" left="3.0"/>
             </padding>
         </Label>
-        <Separator orientation="VERTICAL"/>
+        <!-- The zoom, shown for an image only. -->
+        <Separator fx:id="sepZoom" orientation="VERTICAL"/>
         <Label fx:id="lblZoom" minWidth="-Infinity">
             <padding>
                 <Insets top="4.0" left="3.0"/>

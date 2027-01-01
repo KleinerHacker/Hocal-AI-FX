@@ -39,6 +39,27 @@ class ProjectModelsTest {
         assertEquals(listOf("A One", "Deep"), project.folderModels[0].mediaBelow().map { it.name })
     }
 
+    /**
+     * Use case: the kind of a medium is asked for. It follows the extension of the current version, whatever the
+     * original was; a sound and a medium without a version are neither image nor video.
+     */
+    @Test
+    fun theCurrentVersionDecidesTheKind() {
+        val media = project(
+            listOf(
+                medium(1, "Image", "png"),
+                medium(2, "Video", "MKV"),
+                medium(3, "Changed", "mp4", "png"),
+                medium(4, "Sound", "mp3"),
+                medium(5, "Empty"),
+            ),
+            emptyList(),
+        ).mediaModels
+
+        assertEquals(listOf(true, false, true, false, false), media.map { it.isImage })
+        assertEquals(listOf(false, true, false, false, false), media.map { it.isVideo })
+    }
+
     /** Use case: a container without media and folders has no media below it. */
     @Test
     fun mediaBelowOfAnEmptyContainerIsEmpty() {

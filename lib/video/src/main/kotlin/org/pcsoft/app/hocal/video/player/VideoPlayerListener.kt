@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.video.player
 
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import java.time.Duration
 
@@ -28,6 +29,12 @@ interface VideoPlayerListener {
      * @param hasSound whether it has a sound track
      */
     fun opened(duration: Duration?, hasSound: Boolean)
+
+    /**
+     * The size of the video as it is shown, turned as the video says. Told once, with the first picture; the pictures
+     * themselves may be smaller.
+     */
+    fun resolutionKnown(resolution: VideoResolution)
 
     /** The player does something else now. */
     fun stateChanged(state: VideoPlayerState)

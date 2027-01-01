@@ -28,7 +28,16 @@ class ImageStatusBarView : FxmlView<ImageStatusBarViewModel>, Initializable {
     private lateinit var lblResolution: Label
 
     @FXML
+    private lateinit var lblDuration: Label
+
+    @FXML
+    private lateinit var sepDuration: Separator
+
+    @FXML
     private lateinit var lblSize: Label
+
+    @FXML
+    private lateinit var sepZoom: Separator
 
     @FXML
     private lateinit var lblZoom: Label
@@ -57,6 +66,15 @@ class ImageStatusBarView : FxmlView<ImageStatusBarViewModel>, Initializable {
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         lblResolution.textProperty().bind(viewModel.resolutionText)
+        lblDuration.textProperty().bind(viewModel.durationText)
+        lblDuration.visibleProperty().bind(viewModel.video)
+        lblDuration.managedProperty().bind(viewModel.video)
+        sepDuration.visibleProperty().bind(viewModel.video)
+        sepDuration.managedProperty().bind(viewModel.video)
+        lblZoom.visibleProperty().bind(viewModel.video.not())
+        lblZoom.managedProperty().bind(lblZoom.visibleProperty())
+        sepZoom.visibleProperty().bind(lblZoom.visibleProperty())
+        sepZoom.managedProperty().bind(lblZoom.visibleProperty())
         lblSize.textProperty().bind(viewModel.sizeText)
         lblZoom.textProperty().bind(viewModel.zoomText)
         lblHistory.textProperty().bind(viewModel.historyText)

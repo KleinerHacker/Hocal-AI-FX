@@ -1,7 +1,8 @@
 # Image Editor
 
 Double click the tile of an image in the gallery of the [main window](main-window.md) to edit it. The image opens in an
-editor window of its own, with an entry of its own in the task bar. Media of another kind do not open.
+editor window of its own, with an entry of its own in the task bar. A video opens in the
+[video editor](video-editor.md); other media do not open.
 
 ```text
 +--------------------------------------------------------------+

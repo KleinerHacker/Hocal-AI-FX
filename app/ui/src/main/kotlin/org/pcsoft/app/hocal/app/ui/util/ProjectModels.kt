@@ -12,8 +12,24 @@
 
 package org.pcsoft.app.hocal.app.ui.util
 
+import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+
+/**
+ * Whether the current version of this medium is an image, decided by its extension like its tile does; `false` without a
+ * version.
+ */
+internal val ProjectMediaModel.isImage: Boolean
+    get() = ImageFiles.isImageExtension(currentExtension)
+
+/** Whether the current version of this medium is a video, decided by its extension; `false` without a version. */
+internal val ProjectMediaModel.isVideo: Boolean
+    get() = !isImage && MediaCategory.ofExtension(currentExtension) == MediaCategory.VIDEO
+
+private val ProjectMediaModel.currentExtension: String
+    get() = historyModels.lastOrNull()?.extension.orEmpty()
 
 /** Every medium of this container and of all folders below it, the own media first. */
 internal fun ProjectContainerModel.mediaBelow(): List<ProjectMediaModel> =

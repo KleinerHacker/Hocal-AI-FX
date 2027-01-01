@@ -18,7 +18,8 @@ import tools.jackson.databind.annotation.JsonDeserialize
 
 /**
  * `status.yaml` as it is read: the structure of the file, every value missing that the file does not give or that is
- * unusable. [MainWindowStatus] and [ImageEditorWindowStatus] are what the application works with.
+ * unusable. [MainWindowStatus], [ImageEditorWindowStatus] and
+ * [VideoEditorWindowStatus] are what the application works with.
  */
 internal data class StatusDocument @JsonCreator constructor(
     @param:JsonProperty("mainWindow") @param:JsonDeserialize(using = MainWindowSectionDeserializer::class)
@@ -26,6 +27,9 @@ internal data class StatusDocument @JsonCreator constructor(
     @param:JsonProperty("imageEditorWindow")
     @param:JsonDeserialize(using = ImageEditorWindowSectionDeserializer::class)
     val imageEditorWindow: ImageEditorWindowDocument?,
+    @param:JsonProperty("videoEditorWindow")
+    @param:JsonDeserialize(using = VideoEditorWindowSectionDeserializer::class)
+    val videoEditorWindow: VideoEditorWindowDocument?,
 )
 
 /** The entry `imageEditorWindow` of `status.yaml`, see [ImageEditorWindowStatus]. */
@@ -64,6 +68,44 @@ internal data class ImageEditorTabsDocument @JsonCreator constructor(
 internal data class ImageEditorGroupsDocument @JsonCreator constructor(
     @param:JsonProperty("tools") @param:JsonDeserialize(using = TextDeserializer::class)
     val tools: String?,
+    @param:JsonProperty("filters") @param:JsonDeserialize(using = TextDeserializer::class)
+    val filters: String?,
+)
+
+/** The entry `videoEditorWindow` of `status.yaml`, see [VideoEditorWindowStatus]. */
+internal data class VideoEditorWindowDocument @JsonCreator constructor(
+    @param:JsonProperty("bounds") @param:JsonDeserialize(using = BoundsSectionDeserializer::class)
+    val bounds: BoundsDocument?,
+    @param:JsonProperty("maximized") @param:JsonDeserialize(using = FlagDeserializer::class)
+    val maximized: Boolean?,
+    @param:JsonProperty("dividers") @param:JsonDeserialize(using = VideoEditorDividersSectionDeserializer::class)
+    val dividers: VideoEditorDividersDocument?,
+    @param:JsonProperty("tabs") @param:JsonDeserialize(using = VideoEditorTabsSectionDeserializer::class)
+    val tabs: VideoEditorTabsDocument?,
+    @param:JsonProperty("groups") @param:JsonDeserialize(using = VideoEditorGroupsSectionDeserializer::class)
+    val groups: VideoEditorGroupsDocument?,
+    @param:JsonProperty("volume") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val volume: Double?,
+)
+
+/** The section `dividers` of the video window, see [VideoEditorWindowDividers]. */
+internal data class VideoEditorDividersDocument @JsonCreator constructor(
+    @param:JsonProperty("toolsVideo") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val toolsVideo: Double?,
+    @param:JsonProperty("videoPanels") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val videoPanels: Double?,
+    @param:JsonProperty("filtersHistory") @param:JsonDeserialize(using = NumberDeserializer::class)
+    val filtersHistory: Double?,
+)
+
+/** The section `tabs` of the video window, see [VideoEditorWindowTabs]. */
+internal data class VideoEditorTabsDocument @JsonCreator constructor(
+    @param:JsonProperty("rightTop") @param:JsonDeserialize(using = TextDeserializer::class)
+    val rightTop: String?,
+)
+
+/** The section `groups` of the video window, see [VideoEditorWindowGroups]. */
+internal data class VideoEditorGroupsDocument @JsonCreator constructor(
     @param:JsonProperty("filters") @param:JsonDeserialize(using = TextDeserializer::class)
     val filters: String?,
 )
@@ -110,6 +152,22 @@ internal class ImageEditorTabsSectionDeserializer :
 /** Reads the section `groups` of the editor window. */
 internal class ImageEditorGroupsSectionDeserializer :
     SectionDeserializer<ImageEditorGroupsDocument>(ImageEditorGroupsDocument::class.java)
+
+/** Reads the entry `videoEditorWindow`. */
+internal class VideoEditorWindowSectionDeserializer :
+    SectionDeserializer<VideoEditorWindowDocument>(VideoEditorWindowDocument::class.java)
+
+/** Reads the section `dividers` of the video window. */
+internal class VideoEditorDividersSectionDeserializer :
+    SectionDeserializer<VideoEditorDividersDocument>(VideoEditorDividersDocument::class.java)
+
+/** Reads the section `tabs` of the video window. */
+internal class VideoEditorTabsSectionDeserializer :
+    SectionDeserializer<VideoEditorTabsDocument>(VideoEditorTabsDocument::class.java)
+
+/** Reads the section `groups` of the video window. */
+internal class VideoEditorGroupsSectionDeserializer :
+    SectionDeserializer<VideoEditorGroupsDocument>(VideoEditorGroupsDocument::class.java)
 
 /** Reads the section `bounds`. */
 internal class BoundsSectionDeserializer : SectionDeserializer<BoundsDocument>(BoundsDocument::class.java)

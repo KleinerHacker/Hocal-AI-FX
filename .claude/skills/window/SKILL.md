@@ -39,8 +39,8 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
     only its picture is meant to be seen
 * The root of the FXML is the `ChromePane`, its content is the layout of the window with the `fx:id`s of the controller
 * The stage gets the frame with `useChromeFrame(tuple.view)` (`ui-tooling`), before it is shown
-* A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window and the
-  image editor window ONLY and MUST NOT appear in the templates or in another window
+* A plain `ChromePane` has NO ribbon; the ribbon (`MenuChromePane`, `FXMenuPane`) belongs to the main window, the
+  image editor window and the video editor window ONLY and MUST NOT appear in the templates or in another window
 * A window that can only be closed locks the other actions on its `ChromePane`: `minimizable="false"`, and
   `maximizable="false"` if it is resizable (a window that is not resizable cannot be maximized anyway)
   * The caption bar then shows the close button only; FORBIDDEN: hiding caption buttons with a style sheet or taking a
@@ -67,7 +67,7 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
 * Shortcut: the `accelerator` element with a `KeyCodeCombination`; every modifier is named
   (`control="DOWN" shift="UP" alt="UP" meta="UP" shortcut="UP"`), because the constructor requires them all
 
-### Ribbon and caption bar (main window, image editor window)
+### Ribbon and caption bar (main window, editor windows)
 
 * The content is the `MenuChromePane`, the `ChromePane` with a docked ribbon; `MainWindowView.fxml` is the example
 * The caption bar (`captionLeftItems`, `captionTitlePosition`), the ribbon (`FXMenuPane`: tab, group, small box,
@@ -87,15 +87,17 @@ description: Architecture of a Java FX window - PaneliumFX frame, structure, rib
 
 ## Editor Windows
 
-* `ImageEditorWindow` has NO owner and no modality, so it stands on its own in the task bar
+* `ImageEditorWindow` and `VideoEditorWindow` extend `EditorWindow`; they have NO owner and no modality, so they stand
+  on their own in the task bar
 * Such windows belong to `EditorWindows` (`ui.window`), one per main window: one window per medium, closed when the
   medium leaves the project or the project is replaced
   * The main window asks before it replaces the project or closes while one of them is open
   * A new kind of window on a medium is opened and closed there as well
   * View models hold no windows, so the registry belongs to the view side
-* Its ribbon has the tab "View" and NO file menu: neither `fileTab` nor `backstageContent` is set
+* Their ribbon has the tab "View" and NO file menu: neither `fileTab` nor `backstageContent` is set
   * What the ribbon does to the image goes through a method of the component (`ZoomImageView.zoomIn()`), and the enabled
     state comes from a property of the component
+  * The tab of the video editor has no group yet
 
 ## Demo
 

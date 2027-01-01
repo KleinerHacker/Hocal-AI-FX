@@ -37,8 +37,9 @@ import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.FlowPane
+import org.pcsoft.app.hocal.app.ui.util.isImage
+import org.pcsoft.app.hocal.app.ui.util.isVideo
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
-import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.net.URL
 import java.util.HashMap
@@ -255,9 +256,9 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
         if (!same) flwMedia.children.setAll(wanted)
     }
 
-    // Only an image can be opened, decided by the extension of its current version like the thumbnail does.
+    // Only an image and a video can be opened.
     private fun activate(medium: ProjectMediaModel) {
-        if (!ImageFiles.isImageExtension(medium.historyModels.lastOrNull()?.extension.orEmpty())) return
+        if (!medium.isImage && !medium.isVideo) return
         viewModel.onActivate.get()?.handle(MediaActivateEvent(medium))
     }
 

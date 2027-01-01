@@ -53,7 +53,7 @@ class ImageFilterPanelView : FxmlView<ImageFilterPanelViewModel>, Initializable 
     private fun createButton(filter: ImageFilter<*>): ImageFilterButton = ImageFilterButton().also {
         it.id = "operation-${filter.id}"
         it.operation = filter
-        it.disableProperty().bind(viewModel.image.isNull)
+        it.disableProperty().bind(viewModel.image.isNull.and(viewModel.requiresImage))
         it.onAction = EventHandler { viewModel.open(filter) }
     }
 }

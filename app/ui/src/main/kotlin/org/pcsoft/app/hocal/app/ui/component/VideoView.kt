@@ -19,6 +19,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import java.time.Duration
 
@@ -27,7 +28,7 @@ import java.time.Duration
  * application and Java FX. The picture is centred and keeps its ratio. A video opens paused and does not loop.
  *
  * A player exists only while the component is on screen and has a [source]. Off screen the player and the picture are
- * released; [position] and [duration] stay, and on screen again the video is opened paused at that position. Its content
+ * released; [position], [duration] and [resolution] stay, and on screen again the video is opened paused at that position. Its content
  * lives in `VideoViewView.fxml`.
  */
 class VideoView : StackPane() {
@@ -71,6 +72,12 @@ class VideoView : StackPane() {
 
     /** Value of [durationProperty]. */
     val duration: Duration? get() = durationProperty.get()
+
+    /** The size of the video as it is shown; `null` until it is known. */
+    val resolutionProperty: ReadOnlyObjectProperty<VideoResolution?> get() = viewModel.resolution
+
+    /** Value of [resolutionProperty]. */
+    val resolution: VideoResolution? get() = resolutionProperty.get()
 
     /** How loud the sound is, from `0.0` (silent) to `1.0` (as recorded, the start value). */
     val volumeProperty: DoubleProperty get() = viewModel.volume

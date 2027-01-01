@@ -145,7 +145,7 @@ class Gallery : BorderPane() {
         set(value) = onDropFilesProperty.set(value)
 
     /**
-     * What happens when the user double clicks the tile of an image, which asks to open it; written like
+     * What happens when the user double clicks the tile of an image or a video, which asks to open it; written like
      * [onExportProperty]. A tile of another kind of medium reports nothing.
      */
     val onActivateProperty: ObjectProperty<EventHandler<MediaActivateEvent>?> get() = viewModel.onActivate

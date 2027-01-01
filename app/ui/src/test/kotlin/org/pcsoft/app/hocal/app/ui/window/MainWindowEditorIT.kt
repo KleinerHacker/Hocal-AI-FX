@@ -39,10 +39,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.VideoSupport
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
@@ -52,6 +54,7 @@ import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -117,12 +120,22 @@ class MainWindowEditorIT {
         window.show()
     }
 
+    private var previousTools: VideoTools? = null
+
+    /** Remembers the FFmpeg of the application. */
+    @BeforeEach
+    fun rememberTools() {
+        fx { previousTools = ProjectManager.videoTools }
+    }
+
     /** Closes every window and leaves an empty project behind, because the manager is a singleton. */
     @AfterEach
     fun resetProject() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
         fx {
             editors().forEach { it.hide() }
+            videoEditors().forEach { it.hide() }
+            ProjectManager.videoTools = previousTools
             window.hide()
             ProjectManager.reset()
             Clipboard.getSystemClipboard().clear()
@@ -139,6 +152,20 @@ class MainWindowEditorIT {
         Window.getWindows().filterIsInstance<ImageEditorWindow>().filter { it.isShowing }
 
     private fun editor(name: String): ImageEditorWindow = editors().single { it.media?.name == name }
+
+    private fun videoEditors(): List<VideoEditorWindow> =
+        Window.getWindows().filterIsInstance<VideoEditorWindow>().filter { it.isShowing }
+
+    // Lets FFmpeg be used and imports a video called "clip" into the saved project.
+    private fun importVideo() {
+        val programs = VideoSupport.programs()
+        fx { ProjectManager.videoTools = VideoTools(programs) }
+        val video = VideoSupport.video(programs, Files.createTempDirectory(directory, "video"), "clip.mp4")
+        ProjectManagerSupport.import(ProjectManager.projectProperty, listOf(video))
+        settle()
+        ProjectManagerSupport.save(directory.resolve("project.hai"))
+        settle()
+    }
 
     private fun folder(name: String): ProjectFolderModel =
         ProjectManager.projectProperty.folderModels.first { it.name == name }
@@ -165,19 +192,22 @@ class MainWindowEditorIT {
 
     // What a click on a tile sends: the press selects, the click reports how often it was.
     private fun click(name: String, count: Int = 1) {
-        fx {
-            val tile = tile(name)
-            listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_CLICKED).forEach { type ->
-                Event.fireEvent(
-                    tile,
-                    MouseEvent(
-                        type, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, count, false, false, false, false,
-                        type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null,
-                    ),
-                )
-            }
-        }
+        fx { sendClick(name, count) }
         WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    // The same on the FX thread itself, for a click that opens a dialog.
+    private fun sendClick(name: String, count: Int) {
+        val tile = tile(name)
+        listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_CLICKED).forEach { type ->
+            Event.fireEvent(
+                tile,
+                MouseEvent(
+                    type, 5.0, 5.0, 5.0, 5.0, MouseButton.PRIMARY, count, false, false, false, false,
+                    type == MouseEvent.MOUSE_PRESSED, false, false, true, false, true, null,
+                ),
+            )
+        }
     }
 
     private fun open(name: String) = click(name, 2)
@@ -245,6 +275,96 @@ class MainWindowEditorIT {
         assertEquals("one - Hocal AI", editor.title)
         assertSame(model("one"), editor.media)
         assertNull(editor.owner)
+    }
+
+    /**
+     * Use case: a double click on the tile of a video opens the video window of it; a second one brings that window to
+     * the front instead of opening another.
+     */
+    @Test
+    fun doubleClickOnAVideoOpensItsWindowOnce() {
+        importVideo()
+
+        open("clip")
+        val window = videoEditors().single()
+        open("clip")
+
+        assertEquals("clip - Hocal AI", window.title)
+        assertSame(model("clip"), window.media)
+        assertNull(window.owner)
+        assertSame(window, videoEditors().single())
+        assertTrue(editors().isEmpty())
+    }
+
+    /** Use case: a picture and a video are open at the same time, each in the window of its kind. */
+    @Test
+    fun anImageAndAVideoWindowAreOpenTogether() {
+        importVideo()
+
+        open("one")
+        open("clip")
+
+        assertEquals(listOf("one"), editors().map { it.media?.name })
+        assertEquals(listOf("clip"), videoEditors().map { it.media?.name })
+    }
+
+    /** Use case: an open video is moved into a folder and deleted there. Its window follows it and then closes. */
+    @Test
+    fun aVideoWindowFollowsItsMediumAndCloses() {
+        importVideo()
+        open("clip")
+        val window = videoEditors().single()
+
+        fx { ProjectManager.moveMedia(listOf(model("clip")), folder("Images")) }
+        settle()
+        assertSame(window, videoEditors().single())
+        assertSame(model("clip", folder("Images")), window.media)
+
+        fx { ProjectManager.delete(listOf(model("clip", folder("Images")))) }
+        settle()
+        assertTrue(videoEditors().isEmpty())
+    }
+
+    /** Use case: "New" while a video window is open asks first; "Yes" closes it. */
+    @Test
+    fun newClosesAnOpenVideoWindow() {
+        importVideo()
+        open("clip")
+
+        press("btnTemplate0")
+        answer(dialog("Open editor windows"), ButtonType.YES)
+        settle()
+
+        assertTrue(videoEditors().isEmpty())
+        assertTrue(names().isEmpty())
+    }
+
+    /** Use case: closing the application while a video window is open asks first; "Yes" closes both. */
+    @Test
+    fun quittingClosesAnOpenVideoWindow() {
+        importVideo()
+        open("clip")
+
+        AlertSupport.start { window.fireEvent(WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST)) }
+        answer(dialog("Open editor windows"), ButtonType.YES)
+        settle()
+
+        assertFalse(window.isShowing)
+        assertTrue(videoEditors().isEmpty())
+    }
+
+    /** Use case: without FFmpeg a double click on a video says why no window opens. */
+    @Test
+    fun withoutFfmpegAVideoOpensNoWindow() {
+        importVideo()
+        fx { ProjectManager.videoTools = null }
+
+        AlertSupport.start { sendClick("clip", 2) }
+        val error = dialog("Error")
+
+        assertEquals(bundle.getString("window.main.error.videoUnavailable"), error.contentText)
+        answer(error, ButtonType.OK)
+        assertTrue(videoEditors().isEmpty())
     }
 
     /** Use case: a single click selects the tile but opens nothing. */

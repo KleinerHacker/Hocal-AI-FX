@@ -69,6 +69,9 @@ class VideoPlayer internal constructor(
     private val pool = FramePool(BUFFERS)
     private var address = ""
     private var duration: Duration? = null
+
+    // The size the video names, until it has been told; it does not know of a rotation.
+    private var codedSize: VideoResolution? = null
     private var pictureTime: Duration = DEFAULT_PICTURE_TIME
     private var output: AudioOutput? = null
     private var run: PlaybackRun? = null
@@ -143,6 +146,7 @@ class VideoPlayer internal constructor(
             val probe = VideoTools(programs).probeInterruptibly(content)
             if (probe.pictureKind != VideoPictureKind.MOVING) throw VideoToolException("The content is no video", "")
             duration = probe.duration
+            codedSize = probe.resolution
             probe.frameRate?.let { pictureTime = Duration.ofNanos((NANOS / it).toLong()) }
             if (probe.hasSound) output = audioOutputs()
             if (!closed) listener.opened(probe.duration, probe.hasSound)
@@ -306,8 +310,17 @@ class VideoPlayer internal constructor(
     private fun show(frame: VideoFrame) {
         lastPicture = frame.position
         if (closed) return frame.release()
+        tellResolution(frame.size)
         sink.show(frame)
         listener.positionChanged(frame.position)
+    }
+
+    // A video turned by a quarter has pictures that lie the other way than the size it names.
+    private fun tellResolution(picture: VideoResolution) {
+        val coded = codedSize ?: return
+        codedSize = null
+        val turned = (coded.width > coded.height) != (picture.width > picture.height) && picture.width != picture.height
+        listener.resolutionKnown(if (turned) VideoResolution(coded.height, coded.width) else coded)
     }
 
     private fun finish() {

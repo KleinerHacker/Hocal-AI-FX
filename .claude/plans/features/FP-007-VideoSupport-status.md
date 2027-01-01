@@ -11,8 +11,8 @@ Status: IN_PROGRESS
 | IP-03 | Video Preview Generator | COMPLETED |
 | IP-04 | Animated Video Previews | COMPLETED |
 | IP-05 | Video Player Core | COMPLETED |
-| IP-06 | Video Editor Window | NOT_STARTED |
-| IP-07 | Open The Video Window | NOT_STARTED |
+| IP-06 | Video Editor Window | IN_PROGRESS |
+| IP-07 | Open The Video Window | IN_PROGRESS |
 
 ## Overall Progress
 
@@ -20,4 +20,4 @@ Status: IN_PROGRESS
 
 ## Notes
 
-IP-01 to IP-05 are completed and verified by the pipeline.
+IP-01 to IP-05 are completed and verified by the pipeline; IP-06 and IP-07 are in progress.

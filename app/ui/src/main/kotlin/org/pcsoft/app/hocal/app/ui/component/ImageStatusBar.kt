@@ -22,10 +22,14 @@ import javafx.scene.image.Image
 import org.controlsfx.control.StatusBar
 import org.pcsoft.app.hocal.async.TaskInfo
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.video.VideoResolution
+import java.time.Duration
 import java.util.ResourceBundle
 
 /**
- * The status bar of the image editor (Component, View, ViewModel), built on the ControlsFX `StatusBar`. Its left items
+ * The status bar of the image editor and of the video window (Component, View, ViewModel), built on the ControlsFX
+ * `StatusBar`. For a video ([video]) the left items name its resolution, its length and the size of the current version
+ * instead. For an image Its left items
  * name the resolution of the shown picture, the size of the current version of the medium and the zoom in whole percent.
  * Its right items hold, from left to right, the warning "No GPU acceleration" (see [gpuAvailableProperty]), the number
  * of versions of the medium, the size of all of them and, at the very right, the [TaskQueueButton] with the background
@@ -47,6 +51,17 @@ class ImageStatusBar : StatusBar() {
             .load()
             .viewModel
     }
+
+    /** Whether the bar describes a video; `false` at first. */
+    var video: Boolean
+        get() = viewModel.video.get()
+        set(value) = viewModel.video.set(value)
+
+    /** The size of the shown video, `null` while it is not known; read for a [video] only. */
+    val videoResolutionProperty: ObjectProperty<VideoResolution?> get() = viewModel.videoResolution
+
+    /** How long the video plays, `null` while it is not known; read for a [video] only. */
+    val durationProperty: ObjectProperty<Duration?> get() = viewModel.duration
 
     /** The medium whose versions are counted and measured and whose actions are listed; written from outside. */
     val mediaProperty: ObjectProperty<ProjectMediaModel?> get() = viewModel.media

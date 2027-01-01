@@ -30,12 +30,14 @@ import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.component.VideoView
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.app.ui.window.SplashWindow
+import org.pcsoft.app.hocal.app.ui.window.VideoEditorWindow
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.async.asyncTask
@@ -53,8 +55,8 @@ import java.util.concurrent.CountDownLatch
 
 /**
  * Walks through the application the way a user does and takes pictures of its windows and dialogs in their states: the
- * splash, the main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs and the image
- * editor window. A component or a menu gets no picture of its own.
+ * splash, the main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs, the image
+ * editor window and, with FFmpeg, the video window. A component or a menu gets no picture of its own.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -72,6 +74,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         folderProperties()
         dialogs()
         imageEditor()
+        videoEditor()
         fx.run { main.hide() }
     }
 
@@ -289,6 +292,33 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             window.hide()
             AppClock.clock = clock
         }
+        fx.settle()
+    }
+
+    // The window of the sample video, which only exists with FFmpeg; without it there is no picture.
+    private fun videoEditor() {
+        val medium = fx.run {
+            ProjectManager.projectProperty.folderModels[0].mediaModels.firstOrNull { it.name == SampleData.VIDEO_NAME }
+        }
+        if (medium == null) {
+            println("No FFmpeg: the picture of the video window is left out")
+            return
+        }
+        val window = fx.openWindow {
+            VideoEditorWindow(data.statusFile).apply {
+                media = medium
+                centerOver(main)
+                show()
+            }
+        }
+        fx.await("the video") {
+            val view = window.scene.lookup("#vidView") as VideoView
+            !(window.scene.lookup("#btnPlay") as Button).isDisabled &&
+                (view.lookup("#imgFrame") as ImageView).image != null
+        }
+        fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
+        fx.picture(window, "video-editor")
+        fx.run { window.hide() }
         fx.settle()
     }
 
