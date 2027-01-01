@@ -19,6 +19,7 @@ import javafx.stage.Stage
 import org.pcsoft.app.hocal.app.data.MainWindowStatus
 import org.pcsoft.app.hocal.app.data.ProjectTemplate
 import org.pcsoft.app.hocal.app.data.Settings
+import org.pcsoft.app.hocal.app.startup.ExternalToolsState
 import org.pcsoft.app.hocal.app.startup.Startup
 import org.pcsoft.app.hocal.app.startup.StartupContext
 import org.pcsoft.app.hocal.app.ui.HocalDialog
@@ -65,6 +66,7 @@ class HocalApplication : Application() {
             context.get<MainWindowStatus>(),
             context.get<List<ProjectTemplate>>(),
         )
+        window.videoAvailable = context.get<ExternalToolsState>().videoAvailable
         window.show()
         splash.fadeOut()
     }

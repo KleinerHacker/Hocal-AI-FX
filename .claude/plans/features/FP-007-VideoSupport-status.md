@@ -1,12 +1,12 @@
 # Feature Status: Video Support
 
-Status: NOT_STARTED
+Status: IN_PROGRESS
 
 ## Implementation Plans
 
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
-| IP-01 | Software Download And FFmpeg Wrapper | NOT_STARTED |
+| IP-01 | Software Download And FFmpeg Wrapper | COMPLETED |
 | IP-02 | Video Import And Export | NOT_STARTED |
 | IP-03 | Video Preview Generator | NOT_STARTED |
 | IP-04 | Animated Video Previews | NOT_STARTED |
@@ -16,8 +16,8 @@ Status: NOT_STARTED
 
 ## Overall Progress
 
-0%
+14%
 
 ## Notes
 
-Feature Plan created. No implementation plan has been started yet.
+IP-01 is completed and verified by the pipeline; IP-02 is next.

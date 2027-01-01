@@ -26,7 +26,7 @@ mechanism that can later fetch further software. No video content of a project i
 
 ## 3. Target State
 
-* At every start the splash screen checks FFmpeg below `<installation directory>/Apps/ffmpeg` and downloads it if it is
+* At every start the splash screen checks FFmpeg below `<installation directory>/Tools/ffmpeg` and downloads it if it is
   missing, outdated or broken
 * Every video FFmpeg can read is imported; an export writes the imported file byte by byte
 * A video tile and a history row show the first frame and, each depending on its own setting, an endlessly looping
@@ -40,7 +40,7 @@ mechanism that can later fetch further software. No video content of a project i
 ### Downloaded software
 
 * Generic: a further piece of software is one further definition, without changes of the download logic
-* Location: `<installation directory>/Apps/<name>`
+* Location: `<installation directory>/Tools/<name>`
 * Every start: installed? pinned version? runs? - otherwise download
 * The application pins version, source and SHA-256 per platform (Linux x64, Windows x64); a newer version arrives with
   an update of the application
@@ -86,7 +86,7 @@ mechanism that can later fetch further software. No video content of a project i
 
 ### Constraints
 
-* `lib/video` and `lib/apps` are free of Java FX
+* `lib/video` and `lib/external-tools` are free of Java FX
 * FFmpeg is used as a separate process only; no module links native FFmpeg libraries
 * FFmpeg comes as an LGPL build
 * The Java wrapper is Jaffree; the application sees only the calls of `lib/video`
@@ -96,7 +96,8 @@ mechanism that can later fetch further software. No video content of a project i
 
 ### Modules
 
-* `lib/apps` (`hocal-apps`, new) - external software: definition (folder name, version, per platform URL, SHA-256,
+* `lib/external-tools` (`hocal-external-tools`, new) - external software: definition (folder name, version, per
+  platform URL, SHA-256,
   archive kind, executables, functional check), installation directory, inspection, download, verification, unpacking
   into a staging folder and swap. FFmpeg is the first definition
 * `lib/video` (`hocal-video`, new) - the only user of Jaffree and FFmpeg: probing, preview creation, local content
@@ -156,7 +157,7 @@ encrypted temporary file
 
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
-| IP-01 | Software Download And FFmpeg Wrapper | FFmpeg is there after the start and callable | - |
+| IP-01 | Software Download And FFmpeg Wrapper (COMPLETED) | FFmpeg is there after the start and callable | - |
 | IP-02 | Video Import And Export | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator | Every video version gets an animated WebP | IP-02 |
 | IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
@@ -166,10 +167,11 @@ encrypted temporary file
 
 ## 7. Implementation Plans
 
-### IP-01: Software Download And FFmpeg Wrapper
+### IP-01: Software Download And FFmpeg Wrapper (COMPLETED)
 
-* **Objective** - after the start a working FFmpeg lies below `Apps/ffmpeg` and `lib/video` can call it
-* **Scope** - `lib/apps` with the FFmpeg definition; startup steps that inspect and download; installation directory
+* **Objective** - after the start a working FFmpeg lies below `Tools/ffmpeg` and `lib/video` can call it
+* **Scope** - `lib/external-tools` with the FFmpeg definition; startup steps that inspect and download; installation
+  directory
   with an override for development and tests; warning in the status bar of the main window; `lib/video` with Jaffree and
   probing; check of Jaffree's whole source and of its dependencies' licences before it is added. Not: any video function
   of the user interface
@@ -181,6 +183,17 @@ encrypted temporary file
 * **Technical Considerations** - the archive for Linux is `tar.xz`, which the JDK cannot unpack: use `tar` of the system
   or add a dependency; verify that the chosen LGPL build encodes WebP; tests never download from the internet;
   `jlink` with Jaffree
+* **Built**
+  * FFmpeg is the build `n8.1.4-54-gc9f829d653` of 2026-12-31, the Java wrapper Jaffree 2024.08.29; `tar.xz` is
+    unpacked with `tar` of the system
+  * `com.grack:nanojson:1.9` is allowed as a single dependency, because its POM names no licence
+  * `VideoTools` gets the folder of the programs, `Tools/ffmpeg/bin`, and offers `probe` only
+  * An installation is usable only if `ffmpeg` and `ffprobe` report the pinned version on `-version`; another one is
+    never used
+  * `ExternalToolsState` hands the results of the start to the application; `StartupContext.report` also takes no
+    fraction
+  * The system property `org.pcsoft.app.hocal.downloads=false` switches downloads off for tests, demos and screenshots
+  * The pipeline gets FFmpeg by the action `.github/actions/setup-ffmpeg` and builds the `jlink` image as well
 
 ### IP-02: Video Import And Export
 
@@ -260,7 +273,7 @@ encrypted temporary file
 ## 8. Dependency Graph
 
 ```
-IP-01 Software download and FFmpeg wrapper
+IP-01 Software download and FFmpeg wrapper (COMPLETED)
 └── IP-02 Video import and export
     ├── IP-03 Video preview generator
     │   └── IP-04 Animated video previews
@@ -287,8 +300,7 @@ IP-03 with IP-04 and IP-05 are independent of each other; both are needed by IP-
 
 ### Open questions
 
-* The licence of `nanojson` (dependency of Jaffree) is not checked; new licences have to be added to the allowed ones
-* Documentation of Jaffree, FFmpeg and the WebP decoder has to be linked in the rules before their API is used
+* Documentation of the WebP decoder has to be linked in the rules before its API is used
 
 ### Assumptions
 
@@ -296,7 +308,7 @@ IP-03 with IP-04 and IP-05 are independent of each other; both are needed by IP-
 
 ## 10. Feature Completion Criteria
 
-* A start without FFmpeg downloads it into `Apps/ffmpeg`; a broken or outdated one is replaced; a start without network
+* A start without FFmpeg downloads it into `Tools/ffmpeg`; a broken or outdated one is replaced; a start without network
   still opens the application and warns in the status bar
 * A further piece of software needs only its definition
 * Videos of common containers are imported by file chooser, drop and clipboard and exported unchanged

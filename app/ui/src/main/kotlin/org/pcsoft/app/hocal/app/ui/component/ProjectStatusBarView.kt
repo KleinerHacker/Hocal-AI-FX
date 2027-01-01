@@ -54,6 +54,9 @@ class ProjectStatusBarView : FxmlView<ProjectStatusBarViewModel>, Initializable 
     @FXML
     private lateinit var lblGpuWarning: Label
 
+    @FXML
+    private lateinit var lblVideoWarning: Label
+
     @InjectViewModel
     private lateinit var viewModel: ProjectStatusBarViewModel
 
@@ -66,6 +69,8 @@ class ProjectStatusBarView : FxmlView<ProjectStatusBarViewModel>, Initializable 
         lblFolder.textProperty().bind(viewModel.folderText)
         lblGpuWarning.visibleProperty().bind(viewModel.gpuAvailable.not())
         lblGpuWarning.managedProperty().bind(lblGpuWarning.visibleProperty())
+        lblVideoWarning.visibleProperty().bind(viewModel.videoAvailable.not())
+        lblVideoWarning.managedProperty().bind(lblVideoWarning.visibleProperty())
         // The bar names the running operation; a hidden node takes no room.
         boxJobs.visibleProperty().bind(viewModel.anyRunning)
         boxJobs.managedProperty().bind(viewModel.anyRunning)

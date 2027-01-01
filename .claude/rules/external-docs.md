@@ -18,6 +18,8 @@ name: external-docs
 * MVVM FX - `https://github.com/sialcasa/mvvmFX/wiki`, repository `https://github.com/sialcasa/mvvmFX`
 * ControlsFX - `https://controlsfx.github.io/`
   * Contains the controls the application uses beyond standard Java FX, for instance `SegmentedButton`
+* Jaffree (FFmpeg wrapper) - repository `https://github.com/kokorin/Jaffree`
+* FFmpeg - `https://ffmpeg.org/documentation.html`, builds `https://github.com/BtbN/FFmpeg-Builds`
 * PaneliumFX - `https://kleinerhacker.github.io/panelium-fx/latest/`, repository
   `https://github.com/KleinerHacker/panelium-fx`
 * LWJGL and OpenCL - see the `gpu` skill

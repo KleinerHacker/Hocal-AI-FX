@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.startup.step.LoadSettingsStep
 import org.pcsoft.app.hocal.app.startup.step.LoadStatusStep
 import org.pcsoft.app.hocal.app.startup.step.LoadTemplatesStep
+import org.pcsoft.app.hocal.app.startup.step.PrepareExternalToolsStep
 import org.pcsoft.app.hocal.app.startup.step.PrepareGpuStep
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -168,6 +169,18 @@ class StartupTest {
         assertTrue(onFxThread)
     }
 
+    /** Use case: a step names a part it cannot measure; the splash gets its text without a progress. */
+    @Test
+    fun reportWithoutAFractionKeepsTheBarOpen() {
+        val context = StartupContext()
+        var reported: Triple<Double?, String, List<Any>>? = null
+        context.onReport = { fraction, messageKey, arguments -> reported = Triple(fraction, messageKey, arguments) }
+
+        context.report(null, "a.open", "tool")
+
+        assertEquals(Triple<Double?, String, List<Any>>(null, "a.open", listOf("tool")), reported)
+    }
+
     /** Use case: a step is run on its own, as its test does; what it reports goes nowhere. */
     @Test
     fun reportWithoutAStartIsIgnored() {
@@ -182,7 +195,7 @@ class StartupTest {
         Startup.steps.forEach { assertTrue(bundle.containsKey(it.messageKey), it.messageKey) }
     }
 
-    /** Use case: the application reads settings, state and templates and prepares the GPU before its first window. */
+    /** Use case: the application reads its files, prepares the GPU and the downloaded software before its first window. */
     @Test
     fun applicationHasItsStepsInOrder() {
         assertEquals(
@@ -191,6 +204,7 @@ class StartupTest {
                 LoadStatusStep::class,
                 LoadTemplatesStep::class,
                 PrepareGpuStep::class,
+                PrepareExternalToolsStep::class,
             ),
             Startup.steps.map { it::class },
         )

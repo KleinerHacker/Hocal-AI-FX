@@ -156,6 +156,17 @@ If the application finds no OpenCL device, the status bar shows the warning **No
 filters then run on the processor and take longer. OpenCL comes with the driver of the graphics card; installing or
 updating that driver usually removes the warning.
 
+## FFmpeg
+
+Videos are handled by [FFmpeg](https://ffmpeg.org/). It is not part of the download of the application: at the first
+start the splash screen downloads it (about 60 MB on Linux, 170 MB on Windows) into `Tools/ffmpeg` of the installation
+directory, the folder above `libs`. Every further start only checks it: `ffmpeg` and `ffprobe` have to run and report
+exactly the version the application is made for. A missing, damaged or different FFmpeg is downloaded again, and it is
+never used. The build is an LGPL build of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
+
+Without network, or if the installation directory cannot be written, the application starts all the same and the status
+bar shows the warning **No video support**. The next start tries again.
+
 ## Position and size are remembered
 
 The main window opens the way you closed it: at the same position, in the same size, maximized or not, and with the

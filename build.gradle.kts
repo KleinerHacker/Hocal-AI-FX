@@ -30,10 +30,12 @@ val uiProject = ":app:hocal-ui"
 // A new module has to be added here.
 dependencies {
     dokka(project(uiProject))
+    dokka(project(":lib:external-tools"))
     dokka(project(":lib:async"))
     dokka(project(":lib:crypto"))
     dokka(project(":lib:gpu"))
     dokka(project(":lib:resources"))
+    dokka(project(":lib:video"))
     dokka(project(":lib:hocal-thumbnail"))
     dokka(project(":lib:hocal-model"))
     dokka(project(":lib:hocal-fx-model"))
@@ -137,6 +139,14 @@ subprojects {
         // SLF4J names MIT only by the URL of the licence text in its POM, without an SPDX id.
         allowUrl("https://opensource.org/license/mit") {
             because("MIT")
+        }
+    }
+
+    // The POM of nanojson, which Jaffree parses the answers of ffprobe with, names no licence; its repository declares
+    // MIT and Apache-2.0.
+    extensions.configure<app.cash.licensee.LicenseeExtension> {
+        allowDependency("com.grack", "nanojson", "1.9") {
+            because("MIT or Apache-2.0, declared in the repository of the library")
         }
     }
 

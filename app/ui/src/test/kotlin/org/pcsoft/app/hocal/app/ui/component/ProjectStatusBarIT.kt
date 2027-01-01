@@ -572,5 +572,23 @@ class ProjectStatusBarIT {
         fx { bar.gpuAvailableProperty.set(true) }
         assertFalse(shown(label("lblGpuWarning")))
     }
-}
 
+    /**
+     * Use case: the warning of the missing video support is hidden while there is an FFmpeg, and shows its icon, text
+     * and tooltip without one.
+     */
+    @Test
+    fun warningShowsOnlyWithoutVideoSupport() {
+        assertFalse(shown(label("lblVideoWarning")))
+
+        fx { bar.videoAvailableProperty.set(false) }
+        val warning = label("lblVideoWarning")
+        assertTrue(shown(warning))
+        assertEquals("No video support", warning.text)
+        assertTrue(warning.tooltip.text.contains("FFmpeg"))
+        assertTrue(warning.graphic is HocalIcon)
+
+        fx { bar.videoAvailableProperty.set(true) }
+        assertFalse(shown(label("lblVideoWarning")))
+    }
+}

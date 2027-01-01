@@ -107,6 +107,10 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             press(tiles.children[2], control = true)
         }
         fx.picture(main, "main-window")
+        // The warning of the status bar without FFmpeg.
+        fx.run { main.videoAvailable = false }
+        fx.picture(main, "main-window-no-video")
+        fx.run { main.videoAvailable = true }
         backgroundQueue()
     }
 

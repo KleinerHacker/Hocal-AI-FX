@@ -84,6 +84,12 @@ class ProjectStatusBar : StatusBar() {
      */
     val gpuAvailableProperty: BooleanProperty get() = viewModel.gpuAvailable
 
+    /**
+     * Whether the video functions can be used; written from outside, the caller binds it. While it is `false` the bar
+     * shows the warning "No video support". It is `true` until something else is bound.
+     */
+    val videoAvailableProperty: BooleanProperty get() = viewModel.videoAvailable
+
     /** The unfinished tasks of which the background actions are listed; the caller binds the content. */
     val tasks: ObservableList<TaskInfo> get() = viewModel.tasks
 
