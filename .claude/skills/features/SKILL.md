@@ -29,3 +29,6 @@ description: Index of the completed Feature Plans - what was built, decisions, k
 * FP-006 Project Thumbnails - `.claude/skills/features/FP-006-ProjectThumbnails.md`
   * stored previews of the versions (`lib/thumbnail`), `<uuid>.thumb.<kind>` in the project file, their creation in the
     background, `thumbnailStateProperty`, `EntryThumbnail` in gallery and history
+* FP-007 Video Support - `.claude/skills/features/FP-007-VideoSupport.md`
+  * downloaded FFmpeg (`lib/external-tools`), `lib/video` (probe, preview, player), import and export of videos, animated
+    previews, `VideoView`, video window, `videoEditorWindow` in `status.yaml`
