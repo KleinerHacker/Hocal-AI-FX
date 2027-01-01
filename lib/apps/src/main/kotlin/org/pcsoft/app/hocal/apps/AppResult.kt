@@ -17,11 +17,12 @@ import java.nio.file.Path
 /** What became of the preparation of a piece of software. */
 sealed interface AppResult {
     /**
-     * The software is installed and runs.
+     * The software is installed, runs and reports the pinned version.
      *
      * @property directory its folder
+     * @property version the version its programs have reported
      */
-    data class Ready(val directory: Path) : AppResult
+    data class Ready(val directory: Path, val version: String) : AppResult
 
     /**
      * The software cannot be used.

@@ -30,8 +30,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Tests of the installation against a server on this machine. The programs are text files; one "runs" if it holds `ok`,
- * because a real program cannot be made for every platform.
+ * Tests of the installation against a server on this machine. The programs are text files that hold what they would
+ * write; one fails if that is `broken`, because a real program cannot be made for every platform.
  */
 class AppInstallerTest {
 
@@ -42,7 +42,10 @@ class AppInstallerTest {
 
     private val served = mutableListOf<String>()
     private val stall = CountDownLatch(1)
-    private val good = TestArchives.zip(mapOf("tool-1.0/bin/tool" to "ok", "tool-1.0/LICENSE.txt" to "free"))
+    private val good = archive("1.0")
+
+    private fun archive(version: String) =
+        TestArchives.zip(mapOf("tool-1.0/bin/tool" to "tool version $version", "tool-1.0/LICENSE.txt" to "free"))
 
     @BeforeEach
     fun startServer() {
@@ -53,6 +56,8 @@ class AppInstallerTest {
             synchronized(served) { served.add(path) }
             val content = when (path) {
                 "/good.zip" -> good
+                "/newer.zip" -> archive("2.0")
+                "/silent.zip" -> TestArchives.zip(mapOf("bin/tool" to "no version"))
                 "/broken-program.zip" -> TestArchives.zip(mapOf("bin/tool" to "broken"))
                 "/no-archive.zip" -> "no archive".toByteArray()
                 else -> null
@@ -105,7 +110,7 @@ class AppInstallerTest {
         platform: AppPlatform? = AppPlatform.LINUX_X64,
         idleTimeout: Duration = Duration.ofSeconds(30),
     ) = AppInstaller(directory, platform, Duration.ofSeconds(10), idleTimeout).apply {
-        runs = { command -> Files.readString(Path.of(command.first())) == "ok" }
+        outputOf = { command -> Files.readString(Path.of(command.first())).takeIf { it != "broken" } }
     }
 
     private fun reasonOf(result: AppResult) = (result as AppResult.Unavailable).reason
@@ -125,8 +130,8 @@ class AppInstallerTest {
         val result = installer().prepare(app()) { stage, fraction -> stages.add(stage to fraction) }
 
         val directory = folder.resolve("Apps/tool")
-        assertEquals(AppResult.Ready(directory), result)
-        assertEquals("ok", Files.readString(directory.resolve("bin/tool")))
+        assertEquals(AppResult.Ready(directory, "1.0"), result)
+        assertEquals("tool version 1.0", Files.readString(directory.resolve("bin/tool")))
         assertEquals("free", Files.readString(directory.resolve("LICENSE.txt")))
         assertEquals(AppStage.CHECK, stages.first().first)
         assertEquals(AppStage.UNPACK, stages.last().first)
@@ -150,8 +155,10 @@ class AppInstallerTest {
         installer().prepare(app())
         served.clear()
 
-        assertTrue(installer().prepare(app(version = "2.0")) is AppResult.Ready)
-        assertEquals(listOf("/good.zip"), served)
+        val result = installer().prepare(app("newer.zip", archive("2.0"), "2.0"))
+
+        assertEquals("2.0", (result as AppResult.Ready).version)
+        assertEquals(listOf("/newer.zip"), served)
         assertEquals("2.0", Files.readString(folder.resolve("Apps/tool/.version")))
         assertEquals(emptyList<String>(), leftovers())
     }
@@ -163,7 +170,50 @@ class AppInstallerTest {
         Files.writeString(folder.resolve("Apps/tool/bin/tool"), "damaged")
 
         assertTrue(installer().prepare(app()) is AppResult.Ready)
-        assertEquals("ok", Files.readString(folder.resolve("Apps/tool/bin/tool")))
+        assertEquals("tool version 1.0", Files.readString(folder.resolve("Apps/tool/bin/tool")))
+    }
+
+    /**
+     * Use case: the file that remembers the version names the pinned one, but the program is another one. The program is
+     * asked itself, and the software is installed anew.
+     */
+    @Test
+    fun programOfAnotherVersionIsReplaced() {
+        installer().prepare(app())
+        Files.writeString(folder.resolve("Apps/tool/bin/tool"), "tool version 0.9")
+        served.clear()
+
+        assertEquals("1.0", (installer().prepare(app()) as AppResult.Ready).version)
+        assertEquals(listOf("/good.zip"), served)
+    }
+
+    /**
+     * Use case: a program of another version that cannot be replaced, without download or without network, is never
+     * usable, although it stays on the disk.
+     */
+    @Test
+    fun anotherVersionIsNeverUsed() {
+        installer().prepare(app())
+        Files.writeString(folder.resolve("Apps/tool/bin/tool"), "tool version 0.9")
+
+        val switchedOff = installer().prepare(app(), download = false)
+        assertEquals(AppUnavailableReason.DOWNLOAD_DISABLED, reasonOf(switchedOff))
+        assertEquals(AppUnavailableReason.DOWNLOAD_FAILED, reasonOf(installer().prepare(app("missing.zip"))))
+        assertTrue(Files.exists(folder.resolve("Apps/tool/bin/tool")))
+    }
+
+    /** Use case: a downloaded archive whose programs report another version, or none, is not installed. */
+    @Test
+    fun downloadOfAnotherVersionIsRefused() {
+        assertEquals(AppUnavailableReason.CHECK_FAILED, reasonOf(installer().prepare(app(version = "2.0"))))
+        val silent = "no version"
+        val archive = TestArchives.zip(mapOf("bin/tool" to silent))
+        assertEquals(
+            AppUnavailableReason.CHECK_FAILED,
+            reasonOf(installer().prepare(app("silent.zip", archive))),
+        )
+        assertFalse(Files.exists(folder.resolve("Apps/tool")))
+        assertEquals(emptyList<String>(), leftovers())
     }
 
     /** Use case: a download address that forwards, as those of GitHub do, is followed. */

@@ -21,6 +21,9 @@ package org.pcsoft.app.hocal.apps
  * @property version the version the application is pinned to; an installation of another one is replaced
  * @property downloads the archive of every platform the software exists for
  * @property checkArguments what every program is started with to check that it runs; it has to end with exit code 0
+ * and write its version
+ * @property versionPattern a regular expression whose first group is the version in what a program writes; every program
+ * has to report exactly [version], another one is never used
  */
 data class ExternalApp(
     val name: String,
@@ -28,4 +31,5 @@ data class ExternalApp(
     val version: String,
     val downloads: Map<AppPlatform, AppDownload>,
     val checkArguments: List<String>,
+    val versionPattern: String = """version (\S+)""",
 )

@@ -24,6 +24,9 @@ import java.time.Duration
  * The archive is downloaded, compared with its SHA-256, unpacked into a staging folder, checked and then swapped with
  * what was there before, so an installation that fails or is interrupted leaves nothing half done behind.
  *
+ * An installation is only usable if every program runs and reports the pinned version; neither the folder nor the file
+ * that remembers the version is trusted alone.
+ *
  * @param installDirectory the installation directory of the application
  * @param platform the platform to install for; `null` if nothing can be installed for it
  * @param connectTimeout how long to wait for a connection and the answer of the server
@@ -35,15 +38,17 @@ class AppInstaller(
     private val connectTimeout: Duration = Duration.ofSeconds(15),
     private val idleTimeout: Duration = Duration.ofSeconds(30),
 ) {
-    // How a program is tried; tests replace it, because they cannot build a program for every platform.
-    internal var runs: (List<String>) -> Boolean = { command -> Processes.run(command, CHECK_TIMEOUT) == 0 }
+    // How a program is tried: what it writes, or `null` if it does not end with success. Tests replace it, because they
+    // cannot build a program for every platform.
+    internal var outputOf: (List<String>) -> String? = { command -> Processes.output(command, CHECK_TIMEOUT) }
 
     /** The folder [app] is installed into. */
     fun directoryOf(app: ExternalApp): Path = installDirectory.resolve(APPS_DIRECTORY).resolve(app.folderName)
 
     /**
      * Makes sure that [app] is installed in its pinned version and runs, and installs it if not. It blocks the calling
-     * thread and never throws: whatever goes wrong is told by the result.
+     * thread and never throws: whatever goes wrong is told by the result. [AppResult.Ready] is only told for the pinned
+     * version; another one that stays on the disk, because it cannot be replaced, is reported as unavailable.
      *
      * @param app the software
      * @param download whether it may be downloaded; without it an installation is only checked
@@ -58,21 +63,33 @@ class AppInstaller(
         val spec = platform?.let { app.downloads[it] }
             ?: return AppResult.Unavailable(AppUnavailableReason.UNSUPPORTED_PLATFORM)
         val directory = directoryOf(app)
-        if (isInstalled(directory, app, spec)) return AppResult.Ready(directory)
+        installedVersion(directory, app, spec)?.let { return AppResult.Ready(directory, it) }
         if (!download) return AppResult.Unavailable(AppUnavailableReason.DOWNLOAD_DISABLED)
         return install(app, spec, directory, onProgress)
     }
 
-    private fun isInstalled(directory: Path, app: ExternalApp, spec: AppDownload): Boolean = try {
+    // The version of the installation, or `null` if it is not the pinned one or does not work.
+    private fun installedVersion(directory: Path, app: ExternalApp, spec: AppDownload): String? = try {
         val marker = directory.resolve(VERSION_FILE)
-        Files.isRegularFile(marker) && Files.readString(marker).trim() == app.version && works(directory, app, spec)
+        if (Files.isRegularFile(marker) && Files.readString(marker).trim() == app.version) {
+            reportedVersion(directory, app, spec)
+        } else {
+            null
+        }
     } catch (_: IOException) {
-        false
+        null
     }
 
-    private fun works(directory: Path, app: ExternalApp, spec: AppDownload): Boolean = spec.executables.all {
-        val executable = directory.resolve(it)
-        Files.isRegularFile(executable) && runs(listOf(executable.toString()) + app.checkArguments)
+    // The version every program reports, or `null` if one is missing, fails or reports another than the pinned one.
+    private fun reportedVersion(directory: Path, app: ExternalApp, spec: AppDownload): String? {
+        val pattern = Regex(app.versionPattern)
+        val versions = spec.executables.map { name ->
+            val executable = directory.resolve(name)
+            if (!Files.isRegularFile(executable)) return null
+            val output = outputOf(listOf(executable.toString()) + app.checkArguments) ?: return null
+            pattern.find(output)?.groupValues?.get(1)
+        }
+        return versions.distinct().singleOrNull()?.takeIf { it == app.version }
     }
 
     private fun install(
@@ -104,12 +121,13 @@ class AppInstaller(
             onProgress(AppStage.UNPACK, null)
             val content = AppArchives.unpack(archive, spec.archive, staging)
             spec.executables.forEach { content.resolve(it).toFile().setExecutable(true) }
-            if (!works(content, app, spec)) return AppResult.Unavailable(AppUnavailableReason.CHECK_FAILED)
+            val version = reportedVersion(content, app, spec)
+                ?: return AppResult.Unavailable(AppUnavailableReason.CHECK_FAILED)
             Files.writeString(content.resolve(VERSION_FILE), app.version)
 
             failure = AppUnavailableReason.NOT_WRITABLE
             swap(content, directory, previous)
-            return AppResult.Ready(directory)
+            return AppResult.Ready(directory, version)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             return AppResult.Unavailable(failure, e)

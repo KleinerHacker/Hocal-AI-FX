@@ -160,8 +160,9 @@ updating that driver usually removes the warning.
 
 Videos are handled by [FFmpeg](https://ffmpeg.org/). It is not part of the download of the application: at the first
 start the splash screen downloads it (about 60 MB on Linux, 170 MB on Windows) into `Apps/ffmpeg` of the installation
-directory, the folder above `libs`. Every further start only checks it; a missing, outdated or damaged FFmpeg is
-downloaded again. The build is an LGPL build of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
+directory, the folder above `libs`. Every further start only checks it: `ffmpeg` and `ffprobe` have to run and report
+exactly the version the application is made for. A missing, damaged or different FFmpeg is downloaded again, and it is
+never used. The build is an LGPL build of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
 
 Without network, or if the installation directory cannot be written, the application starts all the same and the status
 bar shows the warning **No video support**. The next start tries again.

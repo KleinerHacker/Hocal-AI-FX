@@ -32,6 +32,6 @@ enum class AppUnavailableReason {
     /** The archive cannot be unpacked. */
     UNPACK_FAILED,
 
-    /** The unpacked programs do not run. */
+    /** The unpacked programs do not run or do not report the pinned version. */
     CHECK_FAILED,
 }

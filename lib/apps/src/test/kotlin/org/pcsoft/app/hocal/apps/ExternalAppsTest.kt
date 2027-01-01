@@ -15,7 +15,10 @@ package org.pcsoft.app.hocal.apps
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
+import java.time.Duration
 
 /** Tests of the definitions of the software and of the platforms. */
 class ExternalAppsTest {
@@ -41,5 +44,27 @@ class ExternalAppsTest {
         assertEquals(AppPlatform.LINUX_X64, AppPlatform.of("Linux", "x86_64"))
         assertNull(AppPlatform.of("Mac OS X", "x86_64"))
         assertNull(AppPlatform.of("Linux", "aarch64"))
+    }
+
+    /**
+     * Use case: the real FFmpeg writes its version in the form the definition reads, and it is the pinned one. The
+     * environment variable `HOCAL_FFMPEG_DIRECTORY` names the folder of its programs; without it the test is skipped,
+     * unless `HOCAL_FFMPEG_REQUIRED` is `true`.
+     */
+    @Test
+    fun ffmpegReportsThePinnedVersion() {
+        val directory = System.getenv("HOCAL_FFMPEG_DIRECTORY")?.takeIf { it.isNotBlank() }
+        if (System.getenv("HOCAL_FFMPEG_REQUIRED") == "true") {
+            checkNotNull(directory) { "HOCAL_FFMPEG_DIRECTORY is not set" }
+        }
+        assumeTrue(directory != null, "No FFmpeg")
+        val app = ExternalApps.FFMPEG
+
+        listOf("ffmpeg", "ffprobe").forEach { program ->
+            val command = listOf(Path.of(directory!!).resolve(program).toString()) + app.checkArguments
+            val output = checkNotNull(Processes.output(command, Duration.ofSeconds(30))) { "$program fails" }
+
+            assertEquals(app.version, Regex(app.versionPattern).find(output)?.groupValues?.get(1), program)
+        }
     }
 }

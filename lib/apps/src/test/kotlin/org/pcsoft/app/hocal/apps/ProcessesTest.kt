@@ -38,4 +38,11 @@ class ProcessesTest {
         assertNull(Processes.run(listOf("sleep", "30"), Duration.ofMillis(200)))
         assertNull(Processes.run(listOf("/does/not/exist"), timeout))
     }
+
+    /** Use case: what a program writes is collected, but only of a successful run. */
+    @Test
+    fun outputIsCollected() {
+        assertEquals("version 1.0", Processes.output(listOf("sh", "-c", "printf 'version 1.0'"), timeout))
+        assertNull(Processes.output(listOf("sh", "-c", "echo broken; exit 1"), timeout))
+    }
 }

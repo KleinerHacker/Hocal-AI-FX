@@ -186,6 +186,8 @@ encrypted temporary file
     unpacked with `tar` of the system
   * `com.grack:nanojson:1.9` is allowed as a single dependency, because its POM names no licence
   * `VideoTools` gets the folder of the programs, `Apps/ffmpeg/bin`, and offers `probe` only
+  * An installation is usable only if `ffmpeg` and `ffprobe` report the pinned version on `-version`; another one is
+    never used
   * `ExternalAppsState` hands the results of the start to the application; `StartupContext.report` also takes no
     fraction
   * The system property `org.pcsoft.app.hocal.downloads=false` switches downloads off for tests, demos and screenshots

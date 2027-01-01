@@ -23,10 +23,14 @@ import java.nio.file.Path
  * @property results the result of every piece of software
  */
 data class ExternalAppsState(val results: Map<ExternalApp, AppResult>) {
-    /** The folder [app] is installed in, or `null` if it cannot be used. */
-    fun directoryOf(app: ExternalApp): Path? = (results[app] as? AppResult.Ready)?.directory
+    /**
+     * The folder [app] is installed in, or `null` if it cannot be used. It is only told if the programs have reported
+     * the pinned version, so nothing is ever run with another one.
+     */
+    fun directoryOf(app: ExternalApp): Path? =
+        (results[app] as? AppResult.Ready)?.takeIf { it.version == app.version }?.directory
 
-    /** Whether there is an FFmpeg for the video functions. */
+    /** Whether there is an FFmpeg of the pinned version for the video functions. */
     val videoAvailable: Boolean
         get() = directoryOf(ExternalApps.FFMPEG) != null
 }
