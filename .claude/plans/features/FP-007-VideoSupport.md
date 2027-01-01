@@ -185,9 +185,9 @@ encrypted temporary file
 ### IP-02: Video Import And Export
 
 * **Objective** - videos are imported, stored, saved, loaded and exported without being held in memory as a whole
-* **Scope** - seekable, block-wise temporary store; streamed import, load and save; import by probing; file chooser,
-  drop and clipboard; tile with a placeholder. Not: previews, playback
-* **Affected Areas** - `lib/crypto`, `lib/model`, `lib/fx-model`, `app/ui` (main window, gallery)
+* **Scope** - seekable, block-wise temporary store; content server of `lib/video` on that source; streamed import, load
+  and save; import by probing; file chooser, drop and clipboard; tile with a placeholder. Not: previews, playback
+* **Affected Areas** - `lib/crypto`, `lib/model`, `lib/video`, `lib/fx-model`, `app/ui` (main window, gallery)
 * **Dependencies** - IP-01
 * **Expected Result** - a large video survives import, save, opening and export unchanged, with and without password
 * **Technical Considerations** - the change of the store must keep the behaviour for images; the failure reason
@@ -204,7 +204,7 @@ encrypted temporary file
 * **Expected Result** - a saved project holds `<version id>.thumb.video`: silent, looping, within the size limit
 * **Technical Considerations** - the creator needs a seekable source instead of an array; the result is taken from the
   process without a plain file; check that an animated WebP written into a stream is valid; without FFmpeg no creator
-  is offered
+  is offered, and stored previews stay
 
 ### IP-04: Animated Video Previews
 
@@ -223,10 +223,10 @@ encrypted temporary file
 ### IP-05: Video Player Core
 
 * **Objective** - a player plays a video from a seekable source with picture and sound
-* **Scope** - content server, decoding processes, play, pause, seek, loop, volume, synchronisation, sound output, frame
-  sink, the Java FX bridge component. Not: window
+* **Scope** - decoding processes, play, pause, seek, loop, volume, synchronisation, sound output, frame sink, the Java
+  FX bridge component. Not: window
 * **Affected Areas** - `lib/video`, `app/ui` (component), `ui-async` skill
-* **Dependencies** - IP-02 (seekable source)
+* **Dependencies** - IP-02 (seekable source, content server)
 * **Expected Result** - tests show that a 1080p video with 30 frames per second is decoded at its rate from an encrypted
   source, picture and sound stay together and seeking works
 * **Technical Considerations** - the FIRST step is a prototype that measures this; proposed limits: no frame lost in
