@@ -160,7 +160,7 @@ encrypted temporary file
 | IP-01 | Software Download And FFmpeg Wrapper (COMPLETED) | FFmpeg is there after the start and callable | - |
 | IP-02 | Video Import And Export (COMPLETED) | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator (COMPLETED) | Every video version gets an animated WebP | IP-02 |
-| IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
+| IP-04 | Animated Video Previews (COMPLETED) | Tiles and history rows animate the preview by their settings | IP-03 |
 | IP-05 | Video Player Core | Playback with picture and sound, free of Java FX | IP-02 |
 | IP-06 | Video Editor Window | The window plays a video | IP-04, IP-05 |
 | IP-07 | Open The Video Window | A double click on a video tile opens the window | IP-06 |
@@ -238,7 +238,7 @@ encrypted temporary file
   * The task of a preview is not pausable and carries its medium as tag
   * A stored preview is checked by its structure only, because there is no decoder in `lib/thumbnail`
 
-### IP-04: Animated Video Previews
+### IP-04: Animated Video Previews (COMPLETED)
 
 * **Objective** - gallery tiles and history rows show the preview and animate it as set
 * **Scope** - WebP decoder library, renderer of the video thumbnail, the three modes, both settings in `settings.yaml`
@@ -251,6 +251,14 @@ encrypted temporary file
   decoder reads from memory (`MemoryCacheImageInputStream`), never from a file cache; it gives no frame durations, so
   the fixed rate of the generator is used; verify first that it reads all frames of the generated files; only visible
   previews animate. A video history is only on screen once IP-06 exists
+* **Built**
+  * The decoder is `imageio-webp` of TwelveMonkeys (BSD-3-Clause), at runtime only; the merged module of the image
+    requires `java.desktop` for it
+  * The decoder serves the previews only: WebP files are still no images, neither at the import nor for thumbnails
+  * Component `VideoPreview` with `AnimatedPicture`, shown by `VideoThumbnailRenderer`; it decodes only the first
+    frame at rest and releases the others when it stops
+  * A preview stands still while it is hidden, removed, clipped or scrolled away (`Node.isInView`)
+  * Settings `appearance.galleryVideoPreview` and `appearance.historyVideoPreview`: `never`, `hover` (default), `always`
 
 ### IP-05: Video Player Core
 
@@ -295,7 +303,7 @@ encrypted temporary file
 IP-01 Software download and FFmpeg wrapper (COMPLETED)
 └── IP-02 Video import and export (COMPLETED)
     ├── IP-03 Video preview generator (COMPLETED)
-    │   └── IP-04 Animated video previews
+    │   └── IP-04 Animated video previews (COMPLETED)
     └── IP-05 Video player core
         └── IP-06 Video editor window (needs IP-04 as well)
             └── IP-07 Open the video window
