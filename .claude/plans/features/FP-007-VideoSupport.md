@@ -161,7 +161,7 @@ encrypted temporary file
 | IP-02 | Video Import And Export (COMPLETED) | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator (COMPLETED) | Every video version gets an animated WebP | IP-02 |
 | IP-04 | Animated Video Previews (COMPLETED) | Tiles and history rows animate the preview by their settings | IP-03 |
-| IP-05 | Video Player Core | Playback with picture and sound, free of Java FX | IP-02 |
+| IP-05 | Video Player Core (COMPLETED) | Playback with picture and sound, free of Java FX | IP-02 |
 | IP-06 | Video Editor Window | The window plays a video | IP-04, IP-05 |
 | IP-07 | Open The Video Window | A double click on a video tile opens the window | IP-06 |
 
@@ -260,7 +260,7 @@ encrypted temporary file
   * A preview stands still while it is hidden, removed, clipped or scrolled away (`Node.isInView`)
   * Settings `appearance.galleryVideoPreview` and `appearance.historyVideoPreview`: `never`, `hover` (default), `always`
 
-### IP-05: Video Player Core
+### IP-05: Video Player Core (COMPLETED)
 
 * **Objective** - a player plays a video from a seekable source with picture and sound
 * **Scope** - decoding processes, play, pause, seek, loop, volume, synchronisation, sound output, frame sink, the Java
@@ -273,6 +273,16 @@ encrypted temporary file
   steady playback, offset of picture and sound below 50 ms, seek below one second. If it fails, the player is decided
   anew before IP-06. Frames are scaled down by FFmpeg to the shown size (1080p raw is about 250 MB/s, 720p about
   110 MB/s); tests run without sound card
+* **Built**
+  * The prototype met the limits with 1080p30 from an encrypted source: no picture late in 900, picture and sound at
+    most 7 ms apart (simulated sound clock), a seek 130 ms to 470 ms
+  * Playback does not use Jaffree: the player starts one FFmpeg for the pictures and one for the sound itself and reads
+    them over private pipes; the filter `showinfo` gives the time and size of every picture
+  * Package `video.player`: `VideoPlayer`, made by `VideoTools.player`, with `VideoFrameSink`, `VideoPlayerListener`
+    and a replaceable `AudioOutput` on `javax.sound`; `lib/video` now uses `lib/resources`
+  * The component `VideoView` asks for pictures of at most 1920 x 1920 and releases its player while it is off screen
+  * The load test is part of `VideoViewIT`: at least 85 of 90 pictures and a seek within one second; no test measures
+    the offset of picture and sound
 
 ### IP-06: Video Editor Window
 
@@ -304,7 +314,7 @@ IP-01 Software download and FFmpeg wrapper (COMPLETED)
 └── IP-02 Video import and export (COMPLETED)
     ├── IP-03 Video preview generator (COMPLETED)
     │   └── IP-04 Animated video previews (COMPLETED)
-    └── IP-05 Video player core
+    └── IP-05 Video player core (COMPLETED)
         └── IP-06 Video editor window (needs IP-04 as well)
             └── IP-07 Open the video window
 ```
