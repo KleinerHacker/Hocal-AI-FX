@@ -159,7 +159,7 @@ updating that driver usually removes the warning.
 ## FFmpeg
 
 Videos are handled by [FFmpeg](https://ffmpeg.org/). It is not part of the download of the application: at the first
-start the splash screen downloads it (about 60 MB on Linux, 170 MB on Windows) into `Apps/ffmpeg` of the installation
+start the splash screen downloads it (about 60 MB on Linux, 170 MB on Windows) into `Tools/ffmpeg` of the installation
 directory, the folder above `libs`. Every further start only checks it: `ffmpeg` and `ffprobe` have to run and report
 exactly the version the application is made for. A missing, damaged or different FFmpeg is downloaded again, and it is
 never used. The build is an LGPL build of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).

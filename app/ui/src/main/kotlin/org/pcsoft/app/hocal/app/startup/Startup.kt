@@ -15,7 +15,7 @@ package org.pcsoft.app.hocal.app.startup
 import org.pcsoft.app.hocal.app.startup.step.LoadSettingsStep
 import org.pcsoft.app.hocal.app.startup.step.LoadStatusStep
 import org.pcsoft.app.hocal.app.startup.step.LoadTemplatesStep
-import org.pcsoft.app.hocal.app.startup.step.PrepareExternalAppsStep
+import org.pcsoft.app.hocal.app.startup.step.PrepareExternalToolsStep
 import org.pcsoft.app.hocal.app.startup.step.PrepareGpuStep
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import java.time.Duration
@@ -35,7 +35,7 @@ object Startup {
             LoadStatusStep(),
             LoadTemplatesStep(),
             PrepareGpuStep(),
-            PrepareExternalAppsStep(),
+            PrepareExternalToolsStep(),
         )
 
     /** How long the start takes at least, so the splash does not just flash up. */

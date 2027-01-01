@@ -8,11 +8,11 @@ name: architecture
 
 * All applications (end user apps) are stored in 'app'
   * the Java FX UI application is stored in 'app/ui' (`hocal-ui`)
-* Libraries are stored in 'lib'; 'lib/apps', 'lib/async', 'lib/crypto', 'lib/thumbnail', 'lib/resources', 'lib/gpu' and
-  'lib/video' are free of every other module
-  * 'lib/apps' (`hocal-apps`) - the external software that is not shipped but downloaded (FFmpeg): its definition,
-    inspection and installation below `Apps` of the installation directory; a further one is one definition in
-    `ExternalApps`, and the pin in `.github/actions/setup-ffmpeg` follows the one of FFmpeg
+* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/external-tools', 'lib/thumbnail', 'lib/resources',
+  'lib/gpu' and 'lib/video' are free of every other module
+  * 'lib/external-tools' (`hocal-external-tools`) - the external software that is not shipped but downloaded (FFmpeg):
+    its definition, inspection and installation below `Tools` of the installation directory; a further one is one definition in
+    `ExternalTools`, and the pin in `.github/actions/setup-ffmpeg` follows the one of FFmpeg
   * 'lib/video' (`hocal-video`) - the ONLY user of Jaffree and FFmpeg; no type of Jaffree appears in its public API, it
     knows neither the project nor the download and gets the folder of the programs
   * 'lib/async' (`hocal-async`) - the background actions, one at a time by priority, see the `ui-async` skill; the

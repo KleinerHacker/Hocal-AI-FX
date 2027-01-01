@@ -26,7 +26,7 @@ module org.pcsoft.app.hocal.ui {
     // The image filters run on the GPU.
     requires org.pcsoft.app.hocal.gpu;
     // The downloaded software and everything done with videos.
-    requires org.pcsoft.app.hocal.apps;
+    requires org.pcsoft.app.hocal.externaltools;
     requires org.pcsoft.app.hocal.video;
     // The clock of the application.
     requires org.pcsoft.app.hocal.resources;

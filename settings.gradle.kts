@@ -19,7 +19,7 @@ rootProject.name = "hocal-ai-fx"
 include(":app:ui")
 project(":app:ui").name = "hocal-ui"
 
-include(":lib:apps")
+include(":lib:external-tools")
 include(":lib:async")
 include(":lib:crypto")
 include(":lib:gpu")

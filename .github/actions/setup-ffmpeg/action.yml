@@ -1,5 +1,5 @@
-# The FFmpeg the application is pinned to (ExternalApps.FFMPEG in lib/apps), for the tests and screenshots. Version,
-# address and checksum are the same there; change both together.
+# The FFmpeg the application is pinned to (ExternalTools.FFMPEG in lib/external-tools), for the tests and
+# screenshots. Version, address and checksum are the same there; change both together.
 name: Set up FFmpeg
 description: Provides the pinned FFmpeg build and names the folder of its programs in HOCAL_FFMPEG_DIRECTORY.
 

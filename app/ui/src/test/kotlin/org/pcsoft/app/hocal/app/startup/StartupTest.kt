@@ -25,7 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.startup.step.LoadSettingsStep
 import org.pcsoft.app.hocal.app.startup.step.LoadStatusStep
 import org.pcsoft.app.hocal.app.startup.step.LoadTemplatesStep
-import org.pcsoft.app.hocal.app.startup.step.PrepareExternalAppsStep
+import org.pcsoft.app.hocal.app.startup.step.PrepareExternalToolsStep
 import org.pcsoft.app.hocal.app.startup.step.PrepareGpuStep
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -204,7 +204,7 @@ class StartupTest {
                 LoadStatusStep::class,
                 LoadTemplatesStep::class,
                 PrepareGpuStep::class,
-                PrepareExternalAppsStep::class,
+                PrepareExternalToolsStep::class,
             ),
             Startup.steps.map { it::class },
         )

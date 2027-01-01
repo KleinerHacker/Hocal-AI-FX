@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-* Preparation for videos: at the start the application downloads FFmpeg into the folder "Apps" of its installation and
+* Preparation for videos: at the start the application downloads FFmpeg into the folder "Tools" of its installation and
   checks it at every further start; without it the application starts as before and its status bar warns "No video
   support"
 * Image editor: the new filter "Black and White" turns an image into two colours by an adjustable threshold, optionally

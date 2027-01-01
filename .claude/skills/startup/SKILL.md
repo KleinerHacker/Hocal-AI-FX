@@ -41,7 +41,7 @@ description: The background area behind the splash screen that runs every job th
 * A step MUST finish on its own: no endless wait, no blocking on user input; the splash stays on screen until every
   step returned, so keep steps reasonably quick
 * What the application can do without (downloaded software) is not a reason to end the start: such a step catches
-  everything and hands over the failure (`PrepareExternalAppsStep`, `ExternalAppsState`)
+  everything and hands over the failure (`PrepareExternalToolsStep`, `ExternalToolsState`)
 * Whatever a step throws ends the start: the steps after it do not run, an error alert (`window.splash.error`) is shown
   and the application stops
 

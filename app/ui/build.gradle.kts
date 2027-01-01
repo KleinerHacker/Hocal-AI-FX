@@ -57,7 +57,7 @@ dependencies {
     implementation(project(":lib:gpu"))
 
     // The software that is downloaded, FFmpeg, and everything done with videos.
-    implementation(project(":lib:apps"))
+    implementation(project(":lib:external-tools"))
     implementation(project(":lib:video"))
 
     // The clock of the application, which tells how long ago something happened.

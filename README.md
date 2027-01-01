@@ -69,7 +69,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 ## Project structure
 
 * `app/ui` (`hocal-ui`) - the JavaFX application (Kotlin, MVVM FX)
-* `lib/apps` (`hocal-apps`) - the software that is downloaded at the start, FFmpeg
+* `lib/external-tools` (`hocal-external-tools`) - the software that is downloaded at the start, FFmpeg
 * `lib/async` (`hocal-async`) - the background actions, one at a time by their priority
 * `lib/crypto` (JAR `hocal-crypto`) - the ciphers and the password based key derivation
 * `lib/gpu` (JAR `hocal-gpu`) - the access to the GPU through OpenCL
