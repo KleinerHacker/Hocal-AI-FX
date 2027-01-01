@@ -27,7 +27,7 @@ data object BlackWhiteFilter : ImageFilter<BlackWhiteFilterSettings> {
 
     override val textKey: String = "component.imageFilterPanel.filter.blackWhite"
     override val icon: String = "black-white"
-    override val group: ImageOperationGroup = GeneralOperationGroup
+    override val group: ImageOperationGroup = ColorFilterOperationGroup
 
     override fun createSettings(): FilterSettingsControls<BlackWhiteFilterSettings> = BlackWhiteSettings()
 

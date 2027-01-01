@@ -22,6 +22,7 @@ import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
+import org.pcsoft.app.hocal.model.project.history.GrayscaleFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntry
@@ -151,6 +152,24 @@ class HistoryDataManifestTest {
     }
 
     /**
+     * Use case: the weights of the grayscale filter are written and read back equal; a missing one has its default.
+     */
+    @Test
+    fun `grayscale settings round trip`() {
+        val yaml = assertRoundTrip(project(FilterEntryData(GrayscaleFilterSettings(0.9, 0.3, 0.1))))
+        listOf("filterId: ", "red: 0.9", "green: 0.3", "blue: 0.1").forEach {
+            assertTrue(yaml.contains(it)) { yaml }
+        }
+
+        val data = listOf("type: filter", "filterId: grayscale")
+        assertEquals(FilterEntryData(GrayscaleFilterSettings()), readEntry(manifest(data)).data)
+        assertEquals(
+            FilterEntryData(GrayscaleFilterSettings(red = 1.0)),
+            readEntry(manifest(data + "settings:" + "  red: 1")).data,
+        )
+    }
+
+    /**
      * Use case: filter data without a known id, with a setting of another filter or with a value of the wrong type or
      * range is a structural fault.
      */
@@ -167,6 +186,11 @@ class HistoryDataManifestTest {
             "threshold: \"0.5\"", "threshold: 2", "threshold: -0.1", "inverted: \"true\"", "inverted: 1",
             "light: 5", "light: red", "dark: \"#12\"", "amount: 1",
         ).forEach { assertRejected("type: filter", "filterId: blackWhite", "settings:", "  $it") }
+        listOf("red: \"0.5\"", "green: 2", "blue: -0.1", "threshold: 0.5").forEach {
+            assertRejected("type: filter", "filterId: grayscale", "settings:", "  $it")
+        }
+        assertRejected("type: filter", "filterId: blackWhite", "settings:", "  red: 0.5")
+        assertRejected("type: filter", "filterId: negative", "settings:", "  blue: 0.5")
     }
 
     /**

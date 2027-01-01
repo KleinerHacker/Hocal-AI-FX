@@ -57,6 +57,6 @@ interface ImageFilter<S : FilterSettings> : ImageOperation {
 
     companion object {
         /** The filters of the application in the order they are shown; a new filter is registered here. */
-        fun standard(): List<ImageFilter<*>> = listOf(NegativeFilter, BlackWhiteFilter)
+        fun standard(): List<ImageFilter<*>> = listOf(NegativeFilter, BlackWhiteFilter, GrayscaleFilter)
     }
 }

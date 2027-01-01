@@ -48,13 +48,13 @@ class NegativeFilterTest {
     }
 
     /**
-     * Use case: the negative is registered as a filter of the group "General"; it has no controls and its settings are
+     * Use case: the negative is registered as a filter of the group "Color Filters"; it has no controls and its settings are
      * the empty object.
      */
     @Test
-    fun filterIsRegisteredInTheGeneralGroup() {
+    fun filterIsRegisteredInTheColourGroup() {
         assertEquals(NegativeFilter, ImageFilter.standard().first())
-        assertEquals(GeneralOperationGroup, NegativeFilter.group)
+        assertEquals(ColorFilterOperationGroup, NegativeFilter.group)
         assertNull(NegativeFilter.createSettings())
         assertEquals(NegativeFilterSettings, NegativeFilter.defaultSettings)
     }

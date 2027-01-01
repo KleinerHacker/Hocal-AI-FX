@@ -33,6 +33,12 @@ internal class FilterSettingsDocument @JsonCreator constructor(
     val light: String? = null,
     @param:JsonProperty("dark") @param:JsonDeserialize(using = TextDeserializer::class)
     val dark: String? = null,
+    @param:JsonProperty("red") @param:JsonDeserialize(using = NumberValueDeserializer::class)
+    val red: Double? = null,
+    @param:JsonProperty("green") @param:JsonDeserialize(using = NumberValueDeserializer::class)
+    val green: Double? = null,
+    @param:JsonProperty("blue") @param:JsonDeserialize(using = NumberValueDeserializer::class)
+    val blue: Double? = null,
 ) {
     /**
      * The settings of the filter [filterId].
@@ -42,19 +48,36 @@ internal class FilterSettingsDocument @JsonCreator constructor(
      */
     fun settingsOf(filterId: String): FilterSettings = when (filterId) {
         NegativeFilterSettings.ID -> {
-            require(listOf(threshold, inverted, light, dark).all { it == null }) {
-                "The filter $filterId has no settings"
-            }
+            requireNoneOf(filterId, blackWhiteValues() + grayscaleValues())
             NegativeFilterSettings
         }
-        BlackWhiteFilterSettings.ID -> BlackWhiteFilterSettings(
-            threshold ?: BlackWhiteFilterSettings.DEFAULT_THRESHOLD,
-            inverted ?: false,
-            light ?: BlackWhiteFilterSettings.DEFAULT_LIGHT,
-            dark ?: BlackWhiteFilterSettings.DEFAULT_DARK,
-        )
+        BlackWhiteFilterSettings.ID -> {
+            requireNoneOf(filterId, grayscaleValues())
+            BlackWhiteFilterSettings(
+                threshold ?: BlackWhiteFilterSettings.DEFAULT_THRESHOLD,
+                inverted ?: false,
+                light ?: BlackWhiteFilterSettings.DEFAULT_LIGHT,
+                dark ?: BlackWhiteFilterSettings.DEFAULT_DARK,
+            )
+        }
+        GrayscaleFilterSettings.ID -> {
+            requireNoneOf(filterId, blackWhiteValues())
+            GrayscaleFilterSettings(
+                red ?: GrayscaleFilterSettings.DEFAULT_WEIGHT,
+                green ?: GrayscaleFilterSettings.DEFAULT_WEIGHT,
+                blue ?: GrayscaleFilterSettings.DEFAULT_WEIGHT,
+            )
+        }
         else -> throw IllegalArgumentException("Unknown filter: $filterId")
     }
+
+    private fun blackWhiteValues(): List<Any?> = listOf(threshold, inverted, light, dark)
+
+    private fun grayscaleValues(): List<Any?> = listOf(red, green, blue)
+
+    // A setting of another filter is a fault of the manifest.
+    private fun requireNoneOf(filterId: String, values: List<Any?>) =
+        require(values.all { it == null }) { "Settings of another filter for $filterId" }
 }
 
 /** Reads a [Double] from a number only. */

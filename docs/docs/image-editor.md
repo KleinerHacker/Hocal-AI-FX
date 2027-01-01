@@ -55,10 +55,10 @@ cancel them. Closing the editor window does not cancel them.
 
 * **Crop** (tools, group **General**): drag a rectangle over the image. Everything outside of it is darkened while you
   drag; the image is cut when you release the mouse button.
-* **Filters** (tab **Filters**, group **General**): click the button of a filter. Its window shows a preview and the
-  settings of the filter; **Apply** changes the image, **Cancel** leaves it. **Negative** and **Black and White** are
-  described with example images under [Image Filters](filters.md). Filters run on the graphics card if there is an
-  OpenCL device, otherwise on the processor.
+* **Filters** (tab **Filters**, group **Color Filters**): click the button of a filter. Its window shows a preview and
+  the settings of the filter; **Apply** changes the image, **Cancel** leaves it. **Negative**, **Black and White** and
+  **Grayscale** are described with example images under [Image Filters](filters.md). Filters run on the graphics card
+  if there is an OpenCL device, otherwise on the processor.
 
 The tab **AI** beside **Filters** has no functions yet.
 
@@ -119,7 +119,7 @@ imageEditorWindow:
   zoom: 1.0
   groups:
     tools: general
-    filters: general
+    filters: color
 ```
 
 | Key below `imageEditorWindow` | Meaning                                                    | Default    |

@@ -182,7 +182,8 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         barRightTop.selectedTab = barRightTop.tabs.first { it.id == status.tabs.rightTop }
         imgView.zoom = status.zoom
         status.groups.tools?.let { pnlTools.expandedGroup = it }
-        status.groups.filters?.let { pnlFilters.expandedGroup = it }
+        // The filters were in a group "General" once; a status of that time leaves their panel as it starts.
+        status.groups.filters?.takeUnless { it == "general" }?.let { pnlFilters.expandedGroup = it }
     }
 
     /**

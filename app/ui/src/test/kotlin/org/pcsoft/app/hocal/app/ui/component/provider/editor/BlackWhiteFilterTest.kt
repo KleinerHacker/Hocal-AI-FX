@@ -76,12 +76,12 @@ class BlackWhiteFilterTest {
     }
 
     /**
-     * Use case: the filter is registered in the group "General" behind the negative and brings controls of its own.
+     * Use case: the filter is registered in the group "Color Filters" behind the negative and brings controls of its own.
      */
     @Test
-    fun filterIsRegisteredInTheGeneralGroup() {
-        assertEquals(listOf(NegativeFilter, BlackWhiteFilter), ImageFilter.standard())
-        assertEquals(GeneralOperationGroup, BlackWhiteFilter.group)
+    fun filterIsRegisteredInTheColourGroup() {
+        assertEquals(listOf(NegativeFilter, BlackWhiteFilter), ImageFilter.standard().take(2))
+        assertEquals(ColorFilterOperationGroup, BlackWhiteFilter.group)
         assertEquals("blackWhite", BlackWhiteFilter.id)
     }
 }

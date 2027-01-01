@@ -258,8 +258,12 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
 
         window = openEditor(medium)
         fx.picture(window, "image-editor")
-        // The tool window of each filter; the black and white one with its settings.
-        listOf("negative" to "image-filter-negative", "blackWhite" to "image-filter-black-white").forEach { (id, name) ->
+        // The tool window of each filter, those with settings with their controls.
+        listOf(
+            "negative" to "image-filter-negative",
+            "blackWhite" to "image-filter-black-white",
+            "grayscale" to "image-filter-grayscale",
+        ).forEach { (id, name) ->
             val filterWindow = openFilter(window, id)
             fx.picture(filterWindow, name)
             fx.run { filterWindow.hide() }

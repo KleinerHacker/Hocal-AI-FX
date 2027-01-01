@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.BlackWhiteFilter
+import org.pcsoft.app.hocal.app.ui.component.provider.editor.GrayscaleFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageFilter
 import org.pcsoft.app.hocal.app.ui.component.provider.editor.NegativeFilter
 import org.testfx.api.FxRobot
@@ -68,24 +69,24 @@ class ImageFilterPanelIT {
      */
     @Test
     fun openGroupIsReadAndWritten() {
-        assertEquals("general", panel.expandedGroup)
+        assertEquals("color", panel.expandedGroup)
 
         fx { panel.expandedGroup = null }
         assertNull(panel.expandedGroup)
 
-        fx { panel.expandedGroup = "general" }
-        assertEquals("general", panel.expandedGroup)
+        fx { panel.expandedGroup = "color" }
+        assertEquals("color", panel.expandedGroup)
     }
 
-    /** Use case: the group "General" is open and shows one button with a name per filter. */
+    /** Use case: the group "Color Filters" is open and shows one button with a name per filter. */
     @Test
-    fun showsTheFiltersInTheGeneralGroup() {
+    fun showsTheFiltersInTheColourGroup() {
         layout()
 
-        val pane = panel.lookup("#group-general") as TitledPane
-        assertEquals(bundle.getString("component.imageOperation.group.general"), pane.text)
+        val pane = panel.lookup("#group-color") as TitledPane
+        assertEquals(bundle.getString("component.imageOperation.group.color"), pane.text)
         assertTrue(pane.isExpanded)
-        assertEquals(listOf(NegativeFilter, BlackWhiteFilter), ImageFilter.standard())
+        assertEquals(listOf(NegativeFilter, BlackWhiteFilter, GrayscaleFilter), ImageFilter.standard())
         ImageFilter.standard().forEach {
             assertEquals(bundle.getString(it.textKey), (entry(it).lookup("#lblName") as Label).text)
         }

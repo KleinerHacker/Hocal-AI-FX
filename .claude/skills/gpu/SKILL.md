@@ -50,7 +50,7 @@ description: Rules for everything that uses the GPU - lib/gpu, LWJGL and OpenCL 
       settings class of the filter; its values are written into the source as literals (a float as `0.25f`)
 * Only `FilterRuntime` chooses between the two and applies a filter; a filter never does
 * `GpuFilterExecutorTest` compares both versions of every filter in `ImageFilter.standard()` with its default settings;
-  a filter with settings gets one further case there with other values
+  a filter with settings MUST get a further case there with other values, which the test itself checks
 * The pipeline installs PoCL so that the kernels run there, and `HOCAL_OPENCL_REQUIRED` makes a missing OpenCL a
   failure; elsewhere the comparison is skipped without OpenCL
 

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<fx:root type="javafx.scene.layout.VBox"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.GrayscaleSettingsView"
+         fx:id="pnlRoot" styleClass="grayscale-settings" spacing="8.0">
+    <Label text="%component.grayscaleSettings.red" labelFor="$sldRed"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Slider fx:id="sldRed" min="0.0" max="1.0" blockIncrement="0.01" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblRed" minWidth="36.0" alignment="CENTER_RIGHT"/>
+    </HBox>
+    <Label text="%component.grayscaleSettings.green" labelFor="$sldGreen"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Slider fx:id="sldGreen" min="0.0" max="1.0" blockIncrement="0.01" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblGreen" minWidth="36.0" alignment="CENTER_RIGHT"/>
+    </HBox>
+    <Label text="%component.grayscaleSettings.blue" labelFor="$sldBlue"/>
+    <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Slider fx:id="sldBlue" min="0.0" max="1.0" blockIncrement="0.01" HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblBlue" minWidth="36.0" alignment="CENTER_RIGHT"/>
+    </HBox>
+</fx:root>

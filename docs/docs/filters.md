@@ -7,7 +7,8 @@ with what it makes of this sample image:
 
 ## Using a filter
 
-Open the tab **Filters** of the image editor and click the button of a filter. Its window opens over the editor:
+Open the tab **Filters** of the image editor, open the group **Color Filters** and click the button of a filter. Its
+window opens over the editor:
 
 ```text
 +------------------------------------------------------+
@@ -47,3 +48,17 @@ mean equals the threshold. Transparency stays.
 | **Dark colour**  | The colour of all other pixels                                   | black   |
 
 ![The sample image in black and white with the default settings](assets/images/filters/blackWhite.png)
+
+## Grayscale
+
+Turns the image into shades of grey. Every pixel gets the weighted mean of its red, green and blue, so a channel with a
+larger weight counts more: with a large weight of red, red areas become lighter. Only the ratio of the weights matters,
+so 0.2, 0.2, 0.2 gives the same picture as 1, 1, 1. With all weights 0 the image becomes black. Transparency stays.
+
+| Setting             | Meaning                                  | Default |
+|---------------------|------------------------------------------|---------|
+| **Weight of red**   | How much red counts, from 0 to 1         | 0.50    |
+| **Weight of green** | How much green counts, from 0 to 1       | 0.50    |
+| **Weight of blue**  | How much blue counts, from 0 to 1        | 0.50    |
+
+![The sample image in shades of grey with the default settings](assets/images/filters/grayscale.png)

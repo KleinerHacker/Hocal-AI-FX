@@ -720,6 +720,19 @@ class ImageEditorWindowIT {
     }
 
     /**
+     * Use case: the window was closed while the filters were still in the group "General". Their new group is open, as
+     * at first.
+     */
+    @Test
+    fun opensTheColourFiltersForTheFormerGeneralGroup() {
+        StatusStore(statusFile).save(remembered.copy(groups = ImageEditorWindowGroups("", "general")))
+
+        open()
+
+        assertEquals("color", (node("pnlFilters") as ImageFilterPanel).expandedGroup)
+    }
+
+    /**
      * Use case: the user arranges the window and closes it. Place, size, dividers, tab, zoom and groups are written to
      * the status file.
      */
@@ -753,7 +766,7 @@ class ImageEditorWindowIT {
         assertEquals(0.6, written.dividers.filtersHistory, 0.02)
         assertEquals(ImageEditorWindowTabs.AI, written.tabs.rightTop)
         assertEquals(2.0, written.zoom)
-        assertEquals(ImageEditorWindowGroups("", "general"), written.groups)
+        assertEquals(ImageEditorWindowGroups("", "color"), written.groups)
     }
 
     /** Use case: a maximized window is remembered as maximized, together with the size it comes back to. */

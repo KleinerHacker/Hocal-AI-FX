@@ -41,7 +41,13 @@ interface ImageOperationGroup {
     val titleKey: String
 }
 
-/** The group "General". */
+/** The group "Color Filters", that of the filters which change the colours of a picture. */
+data object ColorFilterOperationGroup : ImageOperationGroup {
+    override val id: String = "color"
+    override val titleKey: String = "component.imageOperation.group.color"
+}
+
+/** The group "General" of the tools. */
 data object GeneralOperationGroup : ImageOperationGroup {
     override val id: String = "general"
     override val titleKey: String = "component.imageOperation.group.general"

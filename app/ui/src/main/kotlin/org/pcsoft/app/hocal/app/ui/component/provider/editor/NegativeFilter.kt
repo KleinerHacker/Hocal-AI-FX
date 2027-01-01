@@ -19,7 +19,7 @@ data object NegativeFilter : ImageFilter<NegativeFilterSettings> {
     override val defaultSettings: NegativeFilterSettings = NegativeFilterSettings
     override val textKey: String = "component.imageFilterPanel.filter.negative"
     override val icon: String = "negative"
-    override val group: ImageOperationGroup = GeneralOperationGroup
+    override val group: ImageOperationGroup = ColorFilterOperationGroup
 
     override fun cpuKernel(
         input: FloatArray,

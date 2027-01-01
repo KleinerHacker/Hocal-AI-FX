@@ -151,6 +151,8 @@ media: []
 |              | `inverted` (`true` or `false`, default `false`)       |
 |              | `light` (colour `#RRGGBB`, default `#FFFFFF`)         |
 |              | `dark` (colour `#RRGGBB`, default `#000000`)          |
+| `grayscale`  | `red`, `green`, `blue` (weights from 0 to 1, each     |
+|              | default 0.5)                                          |
 
 A version of a later data type or filter cannot be read by an application that does not know it; the file is then
 rejected when opened.

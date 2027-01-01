@@ -36,8 +36,8 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
   (`BlackWhiteSettings`, skill `component`) - whose value is the settings class; `null` for a filter without settings
 * `defaultSettings` is the settings class with every value at its default; the id of the filter comes from it
 * Registration: add the filter to `ImageFilter.standard()`; this is the only place
-* Group: reuse an `ImageOperationGroup` such as `GeneralOperationGroup`; a new one is a `data object` beside it with the
-  key `component.imageOperation.group.<id>`
+* Group: reuse an `ImageOperationGroup` such as `ColorFilterOperationGroup`; a new one is a `data object` beside it
+  with the key `component.imageOperation.group.<id>`
 
 ## Duties
 
