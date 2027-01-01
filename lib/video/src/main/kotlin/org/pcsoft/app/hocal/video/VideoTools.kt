@@ -78,7 +78,7 @@ class VideoTools(private val programs: Path) {
         box: VideoResolution,
         sink: VideoFrameSink,
         listener: VideoPlayerListener,
-        audioOutputs: () -> AudioOutput? = JavaSoundOutput::open,
+        audioOutputs: () -> AudioOutput? = { JavaSoundOutput.open() },
     ): VideoPlayer = VideoPlayer(programs, content, box, sink, listener, audioOutputs)
 
     // Like [probe], but an interrupt of the calling thread stops ffprobe.

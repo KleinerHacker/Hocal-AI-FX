@@ -164,6 +164,8 @@ class VideoPlayer internal constructor(
         } catch (e: RuntimeException) {
             fail(VideoToolException("The video cannot be played", "", e))
         } finally {
+            // The interrupt of [close] must not cut short the waiting for the processes.
+            Thread.interrupted()
             run?.stop()
             run = null
             output?.close()
