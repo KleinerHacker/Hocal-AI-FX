@@ -142,7 +142,7 @@ class ImageStatusBarIT {
         Window.getWindows().filterIsInstance<PopOver>().first { it.id == "popQueue" && it.isShowing }
 
     private fun task(id: Long, tag: Any?) =
-        TaskInfo(id, "filter", TaskPriority.LOW, "Sunset", "Negative", false, tag, TaskState.WAITING, true, true)
+        TaskInfo(id, "filter", TaskPriority.MEDIUM, "Sunset", "Negative", false, tag, TaskState.WAITING, true, true)
 
     private fun addVersion(content: ByteArray) = fx {
         ProjectManager.addHistoryEntry(medium, "Negative", content, FilterEntryData(NegativeFilterSettings))

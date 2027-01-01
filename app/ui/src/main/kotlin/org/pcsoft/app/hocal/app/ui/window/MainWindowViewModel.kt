@@ -140,11 +140,11 @@ class MainWindowViewModel : ViewModel {
 
     /** `true` while an edit of an image waits or runs. */
     val editsPending: BooleanBinding =
-        Bindings.createBooleanBinding({ tasks.any { it.priority == TaskPriority.LOW } }, tasks)
+        Bindings.createBooleanBinding({ tasks.any { it.priority == TaskPriority.MEDIUM } }, tasks)
 
     /** `true` while an operation runs or an edit is open, which the closing of the window has to ask about. */
     val occupied: BooleanBinding = Bindings.createBooleanBinding(
-        { ProjectManager.isBusy || tasks.any { it.priority == TaskPriority.LOW } },
+        { ProjectManager.isBusy || tasks.any { it.priority == TaskPriority.MEDIUM } },
         ProjectManager.busy,
         tasks,
     )

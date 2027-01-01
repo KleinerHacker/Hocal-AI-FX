@@ -474,7 +474,9 @@ class ProjectManagerThumbnailCreationTest {
         addVersion(medium)
         val thumbnailsBeforeTheEdit = LinkedBlockingQueue<Int>()
         AsyncTasks.submit(
-            asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { thumbnailsBeforeTheEdit.put(results.size) } },
+            asyncTask(TaskKinds.FILTER, TaskPriority.MEDIUM) {
+                asyncStep { thumbnailsBeforeTheEdit.put(results.size) }
+            },
         )
         val waiting = mutableListOf<TaskInfo>()
         // Reads the tasks only, nothing is dropped.

@@ -108,7 +108,7 @@ internal class MainWindowController {
     fun deleteLeftovers() {
         val export = dragExport
         AsyncTasks.submit(
-            asyncTask(TaskKinds.CLEANUP, TaskPriority.VERY_LOW, cancellable = false, visible = false) {
+            asyncTask(TaskKinds.CLEANUP, TaskPriority.LOW, cancellable = false, visible = false) {
                 asyncStep { export.deleteLeftovers() }
             },
         )
@@ -424,7 +424,7 @@ internal class MainWindowController {
 
     /** Drops the open edits of images. */
     fun discardEdits() {
-        AsyncTasks.discard { it.priority == TaskPriority.LOW }
+        AsyncTasks.discard { it.priority == TaskPriority.MEDIUM }
     }
 
     /** Cancels the background task [id], if it allows that now. */

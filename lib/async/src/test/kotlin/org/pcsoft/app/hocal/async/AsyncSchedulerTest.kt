@@ -80,7 +80,7 @@ class AsyncSchedulerTest {
         var result: Result<Int>? = null
 
         scheduler.submit(
-            asyncTask("work", TaskPriority.LOW) {
+            asyncTask("work", TaskPriority.MEDIUM) {
                 val value = asyncStep { 1 }
                 asyncUiStep { log.put("ui:$value") }
                 value + 1
@@ -114,17 +114,17 @@ class AsyncSchedulerTest {
     }
 
     /**
-     * Use case: tasks of low priority run one at a time in the order they were submitted, and they overtake the tasks
-     * the application started itself.
+     * Use case: tasks of medium priority run one at a time in the order they were submitted, and they overtake the
+     * tasks the application started itself.
      */
     @Test
-    fun `low tasks run in their order and before very low ones`() {
+    fun `medium tasks run in their order and before low ones`() {
         val gate = Gate()
-        scheduler.submit(task("running", TaskPriority.LOW, gate))
+        scheduler.submit(task("running", TaskPriority.MEDIUM, gate))
         gate.awaitEntry()
-        scheduler.submit(task("automatic", TaskPriority.VERY_LOW))
-        scheduler.submit(task("one", TaskPriority.LOW))
-        scheduler.submit(task("two", TaskPriority.LOW))
+        scheduler.submit(task("automatic", TaskPriority.LOW))
+        scheduler.submit(task("one", TaskPriority.MEDIUM))
+        scheduler.submit(task("two", TaskPriority.MEDIUM))
         assertEquals(
             listOf(TaskState.RUNNING, TaskState.WAITING, TaskState.WAITING, TaskState.WAITING),
             scheduler.tasks().map { it.state },
@@ -137,14 +137,14 @@ class AsyncSchedulerTest {
     }
 
     /**
-     * Use case: a task of high priority stops a running low one at its next checkpoint; the low one goes on afterwards
-     * where it was stopped.
+     * Use case: a task of high priority stops a running medium one at its next checkpoint; the medium one goes on
+     * afterwards where it was stopped.
      */
     @Test
-    fun `a high task pauses a low one at its next step`() {
+    fun `a high task pauses a medium one at its next step`() {
         val gate = Gate()
         val highGate = Gate()
-        scheduler.submit(task("low", TaskPriority.LOW, gate))
+        scheduler.submit(task("medium", TaskPriority.MEDIUM, gate))
         gate.awaitEntry()
         scheduler.submit(task("high", TaskPriority.HIGH, highGate))
 
@@ -154,7 +154,7 @@ class AsyncSchedulerTest {
         assertEquals(listOf(TaskState.PAUSED, TaskState.RUNNING), scheduler.tasks().map { it.state })
         highGate.open()
         assertEquals(
-            listOf("low:first", "high:first", "high:second", "high:done", "low:second", "low:done"),
+            listOf("medium:first", "high:first", "high:second", "high:done", "medium:second", "medium:done"),
             (1..6).map { next() },
         )
     }
@@ -163,11 +163,11 @@ class AsyncSchedulerTest {
      * Use case: a task the user starts stops one the application started at its next checkpoint.
      */
     @Test
-    fun `a low task pauses a very low one`() {
+    fun `a medium task pauses a low one`() {
         val gate = Gate()
-        scheduler.submit(task("automatic", TaskPriority.VERY_LOW, gate))
+        scheduler.submit(task("automatic", TaskPriority.LOW, gate))
         gate.awaitEntry()
-        scheduler.submit(task("user", TaskPriority.LOW))
+        scheduler.submit(task("user", TaskPriority.MEDIUM))
 
         gate.open()
 
@@ -185,7 +185,7 @@ class AsyncSchedulerTest {
     fun `a step per element has a checkpoint between the elements`() {
         val gate = Gate()
         scheduler.submit(
-            asyncTask("each", TaskPriority.LOW) {
+            asyncTask("each", TaskPriority.MEDIUM) {
                 val elements = asyncStep { listOf(1, 2) }
                 asyncForEach(elements) { element ->
                     log.put("element:$element")
@@ -214,7 +214,7 @@ class AsyncSchedulerTest {
         val started = CountDownLatch(1)
         val told = CountDownLatch(1)
         scheduler.submit(
-            asyncTask("outside", TaskPriority.LOW) {
+            asyncTask("outside", TaskPriority.MEDIUM) {
                 asyncStep(pausable = false, onInterrupt = { told.countDown() }) {
                     log.put("outside:run")
                     if (runs.incrementAndGet() == 1) {
@@ -244,8 +244,8 @@ class AsyncSchedulerTest {
         val queue = LinkedBlockingQueue<() -> Unit>()
         val queued = AsyncScheduler { queue.put(it) }
         queued.submit(
-            asyncTask("low", TaskPriority.LOW) {
-                asyncUiStep { log.put("low:applied") }
+            asyncTask("medium", TaskPriority.MEDIUM) {
+                asyncUiStep { log.put("medium:applied") }
             },
         )
         val apply = checkNotNull(queue.poll(10, TimeUnit.SECONDS))
@@ -253,13 +253,13 @@ class AsyncSchedulerTest {
 
         apply()
 
-        assertFalse("low:applied" in log)
+        assertFalse("medium:applied" in log)
         var tries = 0
         while (queued.tasks().isNotEmpty()) {
             check(tries++ < 1000) { "The tasks did not end" }
             queue.poll(10, TimeUnit.MILLISECONDS)?.invoke()
         }
-        assertEquals(listOf("high:first", "high:second", "high:done", "low:applied"), rest())
+        assertEquals(listOf("high:first", "high:second", "high:done", "medium:applied"), rest())
         queued.abortAll()
     }
 
@@ -269,9 +269,9 @@ class AsyncSchedulerTest {
     @Test
     fun `a waiting task is cancelled without ever running`() {
         val gate = Gate()
-        scheduler.submit(task("running", TaskPriority.LOW, gate))
+        scheduler.submit(task("running", TaskPriority.MEDIUM, gate))
         gate.awaitEntry()
-        val id = scheduler.submit(task("waiting", TaskPriority.LOW, cancellable = true))
+        val id = scheduler.submit(task("waiting", TaskPriority.MEDIUM, cancellable = true))
 
         assertTrue(scheduler.tasks().single { it.id == id }.cancellable)
         assertTrue(scheduler.cancel(id))
@@ -288,7 +288,7 @@ class AsyncSchedulerTest {
     @Test
     fun `a running task is cancelled at its next checkpoint`() {
         val gate = Gate()
-        val id = scheduler.submit(task("work", TaskPriority.LOW, gate, cancellable = true))
+        val id = scheduler.submit(task("work", TaskPriority.MEDIUM, gate, cancellable = true))
         gate.awaitEntry()
 
         assertTrue(scheduler.cancel(id))
@@ -307,7 +307,7 @@ class AsyncSchedulerTest {
     fun `a cancel is refused where the task does not allow it`() {
         val gate = Gate()
         val id = scheduler.submit(
-            asyncTask("apply", TaskPriority.LOW) {
+            asyncTask("apply", TaskPriority.MEDIUM) {
                 asyncStep { }
                 asyncStep(cancellable = false) { gate.pass() }
             }.asyncDone { log.put("apply:done") },
@@ -331,10 +331,10 @@ class AsyncSchedulerTest {
     @Test
     fun `discarded tasks end without a result`() {
         val gate = Gate()
-        scheduler.submit(task("running", TaskPriority.LOW, gate))
+        scheduler.submit(task("running", TaskPriority.MEDIUM, gate))
         gate.awaitEntry()
-        scheduler.submit(task("waiting", TaskPriority.LOW))
-        scheduler.submit(task("kept", TaskPriority.LOW))
+        scheduler.submit(task("waiting", TaskPriority.MEDIUM))
+        scheduler.submit(task("kept", TaskPriority.MEDIUM))
 
         scheduler.discard { it.kind != "kept" }
         assertEquals(listOf("kept"), scheduler.tasks().map { it.kind })
@@ -355,7 +355,7 @@ class AsyncSchedulerTest {
     fun `abort ends every task and frees the place`() {
         val started = CountDownLatch(1)
         scheduler.submit(
-            asyncTask("long", TaskPriority.LOW) {
+            asyncTask("long", TaskPriority.MEDIUM) {
                 onDiscard { log.put("long:discarded") }
                 asyncStep {
                     started.countDown()
@@ -405,7 +405,7 @@ class AsyncSchedulerTest {
         val error = IllegalStateException("broken")
 
         scheduler.submit(
-            asyncTask("broken", TaskPriority.LOW) {
+            asyncTask("broken", TaskPriority.MEDIUM) {
                 asyncUiStep { fail(error) }
             }.asyncDone { log.put("done:${it.exceptionOrNull()?.message}") },
         )
@@ -426,7 +426,7 @@ class AsyncSchedulerTest {
         val done = CountDownLatch(1)
 
         scheduler.submit(
-            asyncTask("named", TaskPriority.LOW, subject = "picture", blocking = true, tag = 7) {
+            asyncTask("named", TaskPriority.MEDIUM, subject = "picture", blocking = true, tag = 7) {
                 asyncStep { gate.pass() }
             }.asyncDone { done.countDown() },
         )
@@ -434,7 +434,7 @@ class AsyncSchedulerTest {
 
         assertEquals("named", info.kind)
         assertEquals("picture", info.subject)
-        assertEquals(TaskPriority.LOW, info.priority)
+        assertEquals(TaskPriority.MEDIUM, info.priority)
         assertTrue(info.blocking)
         assertEquals(7, info.tag)
         scheduler.removeListener(listener)
@@ -453,9 +453,9 @@ class AsyncSchedulerTest {
     fun `a task is cancellable unless it says otherwise`() {
         val gate = Gate()
         val highGate = Gate()
-        scheduler.submit(asyncTask("plain", TaskPriority.LOW) { asyncStep { gate.pass() } })
-        scheduler.submit(asyncTask("waiting", TaskPriority.LOW) { asyncStep { } })
-        scheduler.submit(asyncTask("fixed", TaskPriority.VERY_LOW, cancellable = false) { asyncStep { } })
+        scheduler.submit(asyncTask("plain", TaskPriority.MEDIUM) { asyncStep { gate.pass() } })
+        scheduler.submit(asyncTask("waiting", TaskPriority.MEDIUM) { asyncStep { } })
+        scheduler.submit(asyncTask("fixed", TaskPriority.LOW, cancellable = false) { asyncStep { } })
         gate.awaitEntry()
 
         assertEquals(listOf(true, true, false), scheduler.tasks().map { it.cancellable })
@@ -475,14 +475,14 @@ class AsyncSchedulerTest {
         val gate = Gate()
         val highGate = Gate()
         val id = scheduler.submit(
-            asyncTask("low", TaskPriority.LOW, cancellable = false) {
+            asyncTask("medium", TaskPriority.MEDIUM, cancellable = false) {
                 try {
                     asyncStep { gate.pass() }
-                    asyncStep(cancellable = true) { log.put("low:second") }
+                    asyncStep(cancellable = true) { log.put("medium:second") }
                 } finally {
-                    log.put("low:finally")
+                    log.put("medium:finally")
                 }
-            }.asyncDone { log.put("low:done") },
+            }.asyncDone { log.put("medium:done") },
         )
         gate.awaitEntry()
         scheduler.submit(task("high", TaskPriority.HIGH, highGate))
@@ -492,7 +492,7 @@ class AsyncSchedulerTest {
         assertTrue(scheduler.tasks().single { it.id == id }.cancellable)
         assertTrue(scheduler.cancel(id))
 
-        assertEquals(setOf("high:first", "low:finally"), setOf(next(), next()))
+        assertEquals(setOf("high:first", "medium:finally"), setOf(next(), next()))
         highGate.open()
         assertEquals(listOf("high:second", "high:done"), listOf(next(), next()))
         assertTrue(rest().isEmpty())
@@ -506,7 +506,7 @@ class AsyncSchedulerTest {
     fun `a dropped task that goes on applies nothing`() {
         val gate = Gate()
         val id = scheduler.submit(
-            asyncTask("greedy", TaskPriority.LOW) {
+            asyncTask("greedy", TaskPriority.MEDIUM) {
                 runCatching {
                     asyncStep { gate.pass() }
                     asyncStep { log.put("never") }
@@ -518,7 +518,7 @@ class AsyncSchedulerTest {
         gate.awaitEntry()
 
         assertTrue(scheduler.cancel(id))
-        scheduler.submit(task("next", TaskPriority.LOW))
+        scheduler.submit(task("next", TaskPriority.MEDIUM))
         gate.open()
 
         assertEquals(
@@ -535,9 +535,9 @@ class AsyncSchedulerTest {
     @Test
     fun `a hidden task says so and runs as usual`() {
         val gate = Gate()
-        scheduler.submit(asyncTask("shown", TaskPriority.LOW) { asyncStep { gate.pass() } })
+        scheduler.submit(asyncTask("shown", TaskPriority.MEDIUM) { asyncStep { gate.pass() } })
         scheduler.submit(
-            asyncTask("hidden", TaskPriority.VERY_LOW, visible = false) { asyncStep { log.put("hidden:ran") } },
+            asyncTask("hidden", TaskPriority.LOW, visible = false) { asyncStep { log.put("hidden:ran") } },
         )
         gate.awaitEntry()
         scheduler.submit(asyncTask("high", TaskPriority.HIGH, visible = false) { asyncStep { } })

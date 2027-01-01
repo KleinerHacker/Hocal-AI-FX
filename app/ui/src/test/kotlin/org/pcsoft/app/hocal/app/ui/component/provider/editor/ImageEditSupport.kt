@@ -27,7 +27,7 @@ fun ImageEditRequest.compute(input: Image): ImageEdit {
     var outcome: Result<ImageEdit>? = null
     val done = CountDownLatch(1)
     AsyncScheduler { it() }.submit(
-        asyncTask(kind, TaskPriority.LOW) { asyncApply(this, input) }.asyncDone {
+        asyncTask(kind, TaskPriority.MEDIUM) { asyncApply(this, input) }.asyncDone {
             outcome = it
             done.countDown()
         },

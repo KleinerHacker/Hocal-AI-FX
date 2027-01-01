@@ -398,7 +398,7 @@ class ImageEditorWindowIT {
         val release = CountDownLatch(1)
         try {
             fx {
-                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { release.await() } })
+                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.MEDIUM) { asyncStep { release.await() } })
                 negative().fire()
                 apply().fire()
             }
@@ -902,7 +902,7 @@ class ImageEditorWindowIT {
     // Waits until every queued edit has been stored or refused.
     private fun awaitEdits() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
-            WaitForAsyncUtils.asyncFx(Callable { AsyncTasks.tasks.none { it.priority == TaskPriority.LOW } }).get()
+            WaitForAsyncUtils.asyncFx(Callable { AsyncTasks.tasks.none { it.priority == TaskPriority.MEDIUM } }).get()
         }
         WaitForAsyncUtils.waitForFxEvents()
     }

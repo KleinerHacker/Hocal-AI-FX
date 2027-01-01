@@ -73,7 +73,7 @@ internal class ImageEditorWindowController {
         if (isFull(medium)) return fail(ImageEditFailure.Full, onFailure)
         val id = checkNotNull(medium.id)
         AsyncTasks.submit(
-            asyncTask(request.kind, TaskPriority.LOW, medium.name.orEmpty(), request.name, tag = id) {
+            asyncTask(request.kind, TaskPriority.MEDIUM, medium.name.orEmpty(), request.name, tag = id) {
                 // A medium that was moved has a new model, so it is found by its id; a removed one drops the task.
                 val content = asyncUiStep {
                     ProjectManager.resolveContent(current(id).historyModels.last()).use { it.readAllBytes() }

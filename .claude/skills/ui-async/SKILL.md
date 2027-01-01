@@ -15,8 +15,8 @@ description: Rules for operations of the Java FX UI that run in the background -
 * Never two tasks work at the same time; the priority decides which one goes first
   * `HIGH` - an operation the user started that must happen at once: load, save, import, export, move, paste of media;
     it never waits, and a second one is refused
-  * `LOW` - an edit the user asked for (filter, crop, later AI actions); waits in line in the order of submission
-  * `VERY_LOW` - what starts by itself (thumbnails, cleanup); behind everything else
+  * `MEDIUM` - an edit the user asked for (filter, crop, later AI actions); waits in line in the order of submission
+  * `LOW` - what starts by itself (thumbnails, cleanup); behind everything else
 * A higher priority pauses a lower task at its next checkpoint; the lower one goes on afterwards
 * The priority of a new action is part of its plan and of the KDoc of its start method
 
@@ -36,13 +36,13 @@ description: Rules for operations of the Java FX UI that run in the background -
   * The value of the task is the default of its steps; `cancellable = false` for what the application starts itself
   * The step that applies the result is `cancellable = false`; a `HIGH` task is never cancellable
 * `pausable` (default `true`): `false` for a step that is interrupted and repeated instead of running to its end
-* `visible` (default `true`): `false` hides a `LOW` or `VERY_LOW` task from the user (thumbnails, cleanup); it is
+* `visible` (default `true`): `false` hides a `MEDIUM` or `LOW` task from the user (thumbnails, cleanup); it is
   only left out of the display, locking and questions at closing stay the same
 * `kind` names the action for the user interface (`TaskKinds`), `subject` what it works on, `name` what the user calls it
 * `blocking = true` if the action rebuilds what is shown (load, move, paste): the main window shows the pop-up by itself
   * FORBIDDEN: a `showBusy` call of its own for an action
 * `tag` is the id of the medium the task works on: the task is dropped when that medium leaves the project
-* The preview of a video is a `VERY_LOW` task that is not pausable: it is interrupted and run again if a higher priority
+* The preview of a video is a `LOW` task that is not pausable: it is interrupted and run again if a higher priority
   comes, and ended with its medium or project
   * A medium is found by its id when the step runs (`ProjectManager.findMedium`), never by a kept model
 * A new or loaded project drops every task below `HIGH`; a failed load drops nothing
@@ -90,11 +90,11 @@ description: Rules for operations of the Java FX UI that run in the background -
 
 * The status bar names the running `HIGH` operation that does not block the window (save, import, export) with an
   endless indicator and its text
-* The button at its very right (`TaskQueueButton`) lists the visible `LOW` and `VERY_LOW` tasks; a new kind of visible
-  very low task needs the key `component.taskQueueButton.kind.<kind>`, a low task brings a `name`
+* The button at its very right (`TaskQueueButton`) lists the visible `MEDIUM` and `LOW` tasks; a new kind of visible
+  low task needs the key `component.taskQueueButton.kind.<kind>`, a medium task brings a `name`
 * A blocking task shows a modal pop-up, which closes before its result or error is handled
 * No progress value and no progress dialog, unless a plan asks for it explicitly
-* Only `LOW` tasks can be cancelled by the user
+* Only `MEDIUM` tasks can be cancelled by the user
 * A close request while an operation runs or an edit is open is never ignored and never carried out blindly: the user is
   asked what happens
   * "Wait and exit": a modal pop-up blocks the window until nothing is left, then the normal close follows (with the
