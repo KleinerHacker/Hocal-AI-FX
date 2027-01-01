@@ -184,8 +184,9 @@ class SettingsStoreTest {
             appearance: String = "tileScale: 1.0, hoverZoom: 1.25",
             refresh: Int = 30,
             zoomStep: Double = 0.1,
+            previews: String = "galleryVideoPreview: hover, historyVideoPreview: never",
         ) = schemaErrors(
-            "general: {$general}\nappearance: {$appearance, historyRefreshSeconds: $refresh}\n" +
+            "general: {$general}\nappearance: {$appearance, historyRefreshSeconds: $refresh, $previews}\n" +
                 "imageEditor: {zoomStep: $zoomStep}\n",
         )
 
@@ -198,6 +199,8 @@ class SettingsStoreTest {
         assertFalse(errors(general, refresh = 5).isEmpty())
         assertFalse(errors(general, refresh = 61).isEmpty())
         assertFalse(errors(general, zoomStep = 0.01).isEmpty())
+        assertFalse(errors(general, previews = "galleryVideoPreview: sometimes, historyVideoPreview: hover").isEmpty())
+        assertFalse(errors(general, previews = "galleryVideoPreview: hover").isEmpty())
         assertFalse(errors(general, zoomStep = 0.6).isEmpty())
     }
 

@@ -57,8 +57,10 @@ class WebpSupportTest {
     fun webpIsNoPictureFormat() {
         assertTrue(ImageIO.getImageReadersByFormatName("webp").hasNext())
 
-        assertFalse(ImageThumbnailCreator().supports("webp"))
-        assertFalse(ImageFiles.isImageExtension("webp"))
+        listOf("webp", "wbp").forEach {
+            assertFalse(ImageThumbnailCreator().supports(it), it)
+            assertFalse(ImageFiles.isImageExtension(it), it)
+        }
     }
 
     /** Use case: the user imports a WebP file. It is refused, as it was without the reader. */

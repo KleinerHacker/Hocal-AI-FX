@@ -36,7 +36,8 @@ class ImageFilesTest {
     @Test
     fun formatsMatchTheImageSupportOfTheRuntime() {
         // The reader of WebP serves the previews of videos only, see WebpSupportTest.
-        assertEquals(ImageIO.getReaderFileSuffixes().map { it.lowercase() }.toSet() - "webp", ImageFiles.extensions)
+        val webp = setOf("webp", "wbp")
+        assertEquals(ImageIO.getReaderFileSuffixes().map { it.lowercase() }.toSet() - webp, ImageFiles.extensions)
         ImageFormat.entries.forEach {
             assertTrue(ImageIO.getImageWritersByFormatName(it.formatName).hasNext(), "Writer of $it")
         }
