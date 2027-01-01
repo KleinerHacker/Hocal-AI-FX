@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectFolder
@@ -25,6 +27,7 @@ import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 import java.io.IOException
 import java.nio.channels.FileChannel
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
@@ -130,6 +133,33 @@ class ProjectFileWriterTest {
         ProjectFileWriter(StorageLimits(maxThumbnailSize = 10))
             .write(TestProjects.project(), TestProjects.storeWithThumbnails(), path)
         assertArrayEquals(TestProjects.fileBytes(), Files.readAllBytes(path))
+    }
+
+    /**
+     * Use case: a project with a large version, a video for instance, is saved and opened again, plain and with a
+     * password; every byte of the content is as it was and no file of a store holds it in the clear.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = ["", "secret"])
+    fun `a large version survives saving and opening`(password: String) {
+        val secret = password.ifEmpty { null }
+        val path = directory.resolve("large.hai")
+        val large = ByteArray(5 * 1024 * 1024 + 17) { (it % 251).toByte() }
+        val project = TestProjects.project()
+        val id = TestProjects.contents.keys.first()
+
+        EncryptedTempMediaStore(directory).use { source ->
+            TestProjects.contents.forEach { (key, text) -> source.write(key, text.toByteArray()) }
+            source.write(id, large.inputStream())
+            ProjectFileWriter().write(project, source, path, secret?.toCharArray())
+        }
+
+        EncryptedTempMediaStore(directory).use { target ->
+            ProjectFileReader().read(path, target, secret?.toCharArray())
+
+            assertArrayEquals(large, target.read(id))
+            assertEquals(large.size.toLong(), target.size(id))
+        }
     }
 
     /**
@@ -272,7 +302,7 @@ class ProjectFileWriterTest {
     fun `a failed save keeps the previous file`() {
         val path = Files.writeString(directory.resolve("project.hai"), "previous")
         val failing = object : MediaStore by TestProjects.store() {
-            override fun read(id: UUID): ByteArray = throw IOException("disk failure")
+            override fun open(id: UUID): SeekableByteChannel = throw IOException("disk failure")
         }
 
         assertThrows(IOException::class.java) { ProjectFileWriter().write(TestProjects.project(), failing, path) }
@@ -338,9 +368,9 @@ class ProjectFileWriterTest {
         val path = Files.writeString(directory.resolve("project.hai"), "previous")
         val base = TestProjects.store()
         val interrupting = object : MediaStore by base {
-            override fun read(id: UUID): ByteArray {
+            override fun open(id: UUID): SeekableByteChannel {
                 Thread.currentThread().interrupt()
-                return base.read(id)
+                return base.open(id)
             }
         }
         var failure: Throwable? = null

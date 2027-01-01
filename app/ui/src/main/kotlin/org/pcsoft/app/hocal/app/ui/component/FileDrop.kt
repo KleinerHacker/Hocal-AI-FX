@@ -16,13 +16,13 @@ import javafx.scene.input.ClipboardContent
 import javafx.event.Event
 import javafx.event.EventType
 import javafx.scene.input.Dragboard
-import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.MediaFiles
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import java.nio.file.Path
 
 /**
  * The user dropped files from outside of the application, which asks the caller to import them. At least one of them is
- * a supported image; the others are handed over as well, so the caller can name them.
+ * a supported medium; the others are handed over as well, so the caller can name them.
  *
  * @property files everything that was dropped, in the order of the drop
  * @property target the project root or the folder they belong to
@@ -45,7 +45,7 @@ internal fun Dragboard.isOwn(): Boolean =
     hasContent(DragFormats.OWN) || hasContent(DragFormats.FOLDER) || hasContent(DragFormats.MEDIA)
 
 /** Whether the dragboard comes from outside and at least one of its files can be imported. */
-internal fun Dragboard.hasSupportedFiles(): Boolean = !isOwn() && droppedFiles().any(ImageFiles::isSupported)
+internal fun Dragboard.hasSupportedFiles(): Boolean = !isOwn() && droppedFiles().any(MediaFiles::isSupported)
 
 /** Puts the files that stand for the dragged thing outside of the application onto the dragboard, if there are any. */
 internal fun ClipboardContent.putDraggedOut(files: List<Path>) {

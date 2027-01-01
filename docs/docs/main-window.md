@@ -95,8 +95,8 @@ lie in sub folders are not shown. A node without media shows a short hint instea
 thumbnail of its current version, which fills the whole tile: what does not fit the proportions of the tile is cut off
 at the edges, so all tiles look alike. The name lies over the lower edge of the thumbnail on a half transparent black
 background, in white. The tiles have a little space between them and cast a thin black shadow. While the mouse is over
-a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type shows an icon
-saying that the content cannot be displayed.
+a tile it grows by a quarter around its center and lies above its neighbours. The tile of a video shows the icon of a
+video. A medium of another type shows an icon saying that the content cannot be displayed.
 
 Thumbnails are stored in the project file. A missing one, for instance right after an import, is created in the
 background: meanwhile the tile shows the icon of an image with a progress indicator over it, and you can go on working.
@@ -163,6 +163,9 @@ start the splash screen downloads it (about 60 MB on Linux, 170 MB on Windows) i
 directory, the folder above `libs`. Every further start only checks it: `ffmpeg` and `ffprobe` have to run and report
 exactly the version the application is made for. A missing, damaged or different FFmpeg is downloaded again, and it is
 never used. The build is an LGPL build of [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds).
+
+FFmpeg tells whether a file you import is a video. Without it no video can be imported; videos that are part of a
+project already are kept, saved and exported all the same.
 
 Without network, or if the installation directory cannot be written, the application starts all the same and the status
 bar shows the warning **No video support**. The next start tries again.
@@ -302,17 +305,19 @@ What the actions do:
   key. You are always asked first ("Delete the selected medium? This cannot be undone."); Cancel, the default, ESC and
   closing the question delete nothing. The media and their stored content are gone from the project; there is no undo
   but not saving the project keeps the saved file as it is. Afterwards the project has unsaved changes.
-* **Import** lets you choose one or more image files and adds each as a new medium. The media go into the folder
+* **Import** lets you choose one or more image or video files and adds each as a new medium. The media go into the folder
   selected in the tree, or into the project itself if no folder is selected. A medium is named like its file without
   the extension; if a medium of the same name exists in that place (capitals do not matter), the new one gets a number
-  in brackets, for example "Photo (2)". A file that is no image, is too large or cannot be read is listed in an error
-  message, and the other files are imported anyway. Afterwards the project has unsaved changes.
+  in brackets, for example "Photo (2)". A video is a file in which FFmpeg finds a moving picture; a single picture and a
+  sound file with a cover picture are none. A file that is neither an image nor a video, is larger than 512 MiB or
+  cannot be read is listed in an error message, and the other files are imported anyway. Afterwards the project has
+  unsaved changes.
 * **Dragging files in** from your file manager imports them as well: onto the gallery into the shown folder, onto a
   folder of the tree (or the project root) into that folder. Dropping is possible if at least one of the files is an
-  image; everything else, directories included, is named in one message. While a save, an import or a load runs, and
+  image or a video; everything else, directories included, is named in one message. While a save, an import or a load runs, and
   while moving, nothing can be dropped.
 * **Clipboard of your system:** "Copy" (media or a folder) also puts them as files onto the clipboard, so you can paste
-  them into your file manager. "Paste" imports image files you copied elsewhere, like dropping them, or a copied picture
+  them into your file manager. "Paste" imports image and video files you copied elsewhere, like dropping them, or a copied picture
   (a screenshot, an image of a web page) as a new medium "Pasted image". "Cut" stays inside of the application. The
   copies are **not encrypted**, also for an encrypted project; they are removed when the application is closed.
 * **Dragging out** into your file manager copies: selected media arrive as files named after them with the content of

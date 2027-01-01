@@ -12,6 +12,10 @@
 
 package org.pcsoft.app.hocal.model.storage.internal
 
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.nio.channels.Channels
+import java.nio.channels.SeekableByteChannel
 import java.util.UUID
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
 
@@ -27,16 +31,34 @@ import org.pcsoft.app.hocal.thumbnail.Thumbnail
 interface MediaStore : AutoCloseable {
 
     /**
-     * Stores [content] under [id], replacing what was stored there before, the thumbnail included.
+     * Stores what [content] still holds under [id], replacing what was stored there before, the thumbnail included. The
+     * stream is read to its end and left open; the content is never held in memory as a whole. If the stream fails,
+     * nothing is stored under [id] afterwards.
      */
-    fun write(id: UUID, content: ByteArray)
+    fun write(id: UUID, content: InputStream)
 
     /**
-     * The content stored under [id].
+     * Stores [content] under [id], see [write] with a stream.
+     */
+    fun write(id: UUID, content: ByteArray) = write(id, ByteArrayInputStream(content))
+
+    /**
+     * The content stored under [id], to be read from any position. The caller closes the channel; each one is meant for
+     * one thread, and several can be open at once.
      *
      * @throws NoSuchElementException if nothing is stored under [id].
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored content is damaged or lost; reading
+     * the channel fails with it as well.
      */
-    fun read(id: UUID): ByteArray
+    fun open(id: UUID): SeekableByteChannel
+
+    /**
+     * The content stored under [id] as a whole.
+     *
+     * @throws NoSuchElementException if nothing is stored under [id].
+     * @throws org.pcsoft.app.hocal.model.storage.ProjectFileException if the stored content is damaged or lost.
+     */
+    fun read(id: UUID): ByteArray = open(id).use { Channels.newInputStream(it).readAllBytes() }
 
     /**
      * Whether content is stored under [id].

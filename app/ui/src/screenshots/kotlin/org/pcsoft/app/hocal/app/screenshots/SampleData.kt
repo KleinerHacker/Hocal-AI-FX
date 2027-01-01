@@ -17,16 +17,19 @@ import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.video.VideoTools
 import java.awt.Color
 import java.awt.GradientPaint
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 /**
- * The invented content the pictures show: images drawn here, projects holding them and settings that remember them.
+ * The invented content the pictures show: images drawn here, a video made by FFmpeg, projects holding them and settings
+ * that remember them. Without the environment variable `HOCAL_FFMPEG_DIRECTORY` there is no video.
  *
  * @param work the empty folder everything is written into
  */
@@ -44,7 +47,7 @@ internal class SampleData(work: Path) {
     private val images: Path = Files.createDirectories(work.resolve("import"))
 
     /**
-     * Writes the sample files and leaves the project "holiday" with imported images open in the [ProjectManager].
+     * Writes the sample files and leaves the project "holiday" with the imported media open in the [ProjectManager].
      *
      * @param fx the way to the FX thread
      */
@@ -60,9 +63,12 @@ internal class SampleData(work: Path) {
               - name: Sound
             """.trimIndent(),
         )
-        val files = PICTURES.map { (name, colors) -> picture(name, colors.first, colors.second) }
+        val programs = System.getenv("HOCAL_FFMPEG_DIRECTORY")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+        val files = PICTURES.map { (name, colors) -> picture(name, colors.first, colors.second) } +
+            listOfNotNull(programs?.let(::video))
 
         fx.run {
+            ProjectManager.videoTools = programs?.let(::VideoTools)
             ProjectManager.reset(
                 listOf(
                     FolderStructure("Images", listOf(FolderStructure("Landscapes"), FolderStructure("Portraits"))),
@@ -74,7 +80,7 @@ internal class SampleData(work: Path) {
         fx.await("the import") { !ProjectManager.isBusy }
         fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
         val imported = fx.run { ProjectManager.projectProperty.folderModels[0].mediaModels.size }
-        check(imported == PICTURES.size) { "Only $imported of ${PICTURES.size} pictures were imported" }
+        check(imported == files.size) { "Only $imported of ${files.size} media were imported" }
 
         // The last project saved is the one that stays open.
         val saved = listOf(
@@ -91,6 +97,18 @@ internal class SampleData(work: Path) {
 
         val recent = saved.reversed().map(Path::toString)
         SettingsStore(settingsFile).save(Settings(GeneralSettings(openRecent = recent, recentlySaved = recent)))
+    }
+
+    // A short video of a test picture, made by the FFmpeg of [programs].
+    private fun video(programs: Path): Path {
+        val file = images.resolve("Waterfall.mp4")
+        val command = listOf(
+            programs.resolve("ffmpeg").toString(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25",
+            "-t", "2", "-c:v", "mpeg4", file.toString(),
+        )
+        val process = ProcessBuilder(command).inheritIO().start()
+        check(process.waitFor(60, TimeUnit.SECONDS) && process.exitValue() == 0) { "ffmpeg cannot make $file" }
+        return file
     }
 
     private fun picture(name: String, top: Color, bottom: Color): Path {

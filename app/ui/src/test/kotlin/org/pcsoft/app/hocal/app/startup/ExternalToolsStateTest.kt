@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.startup
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -37,6 +38,21 @@ class ExternalToolsStateTest {
 
         assertTrue(state.videoAvailable)
         assertEquals(directory, state.directoryOf(ffmpeg))
+    }
+
+    /**
+     * Use case: the calls to FFmpeg are offered for the pinned version only and use the programs in the folder "bin"
+     * of the installation.
+     */
+    @Test
+    fun videoToolsNeedThePinnedVersion() {
+        val ready = state(ToolResult.Ready(directory, ffmpeg.version))
+        assertEquals(directory.resolve("bin"), ready.videoPrograms)
+        assertNotNull(ready.videoTools)
+
+        val other = state(ToolResult.Ready(directory, "n7.0"))
+        assertNull(other.videoPrograms)
+        assertNull(other.videoTools)
     }
 
     /** Use case: an FFmpeg of another version is never used, not even with a folder. */

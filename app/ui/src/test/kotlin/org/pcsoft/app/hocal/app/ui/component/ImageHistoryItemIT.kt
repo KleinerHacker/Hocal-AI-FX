@@ -148,7 +148,7 @@ class ImageHistoryItemIT {
             model.created = now.minus(TimeSpan.ofDays(2))
         }
         assertEquals("Written through the model", name().text)
-        assertEquals("media-other", icon().name)
+        assertEquals("media-video", icon().name)
         assertEquals(age("days", 2), shownText(age()))
 
         fx {

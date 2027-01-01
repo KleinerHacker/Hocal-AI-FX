@@ -36,13 +36,28 @@ class VideoTools(private val programs: Path) {
      * @throws VideoToolException if ffprobe cannot be started or cannot read the file
      */
     fun probe(file: Path): VideoProbe = read {
-        FFprobe.atPath(programs)
-            .setShowStreams(true)
-            .setShowFormat(true)
-            // An absolute path cannot be mistaken for a protocol of FFmpeg.
-            .setInput(file.toAbsolutePath())
-            .execute()
+        // An absolute path cannot be mistaken for a protocol of FFmpeg.
+        prober().setInput(file.toAbsolutePath()).execute()
     }.toProbe()
+
+    /**
+     * Looks into [content], which is not written to disk: ffprobe reads it from a server of the local machine that
+     * exists only for this call.
+     *
+     * @return what the content holds
+     * @throws VideoToolException if ffprobe cannot be started or cannot read the content
+     */
+    fun probe(content: ContentSource): VideoProbe = ContentServer(content).use { server ->
+        read {
+            prober()
+                // The content must never pass a proxy the environment names; anything but an HTTP address disables it.
+                .addArguments("-http_proxy", "none")
+                .setInput(server.address)
+                .execute()
+        }.toProbe()
+    }
+
+    private fun prober(): FFprobe = FFprobe.atPath(programs).setShowStreams(true).setShowFormat(true)
 
     private fun read(call: () -> FFprobeResult): FFprobeResult = try {
         call()

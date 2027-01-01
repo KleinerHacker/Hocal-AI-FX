@@ -206,6 +206,14 @@ encrypted temporary file
 * **Technical Considerations** - the change of the store must keep the behaviour for images; the failure reason
   `NOT_AN_IMAGE` no longer fits; an import without FFmpeg rejects videos with a reason of its own; the limit of
   512 MiB stays
+* **Built**
+  * `SeekableBlockCipher` of `lib/crypto` encrypts the temporary files block by block; `MediaStore` writes from a stream
+    and opens a `SeekableByteChannel`
+  * `VideoTools.probe` takes a `ContentSource` as well and tells FFprobe to use no proxy (`-http_proxy none`), so the
+    decrypted content never leaves the machine
+  * A file no image reader of Java recognizes is probed, whatever its extension; `ImportFailureReason` has
+    `NOT_SUPPORTED` and `VIDEO_UNAVAILABLE`
+  * The icon `media-video` existed already and is reused
 
 ### IP-03: Video Preview Generator
 

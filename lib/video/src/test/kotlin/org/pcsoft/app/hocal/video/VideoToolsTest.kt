@@ -19,8 +19,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.channels.FileChannel
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.time.Duration
 import java.util.concurrent.TimeUnit
 
@@ -111,6 +114,26 @@ class VideoToolsTest {
         val probe = probe(file)
 
         assertEquals(VideoPictureKind.COVER, probe.pictureKind)
+        assertTrue(probe.hasSound)
+    }
+
+    /**
+     * Use case: content that is not a file is probed over the local server; FFmpeg seeks in it, here to the index at
+     * the end of an MP4.
+     */
+    @Test
+    fun contentSource() {
+        val file = make("content.mp4", *picture(), *sound, "-t", "1", "-c:v", "mpeg4", "-c:a", "aac")
+        val content = object : ContentSource {
+            override val size: Long = Files.size(file)
+
+            override fun open(): SeekableByteChannel = FileChannel.open(file, StandardOpenOption.READ)
+        }
+
+        val probe = VideoTools(programs()).probe(content)
+
+        assertEquals(VideoPictureKind.MOVING, probe.pictureKind)
+        assertEquals(VideoResolution(64, 48), probe.resolution)
         assertTrue(probe.hasSound)
     }
 

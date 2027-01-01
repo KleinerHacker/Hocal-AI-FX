@@ -19,11 +19,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
-import org.pcsoft.app.hocal.fx.model.ImportFailure
-import org.pcsoft.app.hocal.fx.model.ImportFailureReason
 import org.testfx.framework.junit5.ApplicationExtension
 import java.io.ByteArrayInputStream
-import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
 
@@ -32,31 +29,6 @@ import javax.imageio.ImageIO
  */
 @ExtendWith(ApplicationExtension::class)
 class ImageFilesTest {
-
-    /**
-     * Use case: image files are taken whatever the case of their extension; other files count as no image, directories
-     * and missing files as unreadable.
-     */
-    @Test
-    fun splitDividesByWhatCanBeImported(@TempDir directory: Path) {
-        val lower = Files.createFile(directory.resolve("one.png"))
-        val upper = Files.createFile(directory.resolve("two.JPG"))
-        val text = Files.createFile(directory.resolve("notes.txt"))
-        val folder = Files.createDirectory(directory.resolve("folder.png"))
-        val missing = directory.resolve("gone.png")
-
-        val (supported, failures) = ImageFiles.split(listOf(lower, text, folder, upper, missing))
-
-        assertEquals(listOf(lower, upper), supported)
-        assertEquals(
-            listOf(
-                ImportFailure(text, ImportFailureReason.NOT_AN_IMAGE),
-                ImportFailure(folder, ImportFailureReason.UNREADABLE),
-                ImportFailure(missing, ImportFailureReason.UNREADABLE),
-            ),
-            failures,
-        )
-    }
 
     /**
      * Use case: the supported formats are exactly what the runtime reads, and each of them can be written.

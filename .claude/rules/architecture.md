@@ -15,10 +15,13 @@ name: architecture
     `ExternalTools`, and the pin in `.github/actions/setup-ffmpeg` follows the one of FFmpeg
   * 'lib/video' (`hocal-video`) - the ONLY user of Jaffree and FFmpeg; no type of Jaffree appears in its public API, it
     knows neither the project nor the download and gets the folder of the programs
+    * content that must not be on disk in the clear reaches FFmpeg through its server of the local machine only, which
+      runs threads of its own
   * 'lib/async' (`hocal-async`) - the background actions, one at a time by priority, see the `ui-async` skill; the
     application reaches it through `AsyncTasks` of 'lib/fx-model' and MUST NOT create a scheduler of its own
   * 'lib/model' (`hocal-model`) - the plain model POJOs
-  * 'lib/fx-model' (`hocal-fx-model`) - their FX models, see the `fx-model` skill
+  * 'lib/fx-model' (`hocal-fx-model`) - their FX models, see the `fx-model` skill; it uses 'lib/video' to check
+    imported videos
   * 'lib/crypto' (`hocal-crypto`) - the encryption: block stream cipher of the project file, key derivation, record
     cipher; 'lib/model' uses it and maps its errors, but contains no cipher code itself
   * 'lib/thumbnail' (`hocal-thumbnail`) - the creation of thumbnails, its threads and queue included, and their cache in

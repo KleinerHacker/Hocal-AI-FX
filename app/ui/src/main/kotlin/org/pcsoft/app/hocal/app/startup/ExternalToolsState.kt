@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.startup
 import org.pcsoft.app.hocal.externaltools.ToolResult
 import org.pcsoft.app.hocal.externaltools.ExternalTool
 import org.pcsoft.app.hocal.externaltools.ExternalTools
+import org.pcsoft.app.hocal.video.VideoTools
 import java.nio.file.Path
 
 /**
@@ -30,7 +31,15 @@ data class ExternalToolsState(val results: Map<ExternalTool, ToolResult>) {
     fun directoryOf(tool: ExternalTool): Path? =
         (results[tool] as? ToolResult.Ready)?.takeIf { it.version == tool.version }?.directory
 
+    /** The folder of the programs of FFmpeg of the pinned version, or `null` if there is none. */
+    val videoPrograms: Path?
+        get() = directoryOf(ExternalTools.FFMPEG)?.resolve(ExternalTools.FFMPEG_PROGRAMS)
+
+    /** The calls to FFmpeg of the pinned version, or `null` if there is none. */
+    val videoTools: VideoTools?
+        get() = videoPrograms?.let(::VideoTools)
+
     /** Whether there is an FFmpeg of the pinned version for the video functions. */
     val videoAvailable: Boolean
-        get() = directoryOf(ExternalTools.FFMPEG) != null
+        get() = videoTools != null
 }

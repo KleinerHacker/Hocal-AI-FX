@@ -20,7 +20,7 @@ the status bar or behind a blocking pop-up, and blocks exactly the entries that 
     * `ProjectManager` - the one singleton that owns the project, the held file, the password of the held file, the
       media store and the running operations (details below)
     * `ExportItem` (medium and target file), `ExportFailure` (name and cause), `ImportResult`, `ImportFailure` with
-      `ImportFailureReason` (`NOT_AN_IMAGE`, `TOO_LARGE`, `UNREADABLE`), `OperationInProgressException`
+      `ImportFailureReason` (`NOT_SUPPORTED`, `VIDEO_UNAVAILABLE`, `TOO_LARGE`, `UNREADABLE`), `OperationInProgressException`
 * `app/ui` (`hocal-ui`)
     * `ui.window` - `MainWindow`, `MainWindowView` (all actions), `MainWindowViewModel` (bindings of the entries),
       `MediaExport` (plans an export: file names, collisions)

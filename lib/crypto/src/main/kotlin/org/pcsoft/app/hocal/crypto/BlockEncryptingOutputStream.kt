@@ -16,6 +16,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.util.Objects
 import javax.crypto.Cipher
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Encrypts everything written into it block wise with AES-256-GCM into [output].
@@ -28,17 +29,29 @@ import javax.crypto.Cipher
  * @param header Plain data in front of the encrypted content; it is not written here, but authenticated
  * with every block, so a reader detects any change of it.
  */
-class BlockEncryptingOutputStream(
+class BlockEncryptingOutputStream internal constructor(
     private val output: OutputStream,
-    key: DerivedKey,
+    private val secretKey: SecretKeySpec,
+    private val baseIv: ByteArray,
     header: ByteArray,
+    blockSize: Int,
 ) : OutputStream() {
 
-    private val secretKey = key.secretKey().also { key.claimEncryption() }
-    private val baseIv = key.parameters.baseIv
+    /**
+     * A stream that encrypts into [output] with [key] and claims the key for this encryption; [header] is authenticated
+     * with every block.
+     */
+    constructor(output: OutputStream, key: DerivedKey, header: ByteArray) : this(
+        output,
+        key.secretKey().also { key.claimEncryption() },
+        key.parameters.baseIv,
+        header,
+        key.parameters.blockSize,
+    )
+
     private val headerBytes = header.copyOf()
     private val cipher = Cipher.getInstance(GCM_TRANSFORMATION)
-    private val buffer = ByteArray(key.parameters.blockSize)
+    private val buffer = ByteArray(blockSize)
     private var filled = 0
     private var counter = 0L
     private var closed = false

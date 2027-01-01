@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.app.startup.StartupContext
 import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SplashWindow
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.slf4j.LoggerFactory
 import java.text.MessageFormat
 import java.util.ResourceBundle
@@ -66,7 +67,9 @@ class HocalApplication : Application() {
             context.get<MainWindowStatus>(),
             context.get<List<ProjectTemplate>>(),
         )
-        window.videoAvailable = context.get<ExternalToolsState>().videoAvailable
+        val externalTools = context.get<ExternalToolsState>()
+        ProjectManager.videoTools = externalTools.videoTools
+        window.videoAvailable = externalTools.videoAvailable
         window.show()
         splash.fadeOut()
     }

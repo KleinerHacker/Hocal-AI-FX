@@ -7,7 +7,7 @@ Status: IN_PROGRESS
 | ID | Implementation Plan | Status |
 |----|---------------------|--------|
 | IP-01 | Software Download And FFmpeg Wrapper | COMPLETED |
-| IP-02 | Video Import And Export | NOT_STARTED |
+| IP-02 | Video Import And Export | IN_PROGRESS |
 | IP-03 | Video Preview Generator | NOT_STARTED |
 | IP-04 | Animated Video Previews | NOT_STARTED |
 | IP-05 | Video Player Core | NOT_STARTED |
@@ -20,4 +20,4 @@ Status: IN_PROGRESS
 
 ## Notes
 
-IP-01 is completed and verified by the pipeline; IP-02 is next.
+IP-01 is completed and verified by the pipeline; IP-02 is implemented and waits for the pipeline.

@@ -23,7 +23,7 @@ runs without building a ComfyUI graph.
 The application opens the main window with its own frame and a ribbon, the folder tree, the gallery of the media of the
 selected folder and a status bar. The "File" page starts projects from templates and offers recently used files and
 folders, so projects can be created,
-opened and saved as `*.hai` files, with or without a password, and image files can be imported as media, selected in the gallery and exported.
+opened and saved as `*.hai` files, with or without a password, and image and video files can be imported as media, selected in the gallery and exported.
 The context menu of the folder tree creates, renames, cuts, copies, pastes and deletes folders and shows their
 properties. Folders and media are moved by drag and drop, with a question if a name is taken. Media are cut, copied
 and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
@@ -39,12 +39,13 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 | Main window with application icon, English and German texts  | Implemented                |
 | Splash screen while the application starts                   | Implemented                |
 | Download of FFmpeg at the start                              | Implemented                |
-| Videos in a project, video preview and video player          | Planned                    |
+| Videos as media of a project: import and export              | Implemented                |
+| Video preview and video player                               | Planned                    |
 | Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |
-| Importing image files into a project                         | Implemented                |
-| Importing image files by dragging them into the window       | Implemented                |
+| Importing image and video files into a project               | Implemented                |
+| Importing media files by dragging them into the window       | Implemented                |
 | Dragging media and folders out into the file manager         | Implemented                |
 | Copy and paste of files and pictures with other applications | Implemented                |
 | Selecting media in the gallery and exporting them            | Implemented                |
@@ -77,7 +78,7 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 * `lib/thumbnail` (`hocal-thumbnail`) - the creation of small preview images in the background and their cache in memory
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
-* `lib/video` (`hocal-video`) - the calls to FFmpeg
+* `lib/video` (`hocal-video`) - the calls to FFmpeg and the local server FFmpeg reads protected content from
 * `docs` - the MkDocs user documentation
 
 ## Prerequisites

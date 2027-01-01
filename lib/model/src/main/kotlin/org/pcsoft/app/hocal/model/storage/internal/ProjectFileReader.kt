@@ -168,9 +168,9 @@ class ProjectFileReader(
             when (content) {
                 ZipContent.Directory -> if (zip.read() >= 0) invalid("The directory entry '$name' has content")
                 is ZipContent.Version -> {
-                    val bytes = readBounded(zip, limits.maxMediaSize, name)
                     written.add(content.id)
-                    store.write(content.id, bytes)
+                    // Streamed into the store, so a large version is never held in memory.
+                    store.write(content.id, BoundedEntry(zip, limits.maxMediaSize, name))
                 }
                 is ZipContent.Thumbnail -> {
                     val bytes = readThumbnail(zip, name)
@@ -221,4 +221,23 @@ class ProjectFileReader(
     }
 
     private fun invalid(message: String): Nothing = throw InvalidProjectFileException(message)
+
+    // The current entry of the ZIP, refused as soon as it holds more than [limit] bytes. The ZIP is not closed.
+    private inner class BoundedEntry(
+        private val zip: InputStream,
+        private val limit: Int,
+        private val name: String,
+    ) : InputStream() {
+
+        private var total = 0L
+
+        override fun read(): Int = zip.read().also { if (it >= 0) count(1) }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = zip.read(b, off, len).also { if (it > 0) count(it) }
+
+        private fun count(bytes: Int) {
+            total += bytes
+            if (total > limit) invalid("The ZIP entry '$name' is too large")
+        }
+    }
 }

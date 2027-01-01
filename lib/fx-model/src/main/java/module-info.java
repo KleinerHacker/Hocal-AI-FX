@@ -27,6 +27,8 @@ module org.pcsoft.app.hocal.fx.model {
     requires transitive org.pcsoft.app.hocal.thumbnail;
     // The asynchronous actions; its tasks are part of the public signatures.
     requires transitive org.pcsoft.app.hocal.async;
+    // Checks imported videos; its VideoTools and ContentSource are part of the public signatures.
+    requires transitive org.pcsoft.app.hocal.video;
 
     exports org.pcsoft.app.hocal.fx.model;
     exports org.pcsoft.app.hocal.fx.model.project;
