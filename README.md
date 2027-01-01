@@ -79,7 +79,8 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 * `lib/thumbnail` (`hocal-thumbnail`) - the creation of small preview images in the background and their cache in memory
 * `lib/model` (`hocal-model`) - the JavaFX-free data model and the storage of the project file
 * `lib/fx-model` (`hocal-fx-model`) - the Java FX models mirroring the data model
-* `lib/video` (`hocal-video`) - the calls to FFmpeg and the local server FFmpeg reads protected content from
+* `lib/video` (`hocal-video`) - the calls to FFmpeg, the local server FFmpeg reads protected content from and the
+  player of videos
 * `docs` - the MkDocs user documentation
 
 ## Prerequisites

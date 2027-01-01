@@ -11,6 +11,8 @@ description: Rules for operations of the Java FX UI that run in the background -
   * FORBIDDEN: a thread, an executor or a coroutine of one's own for an action of the application
   * The one exception is the startup behind the splash screen (`startup` skill), and the thread of a save that replaces
     the project file
+  * The playback of a video is no action: the player and its server of `lib/video` run threads of their own, no
+    `AsyncTask`; whoever opens a player closes it, and it starts only while its component is on screen
   * The threads of the content server of `lib/video` are no action of the application: they only hand content to FFmpeg
 * Never two tasks work at the same time; the priority decides which one goes first
   * `HIGH` - an operation the user started that must happen at once: load, save, import, export, move, paste of media;

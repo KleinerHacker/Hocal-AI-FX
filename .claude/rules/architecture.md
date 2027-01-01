@@ -8,8 +8,8 @@ name: architecture
 
 * All applications (end user apps) are stored in 'app'
   * the Java FX UI application is stored in 'app/ui' (`hocal-ui`)
-* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/external-tools', 'lib/resources', 'lib/gpu' and
-  'lib/video' are free of every other module
+* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/external-tools', 'lib/resources' and 'lib/gpu' are
+  free of every other module, 'lib/video' uses 'lib/resources' ONLY
   * 'lib/external-tools' (`hocal-external-tools`) - the external software that is not shipped but downloaded (FFmpeg):
     its definition, inspection and installation below `Tools` of the installation directory; a further one is one definition in
     `ExternalTools`, and the pin in `.github/actions/setup-ffmpeg` follows the one of FFmpeg
@@ -17,6 +17,10 @@ name: architecture
     knows neither the project nor the download and gets the folder of the programs
     * content that must not be on disk in the clear reaches FFmpeg through its server of the local machine only, which
       runs threads of its own; a call that can be interrupted passes the interrupt on to FFmpeg from a thread of its own
+    * its player (package `video.player`) decodes with FFmpeg processes it starts itself, NOT through Jaffree: pictures
+      and sound come over private pipes, never over a connection another process could take
+      * it hands the pictures to a `VideoFrameSink` and plays the sound itself (`javax.sound`); it knows no Java FX,
+        the bridge to the screen is the component `VideoView` of 'app/ui'
   * 'lib/async' (`hocal-async`) - the background actions, one at a time by priority, see the `ui-async` skill; the
     application reaches it through `AsyncTasks` of 'lib/fx-model' and MUST NOT create a scheduler of its own
   * 'lib/model' (`hocal-model`) - the plain model POJOs

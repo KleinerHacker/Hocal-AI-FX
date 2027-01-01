@@ -22,6 +22,11 @@ import com.github.kokorin.jaffree.ffprobe.FFprobe
 import com.github.kokorin.jaffree.ffprobe.FFprobeResult
 import com.github.kokorin.jaffree.ffprobe.Stream
 import com.github.kokorin.jaffree.process.JaffreeAbnormalExitException
+import org.pcsoft.app.hocal.video.player.AudioOutput
+import org.pcsoft.app.hocal.video.player.JavaSoundOutput
+import org.pcsoft.app.hocal.video.player.VideoFrameSink
+import org.pcsoft.app.hocal.video.player.VideoPlayer
+import org.pcsoft.app.hocal.video.player.VideoPlayerListener
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -58,6 +63,27 @@ class VideoTools(private val programs: Path) {
      * @throws VideoToolException if ffprobe cannot be started or cannot read the content
      */
     fun probe(content: ContentSource): VideoProbe = ContentServer(content).use { probeServed(it) }
+
+    /**
+     * A player of the video in [content], which is not written to disk. It does nothing before [VideoPlayer.open].
+     *
+     * @param box the largest size of the pictures; they keep their ratio, are turned as the video says and are never
+     * enlarged
+     * @param sink takes the pictures
+     * @param listener hears what the player does
+     * @param audioOutputs opens the device the sound goes to, `null` if there is none; by default that of the machine
+     */
+    fun player(
+        content: ContentSource,
+        box: VideoResolution,
+        sink: VideoFrameSink,
+        listener: VideoPlayerListener,
+        audioOutputs: () -> AudioOutput? = JavaSoundOutput::open,
+    ): VideoPlayer = VideoPlayer(programs, content, box, sink, listener, audioOutputs)
+
+    // Like [probe], but an interrupt of the calling thread stops ffprobe.
+    internal fun probeInterruptibly(content: ContentSource): VideoProbe =
+        ContentServer(content).use { server -> interruptible { probeServed(server) } }
 
     /**
      * Creates the animated preview of the video in [content]: a WebP without sound that loops forever and plays

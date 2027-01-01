@@ -18,6 +18,11 @@ module org.pcsoft.app.hocal.video {
     requires com.github.kokorin.jaffree;
     // The server FFmpeg reads content from that is not on disk.
     requires jdk.httpserver;
+    // javax.sound, the sound device of the player.
+    requires java.desktop;
+    // The clock that paces videos without sound.
+    requires org.pcsoft.app.hocal.resources;
 
     exports org.pcsoft.app.hocal.video;
+    exports org.pcsoft.app.hocal.video.player;
 }

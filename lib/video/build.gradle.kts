@@ -21,6 +21,8 @@ base {
 }
 
 dependencies {
+    // The clock that paces videos without sound.
+    implementation(project(":lib:resources"))
     // Starts FFmpeg and ffprobe as processes; no type of Jaffree appears in the public API.
     implementation("com.github.kokorin.jaffree:jaffree:2024.08.29")
     // Jaffree logs against SLF4J and leaves its version to its user.
