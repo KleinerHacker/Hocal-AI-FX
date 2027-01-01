@@ -158,7 +158,7 @@ encrypted temporary file
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
 | IP-01 | Software Download And FFmpeg Wrapper (COMPLETED) | FFmpeg is there after the start and callable | - |
-| IP-02 | Video Import And Export | Videos are part of a project, tiles show a placeholder | IP-01 |
+| IP-02 | Video Import And Export (COMPLETED) | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator | Every video version gets an animated WebP | IP-02 |
 | IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
 | IP-05 | Video Player Core | Playback with picture and sound, free of Java FX | IP-02 |
@@ -195,7 +195,7 @@ encrypted temporary file
   * The system property `org.pcsoft.app.hocal.downloads=false` switches downloads off for tests, demos and screenshots
   * The pipeline gets FFmpeg by the action `.github/actions/setup-ffmpeg` and builds the `jlink` image as well
 
-### IP-02: Video Import And Export
+### IP-02: Video Import And Export (COMPLETED)
 
 * **Objective** - videos are imported, stored, saved, loaded and exported without being held in memory as a whole
 * **Scope** - seekable, block-wise temporary store; content server of `lib/video` on that source; streamed import, load
@@ -214,6 +214,7 @@ encrypted temporary file
   * A file no image reader of Java recognizes is probed, whatever its extension; `ImportFailureReason` has
     `NOT_SUPPORTED` and `VIDEO_UNAVAILABLE`
   * The icon `media-video` existed already and is reused
+  * A single picture in a container that names no number of frames, Matroska for instance, counts as a video
 
 ### IP-03: Video Preview Generator
 
@@ -282,7 +283,7 @@ encrypted temporary file
 
 ```
 IP-01 Software download and FFmpeg wrapper (COMPLETED)
-└── IP-02 Video import and export
+└── IP-02 Video import and export (COMPLETED)
     ├── IP-03 Video preview generator
     │   └── IP-04 Animated video previews
     └── IP-05 Video player core
