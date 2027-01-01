@@ -30,12 +30,25 @@ object VideoSupport {
         return Path.of(folder!!)
     }
 
-    /** Lets FFmpeg of [programs] write a video of one second into the file [name] of [directory]. */
-    fun video(programs: Path, directory: Path, name: String): Path {
+    /**
+     * Lets FFmpeg of [programs] write a video without sound into the file [name] of [directory].
+     *
+     * @param seconds how long it plays
+     * @param size its pictures, width times height, like `64x48`
+     * @param rate number of pictures per second
+     */
+    fun video(
+        programs: Path,
+        directory: Path,
+        name: String,
+        seconds: Int = 1,
+        size: String = "64x48",
+        rate: Int = 10,
+    ): Path {
         val file = directory.resolve(name)
         val command = listOf(
-            programs.resolve("ffmpeg").toString(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=10",
-            "-t", "1", "-c:v", "mpeg4", file.toString(),
+            programs.resolve("ffmpeg").toString(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=$size:rate=$rate",
+            "-t", "$seconds", "-c:v", "mpeg4", file.toString(),
         )
         val process = ProcessBuilder(command).inheritIO().start()
         check(process.waitFor(60, TimeUnit.SECONDS) && process.exitValue() == 0) { "ffmpeg cannot make $name" }
