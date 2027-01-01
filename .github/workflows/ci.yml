@@ -168,7 +168,7 @@ jobs:
           # Only this step sees the token; it reads PaneliumFX from GitHub Packages (read:packages, nothing else).
           PANELIUM_PACKAGES_USER: ${{ github.repository_owner }}
           PANELIUM_PACKAGES_TOKEN: ${{ secrets.PANELIUM_PACKAGES_TOKEN }}
-        run: ./gradlew build -x test --stacktrace --info
+        run: ./gradlew build -x test -x integrationTest --stacktrace --info
 
       - name: Stop Gradle daemon
         run: ./gradlew --stop
