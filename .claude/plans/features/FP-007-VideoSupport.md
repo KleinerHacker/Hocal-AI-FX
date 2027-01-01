@@ -156,7 +156,7 @@ encrypted temporary file
 
 | ID | Implementation Plan | Objective | Dependencies |
 |----|---------------------|-----------|--------------|
-| IP-01 | Software Download And FFmpeg Wrapper | FFmpeg is there after the start and callable | - |
+| IP-01 | Software Download And FFmpeg Wrapper (COMPLETED) | FFmpeg is there after the start and callable | - |
 | IP-02 | Video Import And Export | Videos are part of a project, tiles show a placeholder | IP-01 |
 | IP-03 | Video Preview Generator | Every video version gets an animated WebP | IP-02 |
 | IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
@@ -166,7 +166,7 @@ encrypted temporary file
 
 ## 7. Implementation Plans
 
-### IP-01: Software Download And FFmpeg Wrapper
+### IP-01: Software Download And FFmpeg Wrapper (COMPLETED)
 
 * **Objective** - after the start a working FFmpeg lies below `Apps/ffmpeg` and `lib/video` can call it
 * **Scope** - `lib/apps` with the FFmpeg definition; startup steps that inspect and download; installation directory
@@ -181,6 +181,15 @@ encrypted temporary file
 * **Technical Considerations** - the archive for Linux is `tar.xz`, which the JDK cannot unpack: use `tar` of the system
   or add a dependency; verify that the chosen LGPL build encodes WebP; tests never download from the internet;
   `jlink` with Jaffree
+* **Built**
+  * FFmpeg is the build `n8.1.4-54-gc9f829d653` of 2026-12-31, the Java wrapper Jaffree 2024.08.29; `tar.xz` is
+    unpacked with `tar` of the system
+  * `com.grack:nanojson:1.9` is allowed as a single dependency, because its POM names no licence
+  * `VideoTools` gets the folder of the programs, `Apps/ffmpeg/bin`, and offers `probe` only
+  * `ExternalAppsState` hands the results of the start to the application; `StartupContext.report` also takes no
+    fraction
+  * The system property `org.pcsoft.app.hocal.downloads=false` switches downloads off for tests, demos and screenshots
+  * The pipeline gets FFmpeg by the action `.github/actions/setup-ffmpeg` and builds the `jlink` image as well
 
 ### IP-02: Video Import And Export
 
@@ -260,7 +269,7 @@ encrypted temporary file
 ## 8. Dependency Graph
 
 ```
-IP-01 Software download and FFmpeg wrapper
+IP-01 Software download and FFmpeg wrapper (COMPLETED)
 └── IP-02 Video import and export
     ├── IP-03 Video preview generator
     │   └── IP-04 Animated video previews
@@ -287,8 +296,7 @@ IP-03 with IP-04 and IP-05 are independent of each other; both are needed by IP-
 
 ### Open questions
 
-* The licence of `nanojson` (dependency of Jaffree) is not checked; new licences have to be added to the allowed ones
-* Documentation of Jaffree, FFmpeg and the WebP decoder has to be linked in the rules before their API is used
+* Documentation of the WebP decoder has to be linked in the rules before its API is used
 
 ### Assumptions
 
