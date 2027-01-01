@@ -159,7 +159,7 @@ encrypted temporary file
 |----|---------------------|-----------|--------------|
 | IP-01 | Software Download And FFmpeg Wrapper (COMPLETED) | FFmpeg is there after the start and callable | - |
 | IP-02 | Video Import And Export (COMPLETED) | Videos are part of a project, tiles show a placeholder | IP-01 |
-| IP-03 | Video Preview Generator | Every video version gets an animated WebP | IP-02 |
+| IP-03 | Video Preview Generator (COMPLETED) | Every video version gets an animated WebP | IP-02 |
 | IP-04 | Animated Video Previews | Tiles and history rows animate the preview by their settings | IP-03 |
 | IP-05 | Video Player Core | Playback with picture and sound, free of Java FX | IP-02 |
 | IP-06 | Video Editor Window | The window plays a video | IP-04, IP-05 |
@@ -216,7 +216,7 @@ encrypted temporary file
   * The icon `media-video` existed already and is reused
   * A single picture in a container that names no number of frames, Matroska for instance, counts as a video
 
-### IP-03: Video Preview Generator
+### IP-03: Video Preview Generator (COMPLETED)
 
 * **Objective** - the background creation of thumbnails produces an animated WebP for every video version
 * **Scope** - preview call of `lib/video`, `VideoThumbnailCreator`, `ThumbnailType.VIDEO`, registration of the creator
@@ -227,6 +227,16 @@ encrypted temporary file
 * **Technical Considerations** - the creator needs a seekable source instead of an array; the result is taken from the
   process without a plain file; check that an animated WebP written into a stream is valid; without FFmpeg no creator
   is offered, and stored previews stay
+* **Built**
+  * `VideoTools.preview` gets the box and the size limit; the preview is 40 pictures at 8 per second, a fixed length of
+    five seconds, and every picture of a shorter video
+  * The pictures are taken as PNG, one seek each, and encoded with `libwebp`, the encoder of single pictures: every frame
+    is a full one and equal ones are not merged; the size in the RIFF header is filled in afterwards
+  * A video of one picture shows it twice; one picture in a container that names its number of frames, MP4 for instance,
+    is a still picture as at the import and gets no preview
+  * `ThumbnailCreator` reads a `ContentSource` of `lib/video`; the video creator takes every extension that is no image
+  * The task of a preview is not pausable and carries its medium as tag
+  * A stored preview is checked by its structure only, because there is no decoder in `lib/thumbnail`
 
 ### IP-04: Animated Video Previews
 
@@ -284,7 +294,7 @@ encrypted temporary file
 ```
 IP-01 Software download and FFmpeg wrapper (COMPLETED)
 └── IP-02 Video import and export (COMPLETED)
-    ├── IP-03 Video preview generator
+    ├── IP-03 Video preview generator (COMPLETED)
     │   └── IP-04 Animated video previews
     └── IP-05 Video player core
         └── IP-06 Video editor window (needs IP-04 as well)

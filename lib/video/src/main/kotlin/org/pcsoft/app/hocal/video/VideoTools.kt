@@ -93,7 +93,7 @@ class VideoTools(private val programs: Path) {
         val duration = probe.duration
         val rate = probe.frameRate
         val short = duration == null || (rate != null && duration.toMillis() * rate / MILLIS <= PREVIEW_FRAMES)
-        var pictures = if (short) ByteArray(0) else sampled(address, box, duration!!)
+        var pictures = if (short) ByteArray(0) else sampled(address, box, duration)
         // A short video, one of unknown length and one FFmpeg cannot seek in are read from their start.
         if (pictures.isEmpty()) pictures = extract(address, box, null, PREVIEW_FRAMES)
         if (pictures.isEmpty()) throw VideoToolException("The video has no picture", "")
