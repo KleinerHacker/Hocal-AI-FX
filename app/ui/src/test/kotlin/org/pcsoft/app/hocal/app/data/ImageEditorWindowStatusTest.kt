@@ -69,7 +69,7 @@ class ImageEditorWindowStatusTest {
         assertEquals(1200.0, loaded.bounds.width)
         assertEquals(800.0, loaded.bounds.height)
         assertFalse(loaded.maximized)
-        assertEquals(ImageEditorWindowDividers(0.13, 0.85, 0.55), loaded.dividers)
+        assertEquals(ImageEditorWindowDividers(0.13, null, 0.55), loaded.dividers)
         assertEquals(ImageEditorWindowTabs.FILTERS, loaded.tabs.rightTop)
         assertEquals(1.0, loaded.zoom)
         assertEquals(ImageEditorWindowGroups(null, null), loaded.groups)
@@ -82,6 +82,17 @@ class ImageEditorWindowStatusTest {
         store().save(status)
 
         assertEquals(status, store().loadImageEditorWindow())
+        assertEquals(emptyList<String>(), SchemaSupport.errors("status.schema.json", Files.readString(file)))
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    /** Use case: a status without a position of the right side is written without one and follows the schema. */
+    @Test
+    fun savedDefaultsHaveNoRightDivider() {
+        store().save(ImageEditorWindowStatus.DEFAULT)
+
+        assertNull(store().loadImageEditorWindow().dividers.imagePanels)
+        assertFalse("imagePanels" in Files.readString(file))
         assertEquals(emptyList<String>(), SchemaSupport.errors("status.schema.json", Files.readString(file)))
         assertEquals(emptyList<String>(), problems)
     }

@@ -128,7 +128,7 @@ imageEditorWindow:
 | `bounds.width`, `.height`     | Size of the window in the normal state                     | 1200 x 800 |
 | `maximized`                   | `true` if the window is maximized                          | `false`    |
 | `dividers.toolsImage`         | Divider between tools and image, from `0.0` to `1.0`       | `0.13`     |
-| `dividers.imagePanels`        | Divider between image and right side, from `0.0` to `1.0`  | `0.85`     |
+| `dividers.imagePanels`        | Divider between image and right side, from `0.0` to `1.0`  | two filter buttons wide |
 | `dividers.filtersHistory`     | Divider between upper panel and history, from `0.0` to `1.0` | `0.55`   |
 | `tabs.rightTop`               | Chosen tab, `filters` or `ai`                              | `filters`  |
 | `zoom`                        | Zoom of the image, from `0.5` to `2.0`                     | `1.0`      |

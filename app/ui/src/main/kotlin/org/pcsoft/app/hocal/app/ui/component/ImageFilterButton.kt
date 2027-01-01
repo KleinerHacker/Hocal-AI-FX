@@ -21,7 +21,7 @@ import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
 import java.util.ResourceBundle
 
 /**
- * The button of one image filter (Component, View, ViewModel): a button of 64 x 64 with the icon of the [operation], its
+ * The button of one image filter (Component, View, ViewModel): a button of 48 x 48 with the icon of the [operation], its
  * name below. It is not selected; pressing it reports [onAction].
  *
  * Its content lives in `ImageFilterButtonView.fxml`.

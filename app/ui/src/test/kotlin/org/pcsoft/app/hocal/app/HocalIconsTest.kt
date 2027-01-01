@@ -106,7 +106,7 @@ class HocalIconsTest {
     @Test
     fun imageFilterIconsExist() {
         ImageFilter.standard().forEach {
-            assertEquals(48.0, HocalIcons.image(it.icon, 48).width, "Width of ${it.icon}@48")
+            assertEquals(32.0, HocalIcons.image(it.icon, 32).width, "Width of ${it.icon}@32")
         }
         assertEquals(32.0, HocalIcons.image("warning", 32).width, "Width of warning@32")
     }

@@ -54,6 +54,7 @@ import org.pcsoft.framework.panelium.menupane.FXMenuPane
 import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.net.URL
 import java.util.ResourceBundle
+import kotlin.math.ceil
 
 /**
  * View of [ImageEditorWindow]; its content lives in `ImageEditorWindowView.fxml`. It joins the components of the editor,
@@ -184,10 +185,26 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         status.groups.filters?.let { pnlFilters.expandedGroup = it }
     }
 
-    /** Sets the dividers; they keep their place only if the window already has its final size. */
+    /**
+     * Sets the dividers; they keep their place only if the window already has its final size. Without a remembered
+     * position of the right side, it gets the width of its filters.
+     */
     fun restoreDividers(dividers: ImageEditorWindowDividers) {
-        pnlSplit.setDividerPositions(dividers.toolsImage, dividers.imagePanels)
+        pnlSplit.setDividerPositions(dividers.toolsImage)
+        val imagePanels = dividers.imagePanels
+        if (imagePanels == null) fitPanelsToFilters() else pnlSplit.setDividerPosition(1, imagePanels)
         pnlRightSplit.setDividerPositions(dividers.filtersHistory)
+    }
+
+    /** Moves the right divider so that the panels are as wide as the filters prefer: two of them next to each other. */
+    private fun fitPanelsToFilters() {
+        pnlSplit.applyCss()
+        pnlSplit.layout()
+        val insets = pnlRightSplit.insets
+        // Rounded up with a pixel to spare, because a pixel too little already wraps the second button.
+        val width = ceil(pnlFilters.prefWidth(-1.0)) + insets.left + insets.right + 1.0
+        val surplus = pnlRightSplit.width - width
+        pnlSplit.setDividerPosition(1, pnlSplit.dividerPositions[1] + surplus / pnlSplit.width)
     }
 
     /** What is remembered of the window: its [bounds] and [maximized] state and what its content shows. */

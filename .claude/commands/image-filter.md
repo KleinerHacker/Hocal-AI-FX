@@ -41,7 +41,7 @@ anything else. All output on the console is GERMAN. The rules of `.claude/rules`
 
 ## Duties
 
-* Icon: `<name>@48.png`, drawn by the `icon-creator` agent (skill `icons`)
+* Icon: `<name>@32.png`, drawn by the `icon-creator` agent (skill `icons`)
 * Message keys: `component.imageFilterPanel.filter.<id>` and those of the settings in the base bundle; every
   translation by the `translator` agent (skill `translation`), never inline
 * Skills before the change: `gpu`, `yaml`, `ui-architecture`, `ui-styling`, `testing`, `project-docs`

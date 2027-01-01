@@ -149,7 +149,7 @@
       "type": "object",
       "description": "Positions of the three dividers of the window, each as a part of its split pane.",
       "additionalProperties": false,
-      "required": ["toolsImage", "imagePanels", "filtersHistory"],
+      "required": ["toolsImage", "filtersHistory"],
       "properties": {
         "toolsImage": {
           "type": "number",
@@ -162,8 +162,7 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1,
-          "default": 0.85,
-          "description": "Divider between the picture and the panels on the right, from the left."
+          "description": "Divider between the picture and the panels on the right, from the left. Missing: the panels are as wide as two filter buttons."
         },
         "filtersHistory": {
           "type": "number",

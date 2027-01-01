@@ -4,8 +4,8 @@
 
 * Image editor: the new filter "Black and White" turns an image into two colours by an adjustable threshold, optionally
   inverted, with a light and a dark colour of your choice
-* Image editor: each filter is a button with icon and name; it opens a window with a preview and the settings of the
-  filter. Changes show in the preview only until you press "Apply"; "Cancel" leaves the image as it is
+* Image editor: each filter is a button with icon and name, two next to each other by default; it opens a window with
+  a preview and the settings of the filter. Changes show in the preview only until you press "Apply"; "Cancel" leaves the image as it is
 * The settings window can be resized, but not below its previous size; it cannot be maximized or minimized, and the
   folder properties cannot be minimized
 * A window that was maximized no longer remembers the size of the screen as its normal size

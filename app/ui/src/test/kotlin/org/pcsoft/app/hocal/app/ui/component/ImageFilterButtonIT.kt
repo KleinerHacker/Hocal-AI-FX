@@ -57,7 +57,7 @@ class ImageFilterButtonIT {
     }
 
     /**
-     * Use case: a button of 64 x 64 shows the icon of the filter in 48 pixels, its name stands below; without a filter
+     * Use case: a button of 48 x 48 shows the icon of the filter in 32 pixels, its name stands below; without a filter
      * there is neither.
      */
     @Test
@@ -67,9 +67,9 @@ class ImageFilterButtonIT {
         val icon = filterButton.lookup("#icoIcon") as ImageView
         val label = filterButton.lookup("#lblName") as Label
 
-        assertEquals(64.0 to 64.0, button.width to button.height)
+        assertEquals(48.0 to 48.0, button.width to button.height)
         assertNotNull(icon.image)
-        assertEquals(48.0, icon.fitWidth)
+        assertEquals(32.0, icon.fitWidth)
         assertEquals(ResourceBundle.getBundle("messages/bundle").getString(NegativeFilter.textKey), label.text)
         assertTrue(label.boundsInParent.minY >= button.boundsInParent.maxY)
 

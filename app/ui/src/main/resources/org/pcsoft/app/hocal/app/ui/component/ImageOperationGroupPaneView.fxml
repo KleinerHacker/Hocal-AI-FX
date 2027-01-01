@@ -10,7 +10,8 @@
          fx:controller="org.pcsoft.app.hocal.app.ui.component.ImageOperationGroupPaneView"
          fx:id="pnlRoot" styleClass="image-operation-group-pane" animated="false">
     <content>
-        <FlowPane fx:id="pnlOperations" hgap="4.0" vgap="4.0">
+        <!-- The preferred width is that of two filter buttons; the editor window sizes its right side by it. -->
+        <FlowPane fx:id="pnlOperations" hgap="4.0" vgap="4.0" prefWrapLength="148.0">
             <padding>
                 <Insets top="6.0" right="6.0" bottom="6.0" left="6.0"/>
             </padding>
