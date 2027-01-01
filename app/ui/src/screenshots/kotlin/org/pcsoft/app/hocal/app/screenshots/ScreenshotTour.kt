@@ -318,6 +318,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         }
         fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
         fx.picture(window, "video-editor")
+        // The button of the background actions is there only while one is open.
+        holdingEdit(medium) { fx.picture(window, "video-editor-busy") }
         fx.run { window.hide() }
         fx.settle()
     }
