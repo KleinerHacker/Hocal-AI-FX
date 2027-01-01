@@ -919,8 +919,11 @@ object ProjectManager {
 
     // The memory based stream keeps the content out of the cache file of the image reader, which would write it to
     // disk in the clear. Only the start of the file is read.
+    // A reader of WebP is installed for the previews of videos only; it does not make a WebP file a picture of a project.
     private fun isImage(file: Path): Boolean = Files.newInputStream(file).use { stream ->
-        MemoryCacheImageInputStream(stream).use { ImageIO.getImageReaders(it).hasNext() }
+        MemoryCacheImageInputStream(stream).use { input ->
+            ImageIO.getImageReaders(input).asSequence().any { !it.formatName.equals("webp", ignoreCase = true) }
+        }
     }
 
     // The file name without its extension; a name that is nothing but an extension (".png") stays whole.

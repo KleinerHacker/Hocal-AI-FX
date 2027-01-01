@@ -15,15 +15,25 @@ package org.pcsoft.app.hocal.app.ui.component
 import javafx.beans.value.ObservableValue
 import javafx.scene.control.ListCell
 import javafx.util.Duration
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 
 /**
  * One row of the list of [ImageHistoryPanel]: an [ImageHistoryItem] that shows the version of the row.
  *
  * @param refreshInterval How often the item brings the age up to date.
+ * @param videoPreviewMode When the preview of a video moves, the mouse over the row counting.
  */
-internal class ImageHistoryCell(refreshInterval: ObservableValue<Duration>) : ListCell<HistoryEntryModel>() {
-    private val content = ImageHistoryItem().also { it.refreshIntervalProperty.bind(refreshInterval) }
+internal class ImageHistoryCell(
+    refreshInterval: ObservableValue<Duration>,
+    videoPreviewMode: ObservableValue<VideoPreviewMode>,
+) : ListCell<HistoryEntryModel>() {
+
+    private val content = ImageHistoryItem().also {
+        it.refreshIntervalProperty.bind(refreshInterval)
+        it.videoPreviewModeProperty.bind(videoPreviewMode)
+        it.hoveredProperty.bind(hoverProperty())
+    }
 
     override fun updateItem(item: HistoryEntryModel?, empty: Boolean) {
         super.updateItem(item, empty)

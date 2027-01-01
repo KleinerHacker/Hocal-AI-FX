@@ -134,6 +134,7 @@ class ImageEditorWindowView : FxmlView<ImageEditorWindowViewModel>, Initializabl
         // Nothing can be computed from a picture that could not be read.
         pnlFilters.imageProperty.bind(viewModel.image.map { image -> image?.takeUnless(Image::isError) })
         pnlHistory.mediaProperty.bind(viewModel.media)
+        pnlHistory.videoPreviewModeProperty.bind(AppSettings.historyVideoPreviewProperty)
         pnlHistory.refreshIntervalProperty.bind(
             AppSettings.historyRefreshSecondsProperty.map { Duration.seconds(it.toDouble()) },
         )

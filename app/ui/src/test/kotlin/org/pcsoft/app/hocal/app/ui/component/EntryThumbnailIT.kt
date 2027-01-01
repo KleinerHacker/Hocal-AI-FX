@@ -20,9 +20,12 @@ import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.Shown
@@ -241,5 +244,47 @@ class EntryThumbnailIT {
         awaitThumbnails()
         assertEquals(Shown("media-image", picture = false, indicator = true), pending)
         assertEquals(Shown(null, picture = true, indicator = false), now())
+    }
+
+    /**
+     * Use case: a thumbnail that can move does so as the mode says: never, while the mouse is over what shows it (the
+     * mode at first), or always.
+     */
+    @Test
+    fun previewMovesAsTheModeSays() {
+        val renderer = object : ThumbnailRenderer {
+            override val type = ThumbnailType.IMAGE
+            override fun createNode(thumbnail: Thumbnail): Node =
+                VideoPreview().apply { picture = VideoPreviewTestData.pictures() }
+        }
+        val component = onFx { EntryThumbnail(listOf(renderer)) }
+        add(component)
+        importAndShow(picture(directory, "picture.png"), component)
+        awaitThumbnails()
+        fun animated(): Boolean =
+            onFx { ((component.lookup("#pnlContent") as StackPane).children.single() as VideoPreview).animated }
+
+        assertEquals(VideoPreviewMode.HOVER, component.videoPreviewMode)
+        assertFalse(animated())
+
+        fx { component.hovered = true }
+        assertTrue(animated())
+
+        fx { component.videoPreviewMode = VideoPreviewMode.NEVER }
+        assertFalse(animated())
+
+        fx { component.videoPreviewMode = VideoPreviewMode.ALWAYS }
+        fx { component.hovered = false }
+        assertTrue(animated())
+
+        fx { component.videoPreviewMode = VideoPreviewMode.HOVER }
+        assertFalse(animated())
+
+        // A thumbnail built later follows as well.
+        fx { component.videoPreviewMode = VideoPreviewMode.ALWAYS }
+        val entry = component.entry
+        fx { component.entry = null }
+        fx { component.entry = entry }
+        assertTrue(animated())
     }
 }

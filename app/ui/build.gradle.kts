@@ -65,6 +65,9 @@ dependencies {
 
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
+
+    // Reads the animated WebP previews of videos; only javax.imageio is used in the code, which finds it as a service.
+    runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
     // The window frame (ChromePane) and the ribbon (FXMenuPane) of the main window; the library has no module descriptor.
     implementation("org.pcsoft.framework:panelium:0.5.3")
 

@@ -25,6 +25,19 @@ val Node.window: Window?
     get() = scene?.window
 
 /**
+ * Whether some part of this node can be seen in its window right now: it and every parent are visible, and no parent that
+ * clips its content, like the viewport of a scroll pane or the cells of a list, has it outside of that clip.
+ */
+fun Node.isInView(): Boolean {
+    val window = scene ?: return false
+    val bounds = localToScene(boundsInLocal)
+    if (!isVisible || !bounds.intersects(0.0, 0.0, window.width, window.height)) return false
+    return generateSequence(parent) { it.parent }.all { parent ->
+        parent.isVisible && (parent.clip == null || parent.localToScene(parent.boundsInLocal).intersects(bounds))
+    }
+}
+
+/**
  * Returns a binding that is `true` exactly while this node is really on screen: visible itself,
  * belonging to a scene, and that scene belonging to a window that is being shown.
  *

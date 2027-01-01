@@ -15,6 +15,7 @@ package org.pcsoft.app.hocal.app.ui.window
 import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import org.pcsoft.app.hocal.app.data.AppSettings
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 
 /**
  * Controller of the window of the settings: it reads the settings the window works on from [AppSettings] and hands the
@@ -36,6 +37,12 @@ internal class SettingsWindowController {
     /** How often, in seconds, the age of the versions in a history is brought up to date. */
     val historyRefreshSeconds: Int get() = AppSettings.historyRefreshSecondsProperty.get()
 
+    /** When the previews of videos in the gallery move. */
+    val galleryVideoPreview: VideoPreviewMode get() = AppSettings.galleryVideoPreviewProperty.get()
+
+    /** When the previews of videos in a history move. */
+    val historyVideoPreview: VideoPreviewMode get() = AppSettings.historyVideoPreviewProperty.get()
+
     /** By how much one step changes the zoom of the picture in the image editor, `1.0` being its normal size. */
     val imageEditorZoomStep: Double get() = AppSettings.imageEditorZoomStepProperty.get()
 
@@ -51,6 +58,8 @@ internal class SettingsWindowController {
         historyRefreshSeconds: Int,
         imageEditorZoomStep: Double,
         clearRecent: Boolean,
+        galleryVideoPreview: VideoPreviewMode,
+        historyVideoPreview: VideoPreviewMode,
     ) {
         AppSettings.apply(
             maxOpenRecent = maxOpenRecent,
@@ -59,6 +68,8 @@ internal class SettingsWindowController {
             historyRefreshSeconds = historyRefreshSeconds,
             imageEditorZoomStep = imageEditorZoomStep,
             clearRecent = clearRecent,
+            galleryVideoPreview = galleryVideoPreview,
+            historyVideoPreview = historyVideoPreview,
         )
     }
 }

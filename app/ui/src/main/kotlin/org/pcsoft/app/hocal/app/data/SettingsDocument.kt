@@ -48,6 +48,10 @@ internal data class AppearanceDocument @JsonCreator constructor(
     val hoverZoom: Double?,
     @param:JsonProperty("historyRefreshSeconds") @param:JsonDeserialize(using = IntegerDeserializer::class)
     val historyRefreshSeconds: BigInteger?,
+    @param:JsonProperty("galleryVideoPreview") @param:JsonDeserialize(using = TextDeserializer::class)
+    val galleryVideoPreview: String?,
+    @param:JsonProperty("historyVideoPreview") @param:JsonDeserialize(using = TextDeserializer::class)
+    val historyVideoPreview: String?,
 )
 
 /** The category `imageEditor` of `settings.yaml`, see [ImageEditorSettings]. */

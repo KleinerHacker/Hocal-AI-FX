@@ -290,6 +290,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         gallery.renameDisabledProperty.bind(viewModel.changingRunning)
         gallery.tileScaleProperty.bind(AppSettings.tileScaleProperty)
         gallery.hoverZoomProperty.bind(AppSettings.hoverZoomProperty)
+        gallery.videoPreviewModeProperty.bind(AppSettings.galleryVideoPreviewProperty)
         // Every button of an action binds to the same binding of the view model.
         btnOpen.disableProperty().bind(viewModel.replaceBlocked)
         btnFileOpen.disableProperty().bind(viewModel.replaceBlocked)

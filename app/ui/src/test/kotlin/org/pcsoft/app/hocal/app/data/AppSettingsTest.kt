@@ -208,4 +208,21 @@ class AppSettingsTest {
 
         assertEquals(listOf(project("one")), open())
     }
+
+    /** Use case: the modes of the previews of videos are taken over, written, and read again with the next start. */
+    @Test
+    fun videoPreviewsAreAppliedAndRead() {
+        AppSettings.load(file)
+
+        AppSettings.apply(galleryVideoPreview = VideoPreviewMode.ALWAYS, historyVideoPreview = VideoPreviewMode.NEVER)
+
+        assertEquals(VideoPreviewMode.ALWAYS, AppSettings.galleryVideoPreviewProperty.get())
+        assertEquals(VideoPreviewMode.NEVER, AppSettings.historyVideoPreviewProperty.get())
+        assertEquals(VideoPreviewMode.ALWAYS, stored().appearance.galleryVideoPreview)
+        assertEquals(VideoPreviewMode.NEVER, stored().appearance.historyVideoPreview)
+
+        AppSettings.load(file, Settings())
+        assertEquals(VideoPreviewMode.HOVER, AppSettings.galleryVideoPreviewProperty.get())
+        assertEquals(VideoPreviewMode.HOVER, AppSettings.historyVideoPreviewProperty.get())
+    }
 }

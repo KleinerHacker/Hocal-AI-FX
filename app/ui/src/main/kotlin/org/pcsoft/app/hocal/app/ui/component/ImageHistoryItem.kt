@@ -14,9 +14,11 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.HBox
 import javafx.util.Duration
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
 
@@ -62,4 +64,10 @@ class ImageHistoryItem : HBox() {
     var refreshInterval: Duration
         get() = refreshIntervalProperty.get()
         set(value) = refreshIntervalProperty.set(value)
+
+    /** When the preview of a video moves; written from outside, [VideoPreviewMode.HOVER] at first. */
+    val videoPreviewModeProperty: ObjectProperty<VideoPreviewMode> get() = viewModel.videoPreviewMode
+
+    /** Whether the mouse is over the row that shows this item; written from outside. */
+    val hoveredProperty: BooleanProperty get() = viewModel.hovered
 }

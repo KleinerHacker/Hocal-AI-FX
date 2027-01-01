@@ -26,7 +26,10 @@ import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
+import org.pcsoft.app.hocal.app.ui.DragSupport
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.GalleryItem
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.testfx.framework.junit5.ApplicationExtension
@@ -161,5 +164,21 @@ class MainWindowSettingsIT {
 
         assertEquals(emptyList<String>(), stored().general.openRecent)
         assertEquals(emptyList<String>(), stored().general.recentlySaved)
+    }
+
+    /**
+     * Use case: the gallery of the window follows the setting of the gallery for the previews of videos, not the one of
+     * the history, also after it was changed.
+     */
+    @Test
+    fun galleryFollowsItsVideoPreviewSetting() {
+        val gallery = DragSupport.componentOf<Gallery>(window.scene, "lblEmpty")
+        assertEquals(VideoPreviewMode.HOVER, gallery.videoPreviewModeProperty.get())
+
+        fx { AppSettings.apply(historyVideoPreview = VideoPreviewMode.NEVER) }
+        assertEquals(VideoPreviewMode.HOVER, gallery.videoPreviewModeProperty.get())
+
+        fx { AppSettings.apply(galleryVideoPreview = VideoPreviewMode.ALWAYS) }
+        assertEquals(VideoPreviewMode.ALWAYS, gallery.videoPreviewModeProperty.get())
     }
 }

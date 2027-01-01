@@ -34,8 +34,9 @@ class ImageThumbnailCreator : ThumbnailCreator {
 
     override val type: ThumbnailType = ThumbnailType.IMAGE
 
+    // A reader of WebP is installed for the previews of videos only, WebP is no picture format of a project.
     private val extensions: Set<String> =
-        ImageIO.getReaderFileSuffixes().map { it.lowercase(Locale.ROOT) }.filter(String::isNotEmpty).toSet()
+        ImageIO.getReaderFileSuffixes().map { it.lowercase(Locale.ROOT) }.filter(String::isNotEmpty).toSet() - "webp"
 
     override fun supports(extension: String): Boolean = extension.lowercase(Locale.ROOT) in extensions
 

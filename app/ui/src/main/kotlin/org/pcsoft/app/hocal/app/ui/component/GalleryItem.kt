@@ -17,6 +17,7 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.scene.layout.StackPane
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
 
@@ -51,4 +52,7 @@ class GalleryItem : StackPane() {
 
     /** Factor the item is zoomed by while the mouse is over it; written from outside, 1.25 at first. */
     val hoverZoomProperty: DoubleProperty get() = viewModel.hoverZoom
+
+    /** When the preview of a video moves, the mouse over the tile counting; written from outside. */
+    val videoPreviewModeProperty: ObjectProperty<VideoPreviewMode> get() = viewModel.videoPreviewMode
 }

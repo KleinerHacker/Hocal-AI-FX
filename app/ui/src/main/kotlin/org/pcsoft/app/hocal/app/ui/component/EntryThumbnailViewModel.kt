@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
 import javafx.beans.binding.Bindings
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -22,6 +23,7 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
 import javafx.beans.value.ObservableValue
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.app.util.ImageFiles
 import org.pcsoft.app.hocal.fx.model.MediaCategory
@@ -48,6 +50,26 @@ class EntryThumbnailViewModel : ViewModel {
 
     /** Width and height of the progress indicator; writable from outside. */
     val indicatorSize: DoubleProperty = SimpleDoubleProperty(this, "indicatorSize", 48.0)
+
+    /** When the preview of a video moves; writable from outside. */
+    val videoPreviewMode: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "videoPreviewMode", VideoPreviewMode.HOVER)
+
+    /** Whether the mouse is over what shows the version; writable from outside. */
+    val hovered: BooleanProperty = SimpleBooleanProperty(this, "hovered")
+
+    /** Whether the preview of a video moves at the moment. */
+    val animated: ObservableValue<Boolean> = Bindings.createBooleanBinding(
+        {
+            when (videoPreviewMode.get()) {
+                VideoPreviewMode.ALWAYS -> true
+                VideoPreviewMode.HOVER -> hovered.get()
+                else -> false
+            }
+        },
+        videoPreviewMode,
+        hovered,
+    )
 
     private val extension: ObservableValue<String> = entry.flatMap<String> { it?.extensionProperty }.orElse("")
 

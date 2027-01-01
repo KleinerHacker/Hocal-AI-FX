@@ -22,6 +22,7 @@ import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 
@@ -42,6 +43,10 @@ class GalleryItemViewModel : ViewModel {
 
     /** Factor the item is zoomed by while the mouse is over it; handed in from outside. */
     val hoverZoom: DoubleProperty = SimpleDoubleProperty(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
+
+    /** When the preview of a video moves; handed in from outside. */
+    val videoPreviewMode: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "videoPreviewMode", VideoPreviewMode.HOVER)
 
     /** The name of the current medium as stored; `null` if there is no medium or it has no name. */
     val name: ObservableValue<String> = media.flatMap<String> { it?.nameProperty }

@@ -95,12 +95,17 @@ lie in sub folders are not shown. A node without media shows a short hint instea
 thumbnail of its current version, which fills the whole tile: what does not fit the proportions of the tile is cut off
 at the edges, so all tiles look alike. The name lies over the lower edge of the thumbnail on a half transparent black
 background, in white. The tiles have a little space between them and cast a thin black shadow. While the mouse is over
-a tile it grows by a quarter around its center and lies above its neighbours. The tile of a video shows the icon of a
-video. A medium of another type shows an icon saying that the content cannot be displayed.
+a tile it grows by a quarter around its center and lies above its neighbours. A medium of another type shows an icon
+saying that the content cannot be displayed.
+
+The tile of a video shows a short preview of the video, at most five seconds taken from across its whole length. It
+shows its first picture and plays in an endless loop while the mouse is over the tile; in the [settings](#settings) you
+can choose that the previews never play or always play. A preview that cannot be seen, for instance one you scrolled out
+of view, does not play. Without a preview the tile shows the icon of a video.
 
 Thumbnails are stored in the project file. A missing one, for instance right after an import, is created in the
-background: meanwhile the tile shows the icon of an image with a progress indicator over it, and you can go on working.
-The icon stays if the content of the image cannot be read.
+background: meanwhile the tile shows the icon of an image or a video with a progress indicator over it, and you can go on
+working. The icon stays if the content cannot be read; the preview of a video also needs [FFmpeg](#ffmpeg).
 
 A double click on the tile of an image opens it in the [image editor](image-editor.md); a tile of another medium does
 nothing on a double click.
@@ -207,7 +212,8 @@ file `status.properties` is no longer read and can be deleted.
 
 The **Settings** icon at the bottom of the **File** tab opens the settings window. It has the category **General**
 (largest number of remembered files, and a button that clears the recent files), the category **Appearance** (size of
-the gallery tiles, how much the tile under the mouse grows and how often the ages in a history are updated) and the
+the gallery tiles, how much the tile under the mouse grows, how often the ages in a history are updated, and when the
+previews of videos play, one choice for the gallery and one for the history) and the
 category **Image Editor** (how far one step of the zoom goes in the [image editor](image-editor.md)). **OK** applies and
 stores the changes; **Cancel**, ESC and closing the window discard them.
 
@@ -225,6 +231,8 @@ appearance:
   tileScale: 1.0
   hoverZoom: 1.25
   historyRefreshSeconds: 30
+  galleryVideoPreview: "hover"
+  historyVideoPreview: "hover"
 imageEditor:
   zoomStep: 0.1
 ```
@@ -237,6 +245,8 @@ imageEditor:
 | `appearance.tileScale`  | Size of the gallery tiles                                        | `1.0`   | `0.75`-`1.25`|
 | `appearance.hoverZoom`  | Growth of the tile under the mouse, relative to the tile's size  | `1.25`  | `1.0`-`1.5`  |
 | `appearance.historyRefreshSeconds` | How often the age in the history of a medium is updated | `30` | `10`-`60` |
+| `appearance.galleryVideoPreview` | When the previews of videos play in the gallery | `hover` | `never`, `hover`, `always` |
+| `appearance.historyVideoPreview` | When the previews of videos play in the history | `hover` | `never`, `hover`, `always` |
 | `imageEditor.zoomStep`  | One step of the zoom in the image editor, `0.1` for 10 %         | `0.1`   | `0.05`-`0.5` |
 
 The two lists are filled whenever you open or save a project. A missing or unusable value gets its default, a value

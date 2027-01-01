@@ -25,6 +25,7 @@ import org.pcsoft.app.hocal.app.data.GeneralSettings
 import org.pcsoft.app.hocal.app.data.ImageEditorSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
@@ -83,7 +84,10 @@ class SettingsWindowControllerTest {
         onFx {
             val controller = SettingsWindowController()
 
-            controller.apply(3, 1.0, 1.25, 30, 0.1, clearRecent = true)
+            controller.apply(
+                3, 1.0, 1.25, 30, 0.1, clearRecent = true,
+                galleryVideoPreview = VideoPreviewMode.ALWAYS, historyVideoPreview = VideoPreviewMode.NEVER,
+            )
 
             assertTrue(controller.noRecentFiles.get())
         }
@@ -91,7 +95,10 @@ class SettingsWindowControllerTest {
         val stored = SettingsStore(file).load()
         assertEquals(3, stored.general.maxOpenRecent)
         assertEquals(emptyList<String>(), stored.general.openRecent)
-        assertEquals(AppearanceSettings(1.0, 1.25, 30), stored.appearance)
+        assertEquals(
+            AppearanceSettings(1.0, 1.25, 30, VideoPreviewMode.ALWAYS, VideoPreviewMode.NEVER),
+            stored.appearance,
+        )
         assertEquals(ImageEditorSettings(0.1), stored.imageEditor)
     }
 

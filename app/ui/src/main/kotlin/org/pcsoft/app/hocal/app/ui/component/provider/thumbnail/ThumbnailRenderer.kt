@@ -34,6 +34,6 @@ interface ThumbnailRenderer {
     /** The known renderers. */
     companion object {
         /** The renderers of the application. */
-        val standard: List<ThumbnailRenderer> = listOf(ImageThumbnailRenderer())
+        val standard: List<ThumbnailRenderer> = listOf(ImageThumbnailRenderer(), VideoThumbnailRenderer())
     }
 }

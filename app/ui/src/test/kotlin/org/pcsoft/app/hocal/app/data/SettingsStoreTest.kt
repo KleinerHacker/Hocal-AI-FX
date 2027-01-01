@@ -60,6 +60,8 @@ class SettingsStoreTest {
         assertEquals(1.0, defaults.appearance.tileScale)
         assertEquals(1.25, defaults.appearance.hoverZoom)
         assertEquals(30, defaults.appearance.historyRefreshSeconds)
+        assertEquals(VideoPreviewMode.HOVER, defaults.appearance.galleryVideoPreview)
+        assertEquals(VideoPreviewMode.HOVER, defaults.appearance.historyVideoPreview)
         assertEquals(0.1, defaults.imageEditor.zoomStep)
     }
 
@@ -207,5 +209,34 @@ class SettingsStoreTest {
         store().save(settings)
         assertTrue(logger.messages(Level.WARN).isNotEmpty())
         assertEquals(Settings(), store().load())
+    }
+
+    /** Every value of the previews of videos is read and written by its name. */
+    @Test
+    fun videoPreviewsAreReadAndWritten() {
+        VideoPreviewMode.entries.forEach { mode ->
+            val other = VideoPreviewMode.entries[(mode.ordinal + 1) % VideoPreviewMode.entries.size]
+            val loaded = load("appearance:\n  galleryVideoPreview: ${mode.key}\n  historyVideoPreview: ${other.key}\n")
+            assertEquals(mode, loaded.appearance.galleryVideoPreview)
+            assertEquals(other, loaded.appearance.historyVideoPreview)
+
+            store().save(loaded)
+            assertTrue(Files.readString(file).replace("\"", "").contains("galleryVideoPreview: ${mode.key}\n"))
+            assertEquals(loaded.appearance, store().load().appearance)
+            assertEquals(emptyList<String>(), schemaErrors(Files.readString(file)))
+        }
+        assertTrue(logger.messages(Level.WARN).isEmpty())
+    }
+
+    /** A value of the previews of videos that is missing, wrong or unknown gives "hover"; the last two are reported. */
+    @Test
+    fun unusableVideoPreviewsGiveTheDefault() {
+        assertEquals(AppearanceSettings(), load("appearance: {}\n").appearance)
+        assertTrue(logger.messages(Level.WARN).isEmpty())
+
+        val loaded = load("appearance:\n  galleryVideoPreview: sometimes\n  historyVideoPreview: [1]\n")
+
+        assertEquals(AppearanceSettings(), loaded.appearance)
+        assertEquals(2, logger.messages(Level.WARN).size)
     }
 }

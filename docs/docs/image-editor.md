@@ -81,7 +81,9 @@ The list holds the edits of this image only. Saving, importing and exporting are
 ## History
 
 **History** lists the versions of the image, the newest first, each with its thumbnail, its name and its age. While the
-thumbnail of a version is being created, the icon of its kind is shown with a progress indicator over it.
+thumbnail of a version is being created, the icon of its kind is shown with a progress indicator over it. The preview of
+a video version plays while the mouse is over its row; the settings of the main window can stop that or let it play all
+the time.
 Hold the mouse over the age to see the exact time. How often the ages are brought up to date is set in the settings of
 the main window. The editor always shows and edits the newest version.
 

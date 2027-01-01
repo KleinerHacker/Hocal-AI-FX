@@ -46,6 +46,11 @@ internal object ImageFiles {
         } catch (_: Exception) {
             null
         } ?: return null
+        return toImage(buffered)
+    }
+
+    /** The picture of [buffered] for the user interface. */
+    fun toImage(buffered: BufferedImage): Image {
         val width = buffered.width
         val height = buffered.height
         val pixels = buffered.getRGB(0, 0, width, height, null, 0, width)
