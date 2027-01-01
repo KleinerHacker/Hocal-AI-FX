@@ -29,6 +29,7 @@
 * [ ] Server nur auf der Loopback-Adresse mit Zufalls-Token in der Adresse, per `jdk.httpserver`
 * [ ] Bereichsanfragen und mehrere gleichzeitige Verbindungen bedienen
 * [ ] Server schließt mit seinem Nutzer; danach ist die Adresse ungültig
+* [ ] Server ist nur innerhalb von `lib/video` sichtbar; die Bibliothek startet und schließt ihn selbst
 * [ ] `probe` nimmt auch eine `ContentSource`
 
 ## Aufgabe 5: Import in `lib/fx-model`
