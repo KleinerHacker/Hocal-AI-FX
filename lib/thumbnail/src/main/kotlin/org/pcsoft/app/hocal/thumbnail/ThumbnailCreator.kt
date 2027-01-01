@@ -12,11 +12,12 @@
 
 package org.pcsoft.app.hocal.thumbnail
 
-import java.io.InputStream
+import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoTools
 
 /**
  * Creates the thumbnails of one kind of media and tells which stored ones are usable. A new kind needs an implementation
- * of this interface, its [ThumbnailType] if there is none yet, and an entry in the list of creators.
+ * of this interface, its [ThumbnailType] if there is none yet, and an entry in [standard] and [canShow].
  *
  * All creators of the same [type] accept the same thumbnails. A creator holds no state, so several threads may use it at
  * once.
@@ -27,17 +28,24 @@ interface ThumbnailCreator {
     val type: ThumbnailType
 
     /**
+     * Whether [create] stops at an interrupt of its thread with an [InterruptedException], so it can be ended at any
+     * time and run again later. It is `false` for a creator that is done quickly and is not to be interrupted.
+     */
+    val interruptible: Boolean get() = false
+
+    /**
      * Whether this creator reads files with [extension], given without the dot; capitals do not matter.
      */
     fun supports(extension: String): Boolean
 
     /**
-     * Creates the thumbnail of the media file in [content]. The stream is read, but left open.
+     * Creates the thumbnail of the media file in [content], which is read from any position and as often as needed.
      *
      * @throws ThumbnailException if [content] cannot be decoded.
      * @throws java.io.IOException if [content] cannot be read.
+     * @throws InterruptedException if the creator is [interruptible] and its thread is interrupted.
      */
-    fun create(content: InputStream): Thumbnail
+    fun create(content: ContentSource): Thumbnail
 
     /**
      * Whether [thumbnail], of the kind of this creator and read from somewhere, can be shown. One that cannot has to be
@@ -47,16 +55,20 @@ interface ThumbnailCreator {
 
     /** The known creators. */
     companion object {
-        private val creators: List<ThumbnailCreator> = listOf(ImageThumbnailCreator())
+        /**
+         * The creators in the order they are asked for an extension. Videos get previews only with [videoTools], that
+         * is with a usable FFmpeg.
+         */
+        fun standard(videoTools: VideoTools? = null): List<ThumbnailCreator> =
+            listOfNotNull(ImageThumbnailCreator(), videoTools?.let(::VideoThumbnailCreator))
 
         /**
-         * The creator for files with [extension], given without the dot, or `null` if media of this type get no
-         * thumbnail.
+         * Whether [thumbnail], read from somewhere, can be shown; one that cannot has to be created again. A stored
+         * preview of a video stays usable without FFmpeg.
          */
-        fun forExtension(extension: String): ThumbnailCreator? = creators.firstOrNull { it.supports(extension) }
-
-        /** Whether [thumbnail], read from somewhere, can be shown; one that cannot has to be created again. */
-        fun canShow(thumbnail: Thumbnail): Boolean =
-            creators.any { it.type == thumbnail.type && it.isUsable(thumbnail) }
+        fun canShow(thumbnail: Thumbnail): Boolean = when (thumbnail.type) {
+            ThumbnailType.IMAGE -> ImageThumbnailCreator().isUsable(thumbnail)
+            ThumbnailType.VIDEO -> VideoThumbnailCreator.isPreview(thumbnail.content)
+        }
     }
 }

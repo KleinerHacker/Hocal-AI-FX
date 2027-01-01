@@ -10,8 +10,10 @@ so that a large project does not render its previews again at every opening.
 ### Modules and packages
 
 * `lib/thumbnail` (Gradle `:lib:hocal-thumbnail`, JAR `hocal-thumbnail`, module `org.pcsoft.app.hocal.thumbnail`) - free
-  of Java FX and of every other module: `Thumbnail`, `ThumbnailType`, `ThumbnailCreator`, `ImageThumbnailCreator`,
-  `ThumbnailGenerator` (threads, queue, cancelling), `ThumbnailCache`, `ThumbnailException`
+  of Java FX and of every other module but `lib/video`: `Thumbnail`, `ThumbnailType`, `ThumbnailCreator`,
+  `ImageThumbnailCreator`, `VideoThumbnailCreator`, `ThumbnailGenerator` (threads, queue, cancelling), `ThumbnailCache`,
+  `ThumbnailException`
+* A creator reads its medium from a seekable `ContentSource` of `lib/video`, not as an array
 * `lib/model` - media store, ZIP reader and writer carry one optional thumbnail per version
 * `lib/fx-model` - `ProjectManager.thumbnail(entry)`, `entriesWithoutThumbnail`, `entriesWithPendingThumbnail`,
   `ThumbnailState`, `HistoryEntryModel.thumbnailStateProperty`; internal `ProjectThumbnails` and `HistoryEntryList`
@@ -22,7 +24,9 @@ so that a large project does not render its previews again at every opening.
 
 * `<version id>.thumb.<kind>` beside `<version id>.<extension>` in the directory of the medium; `manifest.yaml` does not
   name it and the file version stays `1`
-* The only kind is `image`: a PNG of at most 256 x 72 pixels, ratio kept, never enlarged
+* The kind `image` is a PNG of at most 256 x 72 pixels, ratio kept, never enlarged
+* The kind `video` is an animated WebP without sound in the same box: at most 40 full frames at 8 per second, spread
+  evenly over the video, looping forever; a preview over 1 MiB is created again in lower quality
 * Stored uncompressed and encrypted like the media; at most 1 MiB each, not counted against the limit of ZIP entries
 * At most one per version; a second one or one without a version makes the file invalid; an empty or damaged one, or one
   of an unknown kind, is ignored and created again
@@ -31,12 +35,13 @@ so that a large project does not render its previews again at every opening.
 
 * Every version without a usable thumbnail gets one created in the background, whatever the reason: an opened file, an
   import, a new version of an edit; a pasted copy brings its thumbnail along
+* Videos get previews only with a usable FFmpeg; stored previews stay valid and are saved without it
 * The creation is no operation of the user interface: no entry in the status bar, nothing blocked, no question at
   closing, and it never marks the project as modified
 * Gallery tile and history row show the thumbnail, a progress indicator over the type icon while it is pending, and the
   type icon alone if there is none to come
-* A further kind of thumbnail needs a `ThumbnailCreator` in the list of creators, a value of `ThumbnailType` and a
-  renderer in `ThumbnailRenderer.standard`; storage and project manager stay as they are
+* A further kind of thumbnail needs a `ThumbnailCreator` in `ThumbnailCreator.standard` and `canShow`, a value of
+  `ThumbnailType` and a renderer in `ThumbnailRenderer.standard`; storage and project manager stay as they are
 
 ## Decisions That Differ From The Plan
 
@@ -52,7 +57,8 @@ so that a large project does not render its previews again at every opening.
 
 * The box of 256 x 72 pixels is smaller than a tile (132 x 142, scaled up to 1.875 times), so a picture in the gallery is
   enlarged and looks soft
-* Only pictures get thumbnails; other media show the icon of their type
+* Only pictures and videos get thumbnails; other media show the icon of their type
+* The preview of a video is stored but not shown yet; its tile shows the icon of a video
 * Since creating marks nothing as modified, the thumbnails of an opened file are only kept if it is saved for another
   reason; otherwise they are created again at the next opening
 * One picture is created at a time; neither the time for a large project nor the growth of the file is measured

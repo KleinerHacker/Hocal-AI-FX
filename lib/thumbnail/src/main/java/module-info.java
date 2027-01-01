@@ -17,6 +17,8 @@ module org.pcsoft.app.hocal.thumbnail {
     requires kotlin.stdlib;
     // ImageIO reads, scales and writes the pictures.
     requires java.desktop;
+    // The content a thumbnail is created from, and the previews of videos; ContentSource is part of the signatures.
+    requires transitive org.pcsoft.app.hocal.video;
 
     exports org.pcsoft.app.hocal.thumbnail;
 }

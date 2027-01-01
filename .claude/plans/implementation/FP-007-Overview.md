@@ -8,7 +8,6 @@
 
 ## Pläne
 
-* IP-03 - Video Preview Generator - `FP-007-IP-03-VideoPreviewGenerator.md`
 * IP-04 - Animated Video Previews - `FP-007-IP-04-AnimatedVideoPreviews.md`
 * IP-05 - Video Player Core - `FP-007-IP-05-VideoPlayerCore.md`
 * IP-06 - Video Editor Window - `FP-007-IP-06-VideoEditorWindow.md`
@@ -16,7 +15,6 @@
 
 ## Reihenfolge
 
-* 3. IP-03 - Voraussetzung: IP-02; läuft parallel zu IP-05
 * 3. IP-05 - Voraussetzung: IP-02; läuft parallel zu IP-03 und IP-04
 * 4. IP-04 - Voraussetzung: IP-03
 * 5. IP-06 - Voraussetzung: IP-04, IP-05

@@ -24,6 +24,7 @@ import javafx.collections.ObservableList
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.async.asyncTask
 import org.pcsoft.app.hocal.fx.model.internal.ProjectThumbnails
+import org.pcsoft.app.hocal.fx.model.internal.StoredContent
 import org.pcsoft.app.hocal.fx.model.internal.mediaBelow
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -56,7 +57,6 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.channels.Channels
-import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -225,13 +225,15 @@ object ProjectManager {
         get() = filePassword != null
 
     /**
-     * The calls to FFmpeg that tell whether a file to import is a video; `null`, which is the start value, without a
-     * usable FFmpeg, and no video can be imported then. The application sets it once at its start, on the FX thread.
+     * The calls to FFmpeg that tell whether a file to import is a video and preview videos; `null`, which is the start
+     * value, without a usable FFmpeg, and no video can be imported or previewed then. The application sets it once at its
+     * start, on the FX thread.
      */
     var videoTools: VideoTools? = null
         set(value) {
             checkThread()
             field = value
+            thumbnails.useVideoTools(value)
         }
 
     /**
@@ -460,7 +462,7 @@ object ProjectManager {
         val id = entry.pojo.id
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
-        return StoredContent(current, id, current.size(id))
+        return StoredContent(current, id)
     }
 
     /**
@@ -1588,15 +1590,6 @@ object ProjectManager {
             total += bytes
             if (total > limit) throw ImportException(ImportFailureReason.TOO_LARGE)
         }
-    }
-
-    // The content of one entry of a media store.
-    private class StoredContent(
-        private val store: EncryptedTempMediaStore,
-        private val id: UUID,
-        override val size: Long,
-    ) : ContentSource {
-        override fun open(): SeekableByteChannel = store.open(id)
     }
 
     // Takes over the password of the held file and overwrites the previous one.

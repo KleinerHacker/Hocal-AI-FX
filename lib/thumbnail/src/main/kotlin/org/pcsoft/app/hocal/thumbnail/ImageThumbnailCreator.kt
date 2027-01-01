@@ -12,11 +12,12 @@
 
 package org.pcsoft.app.hocal.thumbnail
 
+import org.pcsoft.app.hocal.video.ContentSource
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
+import java.nio.channels.Channels
 import java.util.Locale
 import javax.imageio.ImageIO
 import javax.imageio.stream.MemoryCacheImageInputStream
@@ -38,7 +39,7 @@ class ImageThumbnailCreator : ThumbnailCreator {
 
     override fun supports(extension: String): Boolean = extension.lowercase(Locale.ROOT) in extensions
 
-    override fun create(content: InputStream): Thumbnail = Thumbnail(type, encode(shrink(decode(content))))
+    override fun create(content: ContentSource): Thumbnail = Thumbnail(type, encode(shrink(decode(content))))
 
     // A PNG inside the box that can be decoded completely.
     override fun isUsable(thumbnail: Thumbnail): Boolean {
@@ -59,9 +60,9 @@ class ImageThumbnailCreator : ThumbnailCreator {
         }
     }
 
-    private fun decode(content: InputStream): BufferedImage {
-        // Read ahead of the decoding, so a stream that fails is not taken for a damaged picture.
-        val bytes = content.readAllBytes()
+    private fun decode(content: ContentSource): BufferedImage {
+        // Read ahead of the decoding, so a content that fails is not taken for a damaged picture.
+        val bytes = content.open().use { Channels.newInputStream(it).readAllBytes() }
         val image = try {
             ImageIO.read(MemoryCacheImageInputStream(bytes.inputStream()))
         } catch (e: IOException) {

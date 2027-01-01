@@ -42,6 +42,8 @@ description: Rules for operations of the Java FX UI that run in the background -
 * `blocking = true` if the action rebuilds what is shown (load, move, paste): the main window shows the pop-up by itself
   * FORBIDDEN: a `showBusy` call of its own for an action
 * `tag` is the id of the medium the task works on: the task is dropped when that medium leaves the project
+* The preview of a video is a `VERY_LOW` task that is not pausable: it is interrupted and run again if a higher priority
+  comes, and ended with its medium or project
   * A medium is found by its id when the step runs (`ProjectManager.findMedium`), never by a kept model
 * A new or loaded project drops every task below `HIGH`; a failed load drops nothing
 

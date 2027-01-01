@@ -8,7 +8,7 @@ Status: IN_PROGRESS
 |----|---------------------|--------|
 | IP-01 | Software Download And FFmpeg Wrapper | COMPLETED |
 | IP-02 | Video Import And Export | COMPLETED |
-| IP-03 | Video Preview Generator | NOT_STARTED |
+| IP-03 | Video Preview Generator | COMPLETED |
 | IP-04 | Animated Video Previews | NOT_STARTED |
 | IP-05 | Video Player Core | NOT_STARTED |
 | IP-06 | Video Editor Window | NOT_STARTED |
@@ -16,8 +16,8 @@ Status: IN_PROGRESS
 
 ## Overall Progress
 
-29%
+43%
 
 ## Notes
 
-IP-01 and IP-02 are completed and verified by the pipeline; IP-03 and IP-05 are next.
+IP-01 to IP-03 are completed and verified by the pipeline; IP-04 and IP-05 are next.

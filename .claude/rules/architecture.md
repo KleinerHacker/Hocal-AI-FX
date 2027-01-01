@@ -8,15 +8,15 @@ name: architecture
 
 * All applications (end user apps) are stored in 'app'
   * the Java FX UI application is stored in 'app/ui' (`hocal-ui`)
-* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/external-tools', 'lib/thumbnail', 'lib/resources',
-  'lib/gpu' and 'lib/video' are free of every other module
+* Libraries are stored in 'lib'; 'lib/async', 'lib/crypto', 'lib/external-tools', 'lib/resources', 'lib/gpu' and
+  'lib/video' are free of every other module
   * 'lib/external-tools' (`hocal-external-tools`) - the external software that is not shipped but downloaded (FFmpeg):
     its definition, inspection and installation below `Tools` of the installation directory; a further one is one definition in
     `ExternalTools`, and the pin in `.github/actions/setup-ffmpeg` follows the one of FFmpeg
   * 'lib/video' (`hocal-video`) - the ONLY user of Jaffree and FFmpeg; no type of Jaffree appears in its public API, it
     knows neither the project nor the download and gets the folder of the programs
     * content that must not be on disk in the clear reaches FFmpeg through its server of the local machine only, which
-      runs threads of its own
+      runs threads of its own; a call that can be interrupted passes the interrupt on to FFmpeg from a thread of its own
   * 'lib/async' (`hocal-async`) - the background actions, one at a time by priority, see the `ui-async` skill; the
     application reaches it through `AsyncTasks` of 'lib/fx-model' and MUST NOT create a scheduler of its own
   * 'lib/model' (`hocal-model`) - the plain model POJOs
@@ -26,6 +26,7 @@ name: architecture
     cipher; 'lib/model' uses it and maps its errors, but contains no cipher code itself
   * 'lib/thumbnail' (`hocal-thumbnail`) - the creation of thumbnails, its threads and queue included, and their cache in
     memory; it handles thumbnails as bytes only, their storage belongs to 'lib/model' and their display to 'app/ui'
+    * it depends on 'lib/video' ONLY, for the previews of videos and the seekable content a creator reads
     * what is specific to one kind of thumbnail lives there in an implementation of `ThumbnailCreator`; 'lib/model'
       stores a `Thumbnail` as it is and MUST NOT look into its content
     * 'lib/model' uses `Thumbnail` and `ThumbnailType` only, never a creator, the generator or the cache
