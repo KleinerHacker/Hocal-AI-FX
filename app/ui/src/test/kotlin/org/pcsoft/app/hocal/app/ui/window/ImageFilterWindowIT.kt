@@ -13,11 +13,13 @@
 package org.pcsoft.app.hocal.app.ui.window
 
 import javafx.event.EventHandler
+import javafx.geometry.Orientation
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
 import javafx.scene.control.Label
+import javafx.scene.control.Separator
 import javafx.scene.control.Slider
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
@@ -155,6 +157,19 @@ class ImageFilterWindowIT {
 
         assertEquals(0xFF606060.toInt(), picture.pixelReader.getArgb(0, 0))
         assertTrue(requests.isEmpty())
+    }
+
+    /** Use case: a vertical separator stands between the preview and the settings. */
+    @Test
+    fun separatorStandsBetweenPreviewAndSettings() {
+        open(BlackWhiteFilter)
+
+        val separator = node("sepSettings") as Separator
+
+        assertEquals(Orientation.VERTICAL, separator.orientation)
+        assertTrue(bounds(separator).minX >= bounds(node("pnlPreview")).maxX)
+        assertTrue(bounds(separator).maxX <= bounds(node("sldThreshold")).minX)
+        assertTrue(bounds(separator).height >= bounds(node("pnlPreview")).height)
     }
 
     /**

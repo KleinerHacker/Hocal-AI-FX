@@ -22,6 +22,7 @@
             <StackPane fx:id="pnlPreview" minWidth="400.0" prefWidth="400.0" maxWidth="400.0">
                 <ImageView fx:id="imgPreview"/>
             </StackPane>
+            <Separator fx:id="sepSettings" orientation="VERTICAL"/>
             <VBox spacing="8.0" HBox.hgrow="ALWAYS">
                 <VBox fx:id="boxSettings"/>
                 <Label fx:id="lblNoSettings" text="%window.imageFilter.noSettings" wrapText="true"/>
