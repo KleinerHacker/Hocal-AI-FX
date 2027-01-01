@@ -10,7 +10,7 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.tool.startup
+package org.pcsoft.app.hocal.app.startup
 
 import org.pcsoft.app.hocal.externaltools.ToolResult
 import org.pcsoft.app.hocal.externaltools.ExternalTool

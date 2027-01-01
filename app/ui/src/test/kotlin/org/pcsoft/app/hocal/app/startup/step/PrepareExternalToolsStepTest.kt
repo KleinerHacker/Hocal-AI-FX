@@ -10,7 +10,7 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.tool.startup.step
+package org.pcsoft.app.hocal.app.startup.step
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.pcsoft.app.hocal.tool.startup.ExternalToolsState
-import org.pcsoft.app.hocal.tool.startup.StartupContext
+import org.pcsoft.app.hocal.app.startup.ExternalToolsState
+import org.pcsoft.app.hocal.app.startup.StartupContext
 import org.pcsoft.app.hocal.externaltools.ToolDownload
 import org.pcsoft.app.hocal.externaltools.ToolInstaller
 import org.pcsoft.app.hocal.externaltools.ToolPlatform

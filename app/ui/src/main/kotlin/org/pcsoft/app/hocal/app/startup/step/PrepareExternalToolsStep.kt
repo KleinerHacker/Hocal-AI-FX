@@ -10,11 +10,11 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.tool.startup.step
+package org.pcsoft.app.hocal.app.startup.step
 
-import org.pcsoft.app.hocal.tool.startup.ExternalToolsState
-import org.pcsoft.app.hocal.tool.startup.StartupContext
-import org.pcsoft.app.hocal.tool.startup.StartupStep
+import org.pcsoft.app.hocal.app.startup.ExternalToolsState
+import org.pcsoft.app.hocal.app.startup.StartupContext
+import org.pcsoft.app.hocal.app.startup.StartupStep
 import org.pcsoft.app.hocal.externaltools.ToolInstaller
 import org.pcsoft.app.hocal.externaltools.ToolResult
 import org.pcsoft.app.hocal.externaltools.ToolStage
