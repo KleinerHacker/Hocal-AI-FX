@@ -313,8 +313,8 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         }
         fx.await("the video") {
             val view = window.scene.lookup("#vidView") as VideoView
-            !(window.scene.lookup("#btnPlay") as Button).isDisabled &&
-                (view.lookup("#imgFrame") as ImageView).image != null
+            val play = window.scene.lookup("#btnPlay") as Button
+            play.isDisabled.not() && (view.lookup("#imgFrame") as ImageView).image != null
         }
         fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
         fx.picture(window, "video-editor")
