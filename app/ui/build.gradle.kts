@@ -62,7 +62,7 @@ dependencies {
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
     // The window frame (ChromePane) and the ribbon (FXMenuPane) of the main window; the library has no module descriptor.
-    implementation("org.pcsoft.framework:panelium:0.5.2")
+    implementation("org.pcsoft.framework:panelium:0.5.3")
 
     // The application logs against the SLF4J API only; Log4j 2 is the implementation behind it and
     // is bound through the SLF4J provider, so no code ever touches a Log4j type.
