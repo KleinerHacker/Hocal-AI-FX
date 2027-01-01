@@ -398,11 +398,15 @@ class VideoEditorWindowIT {
     @Test
     fun writesItsStateWhenItCloses() {
         open()
+        val split = node("pnlSplit") as SplitPane
+        val widthBefore = onFx { split.width }
 
         onFx {
             window.width = 1100.0
             window.height = 750.0
         }
+        // The layout of the new size would overwrite dividers that are set before it.
+        await { split.width < widthBefore }
         onFx {
             (node("pnlSplit") as SplitPane).setDividerPositions(0.25, 0.75)
             tab("barRightTop", "ai").fire()
