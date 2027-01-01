@@ -277,6 +277,13 @@ jlink {
     // here copies their JARs into the staging directory, so the descriptor resolves.
     addExtraDependencies("javafx", "kotlin")
 
+    // The generated descriptor provides the ImageIO services of the WebP reader but does not require the module that
+    // declares them, so it is added to what the plugin derives.
+    mergedModule {
+        additive = true
+        requires("java.desktop")
+    }
+
     imageZip.set(layout.buildDirectory.file("/distributions/hocal-ui-image-${javafx.platform.classifier}.zip"))
     // Log4j 2 is found only through the service loader of SLF4J, so nothing requires its modules and jlink would
     // leave them out: the image would log into the void. They are named here to keep them in the image.

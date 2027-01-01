@@ -24,4 +24,5 @@ name: external-docs
   plugin `https://github.com/haraldk/TwelveMonkeys/wiki/WebP-Plugin`
 * PaneliumFX - `https://kleinerhacker.github.io/panelium-fx/latest/`, repository
   `https://github.com/KleinerHacker/panelium-fx`
+* Badass JLink (Gradle plugin `org.beryx.jlink`) - `https://badass-jlink-plugin.beryx.org/releases/latest/`
 * LWJGL and OpenCL - see the `gpu` skill
