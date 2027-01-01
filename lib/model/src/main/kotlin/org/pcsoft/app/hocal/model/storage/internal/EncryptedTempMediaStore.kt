@@ -13,13 +13,19 @@
 package org.pcsoft.app.hocal.model.storage.internal
 
 import org.pcsoft.app.hocal.crypto.RecordCipher
+import org.pcsoft.app.hocal.crypto.SeekableBlockCipher
 import org.pcsoft.app.hocal.crypto.TamperedDataException
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.TamperedProjectFileException
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.CRC32
@@ -32,7 +38,8 @@ import org.pcsoft.app.hocal.thumbnail.ThumbnailType
  * No content is ever written to disk in the clear, whether the project itself is encrypted or not: every
  * instance generates its own random key as a one time password, holds it in memory only and encrypts every
  * file with it. The key has nothing to do with the password of the project. [close] deletes the files and
- * overwrites the key; files that survive an unclean shutdown can never be read again.
+ * overwrites the key; files that survive an unclean shutdown can never be read again. Content is encrypted block by
+ * block, so it is written and read without being held in memory and can be read from any position.
  *
  * @param parent Existing directory the own directory of the store is created in, by default the temporary
  * directory of the system.
@@ -44,7 +51,9 @@ class EncryptedTempMediaStore(
     /** The own directory of this store; nobody outside this library needs to know where it is. */
     internal val directory: Path = Files.createTempDirectory(parent, "hocal-media-")
 
-    private val cipher = RecordCipher.newKey().let { key -> RecordCipher(key).also { key.fill(0) } }
+    // Content is encrypted block by block, a thumbnail as one record; both with the same one time key.
+    private val cipher: RecordCipher
+    private val blocks: SeekableBlockCipher
     // Read by several threads at once: a save or an export reads while an import writes.
     private val entries = ConcurrentHashMap<UUID, Entry>()
     // The entries that have a thumbnail, with its kind.
@@ -52,17 +61,60 @@ class EncryptedTempMediaStore(
     @Volatile
     private var closed = false
 
-    override fun write(id: UUID, content: ByteArray) {
+    init {
+        val key = RecordCipher.newKey()
+        cipher = RecordCipher(key)
+        blocks = SeekableBlockCipher(key)
+        key.fill(0)
+    }
+
+    override fun write(id: UUID, content: InputStream) {
         checkOpen()
         entries.remove(id)
         removeThumbnail(id)
-        Files.write(file(id), cipher.encrypt(content))
-        entries[id] = Entry(content.size.toLong(), CRC32().apply { update(content) }.value)
+        val crc = CRC32()
+        var size = 0L
+        val file = file(id)
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        try {
+            Files.newOutputStream(file).use { output ->
+                blocks.encryptingStream(output).use { encrypted ->
+                    while (true) {
+                        val count = content.read(buffer)
+                        if (count < 0) break
+                        crc.update(buffer, 0, count)
+                        size += count
+                        encrypted.write(buffer, 0, count)
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            runCatching { Files.deleteIfExists(file) }.exceptionOrNull()?.let(e::addSuppressed)
+            throw e
+        } finally {
+            buffer.fill(0)
+        }
+        entries[id] = Entry(size, crc.value)
     }
 
-    override fun read(id: UUID): ByteArray {
-        entry(id)
-        return load(file(id), id)
+    override fun open(id: UUID): SeekableByteChannel {
+        val entry = entry(id)
+        val file = try {
+            FileChannel.open(file(id), StandardOpenOption.READ)
+        } catch (e: NoSuchFileException) {
+            throw DamagedProjectFileException("The temporary file of $id is gone", e)
+        }
+        var opened = false
+        try {
+            val content = blocks.decryptingChannel(file)
+            if (content.size() != entry.size) throw TamperedDataException("The temporary file of $id changed its size")
+            opened = true
+            return StoredContent(content)
+        } catch (e: TamperedDataException) {
+            throw TamperedProjectFileException(e)
+        } finally {
+            if (!opened) file.close()
+        }
     }
 
     override fun contains(id: UUID): Boolean {
@@ -130,6 +182,7 @@ class EncryptedTempMediaStore(
         if (closed) return
         closed = true
         cipher.close()
+        blocks.close()
         entries.clear()
         thumbnails.clear()
         if (Files.exists(directory)) {
@@ -168,4 +221,17 @@ class EncryptedTempMediaStore(
     private fun checkOpen() = check(!closed) { "The media store is closed" }
 
     private class Entry(val size: Long, val crc: Long)
+
+    // Reports a changed block as what it is for a project, like every other reading of the store.
+    private class StoredContent(private val content: SeekableByteChannel) : SeekableByteChannel by content {
+
+        override fun read(dst: ByteBuffer): Int =
+            try {
+                content.read(dst)
+            } catch (e: TamperedDataException) {
+                throw TamperedProjectFileException(e)
+            }
+
+        override fun position(newPosition: Long): SeekableByteChannel = apply { content.position(newPosition) }
+    }
 }

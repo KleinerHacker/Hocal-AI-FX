@@ -156,8 +156,8 @@ class ProjectManagerImportTest {
         assertEquals(listOf("good"), mediaNames())
         assertEquals(
             listOf(
-                ImportFailure(broken, ImportFailureReason.NOT_AN_IMAGE),
-                ImportFailure(noExtension, ImportFailureReason.NOT_AN_IMAGE),
+                ImportFailure(broken, ImportFailureReason.NOT_SUPPORTED),
+                ImportFailure(noExtension, ImportFailureReason.NOT_SUPPORTED),
                 ImportFailure(missing, ImportFailureReason.UNREADABLE),
                 ImportFailure(folder, ImportFailureReason.UNREADABLE),
                 ImportFailure(huge, ImportFailureReason.TOO_LARGE),

@@ -131,17 +131,22 @@ class EntryThumbnailIT {
 
     /**
      * Use case: versions without a thumbnail show the icon of their type and never the indicator: here versions that are
-     * none of the open project, a picture, a video and no version at all. The icon of other types is chosen from outside.
+     * none of the open project, a picture, a video, another file and no version at all. The icon of other types is chosen
+     * from outside.
      */
     @Test
     fun versionWithoutThumbnailShowsTheIconOfItsType() {
-        val project = MediaTestData.project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"))
-        val (image, video) = project.mediaModels.map { it.historyModels.single() }
+        val project = MediaTestData.project(medium(1, "Picture", "png"), medium(2, "Video", "mp4"), medium(3, "Data", "bin"))
+        val (image, video, data) = project.mediaModels.map { it.historyModels.single() }
 
         fx { thumbnail.entry = image }
         assertEquals(Shown("media-image", picture = false, indicator = false), now())
 
         fx { thumbnail.entry = video }
+        assertEquals(Shown("media-video", picture = false, indicator = false), now())
+        assertNull((thumbnail.lookup("#lblType") as Label).tooltip)
+
+        fx { thumbnail.entry = data }
         assertEquals(Shown("media-unsupported", picture = false, indicator = false), now())
         val label = thumbnail.lookup("#lblType") as Label
         val expected = ResourceBundle.getBundle("messages/bundle").getString("component.mediaPreview.unsupported")

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Videos can be part of a project: they are imported like images by file chooser, drag and drop or clipboard, show the
+  icon of a video in the gallery and are saved and exported unchanged; without FFmpeg they are rejected with that reason
+* Large media are no longer held in memory as a whole while they are imported, saved, opened and exported
 * Preparation for videos: at the start the application downloads FFmpeg into the folder "Tools" of its installation and
   checks it at every further start; without it the application starts as before and its status bar warns "No video
   support"

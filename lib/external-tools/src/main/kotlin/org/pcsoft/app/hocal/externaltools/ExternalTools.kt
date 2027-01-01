@@ -16,6 +16,9 @@ import java.net.URI
 
 /** The software of the application. */
 object ExternalTools {
+    /** The folder of the programs within the folder of [FFMPEG]. */
+    const val FFMPEG_PROGRAMS = "bin"
+
     // The last build of a month is kept for two years by the publisher; the pin has to be moved before it expires.
     private const val FFMPEG_RELEASE =
         "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-31-12-43/ffmpeg-n8.1.4-54-gc9f829d653"
@@ -30,13 +33,13 @@ object ExternalTools {
                 url = URI.create("$FFMPEG_RELEASE-linux64-lgpl-8.1.tar.xz"),
                 sha256 = "935863fe4aa505d11892c08e390f50d73072487528ecaede0d11d03d48311d7b",
                 archive = ArchiveKind.TAR_XZ,
-                executables = listOf("bin/ffmpeg", "bin/ffprobe"),
+                executables = listOf("$FFMPEG_PROGRAMS/ffmpeg", "$FFMPEG_PROGRAMS/ffprobe"),
             ),
             ToolPlatform.WINDOWS_X64 to ToolDownload(
                 url = URI.create("$FFMPEG_RELEASE-win64-lgpl-8.1.zip"),
                 sha256 = "9b5ca5410a48a9c43db0eb87b39caf9256651d088aa63cb5fa4fc2dfa91391a2",
                 archive = ArchiveKind.ZIP,
-                executables = listOf("bin/ffmpeg.exe", "bin/ffprobe.exe"),
+                executables = listOf("$FFMPEG_PROGRAMS/ffmpeg.exe", "$FFMPEG_PROGRAMS/ffprobe.exe"),
             ),
         ),
         checkArguments = listOf("-version"),

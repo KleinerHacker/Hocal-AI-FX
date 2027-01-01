@@ -17,11 +17,8 @@ import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
 import java.awt.Color
 import java.awt.image.BufferedImage
-import org.pcsoft.app.hocal.fx.model.ImportFailure
-import org.pcsoft.app.hocal.fx.model.ImportFailureReason
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 import javax.imageio.ImageIO
@@ -29,9 +26,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream
 import javax.imageio.stream.MemoryCacheImageOutputStream
 
 /**
- * Which files are images the application takes: the file chooser of the import, the previews and the files dropped or
- * pasted from outside ask here. It also reads a picture from a stream and writes one into a file or into bytes, see
- * [ImageFormat].
+ * Which files are images the application takes: the previews ask here, and [MediaFiles] for the files it takes. It also
+ * reads a picture from a stream and writes one into a file or into bytes, see [ImageFormat].
  */
 internal object ImageFiles {
     /** The file extensions of all supported formats, in lower case. */
@@ -39,10 +35,6 @@ internal object ImageFiles {
 
     /** Whether [extension], without the dot and in any case, is one of an image. */
     fun isImageExtension(extension: String): Boolean = extension.lowercase(Locale.ROOT) in extensions
-
-    /** Whether [file] is an existing file, not a directory, with the extension of an image. */
-    fun isSupported(file: Path): Boolean =
-        isImageExtension(file.fileName?.toString().orEmpty().substringAfterLast('.', "")) && Files.isRegularFile(file)
 
     /**
      * The picture in [content], in any supported format, or `null` if it cannot be decoded. Nothing is cached on disk,
@@ -102,18 +94,5 @@ internal object ImageFiles {
             graphics.dispose()
         }
         return opaque
-    }
-
-    /**
-     * Divides [files] into those to import and the failures of the others, both in the order of [files]. A directory or
-     * a missing file counts as unreadable, any other unsupported one as no image.
-     */
-    fun split(files: List<Path>): Pair<List<Path>, List<ImportFailure>> {
-        val (supported, others) = files.partition(::isSupported)
-        val failures = others.map {
-            val reason = if (Files.isRegularFile(it)) ImportFailureReason.NOT_AN_IMAGE else ImportFailureReason.UNREADABLE
-            ImportFailure(it, reason)
-        }
-        return supported to failures
     }
 }

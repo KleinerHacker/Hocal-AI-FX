@@ -111,8 +111,8 @@ import java.util.ResourceBundle
  * Media are cut, copied and pasted with the ribbon, the context menu of the tiles and Ctrl+X, Ctrl+C and Ctrl+V, and
  * renamed with the context menu of the tiles and F2. While the folder tree has the focus, the tree takes these keys.
  * A copy also puts the media or the folder as files onto the clipboard of the system, and "Paste" imports what another
- * application put there, image files or a picture.
- * Image files dropped from outside are imported. Dragged media and folders can be dropped outside of the window. What
+ * application put there, image and video files or a picture.
+ * Image and video files dropped from outside are imported. Dragged media and folders can be dropped outside of the window. What
  * leaves the application this way is not encrypted, also for an encrypted project.
  * Saving, loading, importing and
  * exporting run in the background: the view has them started and handles the result, which arrives
@@ -620,14 +620,14 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     /**
-     * Lets the user choose image files and imports them as new media into the folder selected in the project tree, or
+     * Lets the user choose image and video files and imports them as new media into the folder selected in the project tree, or
      * into the project root if none is selected. Cancelling the choice imports nothing. The import runs in the background;
      * files that cannot be imported are listed in one error when it has ended, after the others were imported. Called by
      * the ribbon button.
      */
     @FXML
     fun import() {
-        val files = HocalDialog.openImageFiles(pnlRoot.window)
+        val files = HocalDialog.openMediaFiles(pnlRoot.window)
         if (files.isEmpty()) return
         viewModel.importFiles(files, prompts)
     }
@@ -671,7 +671,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     }
 
     /**
-     * Imports the files dropped from outside onto the tree or the gallery. What is no supported image is named in the
+     * Imports the files dropped from outside onto the tree or the gallery. What is no supported medium is named in the
      * same error as the files the import could not take.
      */
     @FXML

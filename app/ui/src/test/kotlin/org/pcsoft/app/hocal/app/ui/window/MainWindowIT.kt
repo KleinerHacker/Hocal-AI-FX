@@ -701,7 +701,7 @@ class MainWindowIT {
 
         assertEquals(
             listOf(
-                "Import: Adds image files from your computer to the selected folder.",
+                "Import: Adds image and video files from your computer to the selected folder.",
                 "Export: Saves copies of the selected media as files on your computer.",
                 "Cut: Marks the selected media to be moved by pasting them (Ctrl+X).",
                 "Copy: Marks the selected media to be copied by pasting them (Ctrl+C).",

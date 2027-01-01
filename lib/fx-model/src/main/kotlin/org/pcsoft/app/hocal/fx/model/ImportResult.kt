@@ -20,8 +20,14 @@ import java.nio.file.Path
  */
 enum class ImportFailureReason {
 
-    /** No image reader of the Java runtime recognizes the content, or the file name has no usable file extension. */
-    NOT_AN_IMAGE,
+    /**
+     * The content is neither a picture an image reader of the Java runtime recognizes nor a video, or the file name has
+     * no usable file extension.
+     */
+    NOT_SUPPORTED,
+
+    /** The file is a video by its extension, and there is no FFmpeg that could check it. */
+    VIDEO_UNAVAILABLE,
 
     /** The file is larger than a version of a medium may be. */
     TOO_LARGE,

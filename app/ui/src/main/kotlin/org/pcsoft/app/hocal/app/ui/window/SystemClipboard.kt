@@ -16,7 +16,7 @@ import javafx.scene.image.Image
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
 import org.pcsoft.app.hocal.app.ui.component.DragFormats
-import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.MediaFiles
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -26,7 +26,7 @@ import java.util.UUID
  *
  * Every cut and copy of the application marks that clipboard with a mark of this run, with the files of a copy beside it.
  * What carries the mark is the application's own and is pasted from the clipboard of the project; everything else is from
- * outside: image files, or else the picture another application holds.
+ * outside: image and video files, or else the picture another application holds.
  *
  * Has to be used on the FX thread.
  */
@@ -60,10 +60,10 @@ internal class SystemClipboard {
     /** The picture another application put onto the clipboard without a file, `null` without one. */
     fun externalImage(): Image? = if (isOwn || board.hasFiles() || !board.hasImage()) null else board.image
 
-    /** Whether there is something from outside to paste: an image file or a picture. */
+    /** Whether there is something from outside to paste: an image or video file, or a picture. */
     fun hasExternalContent(): Boolean = when {
         isOwn -> false
-        board.hasFiles() -> externalFiles().any(ImageFiles::isSupported)
+        board.hasFiles() -> externalFiles().any(MediaFiles::isSupported)
         else -> board.hasImage()
     }
 

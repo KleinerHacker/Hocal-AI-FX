@@ -73,8 +73,8 @@ and observe it.
 
 * The header makes the file a non-standard ZIP; tools that do not tolerate a prefix refuse it
 * The hash of a plain file is a check against damage, not against deliberate changes
-* A save rewrites the whole file; a media version is held in memory as a whole (limit 512 MiB, `manifest.yaml`
-  16 MiB, 100,000 ZIP entries)
+* A save rewrites the whole file; media versions are streamed between the file and the temporary store, which encrypts
+  them block by block (limit 512 MiB per version, `manifest.yaml` 16 MiB, 100,000 ZIP entries)
 * A lost password cannot be recovered
 * The only history data kind is `original`
 * A `ChangeListener` on the holder does not report changes inside the wrapped object; an

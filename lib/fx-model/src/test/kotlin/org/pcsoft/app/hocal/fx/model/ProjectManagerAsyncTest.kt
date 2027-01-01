@@ -334,7 +334,7 @@ class ProjectManagerAsyncTest {
         assertFalse(ProjectManager.importing)
         assertEquals(listOf("one", "two"), root.mediaModels.map { it.name })
         assertEquals(1, result.failed.size)
-        assertEquals(ImportFailureReason.NOT_AN_IMAGE, result.failed[0].reason)
+        assertEquals(ImportFailureReason.NOT_SUPPORTED, result.failed[0].reason)
         assertTrue(ProjectManager.hasUnsavedChanges)
         root.mediaProperty.removeListener(listener)
         assertTrue(changes > 0)

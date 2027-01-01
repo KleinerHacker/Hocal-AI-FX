@@ -12,6 +12,10 @@
 
 package org.pcsoft.app.hocal.model.storage.internal
 
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.NonWritableChannelException
+import java.nio.channels.SeekableByteChannel
 import java.util.UUID
 import java.util.zip.CRC32
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
@@ -30,12 +34,13 @@ class MemoryMediaStore : MediaStore {
     /** The ids a thumbnail is stored for. */
     val thumbnailIds: Set<UUID> get() = thumbnails.keys.toSet()
 
-    override fun write(id: UUID, content: ByteArray) {
-        contents[id] = content.copyOf()
+    override fun write(id: UUID, content: InputStream) {
+        contents.remove(id)
         thumbnails.remove(id)
+        contents[id] = content.readAllBytes()
     }
 
-    override fun read(id: UUID): ByteArray = contents.getValue(id).copyOf()
+    override fun open(id: UUID): SeekableByteChannel = ArrayChannel(contents.getValue(id).copyOf())
 
     override fun contains(id: UUID): Boolean = id in contents
 
@@ -69,4 +74,35 @@ class MemoryMediaStore : MediaStore {
     }
 
     override fun close() = clear()
+
+    // A read only channel over bytes in memory; the JDK has none.
+    private class ArrayChannel(private val bytes: ByteArray) : SeekableByteChannel {
+
+        private var position = 0L
+        private var open = true
+
+        override fun read(dst: ByteBuffer): Int {
+            if (position >= bytes.size) return -1
+            val count = minOf(dst.remaining(), (bytes.size - position).toInt())
+            dst.put(bytes, position.toInt(), count)
+            position += count
+            return count
+        }
+
+        override fun position(): Long = position
+
+        override fun position(newPosition: Long): SeekableByteChannel = apply { position = newPosition }
+
+        override fun size(): Long = bytes.size.toLong()
+
+        override fun write(src: ByteBuffer): Int = throw NonWritableChannelException()
+
+        override fun truncate(size: Long): SeekableByteChannel = throw NonWritableChannelException()
+
+        override fun isOpen(): Boolean = open
+
+        override fun close() {
+            open = false
+        }
+    }
 }

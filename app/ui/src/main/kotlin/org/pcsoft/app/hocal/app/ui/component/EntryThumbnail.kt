@@ -59,7 +59,10 @@ class EntryThumbnail(renderers: List<ThumbnailRenderer> = ThumbnailRenderer.stan
         get() = entryProperty.get()
         set(value) = entryProperty.set(value)
 
-    /** The name of the icon of versions that are no picture; written from outside, `media-unsupported` at first. */
+    /**
+     * The name of the icon of versions that are neither a picture nor a video; written from outside,
+     * `media-unsupported` at first.
+     */
     val otherIconProperty: StringProperty get() = viewModel.otherIcon
 
     /** Value of [otherIconProperty]. */

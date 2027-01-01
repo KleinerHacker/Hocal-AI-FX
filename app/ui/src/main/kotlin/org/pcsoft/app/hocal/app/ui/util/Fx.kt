@@ -26,7 +26,8 @@ import java.util.ResourceBundle
 internal fun List<ImportFailure>.toErrorText(bundle: ResourceBundle): String {
     val lines = joinToString("\n") { failure ->
         val key = when (failure.reason) {
-            ImportFailureReason.NOT_AN_IMAGE -> "image"
+            ImportFailureReason.NOT_SUPPORTED -> "unsupported"
+            ImportFailureReason.VIDEO_UNAVAILABLE -> "video"
             ImportFailureReason.TOO_LARGE -> "large"
             ImportFailureReason.UNREADABLE -> "unreadable"
         }

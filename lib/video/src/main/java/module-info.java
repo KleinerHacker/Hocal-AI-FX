@@ -16,6 +16,8 @@
 module org.pcsoft.app.hocal.video {
     requires kotlin.stdlib;
     requires com.github.kokorin.jaffree;
+    // The server FFmpeg reads content from that is not on disk.
+    requires jdk.httpserver;
 
     exports org.pcsoft.app.hocal.video;
 }

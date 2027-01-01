@@ -21,6 +21,8 @@ import org.pcsoft.app.hocal.model.project.manifest.ManifestWriter
 import org.pcsoft.app.hocal.model.storage.InvalidProjectFileException
 import org.pcsoft.app.hocal.model.storage.ProjectFileException
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.nio.channels.Channels
 import java.nio.channels.FileChannel
 import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
@@ -147,7 +149,10 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
         for ((name, content) in layout) {
             when (content) {
                 ZipContent.Directory -> writeStored(zip, name, ByteArray(0), 0)
-                is ZipContent.Version -> writeStored(zip, name, store.read(content.id), store.crc(content.id))
+                // Streamed out of the store, so a large version is never held in memory.
+                is ZipContent.Version -> writeStored(zip, name, store.size(content.id), store.crc(content.id)) { output ->
+                    store.open(content.id).use { Channels.newInputStream(it).transferTo(output) }
+                }
                 is ZipContent.Thumbnail -> readThumbnail(store, content.id)?.let { thumbnail ->
                     val bytes = thumbnail.content
                     writeStored(zip, name + thumbnail.type.key, bytes, CRC32().apply { update(bytes) }.value)
@@ -157,13 +162,17 @@ class ProjectFileWriter(private val limits: StorageLimits = StorageLimits()) {
     }
 
     private fun writeStored(zip: ZipOutputStream, name: String, content: ByteArray, crc: Long) {
+        writeStored(zip, name, content.size.toLong(), crc) { it.write(content) }
+    }
+
+    private fun writeStored(zip: ZipOutputStream, name: String, size: Long, crc: Long, content: (OutputStream) -> Unit) {
         val entry = entry(name)
         entry.method = ZipEntry.STORED
-        entry.size = content.size.toLong()
-        entry.compressedSize = entry.size
+        entry.size = size
+        entry.compressedSize = size
         entry.crc = crc
         zip.putNextEntry(entry)
-        zip.write(content)
+        content(zip)
         zip.closeEntry()
     }
 

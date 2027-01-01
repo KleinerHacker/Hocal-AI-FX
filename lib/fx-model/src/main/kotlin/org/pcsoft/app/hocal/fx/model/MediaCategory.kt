@@ -53,6 +53,11 @@ enum class MediaCategory {
             "mpg" to "video/mpeg",
             "webm" to "video/webm",
             "wmv" to "video/x-ms-wmv",
+            "flv" to "video/x-flv",
+            "ts" to "video/mp2t",
+            "m2ts" to "video/mp2t",
+            "3gp" to "video/3gpp",
+            "ogv" to "video/ogg",
             "aac" to "audio/aac",
             "aif" to "audio/aiff",
             "aiff" to "audio/aiff",
@@ -64,6 +69,9 @@ enum class MediaCategory {
             "wav" to "audio/wav",
             "wma" to "audio/x-ms-wma",
         )
+
+        /** The extensions of all videos, in lower case and without the dot. */
+        val videoExtensions: Set<String> = MIME_TYPES.filterValues { it.startsWith("video/") }.keys
 
         /** The category of the MIME type [mimeType], for instance `image/png`; [OTHER] for `null`. */
         fun ofMimeType(mimeType: String?): MediaCategory = when (mimeType?.substringBefore('/')?.lowercase()) {

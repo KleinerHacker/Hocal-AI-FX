@@ -21,7 +21,7 @@ import javafx.scene.image.ImageView
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Window
-import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.MediaFiles
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.ui.dialog.BusyDialog
 import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
@@ -483,17 +483,17 @@ object HocalDialog {
         sequenceOf(directory, current?.parent).mapNotNull { it?.toFile() }.firstOrNull(File::isDirectory)
 
     /**
-     * Lets the user choose one or more image files to import with the file chooser of the system. The chooser offers
-     * the extensions the image reader of the Java runtime knows, in lower and upper case.
+     * Lets the user choose one or more image or video files to import with the file chooser of the system. The chooser
+     * offers the extensions of [MediaFiles], in lower and upper case.
      *
      * @param owner the window the chooser is modal to, `null` for none
      * @return the chosen files in the order the chooser reports them, empty if cancelled
      */
-    fun openImageFiles(owner: Window?): List<Path> {
+    fun openMediaFiles(owner: Window?): List<Path> {
         val bundle = ResourceBundle.getBundle("messages/bundle")
         val chooser = FileChooser()
         chooser.title = bundle.getString("dialog.file.import.title")
-        val patterns = ImageFiles.extensions.flatMap { listOf(it, it.uppercase()) }.map { "*.$it" }
+        val patterns = MediaFiles.extensions.flatMap { listOf(it, it.uppercase()) }.map { "*.$it" }
         chooser.extensionFilters.add(FileChooser.ExtensionFilter(bundle.getString("dialog.file.import.filter"), patterns))
         lastDirectory?.takeIf(File::isDirectory)?.let { chooser.initialDirectory = it }
         val files = chooser.showOpenMultipleDialog(owner) ?: return emptyList()

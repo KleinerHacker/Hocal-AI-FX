@@ -48,9 +48,15 @@ import org.pcsoft.app.hocal.model.storage.internal.ProjectFileReader
 import org.pcsoft.app.hocal.model.storage.internal.ProjectFileWriter
 import org.pcsoft.app.hocal.model.storage.internal.StorageLimits
 import org.pcsoft.app.hocal.thumbnail.Thumbnail
-import java.io.ByteArrayInputStream
+import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoPictureKind
+import org.pcsoft.app.hocal.video.VideoToolException
+import org.pcsoft.app.hocal.video.VideoTools
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.channels.Channels
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -217,6 +223,16 @@ object ProjectManager {
      */
     val isFileEncrypted: Boolean
         get() = filePassword != null
+
+    /**
+     * The calls to FFmpeg that tell whether a file to import is a video; `null`, which is the start value, without a
+     * usable FFmpeg, and no video can be imported then. The application sets it once at its start, on the FX thread.
+     */
+    var videoTools: VideoTools? = null
+        set(value) {
+            checkThread()
+            field = value
+        }
 
     /**
      * Discards the open project and starts a new one without media: an empty name, the current time as creation and
@@ -418,8 +434,8 @@ object ProjectManager {
     }
 
     /**
-     * The content of the history entry [entry] of the open project, already decrypted, as a stream the caller closes.
-     * The content never reaches the caller as a file.
+     * The content of the history entry [entry] of the open project as a stream the caller closes; it is decrypted while
+     * it is read and never held in memory as a whole. The content never reaches the caller as a file.
      *
      * @throws NoSuchElementException if the open project holds no content for the entry.
      * @throws IllegalStateException if the caller is not on the FX thread.
@@ -429,7 +445,22 @@ object ProjectManager {
         val id = entry.pojo.id
         val current = mediaStore
         if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
-        return ByteArrayInputStream(current.read(id))
+        return Channels.newInputStream(current.open(id))
+    }
+
+    /**
+     * The content of the history entry [entry] of the open project as a source that can be read from any position, for
+     * FFmpeg for instance. It may be opened on any thread, as long as the project holds the entry.
+     *
+     * @throws NoSuchElementException if the open project holds no content for the entry.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun contentSource(entry: HistoryEntryModel): ContentSource {
+        checkThread()
+        val id = entry.pojo.id
+        val current = mediaStore
+        if (current == null || id !in current) throw NoSuchElementException("No media content for $id")
+        return StoredContent(current, id, current.size(id))
     }
 
     /**
@@ -533,9 +564,13 @@ object ProjectManager {
     }
 
     /**
-     * Adds the image files [files] to [target] as new media: one medium per file, with one `original` history entry
-     * holding the content of the file. The content goes into the media store of the open project, so it can be
-     * resolved at once, saved and previewed like the content of a loaded project.
+     * Adds the image and video files [files] to [target] as new media: one medium per file, with one `original` history
+     * entry holding the content of the file. The content goes into the media store of the open project, so it can be
+     * resolved at once, saved and previewed like the content of a loaded project. It is streamed there and never held in
+     * memory as a whole.
+     *
+     * A file an image reader of the Java runtime recognizes is an image. Any other file is a video if [videoTools] finds
+     * a moving picture in it; a single picture and a sound file with a cover picture are none.
      *
      * Returns at once; [importingProperty] is `true` until [onResult] is called. CHANGING, see the lock matrix of the
      * `ui-async` skill: refused while any operation runs. It runs in two phases: a background thread reads
@@ -559,10 +594,11 @@ object ProjectManager {
         checkThread()
         checkHighAllowed("import")
         val store = store()
+        val tools = videoTools
         importingWrapper.set(true)
         runHigh(
             kind = TaskKinds.IMPORT,
-            work = { prepareImport(store, files) },
+            work = { prepareImport(store, files, tools) },
             discard = { outcomes -> outcomes.forEach { (it as? Outcome.Prepared)?.let { prepared -> dropContent(store, prepared) } } },
             done = { result ->
                 finish(importingWrapper, result, onResult) { insert(target, store, it) }
@@ -790,13 +826,13 @@ object ProjectManager {
 
     // First phase, on the background thread: reads, checks and stores the content of every file. A file that fails does
     // not stop the others; an interruption or another error drops everything stored so far.
-    private fun prepareImport(store: EncryptedTempMediaStore, files: List<Path>): List<Outcome> {
+    private fun prepareImport(store: EncryptedTempMediaStore, files: List<Path>, tools: VideoTools?): List<Outcome> {
         val outcomes = ArrayList<Outcome>()
         try {
             for (file in files) {
                 if (Thread.currentThread().isInterrupted) throw InterruptedException()
                 outcomes += try {
-                    prepareFile(store, file)
+                    prepareFile(store, file, tools)
                 } catch (e: ImportException) {
                     Outcome.Failed(ImportFailure(file, e.reason))
                 }
@@ -809,26 +845,45 @@ object ProjectManager {
     }
 
     // Reads and checks one file and stores its content under the id of its first version; the medium is created later.
-    private fun prepareFile(store: EncryptedTempMediaStore, file: Path): Outcome.Prepared {
+    private fun prepareFile(store: EncryptedTempMediaStore, file: Path, tools: VideoTools?): Outcome.Prepared {
         val fileName = file.fileName?.toString() ?: throw ImportException(ImportFailureReason.UNREADABLE)
         val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (!ProjectNameRules.isValidExtension(extension)) throw ImportException(ImportFailureReason.NOT_AN_IMAGE)
-        val bytes = try {
-            if (Files.size(file) > StorageLimits().maxMediaSize) throw ImportException(ImportFailureReason.TOO_LARGE)
-            Files.readAllBytes(file)
+        if (!ProjectNameRules.isValidExtension(extension)) throw ImportException(ImportFailureReason.NOT_SUPPORTED)
+        if (!Files.isRegularFile(file)) throw ImportException(ImportFailureReason.UNREADABLE)
+        val limit = StorageLimits().maxMediaSize
+        val image = try {
+            if (Files.size(file) > limit) throw ImportException(ImportFailureReason.TOO_LARGE)
+            isImage(file)
         } catch (_: IOException) {
             throw ImportException(ImportFailureReason.UNREADABLE)
         }
-        if (!isImage(bytes)) throw ImportException(ImportFailureReason.NOT_AN_IMAGE)
+        if (!image) checkVideo(file, extension, tools)
 
         val entry = HistoryEntry(extension = extension)
         try {
-            store.write(entry.id, bytes)
+            // The file may have grown since its size was asked, so the limit is checked while it is read as well.
+            Files.newInputStream(file).use { store.write(entry.id, LimitedImport(it, limit)) }
         } catch (_: IOException) {
             runCatching { store.remove(entry.id) }
             throw ImportException(ImportFailureReason.UNREADABLE)
         }
         return Outcome.Prepared(file, entry, mediaName(fileName))
+    }
+
+    // A file that is no image has to be a video: FFmpeg looks into it, the extension does not count.
+    private fun checkVideo(file: Path, extension: String, tools: VideoTools?) {
+        if (tools == null) {
+            val video = MediaCategory.ofExtension(extension) == MediaCategory.VIDEO
+            throw ImportException(
+                if (video) ImportFailureReason.VIDEO_UNAVAILABLE else ImportFailureReason.NOT_SUPPORTED,
+            )
+        }
+        val probe = try {
+            tools.probe(file)
+        } catch (_: VideoToolException) {
+            throw ImportException(ImportFailureReason.NOT_SUPPORTED)
+        }
+        if (probe.pictureKind != VideoPictureKind.MOVING) throw ImportException(ImportFailureReason.NOT_SUPPORTED)
     }
 
     // A store that cannot drop the content only keeps an encrypted file nobody can read without its key.
@@ -861,9 +916,10 @@ object ProjectManager {
     }
 
     // The memory based stream keeps the content out of the cache file of the image reader, which would write it to
-    // disk in the clear.
-    private fun isImage(bytes: ByteArray): Boolean =
-        MemoryCacheImageInputStream(ByteArrayInputStream(bytes)).use { ImageIO.getImageReaders(it).hasNext() }
+    // disk in the clear. Only the start of the file is read.
+    private fun isImage(file: Path): Boolean = Files.newInputStream(file).use { stream ->
+        MemoryCacheImageInputStream(stream).use { ImageIO.getImageReaders(it).hasNext() }
+    }
 
     // The file name without its extension; a name that is nothing but an extension (".png") stays whole.
     private fun mediaName(fileName: String): String {
@@ -1518,6 +1574,30 @@ object ProjectManager {
         container.folderModels.firstNotNullOfOrNull { if (it.pojo === folder) it else modelOf(it, folder) }
 
     private class ImportException(val reason: ImportFailureReason) : Exception()
+
+    // The file of an import, refused as soon as it holds more than [limit] bytes.
+    private class LimitedImport(file: InputStream, private val limit: Int) : FilterInputStream(file) {
+
+        private var total = 0L
+
+        override fun read(): Int = super.read().also { if (it >= 0) count(1) }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) count(it) }
+
+        private fun count(bytes: Int) {
+            total += bytes
+            if (total > limit) throw ImportException(ImportFailureReason.TOO_LARGE)
+        }
+    }
+
+    // The content of one entry of a media store.
+    private class StoredContent(
+        private val store: EncryptedTempMediaStore,
+        private val id: UUID,
+        override val size: Long,
+    ) : ContentSource {
+        override fun open(): SeekableByteChannel = store.open(id)
+    }
 
     // Takes over the password of the held file and overwrites the previous one.
     private fun holdPassword(password: CharArray?) {

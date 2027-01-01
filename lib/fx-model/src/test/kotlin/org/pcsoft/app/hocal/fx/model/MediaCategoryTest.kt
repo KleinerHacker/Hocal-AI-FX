@@ -38,7 +38,13 @@ class MediaCategoryTest {
         listOf("png", "JPG", "jpeg", "tiff", "webp").forEach {
             assertEquals(MediaCategory.IMAGE, MediaCategory.ofExtension(it), it)
         }
-        listOf("mp4", "mov", "mkv").forEach { assertEquals(MediaCategory.VIDEO, MediaCategory.ofExtension(it), it) }
+        listOf("mp4", "mov", "mkv", "flv", "ts", "m2ts", "3gp", "OGV").forEach {
+            assertEquals(MediaCategory.VIDEO, MediaCategory.ofExtension(it), it)
+        }
+        assertEquals(
+            setOf("avi", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "webm", "wmv", "flv", "ts", "m2ts", "3gp", "ogv"),
+            MediaCategory.videoExtensions,
+        )
         listOf("mp3", "wav", "flac").forEach { assertEquals(MediaCategory.AUDIO, MediaCategory.ofExtension(it), it) }
         listOf("pdf", "bin", "").forEach { assertEquals(MediaCategory.OTHER, MediaCategory.ofExtension(it), it) }
     }

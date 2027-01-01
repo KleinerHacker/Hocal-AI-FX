@@ -32,12 +32,14 @@ import javafx.stage.Stage
 import javafx.stage.Window
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.pcsoft.app.hocal.app.ui.VideoSupport
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
@@ -46,6 +48,7 @@ import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -113,6 +116,7 @@ class MainWindowClipboardIT {
     fun resetProject() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
         fx {
+            ProjectManager.videoTools = null
             ProjectManager.reset()
             Clipboard.getSystemClipboard().clear()
         }
@@ -448,6 +452,28 @@ class MainWindowClipboardIT {
         settle()
 
         assertEquals(listOf("three"), media(folder("Videos")))
+    }
+
+    /**
+     * Use case: a video file copied in another application is pasted into the shown folder; copying it in the
+     * application hands out a file with exactly the same bytes.
+     */
+    @Test
+    fun aCopiedVideoIsImportedAndCopiedUnchanged() {
+        val programs = VideoSupport.programs()
+        fx { ProjectManager.videoTools = VideoTools(programs) }
+        val video = VideoSupport.video(programs, directory, "clip.mp4")
+        open("Videos")
+        copiedElsewhere { putFiles(listOf(video.toFile())) }
+
+        press("btnPaste")
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { media(folder("Videos")).isNotEmpty() }
+        settle()
+        assertEquals(listOf("clip"), media(folder("Videos")))
+
+        press("btnSelectAll")
+        press("btnCopy")
+        assertArrayEquals(Files.readAllBytes(video), Files.readAllBytes(filesOnClipboard().single()))
     }
 
     /**

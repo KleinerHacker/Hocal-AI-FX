@@ -24,6 +24,7 @@ import javafx.beans.property.StringProperty
 import javafx.beans.value.ObservableValue
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.fx.model.MediaCategory
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.ThumbnailState
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
@@ -42,7 +43,7 @@ class EntryThumbnailViewModel : ViewModel {
     /** The version shown; writable from outside, `null` for none. */
     val entry: ObjectProperty<HistoryEntryModel?> = SimpleObjectProperty(this, "entry")
 
-    /** The name of the icon of versions that are no picture; writable from outside. */
+    /** The name of the icon of versions that are neither a picture nor a video; writable from outside. */
     val otherIcon: StringProperty = SimpleStringProperty(this, "otherIcon", UNSUPPORTED_ICON)
 
     /** Width and height of the progress indicator; writable from outside. */
@@ -52,7 +53,13 @@ class EntryThumbnailViewModel : ViewModel {
 
     /** The name of the icon of the type of the version, shown where there is no thumbnail. */
     val icon: ObservableValue<String> = Bindings.createStringBinding(
-        { if (ImageFiles.isImageExtension(extension.value)) "media-image" else otherIcon.get() },
+        {
+            when {
+                ImageFiles.isImageExtension(extension.value) -> "media-image"
+                MediaCategory.ofExtension(extension.value) == MediaCategory.VIDEO -> "media-video"
+                else -> otherIcon.get()
+            }
+        },
         extension,
         otherIcon,
     )

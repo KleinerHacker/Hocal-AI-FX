@@ -17,6 +17,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeView
+import javafx.scene.layout.FlowPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -27,12 +28,15 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.DragSupport
+import org.pcsoft.app.hocal.app.ui.VideoSupport
 import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData
 import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
@@ -93,7 +97,10 @@ class MainWindowDropIT {
     @AfterEach
     fun resetProject() {
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { !ProjectManager.isBusy }
-        fx { ProjectManager.reset() }
+        fx {
+            ProjectManager.videoTools = null
+            ProjectManager.reset()
+        }
     }
 
     private fun picture(name: String): Path {
@@ -166,5 +173,41 @@ class MainWindowDropIT {
         assertEquals(listOf("two"), media("Videos"))
         assertEquals(emptyList<String?>(), media("Images"))
         assertFalse(AlertSupport.isShown())
+    }
+
+    /**
+     * Use case: a video is dropped onto the gallery; it is imported into the shown folder and its tile shows the icon of
+     * a video.
+     */
+    @Test
+    fun droppedVideoBecomesATileWithTheVideoIcon() {
+        val programs = VideoSupport.programs()
+        fx { ProjectManager.videoTools = VideoTools(programs) }
+        val files = listOf(VideoSupport.video(programs, directory, "clip.mp4"))
+
+        DragSupport.dropFiles(dropSource(), files, gallery())
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { media("Images").isNotEmpty() }
+        waitForImport()
+
+        assertEquals(listOf("clip"), media("Images"))
+        val tile = (window.scene.lookup("#flwMedia") as FlowPane).children.single()
+        assertEquals("media-video", ThumbnailTestData.icon(tile))
+        assertFalse(AlertSupport.isShown())
+    }
+
+    /**
+     * Use case: without FFmpeg a dropped video is not imported; the error of the import names it with that reason.
+     */
+    @Test
+    fun videoWithoutFfmpegIsNamedWithItsReason() {
+        val files = listOf(Files.writeString(directory.resolve("clip.mp4"), "no video"))
+
+        DragSupport.dropFiles(dropSource(), files, gallery())
+
+        val alert = AlertSupport.shown()
+        assertTrue(alert.contentText.contains("clip.mp4: Videos cannot be imported"), alert.contentText)
+        AlertSupport.press(alert, ButtonType.OK)
+        waitForImport()
+        assertEquals(emptyList<String?>(), media("Images"))
     }
 }

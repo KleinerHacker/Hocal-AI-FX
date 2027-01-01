@@ -228,7 +228,7 @@ class GalleryItemIT {
         val thumbnailNode = thumbnail(item)
         fx { item.mediaProperty.set(media[1]) }
         assertEquals("Video", nameLabel(item).text)
-        assertEquals("media-unsupported", icon(item))
+        assertEquals("media-video", icon(item))
         assertSame(thumbnailNode, thumbnail(item))
         fx { media[0].name = "Ignored" }
         assertEquals("Video", nameLabel(item).text)
@@ -238,16 +238,16 @@ class GalleryItemIT {
     }
 
     /**
-     * Use case: without a thumbnail the icon matches the type of the medium: an image shows the image icon, other types
-     * and a medium without history the fallback icon.
+     * Use case: without a thumbnail the icon matches the type of the medium: an image shows the image icon, a video the
+     * video icon and a medium without history the fallback icon.
      */
     @Test
     fun iconMatchesType() {
         assertEquals("media-image", icon(item))
-        for (index in listOf(1, 2)) {
-            fx { item.mediaProperty.set(media[index]) }
-            assertEquals("media-unsupported", icon(item))
-        }
+        fx { item.mediaProperty.set(media[1]) }
+        assertEquals("media-video", icon(item))
+        fx { item.mediaProperty.set(media[2]) }
+        assertEquals("media-unsupported", icon(item))
     }
 
     /**

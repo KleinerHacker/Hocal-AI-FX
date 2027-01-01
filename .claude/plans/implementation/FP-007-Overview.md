@@ -8,7 +8,6 @@
 
 ## Pläne
 
-* IP-02 - Video Import And Export - `FP-007-IP-02-VideoImportAndExport.md`
 * IP-03 - Video Preview Generator - `FP-007-IP-03-VideoPreviewGenerator.md`
 * IP-04 - Animated Video Previews - `FP-007-IP-04-AnimatedVideoPreviews.md`
 * IP-05 - Video Player Core - `FP-007-IP-05-VideoPlayerCore.md`
@@ -17,7 +16,6 @@
 
 ## Reihenfolge
 
-* 2. IP-02 - Voraussetzung: IP-01
 * 3. IP-03 - Voraussetzung: IP-02; läuft parallel zu IP-05
 * 3. IP-05 - Voraussetzung: IP-02; läuft parallel zu IP-03 und IP-04
 * 4. IP-04 - Voraussetzung: IP-03

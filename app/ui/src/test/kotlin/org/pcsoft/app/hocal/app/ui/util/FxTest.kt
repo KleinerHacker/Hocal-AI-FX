@@ -33,14 +33,16 @@ class FxTest {
     @Test
     fun errorTextListsEveryFileWithItsReason() {
         val failed = listOf(
-            ImportFailure(Path.of("folder", "notes.png"), ImportFailureReason.NOT_AN_IMAGE),
+            ImportFailure(Path.of("folder", "notes.png"), ImportFailureReason.NOT_SUPPORTED),
+            ImportFailure(Path.of("clip.mp4"), ImportFailureReason.VIDEO_UNAVAILABLE),
             ImportFailure(Path.of("huge.png"), ImportFailureReason.TOO_LARGE),
             ImportFailure(Path.of("gone.png"), ImportFailureReason.UNREADABLE),
         )
 
         assertEquals(
             "These files could not be imported:\n" +
-                "notes.png: The file is no image in a known format.\n" +
+                "notes.png: The file is no image or video in a supported format.\n" +
+                "clip.mp4: Videos cannot be imported, because FFmpeg is not available.\n" +
                 "huge.png: The file is too large.\n" +
                 "gone.png: The file could not be read or stored.",
             failed.toErrorText(bundle),

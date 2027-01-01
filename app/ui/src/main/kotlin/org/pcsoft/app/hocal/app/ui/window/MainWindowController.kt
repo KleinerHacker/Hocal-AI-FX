@@ -23,6 +23,7 @@ import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
 import org.pcsoft.app.hocal.app.data.StatusStore
 import org.pcsoft.app.hocal.app.util.ImageFiles
+import org.pcsoft.app.hocal.app.util.MediaFiles
 import org.pcsoft.app.hocal.app.util.ImageFormat
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.async.asyncTask
@@ -192,9 +193,9 @@ internal class MainWindowController {
         }
     }
 
-    /** Imports the files dropped from outside into [target]; what is no supported image is reported as rejected. */
+    /** Imports the files dropped from outside into [target]; what is no supported medium is reported as rejected. */
     fun importDropped(target: ProjectContainerModel, files: List<Path>, prompts: MainWindowPrompts) {
-        val (supported, rejected) = ImageFiles.split(files)
+        val (supported, rejected) = MediaFiles.split(files)
         importFiles(target, supported, prompts, rejected)
     }
 
@@ -344,10 +345,10 @@ internal class MainWindowController {
         ProjectManager.pasteMedia(target, conflict) { prompts.pasteEnded(it) }
     }
 
-    // Imports the image files or the picture another application put onto the clipboard; false without any.
+    // Imports the media files or the picture another application put onto the clipboard; false without any.
     private fun pasteFromOutside(target: ProjectContainerModel, pictureName: String, prompts: MainWindowPrompts): Boolean {
         val files = systemClipboard.externalFiles()
-        if (files.any(ImageFiles::isSupported)) {
+        if (files.any(MediaFiles::isSupported)) {
             importDropped(target, files, prompts)
             return true
         }

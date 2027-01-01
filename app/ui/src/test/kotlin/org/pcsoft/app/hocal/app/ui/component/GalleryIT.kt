@@ -247,7 +247,7 @@ class GalleryIT {
         assertTiles(sample)
         assertSame(untouchedTile, tile(untouched))
         assertEquals("Video", nameLabel(untouchedTile).text)
-        assertEquals("media-unsupported", icon(untouchedTile))
+        assertEquals("media-video", icon(untouchedTile))
     }
 
     /**
@@ -318,14 +318,14 @@ class GalleryIT {
     }
 
     /**
-     * Use case: a tile shows the preview matching the medium: png the image icon, other types and a medium without
-     * history the fallback icon.
+     * Use case: a tile shows the preview matching the medium: png the image icon, mp4 the video icon and a medium
+     * without history the fallback icon.
      */
     @Test
     fun tilesShowMatchingPreview() {
         val models = sample.mediaModels
         assertEquals("media-image", icon(tile(models[0])))
-        assertEquals("media-unsupported", icon(tile(models[1])))
+        assertEquals("media-video", icon(tile(models[1])))
         assertEquals("media-unsupported", icon(tile(models[2])))
         assertEquals("media-image", icon(tile(models[3])))
     }

@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.model.storage.DamagedProjectFileException
 import org.pcsoft.app.hocal.model.storage.TamperedProjectFileException
+import java.io.IOException
+import java.io.InputStream
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -72,6 +75,68 @@ class EncryptedTempMediaStoreTest {
 
             assertEquals(1, files.size)
             assertFalse(String(Files.readAllBytes(files[0]), Charsets.ISO_8859_1).contains("clear media"))
+        }
+    }
+
+    /**
+     * Use case: a large content is streamed into the store and read again from any position, and no part of it stands
+     * in the clear on disk.
+     */
+    @Test
+    fun `a large content is read from any position`() {
+        val large = ByteArray(300_000) { (it % 251).toByte() }
+        EncryptedTempMediaStore(parent).use { store ->
+            store.write(id, large.inputStream())
+
+            store.open(id).use { channel ->
+                assertEquals(large.size.toLong(), channel.size())
+                val part = ByteBuffer.allocate(10)
+                channel.position(200_000).read(part)
+                assertArrayEquals(large.copyOfRange(200_000, 200_010), part.array())
+                part.clear()
+                channel.position(5).read(part)
+                assertArrayEquals(large.copyOfRange(5, 15), part.array())
+            }
+            val file = Files.readAllBytes(store.directory.resolve(id.toString()))
+            assertFalse(String(file, Charsets.ISO_8859_1).contains(String(large.copyOfRange(0, 64), Charsets.ISO_8859_1)))
+        }
+    }
+
+    /**
+     * Use case: a stream that fails while it is stored leaves neither content nor a file behind.
+     */
+    @Test
+    fun `a failing stream stores nothing`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val failing = object : InputStream() {
+                private var count = 0
+
+                override fun read(): Int = if (count++ < 100_000) 1 else throw IOException("disk failure")
+            }
+
+            assertThrows(IOException::class.java) { store.write(id, failing) }
+
+            assertFalse(id in store)
+            assertFalse(Files.exists(store.directory.resolve(id.toString())))
+        }
+    }
+
+    /**
+     * Use case: a changed or cut temporary file of a content is reported as tampered with, when it is opened or when the
+     * changed part is read.
+     */
+    @Test
+    fun `a changed content file is reported`() {
+        EncryptedTempMediaStore(parent).use { store ->
+            val file = store.directory.resolve(id.toString())
+            store.write(id, ByteArray(200_000) { 7 })
+            val original = Files.readAllBytes(file)
+
+            Files.write(file, original.copyOf(original.size - 1))
+            assertThrows(TamperedProjectFileException::class.java) { store.open(id).close() }
+
+            Files.write(file, original.copyOf().also { it[100] = (it[100] + 1).toByte() })
+            assertThrows(TamperedProjectFileException::class.java) { store.read(id) }
         }
     }
 
