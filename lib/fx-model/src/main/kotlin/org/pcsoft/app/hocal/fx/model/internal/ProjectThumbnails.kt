@@ -86,7 +86,7 @@ internal class ProjectThumbnails(
     // interface does not list them: the versions themselves show that their thumbnail is still to come.
     private fun submit(work: Runnable) {
         AsyncTasks.submit(
-            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW, cancellable = false, visible = false) {
+            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.LOW, cancellable = false, visible = false) {
                 asyncStep { work.run() }
             },
         )
@@ -96,7 +96,7 @@ internal class ProjectThumbnails(
     // starts something, and ended with its medium or project.
     private fun submitInterruptible(work: Runnable, medium: UUID?) {
         AsyncTasks.submit(
-            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.VERY_LOW, tag = medium, cancellable = false, visible = false) {
+            asyncTask(TaskKinds.THUMBNAIL, TaskPriority.LOW, tag = medium, cancellable = false, visible = false) {
                 asyncStep(pausable = false) { work.run() }
             },
         )

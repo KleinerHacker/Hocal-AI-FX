@@ -76,7 +76,7 @@ class TaskQueueButtonIT {
 
     private fun task(
         id: Long,
-        priority: TaskPriority = TaskPriority.LOW,
+        priority: TaskPriority = TaskPriority.MEDIUM,
         kind: String = "filter",
         name: String = "Negative",
         state: TaskState = TaskState.WAITING,
@@ -84,7 +84,7 @@ class TaskQueueButtonIT {
         visible: Boolean = true,
     ) = TaskInfo(id, kind, priority, "Sunset", name, false, null, state, cancellable, visible)
 
-    private fun thumbnail(id: Long) = task(id, TaskPriority.VERY_LOW, "thumbnail", "")
+    private fun thumbnail(id: Long) = task(id, TaskPriority.LOW, "thumbnail", "")
 
     /**
      * Use case: without background actions there is no button; an action of high priority does not show one either,
@@ -101,7 +101,7 @@ class TaskQueueButtonIT {
     }
 
     /**
-     * Use case: the button counts the actions of low priority; with very low ones only, it shows its icon alone.
+     * Use case: the button counts the actions of medium priority; with low ones only, it shows its icon alone.
      */
     @Test
     fun countsTheActionsOfLowPriority() {
@@ -115,8 +115,8 @@ class TaskQueueButtonIT {
     }
 
     /**
-     * Use case: the list has one row per action of low priority with its name, medium, state and cancel button, and one
-     * row per kind of very low priority with their number and without that button.
+     * Use case: the list has one row per action of medium priority with its name, medium, state and cancel button,
+     * and one row per kind of low priority with their number and without that button.
      */
     @Test
     fun listsActionsAndSummaries() {
@@ -166,7 +166,7 @@ class TaskQueueButtonIT {
      */
     @Test
     fun leavesOutHiddenActions() {
-        val hidden = task(1, TaskPriority.VERY_LOW, "thumbnail", "", visible = false)
+        val hidden = task(1, TaskPriority.LOW, "thumbnail", "", visible = false)
         fx { button.tasks.setAll(hidden, task(2, visible = false)) }
         assertFalse(button.isVisible)
 

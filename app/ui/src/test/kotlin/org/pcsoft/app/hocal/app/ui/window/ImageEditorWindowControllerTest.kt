@@ -103,7 +103,7 @@ class ImageEditorWindowControllerTest {
 
         onFx { controller.edit(picture, crop()) { failures.add(it) } }
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
-            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.LOW } }
+            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.MEDIUM } }
         }
 
         assertEquals(versions + 1, onFx { picture.historyModels.size })
@@ -155,7 +155,7 @@ class ImageEditorWindowControllerTest {
         val release = CountDownLatch(1)
         try {
             val id = onFx {
-                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.LOW) { asyncStep { release.await() } })
+                AsyncTasks.submit(asyncTask(TaskKinds.FILTER, TaskPriority.MEDIUM) { asyncStep { release.await() } })
                 controller.edit(picture, crop()) { failures.add(it) }
                 AsyncTasks.tasks.single { it.tag == picture.id }.id
             }
@@ -167,7 +167,7 @@ class ImageEditorWindowControllerTest {
             release.countDown()
         }
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
-            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.LOW } }
+            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.MEDIUM } }
         }
         assertEquals(versions, onFx { picture.historyModels.size })
         assertTrue(failures.isEmpty())

@@ -59,20 +59,20 @@ class TaskQueueButtonViewModel : ViewModel {
     val queued: BooleanBinding =
         Bindings.createBooleanBinding({ tasks.any { it.visible && it.priority != TaskPriority.HIGH } }, tasks)
 
-    /** The number of the actions of low priority; empty without one, so only the icon is left. */
+    /** The number of the actions of medium priority; empty without one, so only the icon is left. */
     val countText: StringBinding = Bindings.createStringBinding(
-        { shown(TaskPriority.LOW).size.takeIf { it > 0 }?.toString().orEmpty() },
+        { shown(TaskPriority.MEDIUM).size.takeIf { it > 0 }?.toString().orEmpty() },
         tasks,
     )
 
-    /** The rows of the list: the actions of low priority in their order, then one row per kind of very low priority. */
+    /** The rows of the list: the actions of medium priority in their order, then one row per kind of low priority. */
     val entries: ObjectBinding<List<Entry>> by lazy {
-        Bindings.createObjectBinding({ lowEntries() + veryLowEntries() }, tasks)
+        Bindings.createObjectBinding({ mediumEntries() + lowEntries() }, tasks)
     }
 
     private fun shown(priority: TaskPriority): List<TaskInfo> = tasks.filter { it.visible && it.priority == priority }
 
-    private fun lowEntries(): List<Entry> = shown(TaskPriority.LOW).map {
+    private fun mediumEntries(): List<Entry> = shown(TaskPriority.MEDIUM).map {
         Entry(
             "task-${it.id}",
             it.id,
@@ -83,8 +83,8 @@ class TaskQueueButtonViewModel : ViewModel {
         )
     }
 
-    private fun veryLowEntries(): List<Entry> =
-        shown(TaskPriority.VERY_LOW).groupBy { it.kind }.map { (kind, ofKind) ->
+    private fun lowEntries(): List<Entry> =
+        shown(TaskPriority.LOW).groupBy { it.kind }.map { (kind, ofKind) ->
             val count = MessageFormat.format(resources.getString("component.taskQueueButton.count"), ofKind.size)
             Entry("kind-$kind", null, kindName(kind), count, "", false)
         }

@@ -70,7 +70,7 @@ class ImageEditorWindowViewModel : ViewModel {
     val editPending: BooleanBinding = Bindings.createBooleanBinding(
         {
             val id = media.get()?.id
-            id != null && AsyncTasks.tasks.any { it.priority == TaskPriority.LOW && it.tag == id }
+            id != null && AsyncTasks.tasks.any { it.priority == TaskPriority.MEDIUM && it.tag == id }
         },
         AsyncTasks.tasks,
         media,

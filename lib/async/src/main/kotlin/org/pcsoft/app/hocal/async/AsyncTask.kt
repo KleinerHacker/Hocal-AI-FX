@@ -18,10 +18,10 @@ enum class TaskPriority {
     HIGH,
 
     /** Started by the user, queued in the order of the starts. */
-    LOW,
+    MEDIUM,
 
-    /** Started by the application itself, behind every [LOW] task. */
-    VERY_LOW,
+    /** Started by the application itself, behind every [MEDIUM] task. */
+    LOW,
 }
 
 /** Marks what a task runs in, so a step cannot start another step. */

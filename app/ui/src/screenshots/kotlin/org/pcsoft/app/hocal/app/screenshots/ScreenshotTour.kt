@@ -132,7 +132,10 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         val name = ResourceBundle.getBundle("messages/bundle").getString("component.imageFilterPanel.filter.negative")
         fx.run {
             AsyncTasks.submit(
-                asyncTask(TaskKinds.FILTER, TaskPriority.LOW, subject = medium.name.orEmpty(), name = name, tag = medium.id) {
+                asyncTask(
+                    TaskKinds.FILTER, TaskPriority.MEDIUM,
+                    subject = medium.name.orEmpty(), name = name, tag = medium.id,
+                ) {
                     asyncStep { release.await() }
                 },
             )

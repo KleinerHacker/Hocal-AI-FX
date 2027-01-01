@@ -522,7 +522,8 @@ class ProjectStatusBarIT {
 
         fx {
             bar.onCancelTask = EventHandler { cancelled.add(it.taskId) }
-            bar.tasks.add(TaskInfo(7, "filter", TaskPriority.LOW, "Sunset", "Negative", false, null, TaskState.RUNNING, true))
+            val running = TaskState.RUNNING
+            bar.tasks.add(TaskInfo(7, "filter", TaskPriority.MEDIUM, "Sunset", "Negative", false, null, running, true))
         }
         assertTrue(shown(button))
         assertEquals("1", button.text)

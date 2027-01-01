@@ -136,7 +136,7 @@ class MainWindowBusyIT {
         val latch = CountDownLatch(1).also(edits::add)
         fx {
             AsyncTasks.submit(
-                asyncTask(TaskKinds.FILTER, TaskPriority.LOW, name = "Negative") { asyncStep { latch.await() } },
+                asyncTask(TaskKinds.FILTER, TaskPriority.MEDIUM, name = "Negative") { asyncStep { latch.await() } },
             )
         }
         return latch
@@ -469,6 +469,6 @@ class MainWindowBusyIT {
         AlertSupport.press(AlertSupport.shown(), ButtonType.NO)
 
         assertTrue(ProjectManager.projectProperty.mediaModels.isEmpty())
-        assertTrue(AsyncTasks.tasks.none { it.priority == TaskPriority.LOW })
+        assertTrue(AsyncTasks.tasks.none { it.priority == TaskPriority.MEDIUM })
     }
 }

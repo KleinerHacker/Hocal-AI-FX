@@ -21,9 +21,9 @@ import org.pcsoft.app.hocal.async.TaskInfo
 import java.util.ResourceBundle
 
 /**
- * The button of the background actions (Component, View, ViewModel). It is only there while actions of low or very low
- * priority wait or run, names the number of those of low priority and opens the list of them: one row per action of low
- * priority, which can be cancelled, and one summarizing row per kind of very low priority.
+ * The button of the background actions (Component, View, ViewModel). It is only there while actions of medium or low
+ * priority wait or run, names the number of those of medium priority and opens the list of them: one row per action of
+ * medium priority, which can be cancelled, and one summarizing row per kind of low priority.
  *
  * The caller binds the content of [tasks] and handles [onCancel]. Its content lives in `TaskQueueButtonView.fxml`.
  */
