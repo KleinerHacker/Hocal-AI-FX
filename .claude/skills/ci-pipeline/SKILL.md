@@ -16,6 +16,18 @@ description: Required structure of the GitHub Actions pipelines ci.yml and relea
     * `Changelog` runs first, then `Build`, `Verify` and `MkDocs` in parallel (`Verify` internally as well), `Release`
       at the end
     * Deployment errors MUST be ignored, but shown as a warning
+* `release.yml` marks every `0.x` version and every version with a `-` suffix as pre-release, and replaces an existing
+  release of the same tag
+* The job `integration-test` of `ci.yml` writes the coverage report with `koverXmlReport`, which runs every test, and
+  uploads it as the artifact `kover-report`
+
+## Gradle Cache
+
+* Every job that runs Gradle has its own `actions/cache` step (`~/.gradle/caches/modules-2`, `~/.gradle/wrapper`) with
+  a key of job type and operating system; `actions/setup-java` MUST NOT cache
+    * A cache entry is immutable, so a shared one only ever holds what the first finished job downloaded
+    * A job after `build` restores the cache of `build` first
+* Every such job ends with `./gradlew --stop`, otherwise lock files keep Windows from saving the cache
 
 ## Screenshots
 
