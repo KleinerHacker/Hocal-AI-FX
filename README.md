@@ -40,7 +40,8 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 | Splash screen while the application starts                   | Implemented                |
 | Download of FFmpeg at the start                              | Implemented                |
 | Videos as media of a project: import and export              | Implemented                |
-| Video preview and video player                               | Planned                    |
+| Animated previews of videos in the gallery and the history   | Implemented                |
+| Video player                                                 | Planned                    |
 | Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |

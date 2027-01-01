@@ -22,6 +22,7 @@ import javafx.scene.control.ProgressIndicator
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.app.ui.HocalIcon
+import org.pcsoft.app.hocal.app.ui.component.provider.thumbnail.AnimatableThumbnail
 import org.pcsoft.app.hocal.app.ui.component.provider.thumbnail.ThumbnailRenderer
 import org.pcsoft.app.hocal.app.ui.util.showingBinding
 import java.net.URL
@@ -83,6 +84,8 @@ class EntryThumbnailView : FxmlView<EntryThumbnailViewModel>, Initializable {
     private fun showContent() {
         val thumbnail = viewModel.thumbnail.value
         val node = thumbnail?.let { renderers.firstOrNull { renderer -> renderer.type == it.type }?.createNode(it) }
+        // The binding holds the node only weakly from the side of the view model, so a dropped one is collected.
+        (node as? AnimatableThumbnail)?.animatedProperty?.bind(viewModel.animated)
         pnlContent.children.setAll(node ?: lblType)
     }
 }

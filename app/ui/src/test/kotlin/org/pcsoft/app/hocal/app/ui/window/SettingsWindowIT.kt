@@ -17,6 +17,7 @@ import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.Slider
@@ -43,6 +44,7 @@ import org.pcsoft.app.hocal.app.data.GeneralSettings
 import org.pcsoft.app.hocal.app.data.ImageEditorSettings
 import org.pcsoft.app.hocal.app.data.Settings
 import org.pcsoft.app.hocal.app.data.SettingsStore
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.util.doubleClickCaption
 import org.pcsoft.framework.panelium.chrome.ChromePane
 import org.testfx.api.FxRobot
@@ -485,5 +487,49 @@ class SettingsWindowIT {
 
         assertTrue(button("btnClearRecent").isDisabled)
         assertFalse(node<Node>("lblClearRecentHint").isVisible)
+    }
+
+    /** Use case: both lists show the stored modes by their names and offer all three. */
+    @Test
+    fun videoPreviewListsShowTheStoredModes() {
+        val gallery = node<ComboBox<VideoPreviewMode>>("cmbGalleryVideo")
+        val history = node<ComboBox<VideoPreviewMode>>("cmbHistoryVideo")
+
+        assertEquals(VideoPreviewMode.HOVER, gallery.value)
+        assertEquals(VideoPreviewMode.HOVER, history.value)
+        assertEquals(
+            listOf("Never animate", "Animate on mouse over", "Always animate"),
+            fx { gallery.items.map(gallery.converter::toString) },
+        )
+        assertEquals(VideoPreviewMode.entries, history.items.toList())
+    }
+
+    /** Use case: OK takes over the chosen modes and writes them; the window shows them when it is opened again. */
+    @Test
+    fun okTakesOverTheVideoPreviews() {
+        fx {
+            node<ComboBox<VideoPreviewMode>>("cmbGalleryVideo").value = VideoPreviewMode.ALWAYS
+            node<ComboBox<VideoPreviewMode>>("cmbHistoryVideo").value = VideoPreviewMode.NEVER
+        }
+        fx { node<Button>("btnOk").fire() }
+
+        assertEquals(VideoPreviewMode.ALWAYS, AppSettings.galleryVideoPreviewProperty.get())
+        assertEquals(VideoPreviewMode.NEVER, AppSettings.historyVideoPreviewProperty.get())
+        val stored = SettingsStore(settingsFile).load().appearance
+        assertEquals(VideoPreviewMode.ALWAYS, stored.galleryVideoPreview)
+        assertEquals(VideoPreviewMode.NEVER, stored.historyVideoPreview)
+        reopen()
+        assertEquals(VideoPreviewMode.ALWAYS, node<ComboBox<VideoPreviewMode>>("cmbGalleryVideo").value)
+        assertEquals(VideoPreviewMode.NEVER, node<ComboBox<VideoPreviewMode>>("cmbHistoryVideo").value)
+    }
+
+    /** Use case: Cancel leaves the modes as they were. */
+    @Test
+    fun cancelKeepsTheVideoPreviews() {
+        fx { node<ComboBox<VideoPreviewMode>>("cmbGalleryVideo").value = VideoPreviewMode.NEVER }
+        fx { node<Button>("btnCancel").fire() }
+
+        assertEquals(VideoPreviewMode.HOVER, AppSettings.galleryVideoPreviewProperty.get())
+        assertEquals(VideoPreviewMode.HOVER, SettingsStore(settingsFile).load().appearance.galleryVideoPreview)
     }
 }

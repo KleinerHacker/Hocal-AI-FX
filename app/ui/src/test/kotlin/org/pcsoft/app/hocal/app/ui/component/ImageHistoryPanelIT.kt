@@ -12,6 +12,7 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import java.nio.file.Path
 import javafx.fxml.FXMLLoader
 import javafx.scene.Scene
 import javafx.scene.control.Label
@@ -22,10 +23,15 @@ import javafx.stage.Stage
 import javafx.util.Duration
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
+import org.pcsoft.app.hocal.app.ui.VideoSupport
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.entry
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.id
@@ -47,6 +53,7 @@ import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
 import org.pcsoft.app.hocal.resources.AppClock
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -299,6 +306,55 @@ class ImageHistoryPanelIT {
             assertEquals(List(2) { Shown(null, picture = true, indicator = false) }, onFx { rows().map { shown(it.graphic) } })
         } finally {
             directory.toFile().deleteRecursively()
+        }
+    }
+
+    /**
+     * Use case: the row of a video version shows its preview, which moves as the mode of the history says: while the
+     * mouse is over the row at first, never, or always.
+     *
+     * @param robot the robot that moves the mouse
+     * @param directory where the video is made
+     */
+    @Test
+    fun videoRowMovesAsTheModeSays(robot: FxRobot, @TempDir directory: Path) {
+        val programs = VideoSupport.programs()
+        val file = VideoSupport.video(programs, directory, "clip.mp4")
+        ThumbnailTestData.onFx {
+            ProjectManager.reset()
+            ProjectManager.videoTools = VideoTools(programs)
+        }
+        try {
+            ThumbnailTestData.onImported(file) {}
+            ThumbnailTestData.awaitThumbnails()
+            fx { panel.media = ProjectManager.projectProperty.mediaModels.single() }
+            layout()
+            val row = rows().single()
+            fun animated(): Boolean = ThumbnailTestData.onFx {
+                val content = row.graphic.lookup("#pnlContent") as StackPane
+                (content.children.single() as VideoPreview).animated
+            }
+            robot.moveTo(stage.x + 150.0, stage.y + 450.0)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertFalse(animated())
+
+            robot.moveTo(row)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertTrue(animated())
+
+            fx { panel.videoPreviewModeProperty.set(VideoPreviewMode.NEVER) }
+            assertFalse(animated())
+
+            fx { panel.videoPreviewModeProperty.set(VideoPreviewMode.ALWAYS) }
+            robot.moveTo(stage.x + 150.0, stage.y + 450.0)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertTrue(animated())
+        } finally {
+            fx {
+                panel.media = null
+                ProjectManager.videoTools = null
+                ProjectManager.reset()
+            }
         }
     }
 }

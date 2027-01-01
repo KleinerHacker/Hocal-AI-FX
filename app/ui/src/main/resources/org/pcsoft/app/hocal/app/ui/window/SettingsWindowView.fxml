@@ -3,6 +3,7 @@
 <?import javafx.collections.FXCollections?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Separator?>
@@ -63,6 +64,10 @@
                                 minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
                         <Label fx:id="lblHoverZoom" minWidth="48.0" alignment="CENTER_RIGHT"/>
                     </HBox>
+                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                        <Label text="%window.settings.appearance.videoPreview" labelFor="$cmbGalleryVideo"/>
+                        <ComboBox fx:id="cmbGalleryVideo" prefWidth="220.0"/>
+                    </HBox>
                     <Separator/>
                     <Label text="%window.settings.appearance.history" styleClass="settings-heading"/>
                     <Label text="%window.settings.appearance.historyRefresh" labelFor="$sldHistoryRefresh"/>
@@ -70,6 +75,10 @@
                         <Slider fx:id="sldHistoryRefresh" min="10.0" max="60.0" blockIncrement="5.0" majorTickUnit="5.0"
                                 minorTickCount="0" snapToTicks="true" showTickMarks="true" HBox.hgrow="ALWAYS"/>
                         <Label fx:id="lblHistoryRefresh" minWidth="48.0" alignment="CENTER_RIGHT"/>
+                    </HBox>
+                    <HBox spacing="8.0" alignment="CENTER_LEFT">
+                        <Label text="%window.settings.appearance.videoPreview" labelFor="$cmbHistoryVideo"/>
+                        <ComboBox fx:id="cmbHistoryVideo" prefWidth="220.0"/>
                     </HBox>
                 </VBox>
                 <VBox fx:id="pnlImageEditor" spacing="8.0">

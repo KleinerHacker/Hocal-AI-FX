@@ -21,6 +21,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.event.ActionEvent
 import javafx.event.EventHandler
 import javafx.scene.layout.BorderPane
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.util.ResourceBundle
@@ -162,6 +163,9 @@ class Gallery : BorderPane() {
 
     /** Factor a tile is zoomed by while the mouse is over it; written from outside, 1.25 at first. */
     val hoverZoomProperty: DoubleProperty get() = viewModel.hoverZoom
+
+    /** When the previews of videos move; written from outside, [VideoPreviewMode.HOVER] at first. */
+    val videoPreviewModeProperty: ObjectProperty<VideoPreviewMode> get() = viewModel.videoPreviewMode
 
     /** Whether "Export" of the context menu of the tiles is disabled; written from outside, the caller binds it. */
     val exportDisabledProperty: BooleanProperty get() = viewModel.exportDisabled

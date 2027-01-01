@@ -64,6 +64,12 @@ description: Helpers of app/ui for recurring Java FX plumbing - ReentryGuard (ec
   bounds of the normal state afterwards
 * FORBIDDEN: following `x`, `y`, `width` and `height` of a stage by hand
 
+## In View - `Node.isInView`
+
+* Whether a node can really be seen, scrolled or clipped away included, is asked with `node.isInView()`
+  (`ui.util.FxNodes.kt`); the screen state (`showingBinding`) alone does not tell it
+* It is no observable value; it is asked when work is about to be done, for instance per step of an animation
+
 ## Media Below A Container - `mediaBelow`
 
 * All media of the project root or of a folder, those of every folder below included, are read with

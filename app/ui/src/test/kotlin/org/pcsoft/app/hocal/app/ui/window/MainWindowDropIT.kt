@@ -18,6 +18,7 @@ import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.control.TreeView
 import javafx.scene.layout.FlowPane
+import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -33,6 +34,7 @@ import org.pcsoft.app.hocal.app.ui.component.Gallery
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.ProjectTreeNode
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData
+import org.pcsoft.app.hocal.app.ui.component.VideoPreview
 import org.pcsoft.app.hocal.fx.model.FolderStructure
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectFolderModel
@@ -176,11 +178,11 @@ class MainWindowDropIT {
     }
 
     /**
-     * Use case: a video is dropped onto the gallery; it is imported into the shown folder and its tile shows the icon of
-     * a video.
+     * Use case: a video is dropped onto the gallery; it is imported into the shown folder and its tile shows the preview
+     * of the video.
      */
     @Test
-    fun droppedVideoBecomesATileWithTheVideoIcon() {
+    fun droppedVideoBecomesATileWithItsPreview() {
         val programs = VideoSupport.programs()
         fx { ProjectManager.videoTools = VideoTools(programs) }
         val files = listOf(VideoSupport.video(programs, directory, "clip.mp4"))
@@ -188,10 +190,11 @@ class MainWindowDropIT {
         DragSupport.dropFiles(dropSource(), files, gallery())
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { media("Images").isNotEmpty() }
         waitForImport()
+        ThumbnailTestData.awaitThumbnails()
 
         assertEquals(listOf("clip"), media("Images"))
         val tile = (window.scene.lookup("#flwMedia") as FlowPane).children.single()
-        assertEquals("media-video", ThumbnailTestData.icon(tile))
+        assertTrue((tile.lookup("#pnlContent") as StackPane).children.single() is VideoPreview)
         assertFalse(AlertSupport.isShown())
     }
 

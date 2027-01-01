@@ -46,7 +46,7 @@ class ImageHistoryPanelView : FxmlView<ImageHistoryPanelViewModel>, Initializabl
 
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
-        lstHistory.cellFactory = Callback { ImageHistoryCell(viewModel.refreshInterval) }
+        lstHistory.cellFactory = Callback { ImageHistoryCell(viewModel.refreshInterval, viewModel.videoPreviewMode) }
         lstHistory.items = viewModel.entries
         viewModel.selectedEntry.bind(lstHistory.selectionModel.selectedItemProperty())
 

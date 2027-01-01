@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+* Videos show a short animated preview in the gallery and the history instead of the icon; it plays while the mouse is
+  over it. In the settings ("Appearance") you choose for the gallery and the history separately whether the previews
+  never play, play on mouse over or always play
 * Videos can be part of a project: they are imported like images by file chooser, drag and drop or clipboard, show the
   icon of a video in the gallery and are saved and exported unchanged; without FFmpeg they are rejected with that reason
 * Large media are no longer held in memory as a whole while they are imported, saved, opened and exported

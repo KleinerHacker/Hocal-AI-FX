@@ -18,11 +18,14 @@ import javafx.beans.binding.Bindings
 import javafx.beans.binding.BooleanBinding
 import javafx.beans.binding.StringBinding
 import javafx.beans.property.DoubleProperty
+import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.SimpleDoubleProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.property.StringProperty
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import java.text.MessageFormat
 import java.util.ResourceBundle
 import kotlin.math.roundToInt
@@ -57,6 +60,14 @@ class SettingsWindowViewModel : ViewModel {
         controller.historyRefreshSeconds.toDouble(),
     )
 
+    /** When the previews of videos in the gallery move. */
+    val galleryVideoPreview: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "galleryVideoPreview", controller.galleryVideoPreview)
+
+    /** When the previews of videos in a history move. */
+    val historyVideoPreview: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "historyVideoPreview", controller.historyVideoPreview)
+
     /** By how much one step changes the zoom of the picture in the image editor, in percent. */
     val zoomStepPercent: DoubleProperty =
         SimpleDoubleProperty(this, "zoomStepPercent", controller.imageEditorZoomStep * PERCENT)
@@ -90,6 +101,10 @@ class SettingsWindowViewModel : ViewModel {
     /** The localized text of [zoomStepPercent], built on first use. */
     val zoomStepText: StringBinding by lazy { valueText("percent", zoomStepPercent) }
 
+    /** The localized name of [mode] in a list of the window. */
+    fun videoPreviewText(mode: VideoPreviewMode): String =
+        resources.getString("window.settings.appearance.videoPreview.${mode.key}")
+
     /** Remembers that the recent files are to be cleared with OK. */
     fun requestClearRecent() {
         clearRecentWrapper.set(true)
@@ -105,6 +120,8 @@ class SettingsWindowViewModel : ViewModel {
             historyRefreshSeconds = historyRefreshSeconds.get().roundToInt(),
             imageEditorZoomStep = zoomStepPercent.get().roundToInt() / PERCENT,
             clearRecent = clearRecentWrapper.get(),
+            galleryVideoPreview = galleryVideoPreview.get(),
+            historyVideoPreview = historyVideoPreview.get(),
         )
     }
 

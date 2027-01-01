@@ -18,6 +18,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.scene.layout.BorderPane
 import javafx.util.Duration
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
@@ -62,6 +63,9 @@ class ImageHistoryPanel : BorderPane() {
     var refreshInterval: Duration
         get() = refreshIntervalProperty.get()
         set(value) = refreshIntervalProperty.set(value)
+
+    /** When the previews of videos move; written from outside, [VideoPreviewMode.HOVER] at first. */
+    val videoPreviewModeProperty: ObjectProperty<VideoPreviewMode> get() = viewModel.videoPreviewMode
 
     /** The property of [selectedEntry]. */
     val selectedEntryProperty: ReadOnlyObjectProperty<HistoryEntryModel?> get() = viewModel.selectedEntry.readOnlyProperty

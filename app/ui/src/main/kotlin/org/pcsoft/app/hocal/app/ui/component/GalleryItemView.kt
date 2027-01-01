@@ -53,6 +53,9 @@ class GalleryItemView : FxmlView<GalleryItemViewModel>, Initializable {
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         thbMedia.entryProperty.bind(viewModel.entry)
+        thbMedia.videoPreviewModeProperty.bind(viewModel.videoPreviewMode)
+        // The name lies over the thumbnail, so the tile says whether the mouse is over it.
+        thbMedia.hoveredProperty.bind(pnlRoot.hoverProperty())
         thbMedia.visibleProperty().bind(viewModel.media.isNotNull())
         lblName.textProperty().bind(viewModel.name)
         rgnSelection.visibleProperty().bind(viewModel.selected)

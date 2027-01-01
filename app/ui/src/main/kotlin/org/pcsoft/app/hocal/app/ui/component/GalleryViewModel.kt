@@ -30,6 +30,7 @@ import javafx.collections.ObservableList
 import javafx.event.ActionEvent
 import javafx.event.EventHandler
 import org.pcsoft.app.hocal.app.data.AppearanceSettings
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
@@ -80,6 +81,10 @@ class GalleryViewModel : ViewModel {
 
     /** Factor a tile is zoomed by while the mouse is over it; handed in from outside. */
     val hoverZoom: DoubleProperty = SimpleDoubleProperty(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
+
+    /** When the previews of videos move; handed in from outside. */
+    val videoPreviewMode: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "videoPreviewMode", VideoPreviewMode.HOVER)
 
     /** `true` while "Export" of the context menu of the tiles must not be used; handed in from outside. */
     val exportDisabled: BooleanProperty = SimpleBooleanProperty(this, "exportDisabled")

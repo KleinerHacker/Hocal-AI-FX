@@ -14,17 +14,20 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.StringProperty
 import javafx.scene.layout.StackPane
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.component.provider.thumbnail.ThumbnailRenderer
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import java.util.ResourceBundle
 
 /**
  * The thumbnail of one version (Component, View, ViewModel): the stored thumbnail filling the whole space, else the icon
- * of the type, with a progress indicator over it while the thumbnail is still being created.
+ * of the type, with a progress indicator over it while the thumbnail is still being created. The preview of a video shows
+ * its first picture and moves as [videoPreviewModeProperty] says.
  *
  * The component owns no version: [entryProperty] is written from outside and may be exchanged at any time, `null` shows
  * the icon of other types. It follows the thumbnails of the `ProjectManager` only while it is on screen and releases the
@@ -77,4 +80,23 @@ class EntryThumbnail(renderers: List<ThumbnailRenderer> = ThumbnailRenderer.stan
     var indicatorSize: Double
         get() = indicatorSizeProperty.get()
         set(value) = indicatorSizeProperty.set(value)
+
+    /** When the preview of a video moves; written from outside, [VideoPreviewMode.HOVER] at first. */
+    val videoPreviewModeProperty: ObjectProperty<VideoPreviewMode> get() = viewModel.videoPreviewMode
+
+    /** Value of [videoPreviewModeProperty]. */
+    var videoPreviewMode: VideoPreviewMode
+        get() = videoPreviewModeProperty.get()
+        set(value) = videoPreviewModeProperty.set(value)
+
+    /**
+     * Whether the mouse is over what shows the version; written from outside, because that may be more than this
+     * component, a tile or a row of a list.
+     */
+    val hoveredProperty: BooleanProperty get() = viewModel.hovered
+
+    /** Value of [hoveredProperty]. */
+    var hovered: Boolean
+        get() = hoveredProperty.get()
+        set(value) = hoveredProperty.set(value)
 }

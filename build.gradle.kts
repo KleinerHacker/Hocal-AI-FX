@@ -131,6 +131,11 @@ subprojects {
             because("MIT")
         }
 
+        // TwelveMonkeys names BSD-3-Clause only by the URL of its README, without an SPDX id.
+        allowUrl("https://github.com/haraldk/TwelveMonkeys#license") {
+            because("BSD-3-Clause")
+        }
+
         // LWJGL names BSD-3-Clause only by the URL of its own licence page, without an SPDX id.
         allowUrl("https://www.lwjgl.org/license") {
             because("BSD-3-Clause")

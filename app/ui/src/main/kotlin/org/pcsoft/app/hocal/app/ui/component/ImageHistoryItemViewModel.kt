@@ -18,12 +18,15 @@ import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.Timeline
 import javafx.beans.binding.Bindings
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.util.Duration
 import org.pcsoft.app.hocal.app.util.ageBetween
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
@@ -53,6 +56,13 @@ class ImageHistoryItemViewModel : ViewModel {
 
     /** The version shown; writable from outside, `null` for none. */
     val entry: ObjectProperty<HistoryEntryModel?> = SimpleObjectProperty(this, "entry")
+
+    /** When the preview of a video moves; handed in from outside. */
+    val videoPreviewMode: ObjectProperty<VideoPreviewMode> =
+        SimpleObjectProperty(this, "videoPreviewMode", VideoPreviewMode.HOVER)
+
+    /** Whether the mouse is over the row of the version; handed in from outside. */
+    val hovered: BooleanProperty = SimpleBooleanProperty(this, "hovered")
 
     // Counted up whenever the age has to be read again.
     private val ticks = SimpleIntegerProperty()

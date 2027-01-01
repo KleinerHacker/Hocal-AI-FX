@@ -16,6 +16,8 @@ import javafx.beans.property.ReadOnlyDoubleProperty
 import javafx.beans.property.ReadOnlyDoubleWrapper
 import javafx.beans.property.ReadOnlyIntegerProperty
 import javafx.beans.property.ReadOnlyIntegerWrapper
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import org.slf4j.LoggerFactory
@@ -45,6 +47,10 @@ object AppSettings {
     private val hoverZoomValue = ReadOnlyDoubleWrapper(this, "hoverZoom", AppearanceSettings.DEFAULT_HOVER_ZOOM)
     private val historyRefreshSecondsValue =
         ReadOnlyIntegerWrapper(this, "historyRefreshSeconds", AppearanceSettings.DEFAULT_HISTORY_REFRESH_SECONDS)
+    private val galleryVideoPreviewValue =
+        ReadOnlyObjectWrapper(this, "galleryVideoPreview", AppearanceSettings.DEFAULT_VIDEO_PREVIEW)
+    private val historyVideoPreviewValue =
+        ReadOnlyObjectWrapper(this, "historyVideoPreview", AppearanceSettings.DEFAULT_VIDEO_PREVIEW)
     private val imageEditorZoomStepValue =
         ReadOnlyDoubleWrapper(this, "imageEditorZoomStep", ImageEditorSettings.DEFAULT_ZOOM_STEP)
 
@@ -65,6 +71,12 @@ object AppSettings {
 
     /** How often, in seconds, the age of the versions in a history is brought up to date. */
     val historyRefreshSecondsProperty: ReadOnlyIntegerProperty = historyRefreshSecondsValue.readOnlyProperty
+
+    /** When the previews of videos in the gallery move. */
+    val galleryVideoPreviewProperty: ReadOnlyObjectProperty<VideoPreviewMode> = galleryVideoPreviewValue.readOnlyProperty
+
+    /** When the previews of videos in a history move. */
+    val historyVideoPreviewProperty: ReadOnlyObjectProperty<VideoPreviewMode> = historyVideoPreviewValue.readOnlyProperty
 
     /** By how much one step changes the zoom of the picture in the image editor, 0.1 for 10 %. */
     val imageEditorZoomStepProperty: ReadOnlyDoubleProperty = imageEditorZoomStepValue.readOnlyProperty
@@ -94,6 +106,8 @@ object AppSettings {
         tileScaleValue.set(settings.appearance.tileScale)
         hoverZoomValue.set(settings.appearance.hoverZoom)
         historyRefreshSecondsValue.set(settings.appearance.historyRefreshSeconds)
+        galleryVideoPreviewValue.set(settings.appearance.galleryVideoPreview)
+        historyVideoPreviewValue.set(settings.appearance.historyVideoPreview)
         imageEditorZoomStepValue.set(settings.imageEditor.zoomStep)
     }
 
@@ -126,6 +140,8 @@ object AppSettings {
      * @param tileScale scale factor of a tile of the gallery
      * @param hoverZoom zoom factor of the tile under the mouse
      * @param historyRefreshSeconds how often, in seconds, the age of the versions in a history is brought up to date
+     * @param galleryVideoPreview when the previews of videos in the gallery move
+     * @param historyVideoPreview when the previews of videos in a history move
      * @param imageEditorZoomStep by how much one step changes the zoom of the picture in the image editor
      * @param clearRecent whether both lists of recent files are emptied, with the same write
      */
@@ -136,6 +152,8 @@ object AppSettings {
         historyRefreshSeconds: Int = historyRefreshSecondsValue.get(),
         imageEditorZoomStep: Double = imageEditorZoomStepValue.get(),
         clearRecent: Boolean = false,
+        galleryVideoPreview: VideoPreviewMode = galleryVideoPreviewValue.get(),
+        historyVideoPreview: VideoPreviewMode = historyVideoPreviewValue.get(),
     ) {
         val maximum = maxOpenRecent.coerceAtLeast(GeneralSettings.MIN_MAX_OPEN_RECENT)
         maxOpenRecentValue.set(maximum)
@@ -149,6 +167,8 @@ object AppSettings {
                 AppearanceSettings.MAX_HISTORY_REFRESH_SECONDS,
             ),
         )
+        galleryVideoPreviewValue.set(galleryVideoPreview)
+        historyVideoPreviewValue.set(historyVideoPreview)
         imageEditorZoomStepValue.set(
             imageEditorZoomStep.coerceIn(ImageEditorSettings.MIN_ZOOM_STEP, ImageEditorSettings.MAX_ZOOM_STEP),
         )
@@ -189,7 +209,13 @@ object AppSettings {
                     recentlySavedFiles.map(Path::toString),
                     maxOpenRecentValue.get(),
                 ),
-                AppearanceSettings(tileScaleValue.get(), hoverZoomValue.get(), historyRefreshSecondsValue.get()),
+                AppearanceSettings(
+                    tileScaleValue.get(),
+                    hoverZoomValue.get(),
+                    historyRefreshSecondsValue.get(),
+                    galleryVideoPreviewValue.get(),
+                    historyVideoPreviewValue.get(),
+                ),
                 ImageEditorSettings(imageEditorZoomStepValue.get()),
             ),
         )

@@ -18,7 +18,7 @@ so that a large project does not render its previews again at every opening.
 * `lib/fx-model` - `ProjectManager.thumbnail(entry)`, `entriesWithoutThumbnail`, `entriesWithPendingThumbnail`,
   `ThumbnailState`, `HistoryEntryModel.thumbnailStateProperty`; internal `ProjectThumbnails` and `HistoryEntryList`
 * `app/ui` - `ui.component.EntryThumbnail` (gallery tile and history row), `ui.component.PictureView`,
-  `ui.component.provider.thumbnail` (`ThumbnailRenderer`, `ImageThumbnailRenderer`)
+  `ui.component.provider.thumbnail` (`ThumbnailRenderer`, `ImageThumbnailRenderer`, `VideoThumbnailRenderer` with `ui.component.VideoPreview`)
 
 ### File format
 
@@ -58,7 +58,7 @@ so that a large project does not render its previews again at every opening.
 * The box of 256 x 72 pixels is smaller than a tile (132 x 142, scaled up to 1.875 times), so a picture in the gallery is
   enlarged and looks soft
 * Only pictures and videos get thumbnails; other media show the icon of their type
-* The preview of a video is stored but not shown yet; its tile shows the icon of a video
+* The preview of a video is shown in gallery and history, animated as the settings say (`never`, `hover`, `always`)
 * Since creating marks nothing as modified, the thumbnails of an opened file are only kept if it is saved for another
   reason; otherwise they are created again at the next opening
 * One picture is created at a time; neither the time for a large project nor the growth of the file is measured

@@ -53,6 +53,7 @@ import org.pcsoft.app.hocal.app.data.ImageEditorWindowGroups
 import org.pcsoft.app.hocal.app.data.ImageEditorWindowStatus
 import org.pcsoft.app.hocal.app.data.ImageEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.StatusStore
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.component.ImageFilterButton
@@ -645,6 +646,23 @@ class ImageEditorWindowIT {
         fx { AppSettings.apply(historyRefreshSeconds = 45) }
 
         assertEquals(Duration.seconds(45.0), history.refreshInterval)
+    }
+
+    /**
+     * Use case: the history list follows the setting of the history for the previews of videos, not the one of the
+     * gallery, also when it is changed while the window is open.
+     */
+    @Test
+    fun historyFollowsItsVideoPreviewSetting() {
+        open()
+        val history = node("pnlHistory") as ImageHistoryPanel
+        assertEquals(VideoPreviewMode.HOVER, history.videoPreviewModeProperty.get())
+
+        fx { AppSettings.apply(galleryVideoPreview = VideoPreviewMode.NEVER) }
+        assertEquals(VideoPreviewMode.HOVER, history.videoPreviewModeProperty.get())
+
+        fx { AppSettings.apply(historyVideoPreview = VideoPreviewMode.ALWAYS) }
+        assertEquals(VideoPreviewMode.ALWAYS, history.videoPreviewModeProperty.get())
     }
 
     /**

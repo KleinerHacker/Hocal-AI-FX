@@ -15,9 +15,11 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
 import javafx.fxml.FXML
+import javafx.beans.property.ObjectProperty
 import javafx.fxml.Initializable
 import javafx.scene.Node
 import javafx.scene.control.Button
+import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.Slider
@@ -26,6 +28,8 @@ import javafx.scene.control.TextFormatter
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.Pane
+import javafx.util.StringConverter
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.util.window
 import java.net.URL
 import java.util.ResourceBundle
@@ -72,6 +76,12 @@ class SettingsWindowView : FxmlView<SettingsWindowViewModel>, Initializable {
     private lateinit var lblHistoryRefresh: Label
 
     @FXML
+    private lateinit var cmbGalleryVideo: ComboBox<VideoPreviewMode>
+
+    @FXML
+    private lateinit var cmbHistoryVideo: ComboBox<VideoPreviewMode>
+
+    @FXML
     private lateinit var sldZoomStep: Slider
 
     @FXML
@@ -112,6 +122,9 @@ class SettingsWindowView : FxmlView<SettingsWindowViewModel>, Initializable {
         lblHistoryRefresh.textProperty().bind(viewModel.historyRefreshText)
         lblZoomStep.textProperty().bind(viewModel.zoomStepText)
 
+        bindVideoPreview(cmbGalleryVideo, viewModel.galleryVideoPreview)
+        bindVideoPreview(cmbHistoryVideo, viewModel.historyVideoPreview)
+
         btnOk.disableProperty().bind(viewModel.okDisabled)
 
         // The list consumes Escape and Enter itself, so they never reach the cancel and the default button.
@@ -127,6 +140,18 @@ class SettingsWindowView : FxmlView<SettingsWindowViewModel>, Initializable {
                 btnOk.fire()
             }
         }
+    }
+
+    // The entries are the values themselves, shown by their localized names.
+    private fun bindVideoPreview(list: ComboBox<VideoPreviewMode>, mode: ObjectProperty<VideoPreviewMode>) {
+        list.converter = object : StringConverter<VideoPreviewMode>() {
+            override fun toString(value: VideoPreviewMode?): String = value?.let(viewModel::videoPreviewText).orEmpty()
+
+            override fun fromString(text: String?): VideoPreviewMode? =
+                list.items.firstOrNull { viewModel.videoPreviewText(it) == text }
+        }
+        list.items.setAll(VideoPreviewMode.entries)
+        list.valueProperty().bindBidirectional(mode)
     }
 
     @FXML

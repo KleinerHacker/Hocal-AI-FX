@@ -65,6 +65,9 @@ dependencies {
 
     implementation("org.controlsfx:controlsfx:11.2.5")
     implementation("de.saxsys:mvvmfx:1.8.0")
+
+    // Reads the animated WebP previews of videos; only javax.imageio is used in the code, which finds it as a service.
+    runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
     // The window frame (ChromePane) and the ribbon (FXMenuPane) of the main window; the library has no module descriptor.
     implementation("org.pcsoft.framework:panelium:0.5.3")
 
@@ -273,6 +276,13 @@ jlink {
     // there - the merged descriptor requires both and javac reports them as not found. Naming them
     // here copies their JARs into the staging directory, so the descriptor resolves.
     addExtraDependencies("javafx", "kotlin")
+
+    // The generated descriptor provides the ImageIO services of the WebP reader but does not require the module that
+    // declares them, so it is added to what the plugin derives.
+    mergedModule {
+        additive = true
+        requires("java.desktop")
+    }
 
     imageZip.set(layout.buildDirectory.file("/distributions/hocal-ui-image-${javafx.platform.classifier}.zip"))
     // Log4j 2 is found only through the service loader of SLF4J, so nothing requires its modules and jlink would

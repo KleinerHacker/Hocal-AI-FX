@@ -16,6 +16,7 @@ import javafx.beans.binding.BooleanBinding
 import javafx.scene.Scene
 import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
+import javafx.scene.shape.Rectangle
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -25,7 +26,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 
 /**
- * Tests of [showingBinding]: the binding is `true` only while the node is really on screen, for all three ways
+ * Tests of [showingBinding] and [isInView]. The binding is `true` only while the node is really on screen, for all three ways
  * off screen, and a listener on it notices every change.
  */
 @ExtendWith(ApplicationExtension::class)
@@ -130,5 +131,42 @@ class FxNodesTest {
         robot.interact { stage.show() }
         assertTrue(showing.get())
         assertEquals(true, events.last())
+    }
+    /**
+     * Use case: a node that is shown inside the window is in view; without a scene or inside an invisible parent it is
+     * not.
+     *
+     * @param robot the robot that runs the change on the Java FX thread
+     */
+    @Test
+    fun visibleNodeInTheWindowIsInView(robot: FxRobot) {
+        assertTrue(node.isInView())
+        assertFalse(Pane().apply { setPrefSize(10.0, 10.0) }.isInView())
+
+        robot.interact { root.isVisible = false }
+
+        assertFalse(node.isInView())
+    }
+
+    /**
+     * Use case: a node that is moved out of the window, or out of what a parent with a clip lets through, is not in
+     * view.
+     *
+     * @param robot the robot that runs the change on the Java FX thread
+     */
+    @Test
+    fun movedAwayNodeIsNotInView(robot: FxRobot) {
+        robot.interact { node.translateX = 1000.0 }
+        assertFalse(node.isInView())
+
+        robot.interact {
+            node.translateX = 150.0
+            root.applyCss()
+            root.layout()
+        }
+        assertTrue(node.isInView())
+
+        robot.interact { root.clip = Rectangle(100.0, 100.0) }
+        assertFalse(node.isInView())
     }
 }

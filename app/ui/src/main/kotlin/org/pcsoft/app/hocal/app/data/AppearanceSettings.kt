@@ -21,12 +21,16 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  * @property tileScale scale factor of a tile of the gallery
  * @property hoverZoom zoom factor of the tile under the mouse, relative to the size of the tile
  * @property historyRefreshSeconds how often, in seconds, the age of the versions in a history is brought up to date
+ * @property galleryVideoPreview when the previews of videos in the gallery move
+ * @property historyVideoPreview when the previews of videos in a history move
  */
-@JsonPropertyOrder("tileScale", "hoverZoom", "historyRefreshSeconds")
+@JsonPropertyOrder("tileScale", "hoverZoom", "historyRefreshSeconds", "galleryVideoPreview", "historyVideoPreview")
 data class AppearanceSettings(
     @get:JsonProperty("tileScale") val tileScale: Double = DEFAULT_TILE_SCALE,
     @get:JsonProperty("hoverZoom") val hoverZoom: Double = DEFAULT_HOVER_ZOOM,
     @get:JsonProperty("historyRefreshSeconds") val historyRefreshSeconds: Int = DEFAULT_HISTORY_REFRESH_SECONDS,
+    @get:JsonProperty("galleryVideoPreview") val galleryVideoPreview: VideoPreviewMode = DEFAULT_VIDEO_PREVIEW,
+    @get:JsonProperty("historyVideoPreview") val historyVideoPreview: VideoPreviewMode = DEFAULT_VIDEO_PREVIEW,
 ) {
 
     companion object {
@@ -57,6 +61,9 @@ data class AppearanceSettings(
         /** Longest interval of the age in a history, in seconds. */
         const val MAX_HISTORY_REFRESH_SECONDS = 60
 
+        /** Default of when the preview of a video moves. */
+        val DEFAULT_VIDEO_PREVIEW = VideoPreviewMode.HOVER
+
         /** Reads the category; every missing or unusable value has its default, every other is kept within its limits. */
         internal fun of(document: AppearanceDocument?, problems: MutableList<String>) = AppearanceSettings(
             tileScale = document?.tileScale
@@ -69,6 +76,15 @@ data class AppearanceSettings(
                 MIN_HISTORY_REFRESH_SECONDS,
                 MAX_HISTORY_REFRESH_SECONDS,
             ) ?: DEFAULT_HISTORY_REFRESH_SECONDS,
+            galleryVideoPreview = mode(document?.galleryVideoPreview, "appearance.galleryVideoPreview", problems),
+            historyVideoPreview = mode(document?.historyVideoPreview, "appearance.historyVideoPreview", problems),
         )
+
+        private fun mode(text: String?, key: String, problems: MutableList<String>): VideoPreviewMode {
+            if (text == null) return DEFAULT_VIDEO_PREVIEW
+            return VideoPreviewMode.entries.firstOrNull { it.key == text } ?: DEFAULT_VIDEO_PREVIEW.also {
+                problems += "Value $text of key '$key' is unknown and is replaced by ${it.key}"
+            }
+        }
     }
 }

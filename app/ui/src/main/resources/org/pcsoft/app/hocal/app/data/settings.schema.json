@@ -53,7 +53,7 @@
       "type": "object",
       "description": "Category \"Appearance\".",
       "additionalProperties": false,
-      "required": ["tileScale", "hoverZoom", "historyRefreshSeconds"],
+      "required": ["tileScale", "hoverZoom", "historyRefreshSeconds", "galleryVideoPreview", "historyVideoPreview"],
       "properties": {
         "tileScale": {
           "type": "number",
@@ -75,6 +75,16 @@
           "maximum": 60,
           "default": 30,
           "description": "How often, in seconds, the age of the versions in a history is brought up to date."
+        },
+        "galleryVideoPreview": {
+          "enum": ["never", "hover", "always"],
+          "default": "hover",
+          "description": "When the previews of videos in the gallery move."
+        },
+        "historyVideoPreview": {
+          "enum": ["never", "hover", "always"],
+          "default": "hover",
+          "description": "When the previews of videos in a history move."
         }
       }
     },

@@ -58,6 +58,8 @@ class ImageHistoryItemView : FxmlView<ImageHistoryItemViewModel>, Initializable 
         lblAge.textProperty().bind(viewModel.age)
         tipCreated.textProperty().bind(viewModel.created)
         thbEntry.entryProperty.bind(viewModel.entry)
+        thbEntry.videoPreviewModeProperty.bind(viewModel.videoPreviewMode)
+        thbEntry.hoveredProperty.bind(viewModel.hovered)
 
         showing = pnlRoot.showingBinding()
         showing.addListener { _, _, onScreen -> if (onScreen) viewModel.onShow() else viewModel.onHide() }

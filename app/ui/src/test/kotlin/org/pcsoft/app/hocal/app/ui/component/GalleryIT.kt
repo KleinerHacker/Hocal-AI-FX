@@ -17,6 +17,7 @@ import java.nio.file.Path
 import java.nio.file.Files
 import org.junit.jupiter.api.io.TempDir
 import javafx.event.EventHandler
+import org.pcsoft.app.hocal.app.data.VideoPreviewMode
 import org.pcsoft.app.hocal.app.ui.DragSupport
 import javafx.event.Event
 import javafx.geometry.Orientation
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.HocalIcon
+import org.pcsoft.app.hocal.app.ui.VideoSupport
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.LONG_NAME
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.folder
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.icon
@@ -46,9 +48,14 @@ import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.thumbnail
 import org.pcsoft.app.hocal.app.ui.component.GalleryTestData.project
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.fx
 import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onImported
+import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectContainerModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.fx.model.project.ProjectProperty
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -910,5 +917,52 @@ class GalleryIT {
         click(tile(sample.mediaModels[2]), 2)
 
         assertTrue(activated.isEmpty())
+    }
+
+    /**
+     * Use case: the tile of a video shows its preview, which moves as the mode of the gallery says: while the mouse is
+     * over the tile at first, never, or always.
+     *
+     * @param robot the robot that moves the mouse
+     * @param directory where the video is made
+     */
+    @Test
+    fun videoTileMovesAsTheModeSays(robot: FxRobot, @TempDir directory: Path) {
+        val programs = VideoSupport.programs()
+        val file = VideoSupport.video(programs, directory, "clip.mp4")
+        fx {
+            ProjectManager.reset()
+            ProjectManager.videoTools = VideoTools(programs)
+        }
+        try {
+            onImported(file) {}
+            awaitThumbnails()
+            fx { component.folderProperty.set(ProjectManager.projectProperty) }
+            layoutPass()
+            val tile = tiles().single()
+            fun animated(): Boolean =
+                onFx { ((tile.lookup("#pnlContent") as StackPane).children.single() as VideoPreview).animated }
+            robot.moveTo(stage.x + 600.0, stage.y + 400.0)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertFalse(animated())
+
+            robot.moveTo(tile)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertTrue(animated())
+
+            fx { component.videoPreviewModeProperty.set(VideoPreviewMode.NEVER) }
+            assertFalse(animated())
+
+            fx { component.videoPreviewModeProperty.set(VideoPreviewMode.ALWAYS) }
+            robot.moveTo(stage.x + 600.0, stage.y + 400.0)
+            WaitForAsyncUtils.waitForFxEvents()
+            assertTrue(animated())
+        } finally {
+            fx {
+                component.folderProperty.set(sample)
+                ProjectManager.videoTools = null
+                ProjectManager.reset()
+            }
+        }
     }
 }

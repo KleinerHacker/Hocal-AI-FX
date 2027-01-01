@@ -224,6 +224,7 @@ class GalleryView : FxmlView<GalleryViewModel>, Initializable {
                     it.maxWidthProperty().bind(tileWidth)
                     it.maxHeightProperty().bind(tileHeight)
                     it.hoverZoomProperty.bind(viewModel.hoverZoom)
+                    it.videoPreviewModeProperty.bind(viewModel.videoPreviewMode)
                     it.mediaProperty.set(medium)
                     it.selectedProperty.bind(Bindings.createBooleanBinding({ medium in viewModel.selection }, viewModel.selection))
                     it.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event -> showContextMenu(it, medium, event) }
