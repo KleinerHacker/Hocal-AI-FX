@@ -786,7 +786,7 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
     @FXML
     private fun onActivateMedia(event: MediaActivateEvent) {
         // Without FFmpeg a video cannot be played, so no window is opened for it.
-        if (event.medium.isVideo && !viewModel.videoAvailable) {
+        if (event.medium.isVideo && !viewModel.videoPlayable) {
             HocalDialog.error(pnlRoot.window, bundle.getString("window.main.error.videoUnavailable"))
             return
         }
