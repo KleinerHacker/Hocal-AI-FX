@@ -208,7 +208,7 @@
       "type": "object",
       "description": "State of the video window, taken from the one closed last. Missing until one was closed.",
       "additionalProperties": false,
-      "required": ["bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop"],
+      "required": ["bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop", "playRange"],
       "properties": {
         "bounds": {
           "$ref": "#/$defs/videoEditorWindowBounds"
@@ -238,6 +238,11 @@
           "type": "boolean",
           "default": false,
           "description": "Whether a video starts again at its end."
+        },
+        "playRange": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether only the marked range of a video is played."
         }
       }
     },

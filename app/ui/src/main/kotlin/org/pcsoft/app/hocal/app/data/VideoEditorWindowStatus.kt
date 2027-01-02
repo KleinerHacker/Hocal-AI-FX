@@ -26,8 +26,9 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder
  * @property groups the open group of each operation panel
  * @property volume how loud the sound is, from 0.0 (silent) to 1.0 (as recorded)
  * @property loop `true` if a video starts again at its end
+ * @property playRange `true` if only the marked range of a video is played
  */
-@JsonPropertyOrder("bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop")
+@JsonPropertyOrder("bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop", "playRange")
 data class VideoEditorWindowStatus(
     @get:JsonProperty("bounds") val bounds: WindowBounds = WindowBounds(null, null, DEFAULT_WIDTH, DEFAULT_HEIGHT),
     @get:JsonProperty("maximized") val maximized: Boolean = false,
@@ -36,6 +37,7 @@ data class VideoEditorWindowStatus(
     @get:JsonProperty("groups") val groups: VideoEditorWindowGroups = VideoEditorWindowGroups(),
     @get:JsonProperty("volume") val volume: Double = DEFAULT_VOLUME,
     @get:JsonProperty("loop") val loop: Boolean = false,
+    @get:JsonProperty("playRange") val playRange: Boolean = false,
 ) {
 
     /** Sizes, defaults and reading of the status. */
@@ -74,6 +76,7 @@ data class VideoEditorWindowStatus(
             groups = VideoEditorWindowGroups(document?.groups?.tools, document?.groups?.filters),
             volume = document?.volume?.limited("videoEditorWindow.volume", problems, 0.0, 1.0) ?: DEFAULT_VOLUME,
             loop = document?.loop ?: false,
+            playRange = document?.playRange ?: false,
         )
     }
 }

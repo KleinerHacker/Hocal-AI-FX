@@ -21,6 +21,7 @@ import org.pcsoft.app.hocal.model.project.Project
 import org.pcsoft.app.hocal.model.project.ProjectInfo
 import org.pcsoft.app.hocal.model.project.ProjectMedia
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
 import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.pcsoft.app.hocal.model.project.history.GrayscaleFilterSettings
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
@@ -218,5 +219,26 @@ class HistoryDataManifestTest {
         assertRejected("type: crop", "x: 0", "y: 0", "width: 0", "height: 480")
         assertRejected("type: crop", "x: 0", "y: 0", "width: \"640\"", "height: 480")
         assertRejected("type: crop", "x: 0", "y: 0", "width: 640.5", "height: 480")
+    }
+
+    /** Use case: trim data is written with its two times and read back equal. */
+    @Test
+    fun `trim data round trips`() {
+        val yaml = assertRoundTrip(project(TrimEntryData(0, 5_000_000_000), "Trim"))
+
+        assertTrue(yaml.contains("startMillis: 0"), yaml)
+        assertTrue(yaml.contains("endMillis: 5000000000"), yaml)
+    }
+
+    /** Use case: trim data with a missing, empty, negative, backwards or fractional time is rejected. */
+    @Test
+    fun `faulty trim data is rejected`() {
+        assertRejected("type: trim", "startMillis: 0")
+        assertRejected("type: trim", "endMillis: 10")
+        assertRejected("type: trim", "startMillis: null", "endMillis: 10")
+        assertRejected("type: trim", "startMillis: -1", "endMillis: 10")
+        assertRejected("type: trim", "startMillis: 10", "endMillis: 10")
+        assertRejected("type: trim", "startMillis: \"0\"", "endMillis: 10")
+        assertRejected("type: trim", "startMillis: 0", "endMillis: 10.5")
     }
 }

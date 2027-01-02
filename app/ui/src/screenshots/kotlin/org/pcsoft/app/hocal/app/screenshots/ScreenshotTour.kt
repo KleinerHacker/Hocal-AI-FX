@@ -317,10 +317,32 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
             play.isDisabled.not() && (view.lookup("#imgFrame") as ImageView).image != null
         }
         fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
+        // A marked range of the video enables the tool to trim it.
+        mark(window, 0.25)
+        mark(window, 0.7)
+        fx.await("the marked range") { (window.scene.lookup("#operation-trim") as Button).isDisabled.not() }
         fx.picture(window, "video-editor")
         // The button of the background actions is there only while one is open.
         holdingEdit(medium) { fx.picture(window, "video-editor-busy") }
         fx.run { window.hide() }
+        fx.settle()
+    }
+
+    // Clicks with Ctrl on the timeline of the video window, at the given share of its width.
+    private fun mark(window: Window, share: Double) {
+        val slider = fx.node(window.scene, "sldPosition")
+        fx.run {
+            val place = slider.localToScene(slider.layoutBounds.width * share, slider.layoutBounds.height / 2)
+            listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED).forEach { type ->
+                Event.fireEvent(
+                    slider,
+                    MouseEvent(
+                        type, place.x, place.y, place.x, place.y, MouseButton.PRIMARY, 1, false, true, false, false,
+                        type == MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null,
+                    ),
+                )
+            }
+        }
         fx.settle()
     }
 

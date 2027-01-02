@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.shape.Rectangle?>
+
+<fx:root type="javafx.scene.layout.StackPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.VideoTimelineView"
+         fx:id="pnlRoot" styleClass="video-timeline" stylesheets="@VideoTimelineView.css">
+    <Slider fx:id="sldPosition" max="0.0"/>
+    <!-- Above the slider but not in its way; the marks are placed by the view. -->
+    <Pane fx:id="pnlMarks" mouseTransparent="true">
+        <Rectangle fx:id="rctRange" styleClass="video-timeline-range" managed="false" visible="false"/>
+        <Rectangle fx:id="rctStart" styleClass="video-timeline-mark" width="3.0" managed="false" visible="false"/>
+        <Rectangle fx:id="rctEnd" styleClass="video-timeline-mark" width="3.0" managed="false" visible="false"/>
+    </Pane>
+</fx:root>

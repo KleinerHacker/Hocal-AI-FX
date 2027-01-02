@@ -32,12 +32,13 @@ import java.util.ResourceBundle
  * the number and the size of its versions and lists the background actions of the medium.
  *
  * The window shows the newest version of the medium; the video opens paused and does not loop. The space key plays and
- * pauses from anywhere in the window. It has no owner and is not modal, so it has an entry of its own in the task bar.
+ * pauses from anywhere in the window. The timeline of the bar marks a range with Ctrl and two clicks: the video can be
+ * limited to it, and the tool "Trim" keeps only this range as a new version. It has no owner and is not modal, so it has an entry of its own in the task bar.
  * The [media] is set before the window is shown; a medium that is moved within the project is given to it again as its
  * new model, which does not restart the video.
  *
- * Position, size, maximized state, the three dividers, the chosen tab, the open group of filters and the volume are
- * remembered, see [VideoEditorWindowStatus]: the window reads them when it is built and writes them when it is closed.
+ * Position, size, maximized state, the three dividers, the chosen tab, the open group of filters, the volume, the loop
+ * and whether only the marked range is played are remembered, see [VideoEditorWindowStatus]: the window reads them when it is built and writes them when it is closed.
  * There is one state for all video windows, so the one closed last wins. Without a remembered state the window is
  * 1200 x 800.
  *

@@ -18,7 +18,7 @@ import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
-import javafx.scene.control.ToggleButton
+import javafx.scene.control.Button
 import javafx.scene.control.Tooltip
 import org.pcsoft.app.hocal.app.ui.HocalIcon
 import java.net.URL
@@ -27,7 +27,7 @@ import java.util.ResourceBundle
 /** View living in the component itself (`fx:root`); icon and tooltip follow the operation. */
 class VideoOperationButtonView : FxmlView<VideoOperationButtonViewModel>, Initializable {
     @FXML
-    private lateinit var btnRoot: ToggleButton
+    private lateinit var btnRoot: Button
 
     @FXML
     private lateinit var icoIcon: HocalIcon

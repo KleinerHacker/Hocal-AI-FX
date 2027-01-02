@@ -17,18 +17,32 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowStatus
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
+import org.pcsoft.app.hocal.app.ui.VideoSupport
+import org.pcsoft.app.hocal.app.ui.component.MediaTestData.medium
+import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
+import org.pcsoft.app.hocal.video.VideoRange
+import org.pcsoft.app.hocal.video.VideoTools
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.time.Duration
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 /**
  * Tests of [VideoEditorWindowController]: the content of the versions and the state of the window, without the window.
@@ -41,6 +55,8 @@ class VideoEditorWindowControllerTest {
     private lateinit var directory: Path
 
     private val controller = VideoEditorWindowController()
+    private val failures = LinkedBlockingQueue<VideoEditFailure>()
+    private var previous: VideoTools? = null
 
     /**
      * Loads the project file of the test resources through the project manager.
@@ -51,6 +67,7 @@ class VideoEditorWindowControllerTest {
     @Suppress("UNUSED_PARAMETER")
     fun start(stage: Stage) {
         ProjectManager.reset()
+        previous = ProjectManager.videoTools
         val file = Files.createTempFile("hocal-video-editor", ".hai")
         VideoEditorWindowControllerTest::class.java.getResourceAsStream("/fixtures/images.hai")!!.use {
             Files.copy(it, file, StandardCopyOption.REPLACE_EXISTING)
@@ -59,10 +76,87 @@ class VideoEditorWindowControllerTest {
         Files.delete(file)
     }
 
-    /** Leaves an empty project behind. */
+    /** Restores the tools and leaves an empty project behind. */
     @AfterEach
     fun cleanUp() {
-        onFx { ProjectManager.reset() }
+        awaitThumbnails()
+        onFx {
+            ProjectManager.reset()
+            ProjectManager.videoTools = previous
+        }
+    }
+
+    private fun trim(medium: ProjectMediaModel) = onFx {
+        val range = VideoRange(Duration.ofMillis(500), Duration.ofMillis(1500))
+        controller.trim(medium, range, "Trim") { failures.add(it) }
+    }
+
+    private fun picture(): ProjectMediaModel =
+        onFx { ProjectManager.projectProperty.mediaModels.first { it.name == "Picture" } }
+
+    /** Use case: a trim is computed in the background and becomes the next version of the medium. */
+    @Test
+    fun aTrimBecomesTheNextVersion() {
+        val programs = VideoSupport.programs()
+        onFx { ProjectManager.videoTools = VideoTools(programs) }
+        val file = VideoSupport.video(programs, directory, "Clip.mp4", seconds = 2)
+        ProjectManagerSupport.import(ProjectManager.projectProperty, listOf(file))
+        val medium = onFx { ProjectManager.projectProperty.mediaModels.first { it.name == "Clip" } }
+
+        trim(medium)
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
+            onFx { AsyncTasks.tasks.none { it.priority == TaskPriority.MEDIUM } }
+        }
+
+        assertTrue(failures.isEmpty()) { "${failures.peek()}" }
+        val version = onFx { medium.historyModels.last() }
+        assertEquals(2, onFx { medium.historyModels.size })
+        assertEquals("Trim", onFx { version.name })
+        assertEquals("mp4", onFx { version.extension })
+        assertEquals(TrimEntryData(500, 1500), onFx { version.data })
+        assertTrue(onFx { ProjectManager.contentSize(version) } > 0)
+    }
+
+    /** Use case: what cannot be cut is reported and counted as failed; nothing is stored. */
+    @Test
+    fun aFailedTrimIsReportedAndCounted() {
+        val programs = VideoSupport.programs()
+        onFx { ProjectManager.videoTools = VideoTools(programs) }
+        val medium = picture()
+        val versions = onFx { medium.historyModels.size }
+        val failed = VideoEditorWindowController.failedEdits
+
+        trim(medium)
+        val failure = checkNotNull(failures.poll(30, TimeUnit.SECONDS)) { "The failure was not reported" }
+
+        assertTrue(failure is VideoEditFailure.Failed)
+        assertEquals(failed + 1, VideoEditorWindowController.failedEdits)
+        assertEquals(versions, onFx { medium.historyModels.size })
+    }
+
+    /** Use case: without FFmpeg a trim is reported at once. */
+    @Test
+    fun withoutFfmpegATrimFails() {
+        onFx { ProjectManager.videoTools = null }
+
+        trim(picture())
+
+        assertEquals(VideoEditFailure.Failed(""), failures.poll())
+    }
+
+    /** Use case: a medium with as many versions as allowed takes no further one; this is reported at once. */
+    @Test
+    fun aFullMediumTakesNoFurtherVersion() {
+        val full = onFx {
+            ProjectManager.videoTools = VideoTools(directory)
+            val project = ProjectManager.projectProperty
+            project.media = project.media + medium(700, "Full", *Array(1000) { "mp4" })
+            project.mediaModels.first { it.name == "Full" }
+        }
+
+        trim(full)
+
+        assertEquals(VideoEditFailure.Full, failures.poll())
     }
 
     /**

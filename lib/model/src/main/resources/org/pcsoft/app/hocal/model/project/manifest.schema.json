@@ -180,6 +180,9 @@
         },
         {
           "$ref": "#/$defs/cropData"
+        },
+        {
+          "$ref": "#/$defs/trimData"
         }
       ],
       "description": "The concrete data of one history entry. The property 'type' names the kind; a type unknown to the reader is a structural fault, there is no plugin mechanism for further kinds."
@@ -362,6 +365,33 @@
         }
       },
       "description": "A version that was cut out of another one."
+    },
+    "trimData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "startMillis",
+        "endMillis"
+      ],
+      "properties": {
+        "type": {
+          "const": "trim"
+        },
+        "startMillis": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "description": "Where the kept part begins in the video that was cut, in milliseconds."
+        },
+        "endMillis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807,
+          "description": "Where the kept part ends in the video that was cut, in milliseconds."
+        }
+      },
+      "description": "A part of the time of another video."
     }
   }
 }

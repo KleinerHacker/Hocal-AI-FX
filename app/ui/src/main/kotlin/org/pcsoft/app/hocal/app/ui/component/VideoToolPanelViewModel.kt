@@ -13,6 +13,18 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.ObjectProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
+import javafx.event.ActionEvent
+import javafx.event.EventHandler
 
-/** View model of [VideoToolPanel]. It has no state yet. */
-class VideoToolPanelViewModel : ViewModel
+/** View model of [VideoToolPanel]: what the tools can do and whom they ask. */
+class VideoToolPanelViewModel : ViewModel {
+    /** Whether the tool "Trim" cannot be used. */
+    val trimDisabled: BooleanProperty = SimpleBooleanProperty(this, "trimDisabled")
+
+    /** Called when the user asks to trim the video. */
+    val onTrim: ObjectProperty<EventHandler<ActionEvent>?> = SimpleObjectProperty(this, "onTrim")
+}

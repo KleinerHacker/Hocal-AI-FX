@@ -29,6 +29,7 @@ object TaskKinds {
     const val PASTE: String = "paste"
     const val FILTER: String = "filter"
     const val CROP: String = "crop"
+    const val TRIM: String = "trim"
     const val THUMBNAIL: String = "thumbnail"
     const val CLEANUP: String = "cleanup"
 }

@@ -28,6 +28,7 @@ import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.player.VideoFrame
@@ -57,6 +58,9 @@ class VideoViewViewModel : ViewModel {
 
     /** Whether the video starts again at its end. */
     val loop: BooleanProperty = SimpleBooleanProperty(this, "loop")
+
+    /** The part of the video that is played, `null` for the whole video. */
+    val range: ObjectProperty<VideoRange?> = SimpleObjectProperty(this, "range")
 
     private val stateWrapper = ReadOnlyObjectWrapper<VideoPlayerState?>(this, "state")
 
@@ -108,6 +112,7 @@ class VideoViewViewModel : ViewModel {
         }
         volume.addListener { _, _, value -> player?.volume = value.toDouble() }
         loop.addListener { _, _, value -> player?.loop = value }
+        range.addListener { _, _, value -> player?.range = value }
     }
 
     /** The component came on screen: opens the video at the position it was left at. */
@@ -144,6 +149,7 @@ class VideoViewViewModel : ViewModel {
         session = opened
         player = controller.open(content, volume.get(), positionWrapper.get(), opened, opened)
         player?.loop = loop.get()
+        player?.range = range.get()
         stateWrapper.set(if (player == null) VideoPlayerState.FAILED else VideoPlayerState.OPENING)
     }
 

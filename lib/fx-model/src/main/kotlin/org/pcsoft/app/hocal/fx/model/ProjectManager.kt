@@ -545,11 +545,7 @@ object ProjectManager {
         content: ByteArray,
         data: HistoryEntryData,
     ): HistoryEntryModel {
-        checkThread()
-        checkChangingAllowed("addHistoryEntry")
-        require(containerOf(projectProperty, medium) != null) { "The medium is no part of the project" }
-        require(medium.historyModels.size < ProjectFileFormat.HISTORY_MAX_SIZE) { "The medium has too many versions" }
-        require(data !is OriginalEntryData) { "Only the first version of a medium is the original" }
+        checkEntryAllowed(medium, data)
         require(content.isNotEmpty()) { "The content is empty" }
         require(content.size <= StorageLimits().maxMediaSize) { "The content is too large" }
         val entry = HistoryEntry(extension = EDITED_EXTENSION, data = data, name = name)
@@ -560,6 +556,57 @@ object ProjectManager {
             runCatching { store.remove(entry.id) }
             throw e
         }
+        return append(medium, entry)
+    }
+
+    /**
+     * Room for the content of a new version that is too large to be held in memory, for instance a video. Whoever asks
+     * for it writes the content, on any thread, and then hands it to [addHistoryEntry] or drops it.
+     *
+     * @param maxSize the most bytes it takes; only tests pass it.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     */
+    fun stageContent(maxSize: Int = StorageLimits().maxMediaSize): StagedContent {
+        checkThread()
+        return StagedContent(store(), maxSize)
+    }
+
+    /**
+     * Adds a new version to [medium] whose content has been written into [content] before, see the other
+     * [addHistoryEntry]. Synchronous and CHANGING; the content is not read again.
+     *
+     * @param extension the kind of file the content is, for instance `mp4`.
+     * @throws IllegalArgumentException if the medium is no part of the project, has as many versions as it can hold,
+     * the data is `original`, the extension is none, or the content is not written or belongs to another project;
+     * nothing is changed then.
+     * @throws IllegalStateException if the caller is not on the FX thread.
+     * @throws OperationInProgressException if a save, an import, a load or a move runs.
+     */
+    fun addHistoryEntry(
+        medium: ProjectMediaModel,
+        name: String,
+        content: StagedContent,
+        extension: String,
+        data: HistoryEntryData,
+    ): HistoryEntryModel {
+        checkEntryAllowed(medium, data)
+        require(ProjectNameRules.isValidExtension(extension)) { "Not an extension: $extension" }
+        require(content.written && !content.committed) { "The content is not written" }
+        require(content.store === mediaStore) { "The content belongs to another project" }
+        val entry = HistoryEntry(id = content.id, extension = extension, data = data, name = name)
+        content.committed = true
+        return append(medium, entry)
+    }
+
+    private fun checkEntryAllowed(medium: ProjectMediaModel, data: HistoryEntryData) {
+        checkThread()
+        checkChangingAllowed("addHistoryEntry")
+        require(containerOf(projectProperty, medium) != null) { "The medium is no part of the project" }
+        require(medium.historyModels.size < ProjectFileFormat.HISTORY_MAX_SIZE) { "The medium has too many versions" }
+        require(data !is OriginalEntryData) { "Only the first version of a medium is the original" }
+    }
+
+    private fun append(medium: ProjectMediaModel, entry: HistoryEntry): HistoryEntryModel {
         medium.historyProperty.add(entry)
         markModified()
         return medium.historyModels.last()

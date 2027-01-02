@@ -13,15 +13,15 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
-import javafx.scene.control.ToggleButton
+import javafx.scene.control.Button
 import org.pcsoft.app.hocal.app.ui.component.provider.videoeditor.VideoOperation
 import java.util.ResourceBundle
 
 /**
- * The button of one video tool (Component, View, ViewModel): its icon, named by its tooltip. In a toggle group a
- * pressed button stays pressed, so one tool is always chosen. Its content lives in `VideoOperationButtonView.fxml`.
+ * The button of one video tool (Component, View, ViewModel): its icon, named by its tooltip. Its content lives in
+ * `VideoOperationButtonView.fxml`.
  */
-class VideoOperationButton : ToggleButton() {
+class VideoOperationButton : Button() {
     private val viewModel: VideoOperationButtonViewModel
 
     init {
@@ -39,9 +39,4 @@ class VideoOperationButton : ToggleButton() {
     var operation: VideoOperation?
         get() = viewModel.operation.get()
         set(value) = viewModel.operation.set(value)
-
-    /** Chooses the button; one that is chosen in a toggle group stays so. */
-    override fun fire() {
-        if (toggleGroup == null || !isSelected) super.fire()
-    }
 }

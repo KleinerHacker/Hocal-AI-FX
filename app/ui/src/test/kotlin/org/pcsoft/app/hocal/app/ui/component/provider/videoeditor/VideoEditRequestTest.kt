@@ -38,10 +38,11 @@ class VideoEditRequestTest {
     @Test
     fun computesTheEditInATask() {
         val source = Content(3)
-        val result = Content(2)
         val request = VideoEditRequest("sample", "Sample") { input ->
             val sections = (1..input.size.toInt()).map { section -> asyncStep { section } }
-            VideoEdit("Sample ${sections.sum()}", OriginalEntryData, result)
+            VideoEdit("Sample ${sections.sum()}", OriginalEntryData, "mp4") { consume ->
+                consume(ByteArray(2).inputStream())
+            }
         }
         var outcome: Result<VideoEdit>? = null
         val done = CountDownLatch(1)
@@ -57,6 +58,9 @@ class VideoEditRequestTest {
         val edit = checkNotNull(outcome).getOrThrow()
         assertEquals("Sample 6", edit.name)
         assertSame(OriginalEntryData, edit.data)
-        assertSame(result, edit.content)
+        assertEquals("mp4", edit.extension)
+        var read = 0
+        edit.write { read = it.readAllBytes().size }
+        assertEquals(2, read)
     }
 }

@@ -12,14 +12,12 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
+import javafx.event.EventHandler
 import javafx.scene.Group
 import javafx.scene.Scene
-import javafx.scene.control.ToggleGroup
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.pcsoft.app.hocal.app.ui.HocalIcon
@@ -58,19 +56,14 @@ class VideoOperationButtonIT {
         assertEquals(TrimVideoTool.icon, (button.graphic as HocalIcon).name)
     }
 
-    /** Use case: a chosen button of a toggle group stays chosen; one on its own can be taken back. */
+    /** Use case: pressing the button runs its action. */
     @Test
-    fun staysChosenInAGroup() {
-        fx { button.fire() }
-        fx { button.fire() }
-        assertFalse(button.isSelected)
+    fun pressingItRunsItsAction() {
+        var pressed = 0
+        fx { button.onAction = EventHandler { pressed++ } }
 
-        fx {
-            button.toggleGroup = ToggleGroup()
-            button.fire()
-            button.fire()
-        }
+        fx { button.fire() }
 
-        assertTrue(button.isSelected)
+        assertEquals(1, pressed)
     }
 }

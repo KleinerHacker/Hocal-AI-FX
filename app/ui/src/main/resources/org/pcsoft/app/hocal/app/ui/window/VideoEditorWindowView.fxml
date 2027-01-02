@@ -18,6 +18,7 @@
 <?import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoFilterPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoTimeline?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoView?>
 <?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
@@ -49,7 +50,7 @@
             </left>
             <center>
                 <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
-                    <VideoToolPanel fx:id="pnlTools" SplitPane.resizableWithParent="false"/>
+                    <VideoToolPanel fx:id="pnlTools" onTrim="#trim" SplitPane.resizableWithParent="false"/>
                     <BorderPane fx:id="pnlVideo" minWidth="0.0" minHeight="0.0">
                         <center>
                             <StackPane minWidth="0.0" minHeight="0.0">
@@ -79,7 +80,7 @@
                                         <HocalIcon name="pause"/>
                                     </graphic>
                                 </Button>
-                                <Slider fx:id="sldPosition" max="0.0" HBox.hgrow="ALWAYS"/>
+                                <VideoTimeline fx:id="timeline" onSeek="#seek" HBox.hgrow="ALWAYS"/>
                                 <Label fx:id="lblTime" minWidth="-Infinity"/>
                                 <HocalIcon name="volume"/>
                                 <Slider fx:id="sldVolume" max="1.0" prefWidth="90.0" minWidth="-Infinity"/>
@@ -89,6 +90,14 @@
                                     </tooltip>
                                     <graphic>
                                         <HocalIcon name="loop"/>
+                                    </graphic>
+                                </ToggleButton>
+                                <ToggleButton fx:id="tglRange" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.playRange"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="play-range"/>
                                     </graphic>
                                 </ToggleButton>
                             </HBox>

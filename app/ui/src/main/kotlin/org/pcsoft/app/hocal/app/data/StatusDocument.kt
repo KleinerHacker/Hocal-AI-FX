@@ -88,6 +88,8 @@ internal data class VideoEditorWindowDocument @JsonCreator constructor(
     val volume: Double?,
     @param:JsonProperty("loop") @param:JsonDeserialize(using = FlagDeserializer::class)
     val loop: Boolean?,
+    @param:JsonProperty("playRange") @param:JsonDeserialize(using = FlagDeserializer::class)
+    val playRange: Boolean?,
 )
 
 /** The section `dividers` of the video window, see [VideoEditorWindowDividers]. */

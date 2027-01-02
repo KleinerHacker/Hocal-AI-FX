@@ -14,9 +14,11 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import javafx.scene.Group
 import javafx.scene.Scene
-import javafx.scene.control.ToggleButton
+import javafx.event.EventHandler
+import javafx.scene.control.Button
 import javafx.stage.Stage
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -46,8 +48,7 @@ class VideoToolPanelIT {
     }
 
     /**
-     * Use case: the group "General" is open and holds the trim tool as a button without text, named by its tooltip. It
-     * is selected, as the first tool of the image editor is.
+     * Use case: the group "General" is open and holds the trim tool as a button without text, named by its tooltip.
      */
     @Test
     fun showsTheTrimToolInTheGroupGeneral() {
@@ -57,24 +58,39 @@ class VideoToolPanelIT {
         assertEquals(bundle.getString("component.videoOperation.group.general"), pane.text)
         assertEquals(pane, panel.expandedPane)
         assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), button.tooltip.text)
-        assertTrue(button.isSelected)
+        assertFalse(button.isDisabled)
     }
 
-    /** Use case: activating the tool does nothing to it; it stays selected. */
+    /** Use case: pressing the tool asks for a trim. */
     @Test
-    fun activatingTheToolKeepsIt() {
-        val button = trimButton()
+    fun pressingTheToolAsksForATrim() {
+        var asked = 0
+        fx { panel.onTrim = EventHandler { asked++ } }
 
+        fx { trimButton().fire() }
+
+        assertEquals(1, asked)
+    }
+
+    /** Use case: while nothing can be trimmed, the button is disabled and asks for nothing. */
+    @Test
+    fun aDisabledToolAsksForNothing() {
+        var asked = 0
+        fx { panel.onTrim = EventHandler { asked++ } }
+
+        fx { panel.trimDisabledProperty.set(true) }
+        val button = trimButton()
         fx { button.fire() }
 
-        assertTrue(button.isSelected)
+        assertTrue(button.isDisabled)
+        assertEquals(0, asked)
     }
 
-    private fun trimButton(): ToggleButton {
+    private fun trimButton(): Button {
         fx {
             panel.applyCss()
             panel.layout()
         }
-        return panel.lookup("#operation-trim") as ToggleButton
+        return panel.lookup("#operation-trim") as Button
     }
 }

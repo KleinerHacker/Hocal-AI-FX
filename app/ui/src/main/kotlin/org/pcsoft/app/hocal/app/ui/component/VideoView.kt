@@ -20,6 +20,7 @@ import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import java.time.Duration
@@ -101,6 +102,17 @@ class VideoView : StackPane() {
     var loop: Boolean
         get() = loopProperty.get()
         set(value) = loopProperty.set(value)
+
+    /**
+     * The part of the video that is played, `null` for the whole video. Playing from outside of it begins at its start,
+     * and playing stops at its end, or begins at its start again with [loop].
+     */
+    val rangeProperty: ObjectProperty<VideoRange?> get() = viewModel.range
+
+    /** Value of [rangeProperty]. */
+    var range: VideoRange?
+        get() = rangeProperty.get()
+        set(value) = rangeProperty.set(value)
 
     /** Plays from the position, after the end from the start; does nothing without a player. */
     fun play() = viewModel.play()

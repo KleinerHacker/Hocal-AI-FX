@@ -166,7 +166,7 @@ class MainWindowViewModel : ViewModel {
     val busy: Boolean get() = ProjectManager.isBusy
 
     /** How many edits of images failed since the application started. */
-    val failedEdits: Int get() = ImageEditorWindowController.failedEdits
+    val failedEdits: Int get() = ImageEditorWindowController.failedEdits + VideoEditorWindowController.failedEdits
 
     /** Whether there is an FFmpeg for the video functions; shown in the status bar. */
     val videoAvailable: BooleanProperty = SimpleBooleanProperty(this, "videoAvailable", true)

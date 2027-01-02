@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.VideoTools
@@ -365,6 +366,99 @@ class VideoPlayerTest {
         clock.advance(400)
         await("the second round") { recorder.position == millis(400) }
         assertTrue(VideoPlayerState.ENDED !in recorder.states)
+    }
+
+    private fun range(start: Long, end: Long) = VideoRange(millis(start), millis(end))
+
+    /** Use case: with a range, playing begins at its start and stops at its end, and starts there again. */
+    @Test
+    fun `a range is played from its start to its end`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        clock.advance(5000)
+        await("the end of the range") { recorder.state == VideoPlayerState.PAUSED }
+        assertEquals(millis(1000), recorder.positions.last())
+        assertTrue(recorder.pictures.all { it.position < millis(1000) })
+
+        val shown = recorder.pictures.size
+        player.play()
+        await("the start again") { recorder.pictures.size > shown }
+        assertEquals(millis(500), recorder.pictures[shown].position)
+    }
+
+    /** Use case: a looping video with a range starts again at the start of the range. */
+    @Test
+    fun `a looping range starts again`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.loop = true
+        player.range = range(500, 1000)
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        val shown = recorder.pictures.size
+        clock.advance(600)
+        await("the start again") { recorder.pictures.size > shown && recorder.position == millis(500) }
+        clock.advance(200)
+        await("the second round") { recorder.position == millis(700) }
+        assertEquals(VideoPlayerState.PLAYING, recorder.state)
+    }
+
+    /** Use case: a seek may leave the range; a run that began behind it plays to the end of the video. */
+    @Test
+    fun `seeking leaves the range`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+        player.seek(millis(1500))
+        await("the picture at 1.5 s") { recorder.position == millis(1500) }
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        player.seek(millis(1500))
+        await("behind the range again") { recorder.position == millis(1500) }
+        clock.advance(5000)
+        await("the end of the video") { recorder.state == VideoPlayerState.ENDED }
+
+        val shown = recorder.pictures.size
+        player.play()
+        await("the start of the range again") { recorder.pictures.size > shown }
+        assertEquals(millis(500), recorder.pictures[shown].position)
+    }
+
+    /** Use case: a range set while playing outside of it takes the playback to its start. */
+    @Test
+    fun `a range set while playing takes the playback there`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.play()
+        await("playing") { recorder.state == VideoPlayerState.PLAYING }
+
+        player.range = range(1000, 1500)
+
+        await("the start of the range") { recorder.position == millis(1000) }
+    }
+
+    /** Use case: after the stop at the end of a range, the range is removed; playing goes on from there. */
+    @Test
+    fun `without the range playing goes on`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        clock.advance(5000)
+        await("the end of the range") { recorder.state == VideoPlayerState.PAUSED }
+
+        player.range = null
+        player.play()
+        await("the picture at 1 s") { recorder.position == millis(1000) }
+        clock.advance(200)
+        await("the picture at 1.2 s") { recorder.position == millis(1200) }
     }
 
     /** Use case: a screen keeps as many frames as it may, and the video still goes on to its end. */

@@ -25,11 +25,12 @@ import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.util.Duration
-import org.pcsoft.app.hocal.app.util.ageBetween
 import org.pcsoft.app.hocal.app.data.VideoPreviewMode
+import org.pcsoft.app.hocal.app.util.ageBetween
 import org.pcsoft.app.hocal.fx.model.project.history.HistoryEntryModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
 import org.pcsoft.app.hocal.resources.AppClock
 import java.text.MessageFormat
 import java.time.Instant
@@ -129,6 +130,7 @@ class ImageHistoryItemViewModel : ViewModel {
         val kind = when (model.data) {
             is FilterEntryData -> "filter"
             is CropEntryData -> "crop"
+            is TrimEntryData -> "trim"
             else -> "original"
         }
         resources.getString("component.imageHistoryItem.kind.$kind")

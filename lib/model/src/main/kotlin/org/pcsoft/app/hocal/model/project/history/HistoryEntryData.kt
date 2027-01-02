@@ -26,5 +26,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
     JsonSubTypes.Type(value = OriginalEntryData::class, name = "original"),
     JsonSubTypes.Type(value = FilterEntryData::class, name = "filter"),
     JsonSubTypes.Type(value = CropEntryData::class, name = "crop"),
+    JsonSubTypes.Type(value = TrimEntryData::class, name = "trim"),
 )
 interface HistoryEntryData

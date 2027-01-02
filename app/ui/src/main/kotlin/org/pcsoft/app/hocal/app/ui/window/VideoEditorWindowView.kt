@@ -14,6 +14,7 @@ package org.pcsoft.app.hocal.app.ui.window
 
 import de.saxsys.mvvmfx.FxmlView
 import de.saxsys.mvvmfx.InjectViewModel
+import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
@@ -25,6 +26,7 @@ import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.stage.Window
 import javafx.util.Duration
 import org.pcsoft.app.hocal.app.data.AppSettings
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowDividers
@@ -32,15 +34,17 @@ import org.pcsoft.app.hocal.app.data.VideoEditorWindowGroups
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowStatus
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
+import org.pcsoft.app.hocal.app.ui.HocalDialog
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
 import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
 import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoFilterPanel
+import org.pcsoft.app.hocal.app.ui.component.VideoSeekEvent
 import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar
+import org.pcsoft.app.hocal.app.ui.component.VideoTimeline
 import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoView
-import org.pcsoft.app.hocal.app.ui.util.ReentryGuard
 import org.pcsoft.app.hocal.app.util.toPlayingTime
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import org.pcsoft.framework.panelium.menupane.FXMenuPane
@@ -48,7 +52,6 @@ import org.pcsoft.framework.panelium.menupane.FXMenuTab
 import java.net.URL
 import java.util.ResourceBundle
 import kotlin.math.ceil
-import kotlin.math.roundToLong
 
 /**
  * View of [VideoEditorWindow]; its content lives in `VideoEditorWindowView.fxml`. It joins the video view, the bar that
@@ -90,7 +93,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     private lateinit var btnPause: Button
 
     @FXML
-    private lateinit var sldPosition: Slider
+    private lateinit var timeline: VideoTimeline
 
     @FXML
     private lateinit var lblTime: Label
@@ -100,6 +103,9 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
 
     @FXML
     private lateinit var tglLoop: ToggleButton
+
+    @FXML
+    private lateinit var tglRange: ToggleButton
 
     @FXML
     private lateinit var pnlFilters: VideoFilterPanel
@@ -116,12 +122,6 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     @InjectViewModel
     private lateinit var viewModel: VideoEditorWindowViewModel
 
-    // Keeps the position written into the slider from being taken as a choice of the user.
-    private val positionGuard = ReentryGuard()
-
-    // Whether the user has moved the slider in the drag that goes on.
-    private var dragged = false
-
     /** Called by the FXML loader; wires the content to the view model. */
     override fun initialize(location: URL?, resources: ResourceBundle?) {
         menuPane.activate(tabView)
@@ -133,6 +133,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
 
         vidView.sourceProperty.bind(viewModel.source)
         bindTransport()
+        bindTrim()
 
         pnlHistory.mediaProperty.bind(viewModel.media)
         pnlHistory.videoPreviewModeProperty.bind(AppSettings.historyVideoPreviewProperty)
@@ -159,7 +160,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         val disabled = state.map { it == VideoPlayerState.OPENING || it == VideoPlayerState.FAILED }.orElse(true)
         btnPlay.disableProperty().bind(disabled)
         btnPause.disableProperty().bind(disabled)
-        sldPosition.disableProperty().bind(disabled)
+        timeline.disableProperty().bind(disabled)
 
         lblError.visibleProperty().bind(state.map { it == VideoPlayerState.FAILED }.orElse(false))
         lblTime.textProperty().bind(
@@ -172,30 +173,33 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         sldVolume.valueProperty().bindBidirectional(vidView.volumeProperty)
         tglLoop.selectedProperty().bindBidirectional(vidView.loopProperty)
 
-        // The slider follows the video and seeks it; a drag seeks once, when it is released.
-        vidView.positionProperty.addListener { _, _, _ -> showPosition() }
-        vidView.durationProperty.addListener { _, _, _ -> showPosition() }
-        sldPosition.valueProperty().addListener { _, _, _ ->
-            positionGuard.tryRun { if (sldPosition.isValueChanging) dragged = true else seekToSlider() }
-        }
-        sldPosition.valueChangingProperty().addListener { _, _, changing ->
-            if (!changing) {
-                if (dragged) seekToSlider() else showPosition()
-                dragged = false
-            }
-        }
-        showPosition()
+        timeline.positionProperty.bind(vidView.positionProperty)
+        timeline.durationProperty.bind(vidView.durationProperty)
+        // Only with its button the video is limited to the marked range.
+        vidView.rangeProperty.bind(
+            Bindings.createObjectBinding(
+                { timeline.range.takeIf { tglRange.isSelected } },
+                timeline.rangeProperty,
+                tglRange.selectedProperty(),
+            ),
+        )
     }
 
-    // Length and position together, because a new length limits the value of the slider.
-    private fun showPosition() = positionGuard.runGuarded {
-        sldPosition.max = seconds(vidView.duration ?: java.time.Duration.ZERO)
-        if (!sldPosition.isValueChanging) sldPosition.value = seconds(vidView.position)
+    // A trim needs a marked range of a video that can be played, and room for one more version.
+    private fun bindTrim() {
+        val state = vidView.stateProperty
+        val notPlayable = Bindings.createBooleanBinding(
+            { state.get().let { it == null || it == VideoPlayerState.OPENING || it == VideoPlayerState.FAILED } },
+            state,
+        )
+        pnlTools.trimDisabledProperty.bind(
+            timeline.rangeProperty.isNull
+                .or(notPlayable)
+                .or(viewModel.editPending)
+                .or(viewModel.historyFull)
+                .or(viewModel.editingLocked),
+        )
     }
-
-    private fun seconds(time: java.time.Duration): Double = time.toMillis() / 1000.0
-
-    private fun seekToSlider() = vidView.seek(java.time.Duration.ofMillis((sldPosition.value * 1000).roundToLong()))
 
     /**
      * Registers the space key at the [scene] of the window: it plays and pauses from anywhere. The key is taken before
@@ -217,6 +221,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         status.groups.filters?.let { pnlFilters.expandedGroup = it }
         vidView.volume = status.volume
         vidView.loop = status.loop
+        tglRange.isSelected = status.playRange
     }
 
     /**
@@ -257,6 +262,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
         ),
         volume = vidView.volume,
         loop = vidView.loop,
+        playRange = tglRange.isSelected,
     )
 
     /** Called by the FXML loader for the button "Play". */
@@ -266,6 +272,27 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     /** Called by the FXML loader for the button "Pause". */
     @FXML
     private fun pause() = vidView.pause()
+
+    /** Called by the FXML loader when the user chooses a position on the timeline. */
+    @FXML
+    private fun seek(event: VideoSeekEvent) = vidView.seek(event.position)
+
+    /** Called by the FXML loader for the tool "Trim". */
+    @FXML
+    private fun trim() {
+        val range = timeline.range ?: return
+        val id = viewModel.media.get()?.id
+        viewModel.trim(range) { message ->
+            // The trim goes on without the window, so the error goes where the user is. Shown later, so that the dialog
+            // does not hold up the queue of the tasks.
+            Platform.runLater {
+                val windows = Window.getWindows()
+                val owner = windows.filterIsInstance<VideoEditorWindow>().firstOrNull { it.media?.id == id }
+                    ?: windows.filterIsInstance<MainWindow>().firstOrNull()
+                HocalDialog.error(owner, message)
+            }
+        }
+    }
 
     /** Called by the FXML loader when the user cancels a background action of the status bar. */
     @FXML

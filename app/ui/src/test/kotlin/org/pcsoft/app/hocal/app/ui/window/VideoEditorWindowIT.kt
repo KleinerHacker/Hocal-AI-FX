@@ -48,15 +48,22 @@ import org.pcsoft.app.hocal.app.data.VideoEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.VideoSupport
+import org.pcsoft.app.hocal.app.ui.component.TimelineSupport
 import org.pcsoft.app.hocal.app.ui.component.VideoFilterButton
+import org.pcsoft.app.hocal.app.ui.component.VideoTimeline
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
 import org.pcsoft.app.hocal.app.ui.component.VideoPreview
 import org.pcsoft.app.hocal.app.ui.component.VideoView
 import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.nothingRuns
+import org.pcsoft.app.hocal.async.TaskPriority
+import org.pcsoft.app.hocal.async.asyncTask
+import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.fx.model.ProjectManager
+import org.pcsoft.app.hocal.fx.model.TaskKinds
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import org.pcsoft.app.hocal.model.project.history.CropEntryData
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
 import org.pcsoft.app.hocal.video.VideoTools
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import org.pcsoft.framework.panelium.chrome.MenuChromePane
@@ -67,6 +74,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.util.ResourceBundle
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
@@ -261,8 +269,88 @@ class VideoEditorWindowIT {
     }
 
     /**
-     * Use case: trimming, the filters and the AI tab do nothing yet: they are usable, and neither the project nor the
-     * picture changes.
+     * Use case: without a marked range the trim tool is disabled; one mark is not enough, the second one enables it.
+     */
+    @Test
+    fun trimNeedsAMarkedRange() {
+        open()
+        assertTrue(trim().isDisabled)
+        assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), onFx { trim().tooltip.text })
+
+        mark(0.2)
+        assertTrue(trim().isDisabled)
+        mark(0.5)
+
+        assertFalse(trim().isDisabled)
+    }
+
+    /**
+     * Use case: trimming keeps the marked range as a new version of the video, which the window shows without marks.
+     */
+    @Test
+    fun trimmingKeepsTheMarkedRange() {
+        open()
+        mark(0.2)
+        mark(0.5)
+        val range = checkNotNull(onFx { timeline().range })
+        val length = Duration.between(range.start, range.end)
+
+        onFx { trim().fire() }
+        await { medium.historyModels.size == 2 && video().duration?.let { it < Duration.ofSeconds(5) } == true }
+        await { state() == VideoPlayerState.PAUSED }
+
+        val version = onFx { medium.historyModels.last() }
+        assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), onFx { version.name })
+        assertEquals("mp4", onFx { version.extension })
+        assertEquals(TrimEntryData(range.start.toMillis(), range.end.toMillis()), onFx { version.data })
+        val duration = checkNotNull(onFx { video().duration })
+        assertTrue(duration.minus(length).abs() <= Duration.ofMillis(200)) { "$duration instead of $length" }
+        assertNull(onFx { timeline().range })
+        assertTrue(trim().isDisabled)
+    }
+
+    /** Use case: while an edit of the medium waits or runs, no trim can be asked for. */
+    @Test
+    fun trimIsLockedWhileAnEditIsOpen() {
+        open()
+        mark(0.2)
+        mark(0.5)
+        val release = CountDownLatch(1)
+
+        onFx {
+            AsyncTasks.submit(
+                asyncTask(TaskKinds.FILTER, TaskPriority.MEDIUM, "Clip", "Hold", tag = medium.id) {
+                    asyncStep { release.await() }
+                },
+            )
+        }
+        try {
+            await { trim().isDisabled }
+        } finally {
+            release.countDown()
+        }
+
+        await { !trim().isDisabled }
+    }
+
+    /** Use case: only with the button of the range is the video limited to the marked range. */
+    @Test
+    fun rangeButtonLimitsTheVideo() {
+        open()
+        mark(0.2)
+        mark(0.5)
+        assertNull(onFx { video().range })
+
+        onFx { toggle("tglRange").fire() }
+        assertEquals(onFx { timeline().range }, onFx { video().range })
+
+        onFx { toggle("tglRange").fire() }
+        assertNull(onFx { video().range })
+    }
+
+    /**
+     * Use case: the filters and the AI tab do nothing yet: they are usable, and neither the project nor the picture
+     * changes.
      */
     @Test
     fun unfinishedActionsChangeNothing() {
@@ -270,12 +358,8 @@ class VideoEditorWindowIT {
         val before = pixels()
         val windows = onFx { Window.getWindows().size }
         val filter = onFx { (node("operation-negative") as VideoFilterButton).lookup("#btnFilter") as Button }
-        val trim = onFx { node("operation-trim") as ToggleButton }
-        assertFalse(trim.isDisabled)
         assertFalse(filter.isDisabled)
-        assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), trim.tooltip.text)
 
-        onFx { trim.fire() }
         onFx { filter.fire() }
         onFx { tab("barRightTop", "ai").fire() }
 
@@ -377,6 +461,7 @@ class VideoEditorWindowIT {
                 groups = VideoEditorWindowGroups(filters = ""),
                 volume = 0.3,
                 loop = true,
+                playRange = true,
             ),
         )
 
@@ -392,6 +477,7 @@ class VideoEditorWindowIT {
         assertTrue(tab("barRightTop", "ai").isSelected)
         assertEquals(0.3, slider("sldVolume").value)
         assertTrue(toggle("tglLoop").isSelected)
+        assertTrue(toggle("tglRange").isSelected)
     }
 
     /** Use case: the user arranges the window and closes it; the state is written to the status file. */
@@ -412,6 +498,7 @@ class VideoEditorWindowIT {
             tab("barRightTop", "ai").fire()
             slider("sldVolume").value = 0.5
             toggle("tglLoop").fire()
+            toggle("tglRange").fire()
         }
         onFx { window.hide() }
 
@@ -422,6 +509,7 @@ class VideoEditorWindowIT {
         assertEquals(VideoEditorWindowTabs.AI, written.tabs.rightTop)
         assertEquals(0.5, written.volume)
         assertTrue(written.loop)
+        assertTrue(written.playRange)
     }
 
     /** Use case: the window is closed while the video plays. No player thread and no process of FFmpeg is left. */
@@ -474,6 +562,19 @@ class VideoEditorWindowIT {
     private fun click(id: String) = onFx { button(id).fire() }
 
     private fun video(): VideoView = node("vidView") as VideoView
+
+    private fun timeline(): VideoTimeline = node("timeline") as VideoTimeline
+
+    private fun trim(): Button = node("operation-trim") as Button
+
+    // Marks with Ctrl at the given share of the width of the timeline.
+    private fun mark(share: Double) {
+        onFx {
+            val slider = slider("sldPosition")
+            TimelineSupport.mark(slider, slider.width * share)
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
 
     private fun state(): VideoPlayerState? = video().state
 

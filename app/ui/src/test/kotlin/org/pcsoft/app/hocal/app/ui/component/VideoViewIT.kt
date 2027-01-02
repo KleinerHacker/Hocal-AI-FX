@@ -32,6 +32,7 @@ import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.content
 import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.nothingRuns
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoTools
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import org.testfx.framework.junit5.ApplicationExtension
@@ -159,6 +160,19 @@ class VideoViewIT {
         assertEquals(Duration.ZERO, onFx { view.position })
         val duration = checkNotNull(onFx { view.duration })
         assertTrue(duration.minus(Duration.ofSeconds(1)).abs() <= TOLERANCE) { "Duration $duration" }
+    }
+
+    /** Use case: with a range, the video is played from its start and stops at its end. */
+    @Test
+    fun playsTheRangeOnly() {
+        open(video(seconds = 2))
+
+        onFx {
+            view.range = VideoRange(Duration.ofMillis(500), Duration.ofSeconds(1))
+            view.play()
+        }
+
+        await { view.state == VideoPlayerState.PAUSED && view.position == Duration.ofSeconds(1) }
     }
 
     /** Use case: a played video runs to its end and stands there. */
