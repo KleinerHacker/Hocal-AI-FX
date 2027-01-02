@@ -110,7 +110,7 @@ class VideoTools(private val programs: Path) {
     private fun trimCommand(address: String, range: VideoRange, probe: VideoProbe, size: Long): List<String> {
         val rate = probe.frameRate ?: DEFAULT_FRAME_RATE
         val shortest = Duration.ofMillis(ceil(MINIMUM_PICTURES * MILLIS / rate).toLong())
-        var length = maxOf(Duration.between(range.start, range.end), shortest)
+        var length = maxOf(range.end.minus(range.start), shortest)
         var start = range.start
         // A range at the very end is moved back, so it still holds pictures.
         probe.duration?.let { duration ->

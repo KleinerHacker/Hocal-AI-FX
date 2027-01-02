@@ -293,7 +293,7 @@ class VideoEditorWindowIT {
         mark(0.2)
         mark(0.5)
         val range = checkNotNull(onFx { timeline().range })
-        val length = Duration.between(range.start, range.end)
+        val length = range.end.minus(range.start)
 
         onFx { trim().fire() }
         await { medium.historyModels.size == 2 && video().duration?.let { it < Duration.ofSeconds(5) } == true }
