@@ -12,11 +12,11 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
-<?import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
 <?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoFilterPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel?>
 <?import org.pcsoft.app.hocal.app.ui.component.VideoView?>
@@ -97,7 +97,7 @@
                     <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"
                                SplitPane.resizableWithParent="false">
                         <StackPane alignment="TOP_LEFT">
-                            <ImageFilterPanel fx:id="pnlFilters" requiresImage="false"/>
+                            <VideoFilterPanel fx:id="pnlFilters"/>
                             <VideoAiPanel fx:id="pnlAi"/>
                         </StackPane>
                         <ImageHistoryPanel fx:id="pnlHistory"/>

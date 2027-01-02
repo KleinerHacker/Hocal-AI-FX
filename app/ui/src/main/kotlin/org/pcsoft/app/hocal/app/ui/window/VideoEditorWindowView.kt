@@ -32,11 +32,11 @@ import org.pcsoft.app.hocal.app.data.VideoEditorWindowGroups
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowStatus
 import org.pcsoft.app.hocal.app.data.VideoEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
-import org.pcsoft.app.hocal.app.ui.component.ImageFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel
 import org.pcsoft.app.hocal.app.ui.component.SideTabBar
 import org.pcsoft.app.hocal.app.ui.component.TaskCancelEvent
 import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel
+import org.pcsoft.app.hocal.app.ui.component.VideoFilterPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar
 import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel
 import org.pcsoft.app.hocal.app.ui.component.VideoView
@@ -102,7 +102,7 @@ class VideoEditorWindowView : FxmlView<VideoEditorWindowViewModel>, Initializabl
     private lateinit var tglLoop: ToggleButton
 
     @FXML
-    private lateinit var pnlFilters: ImageFilterPanel
+    private lateinit var pnlFilters: VideoFilterPanel
 
     @FXML
     private lateinit var pnlAi: VideoAiPanel

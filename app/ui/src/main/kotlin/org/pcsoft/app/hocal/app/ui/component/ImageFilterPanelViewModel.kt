@@ -13,9 +13,7 @@
 package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
-import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
-import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.event.EventHandler
 import javafx.scene.image.Image
@@ -28,9 +26,6 @@ class ImageFilterPanelViewModel : ViewModel {
 
     /** The picture the filters are applied to. */
     val image: ObjectProperty<Image?> = SimpleObjectProperty(this, "image")
-
-    /** Whether a filter can only be chosen with a picture, written from outside. */
-    val requiresImage: BooleanProperty = SimpleBooleanProperty(this, "requiresImage", true)
 
     /** What happens when the user chooses a filter. */
     val onOpenFilter: ObjectProperty<EventHandler<ImageFilterEvent>?> = SimpleObjectProperty(this, "onOpenFilter")

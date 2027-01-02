@@ -10,15 +10,12 @@
  * See the License for the specific language governing permissions and limitations.
  */
 
-package org.pcsoft.app.hocal.app.ui.component.provider.editor
+package org.pcsoft.app.hocal.app.ui.component.provider.videoeditor
 
-/**
- * The tool of the video editor that trims a sequence out of a video. It is offered like the tools of the image editor,
- * but has no function yet.
- */
-data object TrimVideoTool : ImageOperation {
+/** The tool that trims a sequence out of a video. It has no function yet. */
+data object TrimVideoTool : VideoTool {
     override val id: String = "trim"
     override val textKey: String = "component.videoToolPanel.tool.trim"
     override val icon: String = "trim"
-    override val group: ImageOperationGroup = GeneralOperationGroup
+    override val group: VideoOperationGroup = GeneralVideoOperationGroup
 }

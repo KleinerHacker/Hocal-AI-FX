@@ -12,11 +12,41 @@
 
 package org.pcsoft.app.hocal.app.ui.component
 
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.ImageOperation
-import org.pcsoft.app.hocal.app.ui.component.provider.editor.TrimVideoTool
+import de.saxsys.mvvmfx.FluentViewLoader
+import javafx.scene.control.Accordion
+import org.pcsoft.app.hocal.app.ui.component.provider.videoeditor.VideoTool
+import java.util.ResourceBundle
 
 /**
- * The panel of the video tools: an [ImageOperationPanel], so it looks and behaves like the panel of the image tools. It
- * offers [TrimVideoTool] only.
+ * The panel of the video tools (Component, View, ViewModel): one [VideoOperationGroupPane] per group, one
+ * [VideoOperationButton] per tool. At most one group is open, the first one at first. Exactly one tool is chosen, the
+ * first one at first. The tools do nothing yet.
+ *
+ * Its content lives in `VideoToolPanelView.fxml`.
+ *
+ * @param tools The tools in the order they are shown; only tests pass it.
  */
-class VideoToolPanel : ImageOperationPanel<ImageOperation>(listOf(TrimVideoTool))
+class VideoToolPanel(tools: List<VideoTool> = VideoTool.standard()) : Accordion() {
+    init {
+        // fx:root: this instance is both the node and the root of its own FXML file.
+        val tuple = FluentViewLoader.fxmlView(VideoToolPanelView::class.java)
+            .resourceBundle(ResourceBundle.getBundle("messages/bundle"))
+            .root(this)
+            .load()
+        tuple.codeBehind.showTools(tools)
+        // The loader took the fx:id of the root as the id; freed again, so the fx:id of a caller becomes the id.
+        id = null
+    }
+
+    /**
+     * The id of the open group, `null` while all groups are closed. Writing the id of a group opens it, any other value
+     * closes all.
+     */
+    var expandedGroup: String?
+        get() = panes.firstOrNull { it.isExpanded }?.let { (it as VideoOperationGroupPane).group?.id }
+        set(value) {
+            val pane = panes.firstOrNull { (it as VideoOperationGroupPane).group?.id == value }
+            panes.forEach { it.isExpanded = it === pane }
+            expandedPane = pane
+        }
+}

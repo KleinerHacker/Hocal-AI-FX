@@ -48,7 +48,7 @@ import org.pcsoft.app.hocal.app.data.VideoEditorWindowTabs
 import org.pcsoft.app.hocal.app.data.WindowBounds
 import org.pcsoft.app.hocal.app.ui.ProjectManagerSupport
 import org.pcsoft.app.hocal.app.ui.VideoSupport
-import org.pcsoft.app.hocal.app.ui.component.ImageFilterButton
+import org.pcsoft.app.hocal.app.ui.component.VideoFilterButton
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.awaitThumbnails
 import org.pcsoft.app.hocal.app.ui.component.ThumbnailTestData.onFx
 import org.pcsoft.app.hocal.app.ui.component.VideoPreview
@@ -269,7 +269,7 @@ class VideoEditorWindowIT {
         open()
         val before = pixels()
         val windows = onFx { Window.getWindows().size }
-        val filter = onFx { (node("operation-negative") as ImageFilterButton).lookup("#btnFilter") as Button }
+        val filter = onFx { (node("operation-negative") as VideoFilterButton).lookup("#btnFilter") as Button }
         val trim = onFx { node("operation-trim") as ToggleButton }
         assertFalse(trim.isDisabled)
         assertFalse(filter.isDisabled)

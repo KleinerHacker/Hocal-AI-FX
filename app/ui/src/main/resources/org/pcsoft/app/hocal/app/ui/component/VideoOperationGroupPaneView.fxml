@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.FlowPane?>
+
+<fx:root type="javafx.scene.control.TitledPane"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.VideoOperationGroupPaneView"
+         fx:id="pnlRoot" styleClass="video-operation-group-pane" animated="false">
+    <content>
+        <!-- The preferred width is that of two filter buttons; the video window sizes its right side by it. -->
+        <FlowPane fx:id="pnlOperations" hgap="4.0" vgap="4.0" prefWrapLength="148.0">
+            <padding>
+                <Insets top="6.0" right="6.0" bottom="6.0" left="6.0"/>
+            </padding>
+        </FlowPane>
+    </content>
+</fx:root>

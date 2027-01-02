@@ -21,7 +21,7 @@ content of a project is written to disk in the clear.
 * `lib/fx-model` - import of videos, `ProjectManager.videoTools` and `contentSource(entry)`
 * `lib/thumbnail` - `ThumbnailType.VIDEO` and `VideoThumbnailCreator`
 * `app/ui` - startup steps that inspect and download, `ui.component.VideoPreview` and `AnimatedPicture`,
-  `ui.component.VideoView`, `ui.component.VideoStatusBar`, `VideoAiPanel`, `VideoToolPanel`, `ui.window.VideoEditorWindow` (view, view model, controller), `ui.window.EditorWindow` and
+  `ui.component.VideoView`, `ui.component.VideoStatusBar`, `VideoAiPanel`, `VideoToolPanel`, `VideoFilterPanel`, `ui.component.provider.videoeditor` (video operations), `ui.window.VideoEditorWindow` (view, view model, controller), `ui.window.EditorWindow` and
   `EditorWindows`, demo `VideoEditorWindowDemo`
 
 ### Downloaded software
@@ -54,7 +54,7 @@ content of a project is written to disk in the clear.
 
 * A double click on a video tile opens it, one window per medium, handled like the image editor windows; without FFmpeg
   a message appears instead
-* Ribbon tab "View" without content; tool "Trim Sequence" in the group "General" of `ui.component.VideoToolPanel`, filters and AI tab without function; history of the medium;
+* Ribbon tab "View" without content; tool "Trim Sequence" in the group "General" of `ui.component.VideoToolPanel`, filters of `VideoFilterPanel` and AI tab without function; history of the medium;
   play and pause (space key), position, time, volume, endless loop; the video starts paused
 * Status bar of its own: resolution, frame rate, length and size on the left; versions, total size and background actions of the medium on the
   right
@@ -64,8 +64,11 @@ content of a project is written to disk in the clear.
 
 * Playback does not use Jaffree; the player starts FFmpeg itself
 * A preview has a fixed length of five seconds
-* The history and filter components of the image editor serve the video window as well and keep their names; status
-  bar and AI panel are components of their own
+* The history component of the image editor serves the video window as well and keeps its name; status bar, tool,
+  filter and AI panel are components of their own
+* A video operation works on many pictures and shares nothing with an image operation: `VideoOperation` with
+  `VideoTool` and `VideoFilter`, computed through `VideoEditRequest` into a `VideoEdit` whose content is a
+  `ContentSource`; nothing computes one yet
 * `lib/thumbnail` depends on `lib/video`
 
 ## Known Limits

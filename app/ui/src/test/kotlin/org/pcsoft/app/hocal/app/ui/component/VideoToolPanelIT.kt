@@ -54,7 +54,7 @@ class VideoToolPanelIT {
         val button = trimButton()
 
         val pane = panel.panes.single()
-        assertEquals(bundle.getString("component.imageOperation.group.general"), pane.text)
+        assertEquals(bundle.getString("component.videoOperation.group.general"), pane.text)
         assertEquals(pane, panel.expandedPane)
         assertEquals(bundle.getString("component.videoToolPanel.tool.trim"), button.tooltip.text)
         assertTrue(button.isSelected)

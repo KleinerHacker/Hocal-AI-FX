@@ -25,7 +25,7 @@ import java.util.ResourceBundle
  * [ImageFilterButton] per filter. At most one group is open, the first one at first.
  *
  * Pressing a button reports the filter to [onOpenFilter]; the component itself computes nothing and leaves [image] as it
- * is. Without a picture the buttons are disabled, unless [requiresImage] says otherwise. Its content lives in `ImageFilterPanelView.fxml`.
+ * is. Without a picture the buttons are disabled. Its content lives in `ImageFilterPanelView.fxml`.
  *
  * @param filters The filters in the order they are shown; only tests pass it.
  */
@@ -56,14 +56,6 @@ class ImageFilterPanel(filters: List<ImageFilter<*>> = ImageFilter.standard()) :
             panes.forEach { it.isExpanded = it === pane }
             expandedPane = pane
         }
-
-    /**
-     * Whether a filter can only be chosen with an [image], `true` at first. Without it the buttons are enabled at any
-     * time, as in the video window, whose filters do nothing yet.
-     */
-    var requiresImage: Boolean
-        get() = viewModel.requiresImage.get()
-        set(value) = viewModel.requiresImage.set(value)
 
     /** The picture the filters are applied to; written from outside, without one no filter can be chosen. */
     val imageProperty: ObjectProperty<Image?> get() = viewModel.image
