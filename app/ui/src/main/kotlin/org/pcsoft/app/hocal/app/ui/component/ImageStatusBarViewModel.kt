@@ -28,14 +28,14 @@ import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.scene.image.Image
+import org.pcsoft.app.hocal.app.ui.util.ofMedium
+import org.pcsoft.app.hocal.app.ui.util.versionSizes
 import org.pcsoft.app.hocal.app.util.toFileSize
 import org.pcsoft.app.hocal.async.TaskInfo
-import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 import java.text.MessageFormat
 import java.util.Locale
 import java.util.ResourceBundle
-import java.util.function.Predicate
 import kotlin.math.roundToInt
 
 /**
@@ -62,14 +62,7 @@ class ImageStatusBarViewModel : ViewModel {
     val tasks: ObservableList<TaskInfo> = FXCollections.observableArrayList()
 
     /** The tasks that work on [media]: those tagged with its id. Without a medium there are none. */
-    val ownTasks: FilteredList<TaskInfo> = FilteredList(tasks).also { own ->
-        own.predicateProperty().bind(
-            media.map { medium ->
-                val id = requireNotNull(medium).id
-                Predicate<TaskInfo> { it.tag == id }
-            }.orElse(Predicate { false }),
-        )
-    }
+    val ownTasks: FilteredList<TaskInfo> = tasks.ofMedium(media)
 
     /** What happens when the user cancels a background action. */
     val onCancelTask: ObjectProperty<EventHandler<TaskCancelEvent>?> = SimpleObjectProperty(this, "onCancelTask")
@@ -85,11 +78,7 @@ class ImageStatusBarViewModel : ViewModel {
         Bindings.createStringBinding({ text("zoom", (zoom.get() * 100).roundToInt()) }, zoom)
     }
 
-    // The sizes of all versions in bytes, the oldest first.
-    private val versionSizes: ObservableValue<List<Long>> = media.flatMap { medium ->
-        val history = requireNotNull(medium).historyModels
-        Bindings.createObjectBinding({ history.map(ProjectManager::contentSize) }, history)
-    }
+    private val versionSizes: ObservableValue<List<Long>> = media.versionSizes()
 
     /** The size of the current version. */
     val sizeText: ObservableValue<String> = versionSizes.map { requireNotNull(it).last().toFileSize() }

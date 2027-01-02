@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+* A double click on a video opens it in a window of its own, which plays it with sound: play and pause (also with the
+  space key), a position slider, the time, a volume slider and a button for an endless loop; it shows the history of the video and its resolution,
+  frame rate, length and size. Filtering videos is not possible yet
+* Video window: mark a range on the timeline with Ctrl + click, play only this range, and trim the video to it; the
+  result is a new version in the history of the video
 * Videos show a short animated preview in the gallery and the history instead of the icon; it plays while the mouse is
   over it. In the settings ("Appearance") you choose for the gallery and the history separately whether the previews
   never play, play on mouse over or always play

@@ -14,20 +14,23 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.FluentViewLoader
 import de.saxsys.mvvmfx.ViewTuple
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.scene.layout.StackPane
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import java.time.Duration
 
 /**
  * Shows and plays one video (Component, View, ViewModel, Controller): the bridge between the video player of the
- * application and Java FX. The picture is centred and keeps its ratio. A video opens paused and does not loop.
+ * application and Java FX. The picture is centred and keeps its ratio. A video opens paused; it loops only if asked for, see [loop].
  *
  * A player exists only while the component is on screen and has a [source]. Off screen the player and the picture are
- * released; [position] and [duration] stay, and on screen again the video is opened paused at that position. Its content
+ * released; [position], [duration], [resolution] and [frameRate] stay, and on screen again the video is opened paused at that position. Its content
  * lives in `VideoViewView.fxml`.
  */
 class VideoView : StackPane() {
@@ -72,6 +75,18 @@ class VideoView : StackPane() {
     /** Value of [durationProperty]. */
     val duration: Duration? get() = durationProperty.get()
 
+    /** The size of the video as it is shown; `null` until it is known. */
+    val resolutionProperty: ReadOnlyObjectProperty<VideoResolution?> get() = viewModel.resolution
+
+    /** Value of [resolutionProperty]. */
+    val resolution: VideoResolution? get() = resolutionProperty.get()
+
+    /** The pictures per second of the video; `null` until it is known or if the video does not tell. */
+    val frameRateProperty: ReadOnlyObjectProperty<Double?> get() = viewModel.frameRate
+
+    /** Value of [frameRateProperty]. */
+    val frameRate: Double? get() = frameRateProperty.get()
+
     /** How loud the sound is, from `0.0` (silent) to `1.0` (as recorded, the start value). */
     val volumeProperty: DoubleProperty get() = viewModel.volume
 
@@ -79,6 +94,25 @@ class VideoView : StackPane() {
     var volume: Double
         get() = volumeProperty.get()
         set(value) = volumeProperty.set(value)
+
+    /** Whether the video starts again at its end; `false` at first. */
+    val loopProperty: BooleanProperty get() = viewModel.loop
+
+    /** Value of [loopProperty]. */
+    var loop: Boolean
+        get() = loopProperty.get()
+        set(value) = loopProperty.set(value)
+
+    /**
+     * The part of the video that is played, `null` for the whole video. Playing from outside of it begins at its start,
+     * and playing stops at its end, or begins at its start again with [loop].
+     */
+    val rangeProperty: ObjectProperty<VideoRange?> get() = viewModel.range
+
+    /** Value of [rangeProperty]. */
+    var range: VideoRange?
+        get() = rangeProperty.get()
+        set(value) = rangeProperty.set(value)
 
     /** Plays from the position, after the end from the start; does nothing without a player. */
     fun play() = viewModel.play()

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Accordion?>
+
+<!-- The panes are created by the view, one per group. -->
+<fx:root type="javafx.scene.control.Accordion"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.VideoFilterPanelView"
+         fx:id="pnlRoot" styleClass="video-filter-panel"/>

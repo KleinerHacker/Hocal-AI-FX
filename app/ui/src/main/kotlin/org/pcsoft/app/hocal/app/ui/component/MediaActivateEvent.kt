@@ -18,7 +18,7 @@ import org.pcsoft.app.hocal.fx.model.project.ProjectMediaModel
 
 /**
  * The user activated the tile of [medium] with a double click, which asks to open it. The gallery only reports it; it
- * reports media of an image type only.
+ * reports images and videos only.
  *
  * @property medium the activated medium
  */

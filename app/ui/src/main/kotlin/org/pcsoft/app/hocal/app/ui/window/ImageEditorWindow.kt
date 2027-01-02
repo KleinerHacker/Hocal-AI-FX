@@ -15,9 +15,6 @@ package org.pcsoft.app.hocal.app.ui.window
 import de.saxsys.mvvmfx.FluentViewLoader
 import javafx.application.Platform
 import javafx.beans.property.ObjectProperty
-import javafx.stage.Screen
-import javafx.stage.Stage
-import javafx.stage.Window
 import javafx.stage.WindowEvent
 import org.pcsoft.app.hocal.app.HocalIcons
 import org.pcsoft.app.hocal.app.data.AppHome
@@ -46,11 +43,11 @@ import java.util.ResourceBundle
  *
  * @param statusFile the file the state of the window is read from and written to; tests give a file of their own
  */
-class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
+class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : EditorWindow() {
     private val viewModel: ImageEditorWindowViewModel
 
     // The bounds of the window in its normal state; a maximized window comes back to them.
-    private val normalBounds: NormalBounds
+    override val normalBounds: NormalBounds
 
     init {
         val bundle = ResourceBundle.getBundle("messages/bundle")
@@ -88,22 +85,7 @@ class ImageEditorWindow(statusFile: Path = AppHome.statusFile) : Stage() {
     val mediaProperty: ObjectProperty<ProjectMediaModel?> get() = viewModel.media
 
     /** Value of [mediaProperty]. */
-    var media: ProjectMediaModel?
+    override var media: ProjectMediaModel?
         get() = mediaProperty.get()
         set(value) = mediaProperty.set(value)
-
-    /**
-     * Places the window over the middle of [anchor] without making [anchor] its owner; called before the window is
-     * shown. A window with a remembered position stays there, and if it could not be reached over [anchor], it keeps
-     * its default place.
-     */
-    fun centerOver(anchor: Window) {
-        if (normalBounds.positionRestored) return
-        val left = anchor.x + (anchor.width - width) / 2
-        val top = anchor.y + (anchor.height - height) / 2
-        if (WindowPlacement.isReachable(left, top, width, Screen.getScreens().map { it.visualBounds })) {
-            x = left
-            y = top
-        }
-    }
 }

@@ -36,6 +36,7 @@ import org.pcsoft.app.hocal.model.project.history.CropEntryData
 import org.pcsoft.app.hocal.model.project.history.FilterEntryData
 import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
 import org.pcsoft.app.hocal.resources.AppClock
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -183,6 +184,17 @@ class ImageHistoryItemIT {
         fx { item.entry = null }
         assertTrue(name().text.isNullOrEmpty())
         assertTrue(shownText(age()).isEmpty())
+    }
+
+    /** Use case: a trimmed video without a name is named by its kind. */
+    @Test
+    fun namesATrimmedVersion() {
+        fx {
+            val clip = project(ProjectMedia(id(2), "Clip", mutableListOf(entry(20, "mp4", TrimEntryData(0, 100)))))
+            item.entry = clip.mediaModels[0].historyModels[0]
+        }
+
+        assertEquals(text("kind.trim"), name().text)
     }
 
     /** Use case: while the item is on screen, the age moves on with the time. */

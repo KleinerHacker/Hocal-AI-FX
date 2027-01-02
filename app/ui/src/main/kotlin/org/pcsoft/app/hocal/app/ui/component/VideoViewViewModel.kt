@@ -14,10 +14,12 @@ package org.pcsoft.app.hocal.app.ui.component
 
 import de.saxsys.mvvmfx.ViewModel
 import javafx.application.Platform
+import javafx.beans.property.BooleanProperty
 import javafx.beans.property.DoubleProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleDoubleProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.image.Image
@@ -26,6 +28,8 @@ import javafx.scene.image.PixelFormat
 import javafx.scene.image.WritableImage
 import org.pcsoft.app.hocal.app.ui.util.runOnFxThread
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
+import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.player.VideoFrame
 import org.pcsoft.app.hocal.video.player.VideoFrameSink
@@ -52,6 +56,12 @@ class VideoViewViewModel : ViewModel {
         override fun set(newValue: Double) = super.set(newValue.coerceIn(0.0, 1.0))
     }
 
+    /** Whether the video starts again at its end. */
+    val loop: BooleanProperty = SimpleBooleanProperty(this, "loop")
+
+    /** The part of the video that is played, `null` for the whole video. */
+    val range: ObjectProperty<VideoRange?> = SimpleObjectProperty(this, "range")
+
     private val stateWrapper = ReadOnlyObjectWrapper<VideoPlayerState?>(this, "state")
 
     /** What the player does, `null` without one. */
@@ -66,6 +76,16 @@ class VideoViewViewModel : ViewModel {
 
     /** How long the video plays, `null` if not known. */
     val duration: ReadOnlyObjectProperty<Duration?> = durationWrapper.readOnlyProperty
+
+    private val resolutionWrapper = ReadOnlyObjectWrapper<VideoResolution?>(this, "resolution")
+
+    /** The size of the video as it is shown, `null` if not known. */
+    val resolution: ReadOnlyObjectProperty<VideoResolution?> = resolutionWrapper.readOnlyProperty
+
+    private val frameRateWrapper = ReadOnlyObjectWrapper<Double?>(this, "frameRate")
+
+    /** The pictures per second of the video, `null` if not known. */
+    val frameRate: ReadOnlyObjectProperty<Double?> = frameRateWrapper.readOnlyProperty
 
     private val imageWrapper = ReadOnlyObjectWrapper<Image?>(this, "image")
 
@@ -86,9 +106,13 @@ class VideoViewViewModel : ViewModel {
             close()
             positionWrapper.set(Duration.ZERO)
             durationWrapper.set(null)
+            resolutionWrapper.set(null)
+            frameRateWrapper.set(null)
             open()
         }
         volume.addListener { _, _, value -> player?.volume = value.toDouble() }
+        loop.addListener { _, _, value -> player?.loop = value }
+        range.addListener { _, _, value -> player?.range = value }
     }
 
     /** The component came on screen: opens the video at the position it was left at. */
@@ -124,6 +148,8 @@ class VideoViewViewModel : ViewModel {
         val opened = Session()
         session = opened
         player = controller.open(content, volume.get(), positionWrapper.get(), opened, opened)
+        player?.loop = loop.get()
+        player?.range = range.get()
         stateWrapper.set(if (player == null) VideoPlayerState.FAILED else VideoPlayerState.OPENING)
     }
 
@@ -184,7 +210,12 @@ class VideoViewViewModel : ViewModel {
             if (previous != null) previous.release() else Platform.runLater { draw(this) }
         }
 
-        override fun opened(duration: Duration?, hasSound: Boolean) = ifCurrent { durationWrapper.set(duration) }
+        override fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?) = ifCurrent {
+            durationWrapper.set(duration)
+            frameRateWrapper.set(frameRate)
+        }
+
+        override fun resolutionKnown(resolution: VideoResolution) = ifCurrent { resolutionWrapper.set(resolution) }
 
         override fun stateChanged(state: VideoPlayerState) = ifCurrent { stateWrapper.set(state) }
 

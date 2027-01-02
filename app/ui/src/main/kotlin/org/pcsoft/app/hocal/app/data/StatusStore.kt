@@ -64,6 +64,20 @@ class StatusStore(
     }
 
     /**
+     * Reads the status of the video window. A file that is missing or cannot be read gives the default status and stays
+     * as it is.
+     *
+     * @return the status of the video window
+     */
+    fun loadVideoEditorWindow(): VideoEditorWindowStatus {
+        val problems = mutableListOf<String>()
+        val document = yaml.read(StatusDocument::class.java, problems) ?: return VideoEditorWindowStatus.DEFAULT
+        val status = VideoEditorWindowStatus.of(document.videoEditorWindow, problems)
+        report(problems, status)
+        return status
+    }
+
+    /**
      * Writes the status of the main window; the file is written as a whole, the entries of other windows are kept.
      *
      * @param status the status to write
@@ -82,6 +96,15 @@ class StatusStore(
         yaml.write(stored().copy(imageEditorWindow = status))
     }
 
+    /**
+     * Writes the status of the video window; the file is written as a whole, the entries of other windows are kept.
+     *
+     * @param status the status to write
+     */
+    fun save(status: VideoEditorWindowStatus) {
+        yaml.write(stored().copy(videoEditorWindow = status))
+    }
+
     // What the file holds at the moment; what is unusable in it was reported when it was loaded.
     private fun stored(): ApplicationStatus {
         if (!Files.exists(file)) return ApplicationStatus()
@@ -90,6 +113,7 @@ class StatusStore(
         return ApplicationStatus(
             mainWindow = MainWindowStatus.of(document.mainWindow, problems),
             imageEditorWindow = document.imageEditorWindow?.let { ImageEditorWindowStatus.of(it, problems) },
+            videoEditorWindow = document.videoEditorWindow?.let { VideoEditorWindowStatus.of(it, problems) },
         )
     }
 

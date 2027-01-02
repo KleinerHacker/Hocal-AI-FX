@@ -58,6 +58,7 @@ import org.pcsoft.app.hocal.app.ui.dialog.CloseBusyChoice
 import org.pcsoft.app.hocal.app.ui.dialog.FolderConflictChoice
 import org.pcsoft.app.hocal.app.ui.dialog.PasswordChoice
 import org.pcsoft.app.hocal.app.ui.dialog.UnsavedChoice
+import org.pcsoft.app.hocal.app.ui.util.isVideo
 import org.pcsoft.app.hocal.app.ui.util.toErrorText
 import org.pcsoft.app.hocal.app.ui.util.mediaBelow
 import org.pcsoft.app.hocal.app.ui.util.toExportErrorText
@@ -781,9 +782,14 @@ class MainWindowView : FxmlView<MainWindowViewModel>, Initializable {
         SettingsWindow().apply { initOwner(pnlRoot.window) }.show()
     }
 
-    // A double click on the tile of an image.
+    // A double click on the tile of an image or a video.
     @FXML
     private fun onActivateMedia(event: MediaActivateEvent) {
+        // Without FFmpeg a video cannot be played, so no window is opened for it.
+        if (event.medium.isVideo && !viewModel.videoPlayable) {
+            HocalDialog.error(pnlRoot.window, bundle.getString("window.main.error.videoUnavailable"))
+            return
+        }
         editorWindows.open(event.medium, checkNotNull(pnlRoot.window) { "A tile is shown in a window" })
     }
 

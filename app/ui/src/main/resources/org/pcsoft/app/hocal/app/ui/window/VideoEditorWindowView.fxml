@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+<?import org.pcsoft.app.hocal.app.ui.component.ImageHistoryPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.SideTab?>
+<?import org.pcsoft.app.hocal.app.ui.component.SideTabBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoAiPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoFilterPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoStatusBar?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoTimeline?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoToolPanel?>
+<?import org.pcsoft.app.hocal.app.ui.component.VideoView?>
+<?import org.pcsoft.framework.panelium.chrome.MenuChromePane?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuPane?>
+<?import org.pcsoft.framework.panelium.menupane.FXMenuTab?>
+
+<MenuChromePane xmlns="http://javafx.com/javafx"
+                xmlns:fx="http://javafx.com/fxml"
+                fx:controller="org.pcsoft.app.hocal.app.ui.window.VideoEditorWindowView"
+                fx:id="pnlChrome" prefWidth="1200.0" prefHeight="800.0">
+    <!-- The preferred size is that of the window, so the first layout already has the final size; the split pane would
+         keep the side widths of any other first layout. -->
+    <menuPane>
+        <!-- No "File" tab, and no group yet in the tab "View". -->
+        <FXMenuPane fx:id="menuPane" collapsible="false">
+            <tabs>
+                <FXMenuTab fx:id="tabView" id="view" title="%window.videoEditor.ribbon.tab.view"/>
+            </tabs>
+        </FXMenuPane>
+    </menuPane>
+    <body>
+        <BorderPane fx:id="pnlRoot">
+            <left>
+                <SideTabBar fx:id="barLeft">
+                    <tabs>
+                        <SideTab id="tools" icon="tool" tooltipKey="window.videoEditor.tab.tools"/>
+                    </tabs>
+                </SideTabBar>
+            </left>
+            <center>
+                <SplitPane fx:id="pnlSplit" dividerPositions="0.13, 0.85">
+                    <VideoToolPanel fx:id="pnlTools" onTrim="#trim" SplitPane.resizableWithParent="false"/>
+                    <BorderPane fx:id="pnlVideo" minWidth="0.0" minHeight="0.0">
+                        <center>
+                            <StackPane minWidth="0.0" minHeight="0.0">
+                                <VideoView fx:id="vidView" minWidth="0.0" minHeight="0.0"/>
+                                <Label fx:id="lblError" text="%window.videoEditor.error.playback" visible="false"
+                                       wrapText="true" mouseTransparent="true"/>
+                            </StackPane>
+                        </center>
+                        <bottom>
+                            <HBox fx:id="barTransport" alignment="CENTER_LEFT" spacing="8.0">
+                                <padding>
+                                    <Insets top="6.0" right="6.0" bottom="6.0" left="6.0"/>
+                                </padding>
+                                <Button fx:id="btnPlay" onAction="#play" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.play"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="play"/>
+                                    </graphic>
+                                </Button>
+                                <Button fx:id="btnPause" onAction="#pause" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.pause"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="pause"/>
+                                    </graphic>
+                                </Button>
+                                <VideoTimeline fx:id="timeline" onSeek="#seek" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblTime" minWidth="-Infinity"/>
+                                <HocalIcon name="volume"/>
+                                <Slider fx:id="sldVolume" max="1.0" prefWidth="90.0" minWidth="-Infinity"/>
+                                <ToggleButton fx:id="tglLoop" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.loop"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="loop"/>
+                                    </graphic>
+                                </ToggleButton>
+                                <ToggleButton fx:id="tglRange" minWidth="-Infinity">
+                                    <tooltip>
+                                        <Tooltip text="%window.videoEditor.tooltip.playRange"/>
+                                    </tooltip>
+                                    <graphic>
+                                        <HocalIcon name="play-range"/>
+                                    </graphic>
+                                </ToggleButton>
+                            </HBox>
+                        </bottom>
+                    </BorderPane>
+                    <SplitPane fx:id="pnlRightSplit" orientation="VERTICAL" dividerPositions="0.55"
+                               SplitPane.resizableWithParent="false">
+                        <StackPane alignment="TOP_LEFT">
+                            <VideoFilterPanel fx:id="pnlFilters"/>
+                            <VideoAiPanel fx:id="pnlAi"/>
+                        </StackPane>
+                        <ImageHistoryPanel fx:id="pnlHistory"/>
+                    </SplitPane>
+                </SplitPane>
+            </center>
+            <right>
+                <VBox>
+                    <SideTabBar fx:id="barRightTop" side="RIGHT" VBox.vgrow="ALWAYS">
+                        <tabs>
+                            <SideTab id="filters" icon="filter" tooltipKey="window.videoEditor.tab.filters"/>
+                            <SideTab id="ai" icon="ai" tooltipKey="window.videoEditor.tab.ai"/>
+                        </tabs>
+                    </SideTabBar>
+                    <SideTabBar fx:id="barRightBottom" side="BOTTOM" VBox.vgrow="ALWAYS">
+                        <tabs>
+                            <SideTab id="history" icon="history" tooltipKey="window.videoEditor.tab.history"/>
+                        </tabs>
+                    </SideTabBar>
+                </VBox>
+            </right>
+            <bottom>
+                <VideoStatusBar fx:id="barStatus" onCancelTask="#cancelTask"/>
+            </bottom>
+        </BorderPane>
+    </body>
+</MenuChromePane>

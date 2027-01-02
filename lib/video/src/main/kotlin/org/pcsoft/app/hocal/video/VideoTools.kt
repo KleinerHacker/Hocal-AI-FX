@@ -24,17 +24,24 @@ import com.github.kokorin.jaffree.ffprobe.Stream
 import com.github.kokorin.jaffree.process.JaffreeAbnormalExitException
 import org.pcsoft.app.hocal.video.player.AudioOutput
 import org.pcsoft.app.hocal.video.player.JavaSoundOutput
+import org.pcsoft.app.hocal.video.player.PlayerProcesses
 import org.pcsoft.app.hocal.video.player.VideoFrameSink
 import org.pcsoft.app.hocal.video.player.VideoPlayer
 import org.pcsoft.app.hocal.video.player.VideoPlayerListener
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Path
 import java.time.Duration
+import java.util.Locale
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.math.ceil
 import kotlin.math.roundToLong
 
 /**
@@ -80,6 +87,108 @@ class VideoTools(private val programs: Path) {
         listener: VideoPlayerListener,
         audioOutputs: () -> AudioOutput? = { JavaSoundOutput.open() },
     ): VideoPlayer = VideoPlayer(programs, content, box, sink, listener, audioOutputs)
+
+    /**
+     * Cuts [range] out of the video in [content]. The cut is exact to the picture, so the video is encoded again: an MP4
+     * with H.264 pictures and, if the video has sound, AAC sound. A width or height that is odd loses one pixel. The
+     * result holds at least two pictures, because a single one would be no video. Nothing is written to disk: the new
+     * video is fragmented and comes through a private pipe while FFmpeg writes it.
+     *
+     * @param consume reads the new video; it is called on a thread of its own and its failure is thrown here
+     * @throws VideoToolException if FFmpeg cannot be started or cannot cut the content; what [consume] has read is
+     * incomplete then
+     * @throws InterruptedException if the calling thread is interrupted; FFmpeg is stopped then
+     */
+    fun trim(content: ContentSource, range: VideoRange, consume: (InputStream) -> Unit) {
+        ContentServer(content).use { server ->
+            val probe = interruptible { probeServed(server) }
+            if (probe.pictureKind != VideoPictureKind.MOVING) throw VideoToolException("The content is no video", "")
+            cut(trimCommand(server.address, range, probe, content.size), consume)
+        }
+    }
+
+    private fun trimCommand(address: String, range: VideoRange, probe: VideoProbe, size: Long): List<String> {
+        val rate = probe.frameRate ?: DEFAULT_FRAME_RATE
+        val shortest = Duration.ofMillis(ceil(MINIMUM_PICTURES * MILLIS / rate).toLong())
+        var length = maxOf(range.end.minus(range.start), shortest)
+        var start = range.start
+        // A range at the very end is moved back, so it still holds pictures.
+        probe.duration?.let { duration ->
+            start = maxOf(Duration.ZERO, minOf(start, duration.minus(shortest)))
+            length = minOf(length, maxOf(shortest, duration.minus(start)))
+        }
+        return listOf(
+            programs.resolve("ffmpeg").toString(), "-nostdin", "-hide_banner", "-nostats", "-v", "error",
+            // The content must never pass a proxy the environment names; anything but an HTTP address disables it.
+            "-http_proxy", "none",
+            // In front of the input, FFmpeg seeks and still begins with exactly this picture, as it encodes anew.
+            "-ss", seconds(start), "-i", address, "-t", seconds(length),
+            "-map", "0:V:0", "-map", "0:a:0?",
+            // The encoder needs an even size and takes nothing below 16 pixels.
+            "-vf", "scale=w='max(16,trunc(iw/2)*2)':h='max(16,trunc(ih/2)*2)',format=yuv420p",
+            "-c:v", "libopenh264", "-b:v", bitRate(size, probe).toString(), "-g", KEY_FRAME_DISTANCE.toString(),
+            "-c:a", "aac",
+            // A pipe cannot be rewound, so the index is written in fragments instead of at the end.
+            "-movflags", "+frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1",
+        )
+    }
+
+    private fun seconds(time: Duration): String = String.format(Locale.ROOT, "%.3f", time.toMillis() / MILLIS)
+
+    // The average of the source, but never less than the size of the pictures asks for.
+    private fun bitRate(size: Long, probe: VideoProbe): Long {
+        val average = probe.duration?.toMillis()?.takeIf { it > 0 }?.let { (size * BITS_PER_BYTE * MILLIS / it).toLong() }
+        val resolution = checkNotNull(probe.resolution)
+        val needed = resolution.width.toDouble() * resolution.height * (probe.frameRate ?: DEFAULT_FRAME_RATE)
+        return maxOf(average ?: 0L, (needed * BITS_PER_PIXEL).toLong()).coerceIn(MINIMUM_BIT_RATE, MAXIMUM_BIT_RATE)
+    }
+
+    // Runs [command] and hands what it writes to [consume]; an interrupt of the caller ends the process.
+    private fun cut(command: List<String>, consume: (InputStream) -> Unit) {
+        if (Thread.interrupted()) throw InterruptedException()
+        val process = try {
+            PlayerProcesses.start(command)
+        } catch (e: IOException) {
+            throw VideoToolException("ffmpeg cannot be run", "", e)
+        }
+        try {
+            val errors = ArrayDeque<String>()
+            val errorReader = thread(isDaemon = true, name = "hocal-video-trim-errors") {
+                try {
+                    process.errorStream.bufferedReader().forEachLine { line ->
+                        synchronized(errors) {
+                            errors.addLast(line)
+                            if (errors.size > ERROR_LINES) errors.removeFirst()
+                        }
+                    }
+                } catch (_: IOException) {
+                    // The process has been stopped.
+                }
+            }
+            val task = FutureTask<Unit> {
+                consume(process.inputStream)
+                // What nobody reads would keep FFmpeg waiting.
+                process.inputStream.transferTo(OutputStream.nullOutputStream())
+                if (process.waitFor() != 0) {
+                    errorReader.join(STOP_TIMEOUT)
+                    val output = synchronized(errors) { errors.joinToString("\n") }
+                    throw VideoToolException("ffmpeg cannot cut the video", output)
+                }
+            }
+            val worker = thread(isDaemon = true, name = "hocal-video-trim") { task.run() }
+            try {
+                task.get()
+            } catch (e: InterruptedException) {
+                PlayerProcesses.stop(process)
+                worker.join(STOP_TIMEOUT)
+                throw e
+            } catch (e: ExecutionException) {
+                throw e.cause ?: e
+            }
+        } finally {
+            PlayerProcesses.stop(process)
+        }
+    }
 
     // Like [probe], but an interrupt of the calling thread stops ffprobe.
     internal fun probeInterruptibly(content: ContentSource): VideoProbe =
@@ -285,6 +394,16 @@ class VideoTools(private val programs: Path) {
 
         /** Number of pictures a preview shows per second. */
         const val PREVIEW_FRAME_RATE: Int = 8
+
+        // What a cut assumes of a video that does not tell its rate.
+        private const val DEFAULT_FRAME_RATE = 25.0
+        private const val MINIMUM_PICTURES = 2
+        private const val KEY_FRAME_DISTANCE = 60
+        private const val BITS_PER_BYTE = 8
+        private const val BITS_PER_PIXEL = 0.1
+        private const val MINIMUM_BIT_RATE = 200_000L
+        private const val MAXIMUM_BIT_RATE = 50_000_000L
+        private const val ERROR_LINES = 20
 
         // Tried one after another until the preview is small enough.
         private val QUALITIES = listOf(75, 50, 25, 5)

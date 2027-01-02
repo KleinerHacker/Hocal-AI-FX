@@ -32,6 +32,7 @@ import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.content
 import org.pcsoft.app.hocal.app.ui.component.VideoViewTestData.nothingRuns
 import org.pcsoft.app.hocal.fx.model.ProjectManager
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoTools
 import org.pcsoft.app.hocal.video.player.VideoPlayerState
 import org.testfx.framework.junit5.ApplicationExtension
@@ -161,6 +162,19 @@ class VideoViewIT {
         assertTrue(duration.minus(Duration.ofSeconds(1)).abs() <= TOLERANCE) { "Duration $duration" }
     }
 
+    /** Use case: with a range, the video is played from its start and stops at its end. */
+    @Test
+    fun playsTheRangeOnly() {
+        open(video(seconds = 2))
+
+        onFx {
+            view.range = VideoRange(Duration.ofMillis(500), Duration.ofSeconds(1))
+            view.play()
+        }
+
+        await { view.state == VideoPlayerState.PAUSED && view.position == Duration.ofSeconds(1) }
+    }
+
     /** Use case: a played video runs to its end and stands there. */
     @Test
     fun playsToTheEnd() {
@@ -196,6 +210,40 @@ class VideoViewIT {
         val sought = onFx { pixels() }
         WaitForAsyncUtils.sleep(300, TimeUnit.MILLISECONDS)
         assertArrayEquals(sought, onFx { pixels() })
+    }
+
+    /** Use case: a video asked to loop starts again at its end and goes on playing. */
+    @Test
+    fun loopsWhenAskedBeforeItOpens() {
+        onFx { view.loop = true }
+        open(video())
+        onFx { view.play() }
+
+        assertStartsAgain()
+    }
+
+    /** Use case: the loop is switched on while the video is open. */
+    @Test
+    fun loopsWhenAskedWhileItIsOpen() {
+        open(video())
+        onFx {
+            view.loop = true
+            view.play()
+        }
+
+        assertStartsAgain()
+    }
+
+    // The position goes back while the video is still playing.
+    private fun assertStartsAgain() {
+        var last = Duration.ZERO
+        await {
+            val now = onFx { view.position }
+            val back = now < last
+            last = now
+            back
+        }
+        assertEquals(VideoPlayerState.PLAYING, onFx { view.state })
     }
 
     /** Use case: the volume is the recorded one at first and stays between silent and that. */

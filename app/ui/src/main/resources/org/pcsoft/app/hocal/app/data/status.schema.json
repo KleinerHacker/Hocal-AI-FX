@@ -12,6 +12,9 @@
     },
     "imageEditorWindow": {
       "$ref": "#/$defs/imageEditorWindow"
+    },
+    "videoEditorWindow": {
+      "$ref": "#/$defs/videoEditorWindow"
     }
   },
   "$defs": {
@@ -187,6 +190,136 @@
       }
     },
     "imageEditorWindowGroups": {
+      "type": "object",
+      "description": "Open group of each operation panel by its id; an empty text closes all, a missing one leaves the panel as it starts.",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "string",
+          "description": "Open group of the tool panel."
+        },
+        "filters": {
+          "type": "string",
+          "description": "Open group of the filter panel."
+        }
+      }
+    },
+    "videoEditorWindow": {
+      "type": "object",
+      "description": "State of the video window, taken from the one closed last. Missing until one was closed.",
+      "additionalProperties": false,
+      "required": ["bounds", "maximized", "dividers", "tabs", "groups", "volume", "loop", "playRange"],
+      "properties": {
+        "bounds": {
+          "$ref": "#/$defs/videoEditorWindowBounds"
+        },
+        "maximized": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the window was maximized."
+        },
+        "dividers": {
+          "$ref": "#/$defs/videoEditorWindowDividers"
+        },
+        "tabs": {
+          "$ref": "#/$defs/videoEditorWindowTabs"
+        },
+        "groups": {
+          "$ref": "#/$defs/videoEditorWindowGroups"
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1,
+          "description": "Volume of the sound, 1 as recorded."
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a video starts again at its end."
+        },
+        "playRange": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether only the marked range of a video is played."
+        }
+      }
+    },
+    "videoEditorWindowBounds": {
+      "type": "object",
+      "description": "Position and size of the window in its normal state. Without 'x' and 'y' the window is placed over the main window; they are given together or not at all.",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "dependentRequired": {
+        "x": ["y"],
+        "y": ["x"]
+      },
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Left edge of the window."
+        },
+        "y": {
+          "type": "number",
+          "description": "Top edge of the window."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 900,
+          "default": 1200,
+          "description": "Width of the window."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 600,
+          "default": 800,
+          "description": "Height of the window."
+        }
+      }
+    },
+    "videoEditorWindowDividers": {
+      "type": "object",
+      "description": "Positions of the three dividers of the window, each as a part of its split pane.",
+      "additionalProperties": false,
+      "required": ["toolsVideo", "filtersHistory"],
+      "properties": {
+        "toolsVideo": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.13,
+          "description": "Divider between the tools and the video, from the left."
+        },
+        "videoPanels": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Divider between the video and the panels on the right, from the left. Missing: the panels are as wide as two filter buttons."
+        },
+        "filtersHistory": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.55,
+          "description": "Divider between the filter or AI panel and the history, from the top."
+        }
+      }
+    },
+    "videoEditorWindowTabs": {
+      "type": "object",
+      "description": "Chosen tabs of the bars that have more than one tab.",
+      "additionalProperties": false,
+      "required": ["rightTop"],
+      "properties": {
+        "rightTop": {
+          "enum": ["filters", "ai"],
+          "default": "filters",
+          "description": "Tab of the upper bar on the right."
+        }
+      }
+    },
+    "videoEditorWindowGroups": {
       "type": "object",
       "description": "Open group of each operation panel by its id; an empty text closes all, a missing one leaves the panel as it starts.",
       "additionalProperties": false,

@@ -29,6 +29,7 @@ properties. Folders and media are moved by drag and drop, with a question if a n
 and pasted with the ribbon, the context menu of the tiles and the usual shortcuts, and they can be renamed. The folder
 tree takes the same shortcuts while it has the focus. A double click on an image opens the image editor in a window of
 its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color filters "Negative", "Black and White" and "Grayscale" with a preview window, and the history of the image; every change is a new version.
+A double click on a video opens the video editor, which plays it with sound. A range marked on its timeline can be played alone and the video trimmed to it; filtering videos is not possible yet.
 
 | Feature                                                      | State                      |
 |--------------------------------------------------------------|----------------------------|
@@ -41,7 +42,9 @@ its own, with zoom (ribbon, shortcuts and mouse wheel), a crop tool, the color f
 | Download of FFmpeg at the start                              | Implemented                |
 | Videos as media of a project: import and export              | Implemented                |
 | Animated previews of videos in the gallery and the history   | Implemented                |
-| Video player                                                 | Planned                    |
+| Video editor window: playback with sound and history         | Implemented                |
+| Trimming videos to a range marked on the timeline            | Implemented                |
+| Filters of videos                                            | Planned                    |
 | Ribbon, project tree, gallery and status bar                 | Implemented (no content)   |
 | Main window remembers position, size, state and divider      | Implemented                |
 | Opening and saving projects in the application               | Implemented                |

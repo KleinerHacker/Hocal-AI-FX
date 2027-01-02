@@ -16,6 +16,7 @@ import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.app.hocal.video.ContentServer
 import org.pcsoft.app.hocal.video.ContentSource
 import org.pcsoft.app.hocal.video.VideoPictureKind
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.VideoTools
@@ -52,6 +53,21 @@ class VideoPlayer internal constructor(
     @Volatile
     var loop: Boolean = false
 
+    /**
+     * The part of the video that is played, `null` for the whole video. Playing from outside of it begins at its start,
+     * and playing stops at its end, or begins at its start again with [loop]. [seek] is not limited by it: a run that
+     * begins behind its end plays to the end of the video.
+     */
+    @Volatile
+    var range: VideoRange? = null
+        set(value) {
+            field = value
+            command {
+                val bounds = range ?: return@command
+                if (playing && isOutside(bounds)) startRun(bounds.start)
+            }
+        }
+
     /** How loud the sound is, from `0.0` (silent) to `1.0` (as recorded). */
     @Volatile
     var volume: Double = 1.0
@@ -69,6 +85,9 @@ class VideoPlayer internal constructor(
     private val pool = FramePool(BUFFERS)
     private var address = ""
     private var duration: Duration? = null
+
+    // The size the video names, until it has been told; it does not know of a rotation.
+    private var codedSize: VideoResolution? = null
     private var pictureTime: Duration = DEFAULT_PICTURE_TIME
     private var output: AudioOutput? = null
     private var run: PlaybackRun? = null
@@ -94,10 +113,16 @@ class VideoPlayer internal constructor(
         if (!closed && worker.state == Thread.State.NEW) worker.start()
     }
 
-    /** Plays from the position; after the end from the start. */
+    /** Plays from the position; after the end from the start. With a [range], from outside of it from its start. */
     fun play() = command {
         if (playing) return@command
-        if (state == VideoPlayerState.ENDED) startRun(Duration.ZERO)
+        val bounds = range
+        when {
+            bounds != null && (state == VideoPlayerState.ENDED || isOutside(bounds)) -> startRun(bounds.start)
+            state == VideoPlayerState.ENDED -> startRun(Duration.ZERO)
+            // Stopped at the end of a range that is gone by now.
+            run == null -> startRun(lastPicture)
+        }
         playing = true
         if (!awaitsPicture) startClock()
         report(VideoPlayerState.PLAYING)
@@ -113,9 +138,7 @@ class VideoPlayer internal constructor(
 
     /** Goes to [position], limited to the video; playing goes on from there. */
     fun seek(position: Duration) = command {
-        var target = if (position.isNegative) Duration.ZERO else position
-        // The very end has no picture any more.
-        duration?.let { target = minOf(target, maxOf(Duration.ZERO, it.minus(pictureTime))) }
+        val target = within(position)
         startRun(target)
         if (!closed) listener.positionChanged(target)
         if (state == VideoPlayerState.ENDED) report(VideoPlayerState.PAUSED)
@@ -143,9 +166,10 @@ class VideoPlayer internal constructor(
             val probe = VideoTools(programs).probeInterruptibly(content)
             if (probe.pictureKind != VideoPictureKind.MOVING) throw VideoToolException("The content is no video", "")
             duration = probe.duration
+            codedSize = probe.resolution
             probe.frameRate?.let { pictureTime = Duration.ofNanos((NANOS / it).toLong()) }
             if (probe.hasSound) output = audioOutputs()
-            if (!closed) listener.opened(probe.duration, probe.hasSound)
+            if (!closed) listener.opened(probe.duration, probe.hasSound, probe.frameRate)
             server = ContentServer(content)
             address = server.address
             startRun(Duration.ZERO)
@@ -186,7 +210,16 @@ class VideoPlayer internal constructor(
         if (!closed) listener.stateChanged(new)
     }
 
-    private fun startRun(position: Duration) {
+    // [position], limited to the video; the very end has no picture any more.
+    private fun within(position: Duration): Duration {
+        val target = if (position.isNegative) Duration.ZERO else position
+        return duration?.let { minOf(target, maxOf(Duration.ZERO, it.minus(pictureTime))) } ?: target
+    }
+
+    private fun isOutside(bounds: VideoRange): Boolean = lastPicture < bounds.start || lastPicture >= bounds.end
+
+    private fun startRun(requested: Duration) {
+        val position = within(requested)
         run?.stop()
         run = null
         output?.let {
@@ -249,6 +282,12 @@ class VideoPlayer internal constructor(
         if (!playing) return
         followClockAfterSound(current)
         val now = current.start.plus(elapsed())
+        // A run that began behind the range has no end to stop at.
+        val bounds = range?.takeIf { current.start < it.end }
+        if (bounds != null && now >= bounds.end) {
+            finishRange(bounds)
+            return
+        }
         val next = current.frames.peek()
         if (next != null) {
             if (next.position <= now) show(newestDue(current, now))
@@ -306,13 +345,37 @@ class VideoPlayer internal constructor(
     private fun show(frame: VideoFrame) {
         lastPicture = frame.position
         if (closed) return frame.release()
+        tellResolution(frame.size)
         sink.show(frame)
         listener.positionChanged(frame.position)
     }
 
+    // A video turned by a quarter has pictures that lie the other way than the size it names.
+    private fun tellResolution(picture: VideoResolution) {
+        val coded = codedSize ?: return
+        codedSize = null
+        val turned = (coded.width > coded.height) != (picture.width > picture.height) && picture.width != picture.height
+        listener.resolutionKnown(if (turned) VideoResolution(coded.height, coded.width) else coded)
+    }
+
+    // The end of the range has been reached.
+    private fun finishRange(bounds: VideoRange) {
+        if (loop) {
+            startRun(bounds.start)
+            return
+        }
+        playing = false
+        run?.stop()
+        run = null
+        output?.stop()
+        lastPicture = bounds.end
+        if (!closed) listener.positionChanged(bounds.end)
+        report(VideoPlayerState.PAUSED)
+    }
+
     private fun finish() {
         if (loop && playing) {
-            startRun(Duration.ZERO)
+            startRun(range?.start ?: Duration.ZERO)
             return
         }
         playing = false

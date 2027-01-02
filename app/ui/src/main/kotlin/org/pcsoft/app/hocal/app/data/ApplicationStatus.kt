@@ -20,9 +20,12 @@ import com.fasterxml.jackson.annotation.JsonProperty
  *
  * @property mainWindow the state of the main window
  * @property imageEditorWindow the state of the image editor window; `null` until one was closed
+ * @property videoEditorWindow the state of the video window; `null` until one was closed
  */
 data class ApplicationStatus(
     @get:JsonProperty("mainWindow") val mainWindow: MainWindowStatus = MainWindowStatus(),
     @get:JsonProperty("imageEditorWindow") @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val imageEditorWindow: ImageEditorWindowStatus? = null,
+    @get:JsonProperty("videoEditorWindow") @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val videoEditorWindow: VideoEditorWindowStatus? = null,
 )

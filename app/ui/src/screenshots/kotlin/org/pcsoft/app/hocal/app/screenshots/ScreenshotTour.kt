@@ -30,12 +30,14 @@ import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.pcsoft.app.hocal.app.ui.HocalDialog
+import org.pcsoft.app.hocal.app.ui.component.VideoView
 import org.pcsoft.app.hocal.app.ui.component.ZoomImageView
 import org.pcsoft.app.hocal.app.ui.window.FolderPropertiesWindow
 import org.pcsoft.app.hocal.app.ui.window.ImageEditorWindow
 import org.pcsoft.app.hocal.app.ui.window.MainWindow
 import org.pcsoft.app.hocal.app.ui.window.SettingsWindow
 import org.pcsoft.app.hocal.app.ui.window.SplashWindow
+import org.pcsoft.app.hocal.app.ui.window.VideoEditorWindow
 import org.pcsoft.app.hocal.fx.model.AsyncTasks
 import org.pcsoft.app.hocal.async.TaskPriority
 import org.pcsoft.app.hocal.async.asyncTask
@@ -53,8 +55,8 @@ import java.util.concurrent.CountDownLatch
 
 /**
  * Walks through the application the way a user does and takes pictures of its windows and dialogs in their states: the
- * splash, the main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs and the image
- * editor window. A component or a menu gets no picture of its own.
+ * splash, the main window and the pages of its "File" tab, the settings window, the folder properties, the dialogs, the image
+ * editor window and, with FFmpeg, the video window. A component or a menu gets no picture of its own.
  *
  * @property fx the way to the FX thread
  * @property data the content the views show
@@ -72,6 +74,7 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         folderProperties()
         dialogs()
         imageEditor()
+        videoEditor()
         fx.run { main.hide() }
     }
 
@@ -288,6 +291,57 @@ internal class ScreenshotTour(private val fx: Fx, private val data: SampleData) 
         fx.run {
             window.hide()
             AppClock.clock = clock
+        }
+        fx.settle()
+    }
+
+    // The window of the sample video, which only exists with FFmpeg; without it there is no picture.
+    private fun videoEditor() {
+        val medium = fx.run {
+            ProjectManager.projectProperty.folderModels[0].mediaModels.firstOrNull { it.name == SampleData.VIDEO_NAME }
+        }
+        if (medium == null) {
+            println("No FFmpeg: the picture of the video window is left out")
+            return
+        }
+        val window = fx.openWindow {
+            VideoEditorWindow(data.statusFile).apply {
+                media = medium
+                centerOver(main)
+                show()
+            }
+        }
+        fx.await("the video") {
+            val view = window.scene.lookup("#vidView") as VideoView
+            val play = window.scene.lookup("#btnPlay") as Button
+            play.isDisabled.not() && (view.lookup("#imgFrame") as ImageView).image != null
+        }
+        fx.await("the thumbnails") { ProjectManager.entriesWithPendingThumbnail.isEmpty() }
+        // A marked range of the video enables the tool to trim it.
+        mark(window, 0.25)
+        mark(window, 0.7)
+        fx.await("the marked range") { (window.scene.lookup("#operation-trim") as Button).isDisabled.not() }
+        fx.picture(window, "video-editor")
+        // The button of the background actions is there only while one is open.
+        holdingEdit(medium) { fx.picture(window, "video-editor-busy") }
+        fx.run { window.hide() }
+        fx.settle()
+    }
+
+    // Clicks with Ctrl on the timeline of the video window, at the given share of its width.
+    private fun mark(window: Window, share: Double) {
+        val slider = fx.node(window.scene, "sldPosition")
+        fx.run {
+            val place = slider.localToScene(slider.layoutBounds.width * share, slider.layoutBounds.height / 2)
+            listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED).forEach { type ->
+                Event.fireEvent(
+                    slider,
+                    MouseEvent(
+                        type, place.x, place.y, place.x, place.y, MouseButton.PRIMARY, 1, false, true, false, false,
+                        type == MouseEvent.MOUSE_PRESSED, false, false, false, false, true, null,
+                    ),
+                )
+            }
         }
         fx.settle()
     }

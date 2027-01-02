@@ -15,7 +15,7 @@ package org.pcsoft.app.hocal.video.player
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** The FFmpeg processes of all players; whatever still runs when the application ends is stopped then. */
+/** The FFmpeg processes of all players and cuts; whatever still runs when the application ends is stopped then. */
 internal object PlayerProcesses {
     private const val STOP_TIMEOUT_SECONDS = 5L
 

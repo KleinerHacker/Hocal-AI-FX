@@ -166,13 +166,16 @@ class MainWindowViewModel : ViewModel {
     val busy: Boolean get() = ProjectManager.isBusy
 
     /** How many edits of images failed since the application started. */
-    val failedEdits: Int get() = ImageEditorWindowController.failedEdits
+    val failedEdits: Int get() = ImageEditorWindowController.failedEdits + VideoEditorWindowController.failedEdits
 
     /** Whether there is an FFmpeg for the video functions; shown in the status bar. */
     val videoAvailable: BooleanProperty = SimpleBooleanProperty(this, "videoAvailable", true)
 
     /** Whether the filters of the image editor compute on the GPU; shown in the status bar. */
     val gpuAvailable: ReadOnlyBooleanProperty get() = FilterRuntime.shared.gpuAvailableProperty
+
+    /** Whether there is an FFmpeg that videos can be played with. */
+    val videoPlayable: Boolean get() = ProjectManager.videoTools != null
 
     /** `true` while "Save" must not be used: without unsaved changes or while an operation runs. */
     val saveDisabled: BooleanBinding = Bindings.or(modified.not(), operationRunning)

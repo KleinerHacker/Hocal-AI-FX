@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.pcsoft.app.hocal.resources.AppClock
 import org.pcsoft.app.hocal.video.ContentSource
+import org.pcsoft.app.hocal.video.VideoRange
 import org.pcsoft.app.hocal.video.VideoResolution
 import org.pcsoft.app.hocal.video.VideoToolException
 import org.pcsoft.app.hocal.video.VideoTools
@@ -143,6 +144,12 @@ class VideoPlayerTest {
         @Volatile
         var hasSound: Boolean? = null
 
+        @Volatile
+        var resolution: VideoResolution? = null
+
+        @Volatile
+        var frameRate: Double? = null
+
         val position: Duration? get() = pictures.lastOrNull()?.position
         val state: VideoPlayerState? get() = states.lastOrNull()
 
@@ -156,9 +163,14 @@ class VideoPlayerTest {
             while (frames.size > held) frames.removeFirst().release()
         }
 
-        override fun opened(duration: Duration?, hasSound: Boolean) {
+        override fun opened(duration: Duration?, hasSound: Boolean, frameRate: Double?) {
             this.duration = duration
             this.hasSound = hasSound
+            this.frameRate = frameRate
+        }
+
+        override fun resolutionKnown(resolution: VideoResolution) {
+            this.resolution = resolution
         }
 
         override fun stateChanged(state: VideoPlayerState) {
@@ -261,6 +273,7 @@ class VideoPlayerTest {
         assertEquals(listOf(VideoPlayerState.OPENING, VideoPlayerState.PAUSED), recorder.states.toList())
         assertEquals(millis(2000), recorder.duration)
         assertEquals(false, recorder.hasSound)
+        assertEquals(10.0, checkNotNull(recorder.frameRate), 0.01)
         val picture = recorder.pictures.single()
         assertEquals(Duration.ZERO, picture.position)
         assertEquals(VideoResolution(64, 48), picture.size)
@@ -353,6 +366,99 @@ class VideoPlayerTest {
         clock.advance(400)
         await("the second round") { recorder.position == millis(400) }
         assertTrue(VideoPlayerState.ENDED !in recorder.states)
+    }
+
+    private fun range(start: Long, end: Long) = VideoRange(millis(start), millis(end))
+
+    /** Use case: with a range, playing begins at its start and stops at its end, and starts there again. */
+    @Test
+    fun `a range is played from its start to its end`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        clock.advance(5000)
+        await("the end of the range") { recorder.state == VideoPlayerState.PAUSED }
+        assertEquals(millis(1000), recorder.positions.last())
+        assertTrue(recorder.pictures.all { it.position < millis(1000) })
+
+        val shown = recorder.pictures.size
+        player.play()
+        await("the start again") { recorder.pictures.size > shown }
+        assertEquals(millis(500), recorder.pictures[shown].position)
+    }
+
+    /** Use case: a looping video with a range starts again at the start of the range. */
+    @Test
+    fun `a looping range starts again`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.loop = true
+        player.range = range(500, 1000)
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        val shown = recorder.pictures.size
+        clock.advance(600)
+        await("the start again") { recorder.pictures.size > shown && recorder.position == millis(500) }
+        clock.advance(200)
+        await("the second round") { recorder.position == millis(700) }
+        assertEquals(VideoPlayerState.PLAYING, recorder.state)
+    }
+
+    /** Use case: a seek may leave the range; a run that began behind it plays to the end of the video. */
+    @Test
+    fun `seeking leaves the range`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+        player.seek(millis(1500))
+        await("the picture at 1.5 s") { recorder.position == millis(1500) }
+
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        player.seek(millis(1500))
+        await("behind the range again") { recorder.position == millis(1500) }
+        clock.advance(5000)
+        await("the end of the video") { recorder.state == VideoPlayerState.ENDED }
+
+        val shown = recorder.pictures.size
+        player.play()
+        await("the start of the range again") { recorder.pictures.size > shown }
+        assertEquals(millis(500), recorder.pictures[shown].position)
+    }
+
+    /** Use case: a range set while playing outside of it takes the playback to its start. */
+    @Test
+    fun `a range set while playing takes the playback there`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.play()
+        await("playing") { recorder.state == VideoPlayerState.PLAYING }
+
+        player.range = range(1000, 1500)
+
+        await("the start of the range") { recorder.position == millis(1000) }
+    }
+
+    /** Use case: after the stop at the end of a range, the range is removed; playing goes on from there. */
+    @Test
+    fun `without the range playing goes on`() {
+        val recorder = Recorder()
+        val player = opened(silentVideo(), recorder)
+        player.range = range(500, 1000)
+        player.play()
+        await("the start of the range") { recorder.position == millis(500) }
+        clock.advance(5000)
+        await("the end of the range") { recorder.state == VideoPlayerState.PAUSED }
+
+        player.range = null
+        player.play()
+        await("the picture at 1 s") { recorder.position == millis(1000) }
+        clock.advance(200)
+        await("the picture at 1.2 s") { recorder.position == millis(1200) }
     }
 
     /** Use case: a screen keeps as many frames as it may, and the video still goes on to its end. */
@@ -477,6 +583,7 @@ class VideoPlayerTest {
         opened(rotated, recorder)
 
         assertEquals(VideoResolution(48, 64), recorder.pictures.first().size)
+        await("the resolution") { recorder.resolution == VideoResolution(48, 64) }
     }
 
     /** Use case: the pictures fit into the box with square pixels, keep their ratio and are never enlarged. */
@@ -496,6 +603,10 @@ class VideoPlayerTest {
         val large = silentVideo("large.mp4", "640x360", 1)
 
         assertEquals(VideoResolution(320, 180), size(large, VideoResolution(320, 320)))
+        // The size of the video is not that of the scaled pictures.
+        val scaled = Recorder()
+        player(large, scaled, box = VideoResolution(320, 320)).open()
+        await("the resolution") { scaled.resolution == VideoResolution(640, 360) }
         assertEquals(VideoResolution(640, 360), size(large, VideoResolution(1920, 1080)))
         assertEquals(VideoResolution(128, 48), size(wide, VideoResolution(256, 144)))
     }

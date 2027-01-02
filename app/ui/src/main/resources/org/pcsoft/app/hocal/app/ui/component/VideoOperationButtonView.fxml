@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Tooltip?>
+<?import org.pcsoft.app.hocal.app.ui.HocalIcon?>
+
+<fx:root type="javafx.scene.control.Button"
+         xmlns="http://javafx.com/javafx"
+         xmlns:fx="http://javafx.com/fxml"
+         fx:controller="org.pcsoft.app.hocal.app.ui.component.VideoOperationButtonView"
+         fx:id="btnRoot"
+         styleClass="video-operation-button" contentDisplay="GRAPHIC_ONLY">
+    <fx:define>
+        <Tooltip fx:id="tipOperation"/>
+    </fx:define>
+    <graphic>
+        <HocalIcon fx:id="icoIcon"/>
+    </graphic>
+</fx:root>

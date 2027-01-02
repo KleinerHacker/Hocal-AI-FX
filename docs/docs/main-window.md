@@ -107,8 +107,9 @@ Thumbnails are stored in the project file. A missing one, for instance right aft
 background: meanwhile the tile shows the icon of an image or a video with a progress indicator over it, and you can go on
 working. The icon stays if the content cannot be read; the preview of a video also needs [FFmpeg](#ffmpeg).
 
-A double click on the tile of an image opens it in the [image editor](image-editor.md); a tile of another medium does
-nothing on a double click.
+A double click on the tile of an image opens it in the [image editor](image-editor.md), that of a video in the
+[video editor](video-editor.md), which needs [FFmpeg](#ffmpeg). A tile of another medium does nothing on a double
+click.
 
 ### Selecting media
 
@@ -380,7 +381,7 @@ If you close the window while an operation or an edit is open, you are asked wha
 
 ## Unsaved changes
 
-While windows of the [image editor](image-editor.md) are open, **New**, **Open** and every way of closing the main window
+While windows of the [image editor](image-editor.md) or the [video editor](video-editor.md) are open, **New**, **Open** and every way of closing the main window
 ask first whether to go on, because these windows are closed by it; **No**, the default, stops the action. A question
 about deleting or replacing media says in addition if one of them is open, and its editor window closes with it.
 

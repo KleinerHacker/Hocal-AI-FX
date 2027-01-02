@@ -101,7 +101,7 @@ internal class SampleData(work: Path) {
 
     // A short video of a test picture, made by the FFmpeg of [programs].
     private fun video(programs: Path): Path {
-        val file = images.resolve("Waterfall.mp4")
+        val file = images.resolve("$VIDEO_NAME.mp4")
         val command = listOf(
             programs.resolve("ffmpeg").toString(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25",
             "-t", "2", "-c:v", "mpeg4", file.toString(),
@@ -131,7 +131,10 @@ internal class SampleData(work: Path) {
         return file
     }
 
-    private companion object {
+    companion object {
+        /** The name of the medium of the sample video. */
+        const val VIDEO_NAME = "Waterfall"
+
         private val PICTURES = listOf(
             "Mountain lake" to (Color(40, 90, 180) to Color(150, 210, 230)),
             "Sunset" to (Color(240, 120, 60) to Color(90, 30, 90)),

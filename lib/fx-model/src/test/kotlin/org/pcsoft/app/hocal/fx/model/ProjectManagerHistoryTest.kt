@@ -25,6 +25,8 @@ import org.pcsoft.app.hocal.model.project.history.BlackWhiteFilterSettings
 import org.pcsoft.app.hocal.model.project.history.NegativeFilterSettings
 import org.pcsoft.app.hocal.model.project.history.HistoryEntryData
 import org.pcsoft.app.hocal.model.project.history.OriginalEntryData
+import org.pcsoft.app.hocal.model.project.history.TrimEntryData
+import java.io.IOException
 import java.awt.image.BufferedImage
 import java.nio.file.Files
 import java.nio.file.Path
@@ -173,6 +175,61 @@ class ProjectManagerHistoryTest {
         assertEquals(listOf(OriginalEntryData, filter, crop), history.map { it.data })
         assertArrayEquals("filtered".toByteArray(), content(medium, 1))
         assertArrayEquals("cropped".toByteArray(), content(medium, 2))
+    }
+
+    /**
+     * Use case: content that was staged becomes a version with its own kind of file, which is saved and loaded like any
+     * other.
+     */
+    @Test
+    fun `staged content becomes a version and survives saving and loading`() {
+        savedMedium()
+        val staged = ProjectManager.stageContent()
+        staged.write("trimmed video".byteInputStream())
+        val data = TrimEntryData(100, 900)
+
+        ProjectManager.addHistoryEntry(medium, "Trim", staged, "mp4", data)
+        staged.discard()
+        assertTrue(ProjectManager.hasUnsavedChanges)
+        val file = directory.resolve("trimmed.hai")
+        ProjectManager.saveAndWait(file)
+        ProjectManager.reset()
+        ProjectManager.loadAndWait(file)
+
+        assertEquals("mp4", medium.historyModels.last().extension)
+        assertEquals(data, medium.historyModels.last().data)
+        assertArrayEquals("trimmed video".toByteArray(), content(medium, 1))
+    }
+
+    /**
+     * Use case: staged content that is discarded, too large, empty or not written at all makes no version.
+     */
+    @Test
+    fun `staged content that is not complete makes no version`() {
+        savedMedium()
+        val data = TrimEntryData(0, 1)
+        fun assertRefused(staged: StagedContent) {
+            assertThrows(IllegalArgumentException::class.java) {
+                ProjectManager.addHistoryEntry(medium, "Trim", staged, "mp4", data)
+            }
+        }
+
+        assertRefused(ProjectManager.stageContent())
+        val discarded = ProjectManager.stageContent().apply { write("content".byteInputStream()) }
+        discarded.discard()
+        assertRefused(discarded)
+        val large = ProjectManager.stageContent(maxSize = 4)
+        assertThrows(ContentTooLargeException::class.java) { large.write("content".byteInputStream()) }
+        assertRefused(large)
+        val empty = ProjectManager.stageContent()
+        assertThrows(IOException::class.java) { empty.write(ByteArray(0).inputStream()) }
+        assertRefused(empty)
+        val foreign = ProjectManager.stageContent().apply { write("content".byteInputStream()) }
+        ProjectManager.reset()
+        ProjectManager.importAndWait(ProjectManager.projectProperty, listOf(imageFile()))
+        assertRefused(foreign)
+
+        assertEquals(1, medium.historyModels.size)
     }
 
     /**

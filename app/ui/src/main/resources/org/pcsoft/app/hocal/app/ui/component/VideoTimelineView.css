@@ -1,0 +1,8 @@
+.video-timeline .video-timeline-range {
+    -fx-fill: -fx-accent;
+    -fx-opacity: 0.35;
+}
+
+.video-timeline .video-timeline-mark {
+    -fx-fill: -fx-accent;
+}

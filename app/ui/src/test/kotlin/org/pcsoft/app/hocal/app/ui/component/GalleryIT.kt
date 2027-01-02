@@ -903,18 +903,30 @@ class GalleryIT {
         assertEquals(listOf(picture), activated)
     }
 
+    /** Use case: a double click on the tile of a video reports the medium to the caller. */
+    @Test
+    fun doubleClickOnAVideoReportsIt() {
+        val activated = recordActivations()
+        val video = sample.mediaModels[1]
+
+        click(tile(video), 2)
+
+        assertEquals(listOf(video), activated)
+    }
+
     /**
-     * Use case: a single click, a double click with Ctrl and a double click on a video or a medium without a version
+     * Use case: a single click, a double click with Ctrl and a double click on a sound or a medium without a version
      * report nothing.
      */
     @Test
     fun otherClicksAndOtherMediaReportNothing() {
+        fx { sample.media = sample.media + medium(5, "Sound", "mp3") }
         val activated = recordActivations()
 
         click(tile(sample.mediaModels[0]), 1)
         click(tile(sample.mediaModels[0]), 2, ctrl = true)
-        click(tile(sample.mediaModels[1]), 2)
         click(tile(sample.mediaModels[2]), 2)
+        click(tile(sample.mediaModels.last()), 2)
 
         assertTrue(activated.isEmpty())
     }
